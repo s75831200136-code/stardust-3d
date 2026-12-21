@@ -1168,7 +1168,7 @@ function tick() {
   if (!an) curArea = '';
   drawMini();
   lightPool(t);
-  if (document.getElementById('hall')?.style.display !== 'block') renderer.render(scene, camera);   // 勇者殿堂打開時城鎮不用畫（省一半效能）
+  if (document.getElementById('hall')?.style.display !== 'block' && document.getElementById('tw')?.style.display !== 'block') renderer.render(scene, camera);   // 勇者殿堂／試煉塔打開時城鎮不用畫（省一半效能）
   autoRes(dt);
   requestAnimationFrame(tick);
 }
