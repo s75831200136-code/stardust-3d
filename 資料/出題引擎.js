@@ -12,13 +12,14 @@ const KEY = 'stardust3d-learn-v1';
 const SKEY = 'stardust3d-qsettings-v1';                // 家長／玩家的出題設定
 const LOG_MAX = 5000;                                  // 作答明細最多留 5000 筆（約 1~2 個月的量）
 const DAY = 864e5;
+const grp = s => s === 'poetry' ? 'chinese' : s;   // 古詩併入國語計算科目比例
 // ── 可調設定（家長設定頁改的就是這些） ──
 const DEFAULTS = {
   wrongBoost: 5,        // 錯題加強：剛答錯的題比新題常出幾倍（1~10）
   masteredLow: 0.12,    // 精熟後剩多少出現率（0.05~1；1 = 答對也不降）
   newMin: 30,           // 每次出題至少幾 % 是沒做過的新題（0~80）
   reviewSpeed: 1,       // 複習間隔倍率：0.5 = 比較快再考、2 = 隔比較久
-  subj: {},             // 科目比例，例 { math: 40, chinese: 30, english: 30 }；空 = 照題庫自然比例
+  subj: { english: 50, chinese: 25, math: 25 },   // 科目比例（沿用舊版 YI 裁決英 50／國 25／數 25；古詩算國語）；{} = 照題庫自然比例
   unitPri: {},          // 單元優先：{ 單元: 'focus' | 'off' }；focus ×2、off 不出
   grade: 2              // 目前年級（題庫依年級載入）
 };
@@ -78,11 +79,11 @@ function pick(pool, n = 1, opt = {}) {
   const set = S.subj, subs = Object.keys(set).filter(k => set[k] > 0);
   for (let i = 0; i < n && left.length; i++) {
     let cand = left;
-    const have = subs.filter(k => left.some(q => q.subj === k));
+    const have = subs.filter(k => left.some(q => grp(q.subj) === k));
     if (have.length) {
       let r = Math.random() * have.reduce((a, k) => a + set[k], 0), sub = have[0];
       for (const k of have) { r -= set[k]; if (r <= 0) { sub = k; break; } }
-      cand = left.filter(q => q.subj === sub);
+      cand = left.filter(q => grp(q.subj) === sub);
     }
     const q = wpick(cand, now); if (!q) break;
     out.push(q); left.splice(left.indexOf(q), 1);
@@ -134,9 +135,25 @@ function report(now = Date.now()) {
     units
   };
 }
+// ── 題庫：一個年級一個檔（資料\題庫\小二.js…），依設定年級載入 ──
+const GRADE_FILE = ['', '小一', '小二', '小三', '小四', '小五', '小六', '國一', '國二', '國三', '高一', '高二', '高三'];
+const BANKS = {};
+const BASE = typeof import.meta !== 'undefined' && import.meta.url ? new URL('./題庫/', import.meta.url).href : './題庫/';
+async function loadBank(grade = S.grade) {
+  const f = GRADE_FILE[grade]; if (!f) return [];
+  if (!BANKS[grade]) BANKS[grade] = import(BASE + encodeURIComponent(f) + '.js').then(m => m.default.filter(q => q.active !== false)).catch(() => []);
+  return BANKS[grade];
+}
+// 戰鬥等場景用：從目前年級題庫依錯題權重抽 n 題（opt.subj 限定科目、opt.units 限定單元）
+async function draw(n = 1, opt = {}) {
+  let pool = await loadBank(opt.grade ?? S.grade);
+  if (opt.subj) pool = pool.filter(q => [].concat(opt.subj).includes(q.subj));
+  if (opt.units) pool = pool.filter(q => opt.units.includes(q.unit));
+  return pick(pool, n, opt);
+}
 function settings() { return JSON.parse(JSON.stringify(S)); }
 function setSettings(patch) { S = Object.assign({}, S, patch); applyS(); try { store.setItem(SKEY, JSON.stringify(S)); } catch (e) { } }
 function resetSettings() { S = { ...DEFAULTS }; applyS(); try { store.setItem(SKEY, JSON.stringify(S)); } catch (e) { } }
-const QE = { pick, record, report, weight, unitMult, settings, setSettings, resetSettings, DEFAULTS, KEY, SKEY, data: () => D, reset: () => { D = { v: 1, q: {}, u: {}, log: [] }; save(); }, reload: () => { D = load(); } };
+const QE = { pick, draw, loadBank, GRADE_FILE, record, report, weight, unitMult, settings, setSettings, resetSettings, DEFAULTS, KEY, SKEY, data: () => D, reset: () => { D = { v: 1, q: {}, u: {}, log: [] }; save(); }, reload: () => { D = load(); } };
 if (typeof window !== 'undefined') window.QE = QE;
 export default QE;
