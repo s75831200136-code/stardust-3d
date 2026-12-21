@@ -5,7 +5,7 @@ import QE from '../資料/出題引擎.js';
 import STAGE from './戰鬥舞台3D.js';
 import { wornArmor } from '../資料/防具資料.js';
 import { battleMods, curHero } from '../資料/勇者能力.js';
-import { POTIONS, potions, addPotion, hpFrac, setHpFrac } from '../資料/背包.js';   // 藥水、跨地圖血量   // 勇者 10 項能力
+import { POTIONS, potions, addPotion, hpFrac, setHpFrac, applyBooks } from '../資料/背包.js';   // 藥水、跨地圖血量   // 勇者 10 項能力
 window.QE = QE;
 
 const VID = '../模型/晨星草原/戰鬥/';
@@ -129,14 +129,26 @@ async function run({ type, lv, boss = false, first = false, why = '' }) {
   const [qs] = await Promise.all([drawQuestions(type, N), STAGE.open(boss ? '星焰獅王' : type)]);
   const lvGap = Math.max(-3, Math.min(6, lv - H.lv));
   const monMax = Math.round(baseAtk() * (boss ? 9 : 4.6) * (1 + lvGap * 0.08));   // 用基礎攻擊算，換勇者不會讓魔物變硬
-  const MD = M();   // 開打時讀一次勇者能力
+  const MD = applyBooks({ ...M() });   // 開打時讀一次勇者能力（加上墨老的秘笈）
   if (!first && Math.random() < MD.first) { first = true; setTimeout(() => pop('hero', '💨 速度先攻！', '#ffe27a'), 600); }
   const B = { hp: monMax, max: monMax, combo: 0, wrongStreak: 0, energy: 0, ultUsed: false, burn: 0, i: 0, right: 0, wrong: 0 };
   // 🧪 戰鬥中喝藥水：每題最多喝一瓶，不用回答、魔物也不會趁機攻擊
   const potBtns = () => { const have = potions(), H = HERO(); if (B.potQ === B.i) return '';
-    return POTIONS.filter(p => have[p.id] > 0).map(p => `<button class="bt-run bt-pot" data-pot="${p.id}" ${H.hp >= maxHp() ? 'disabled' : ''}>${p.icon} ×${have[p.id]}</button>`).join(''); };
+    return POTIONS.filter(p => have[p.id] > 0).map(p => `<button class="bt-run bt-pot" data-pot="${p.id}" ${(p.kind === 'ult' ? B.energy >= 100 || B.ultUsed : p.kind === 'hint' ? false : H.hp >= maxHp()) ? 'disabled' : ''}>${p.icon} ×${have[p.id]}</button>`).join(''); };
   const onPot = e => { const b = e.target.closest('[data-pot]'); if (!b || b.disabled) return;
     const p = POTIONS.find(q => q.id === b.dataset.pot), H = HERO(); if (!p || potions()[p.id] <= 0 || B.potQ === B.i) return;
+    if (p.kind === 'hint') {   // 鴉羽提示：刪掉 2 個錯的選項
+      const wrong = [...PANEL.querySelectorAll('[data-o]')].filter(x => B.curOpts?.[+x.dataset.o] !== B.curAns && !x.disabled).sort(() => Math.random() - 0.5).slice(0, 2);
+      if (!wrong.length) return; addPotion(p.id, -1); B.potQ = B.i;
+      wrong.forEach(x => { x.disabled = true; x.classList.remove('sel'); x.style.opacity = '0.25'; x.style.textDecoration = 'line-through'; });
+      pop('hero', '🪶 刪掉 2 個錯的選項', '#c8b0ff'); SFX.ok(); PANEL.querySelectorAll('[data-pot]').forEach(x => x.remove()); return;
+    }
+    if (p.kind === 'ult') {   // 流星碎晶：必殺技能量充滿
+      addPotion(p.id, -1); B.potQ = B.i; B.energy = 100; drawBars(); pop('hero', '🌠 能量充滿！', '#ffe27a'); SFX.ok();
+      PANEL.querySelectorAll('[data-pot]').forEach(x => x.remove());
+      if (!PANEL.querySelector('[data-ult]') && B.ultRes) { const u = document.createElement('button'); u.className = 'bt-ult'; u.dataset.ult = ''; u.textContent = '✨ 必殺技'; u.onclick = B.ultRes; PANEL.querySelector('.bt-row')?.prepend(u); }
+      return;
+    }
     addPotion(p.id, -1); B.potQ = B.i; const before = H.hp; H.hp = Math.min(maxHp(), H.hp + maxHp() * p.heal); setHpFrac(H.hp / maxHp());
     pop('hero', `${p.icon} +${Math.round(H.hp - before)}`, '#7cff9a'); SFX.ok(); drawBars(); PANEL.querySelectorAll('[data-pot]').forEach(x => x.remove()); };
   PANEL.addEventListener('click', onPot);
@@ -197,7 +209,7 @@ async function run({ type, lv, boss = false, first = false, why = '' }) {
         render(); return;
       }
       const opts = [...q.options].sort(() => Math.random() - 0.5);
-      let sel = -1;
+      let sel = -1; B.curOpts = opts; B.curAns = q.answer; B.ultRes = () => res({ ult: true });
       PANEL.innerHTML = meta + pass + `<div class="bt-q">${esc(q.q)}</div>
         <div class="bt-opts">${opts.map((o, i) => `<button data-o="${i}">${OPT[i]} ${esc(o)}</button>`).join('')}</div>
         <div class="bt-row">${potBtns()}${B.energy >= 100 && !B.ultUsed ? '<button class="bt-ult" data-ult>✨ 必殺技</button>' : ''}<button class="bt-run" data-run>🏃 逃跑</button><button class="bt-go" data-go disabled>✔ 確定</button></div>`;
