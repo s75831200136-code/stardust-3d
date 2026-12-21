@@ -406,8 +406,16 @@ function loadSlot(s) {
 const SWORD_ADJ = [0, 0, 0];   // 劍在手中的角度微調（度）
 const HALL_POSE = { sword: { R_Upperarm: [24, 0, 8], R_Forearm: [90, 0, 0], R_Hand: [12, 0, 0] } };   // 舉劍立誓的架式   // 持劍待機：在待機動作上再轉（度、骨頭自己的軸）
 let swordSrc = null;
+let flourishSrc = null;
 function giveSword(s) {
   if (s.h.id !== 'sword') return;
+  // Tripo 生成的耍劍動作（只取動畫，不用那個檔的網格：它自帶一把劍）→ 殿堂裡循環播放
+  const mx = s.mixer;
+  (flourishSrc ||= new Promise(ok => loader.load(`../模型/角色/${encodeURIComponent('勇者_耍劍')}.glb`, gl => ok(gl.animations[0] || null), undefined, () => ok(null)))).then(clip => {
+    if (!clip || s.mixer !== mx) return;
+    s.act.flourish = mx.clipAction(clip); s.act.flourish.setLoop(THREE.LoopRepeat);
+    play(s, 'flourish', 0.3);
+  });
   let hand = null; s.g.traverse(o => { if (!hand && o.isBone && o.name === 'R_Hand') hand = o; }); if (!hand) return;
   (swordSrc ||= new Promise(ok => loader.load(`../模型/武器/遊戲用/${encodeURIComponent('星落之劍')}.glb`, gl => ok(gl.scene), undefined, () => ok(null)))).then(src => {
     if (!src || !hand.parent) return;
@@ -444,7 +452,7 @@ function play(s, n, fade = 0.25) {
   if (n === s.h.act.clip && s.h.act.from) a.time = s.h.act.from;
 }
 function showOff(s) {   // 被選中時秀一次招式
-  if (!s.g) return; if (s.h.id === 'sword') { s.shown = clk.elapsedTime; return; }   // 轉劍會砍到自己 → 暫停，等 Tripo 生成耍劍動作 play(s, s.h.act.clip, 0.15);
+  if (!s.g) return; if (s.h.id === 'sword') { s.shown = clk.elapsedTime; if (s.act.flourish) play(s, 'flourish', 0.3); return; }   // 轉劍會砍到自己 → 暫停，等 Tripo 生成耍劍動作 play(s, s.h.act.clip, 0.15);
   clearTimeout(s.tEnd); if (s.h.act.end) s.tEnd = setTimeout(() => play(s, 'idle'), s.h.act.end + 400);
 }
 
@@ -528,7 +536,7 @@ function loop() {
   // 取景：勇者正面、置中在空白區，身高約佔空白區 82%
   const s = slots[sel], fa = freeArea(w, hh);
   cam.aspect = fa.w / fa.h; cam.setViewOffset(fa.w, fa.h, -fa.x, -fa.y, w, hh);
-  const H = 2.6 * 1.12, need = H / (s.sword ? 0.7 : 0.82), fit = Math.max(need, (1.6 / 0.8) / cam.aspect);   // 窄空白區時以寬度為準
+  const H = 2.6 * 1.12, need = H / (s.sword ? 0.56 : 0.82), fit = Math.max(need, (1.6 / 0.8) / cam.aspect);   // 窄空白區時以寬度為準
   const dist = (fit / 2) / Math.tan(THREE.MathUtils.degToRad(cam.fov / 2));
   const d = new THREE.Vector3(F.x - s.x, 0, F.z - s.z).normalize();   // 勇者→圓心
   const wantPos = new THREE.Vector3(s.x, H * 0.5 + 0.9, s.z).addScaledVector(d, dist);
