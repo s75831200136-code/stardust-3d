@@ -1,0 +1,142 @@
+// ════════ 星塵勇者 3D：出題引擎（錯題加權＋間隔複習＋作答大數據） ════════
+// 原則（YI 2026-12-21）：每一次作答都記錄；答錯的題目之後更常出現，答對的越來越少出現。
+// 存檔 key：stardust3d-learn-v1（絕不讀寫舊版 xiao-si-rpg-* 任何 key）
+//
+// 用法：
+//   QE.pick(候選題陣列, 題數, { now })   → 依權重抽題（不重複）；候選題要有 id、unit（知識點）、subj（科目）
+//   QE.record(題, 是否答對, 作答毫秒, 來源)  → 記錄一次作答，更新熟練度
+//   QE.report()                           → 家長頁用的統計
+//   QE.weight(題)                          → 這題目前的出現權重（除錯用）
+
+const KEY = 'stardust3d-learn-v1';
+const SKEY = 'stardust3d-qsettings-v1';                // 家長／玩家的出題設定
+const LOG_MAX = 5000;                                  // 作答明細最多留 5000 筆（約 1~2 個月的量）
+const DAY = 864e5;
+// ── 可調設定（家長設定頁改的就是這些） ──
+const DEFAULTS = {
+  wrongBoost: 5,        // 錯題加強：剛答錯的題比新題常出幾倍（1~10）
+  masteredLow: 0.12,    // 精熟後剩多少出現率（0.05~1；1 = 答對也不降）
+  newMin: 30,           // 每次出題至少幾 % 是沒做過的新題（0~80）
+  reviewSpeed: 1,       // 複習間隔倍率：0.5 = 比較快再考、2 = 隔比較久
+  subj: {},             // 科目比例，例 { math: 40, chinese: 30, english: 30 }；空 = 照題庫自然比例
+  unitPri: {},          // 單元優先：{ 單元: 'focus' | 'off' }；focus ×2、off 不出
+  grade: 2              // 目前年級（題庫依年級載入）
+};
+function loadS() { try { return Object.assign({}, DEFAULTS, JSON.parse(store.getItem(SKEY)) || {}); } catch (e) { return { ...DEFAULTS }; } }
+let S;
+// 熟練盒（0 = 剛答錯 … 5 = 已精熟）：盒子越低越常出；兩端由設定決定，中間等比內插
+let BOX_W, REVIEW;
+function applyS() {
+  const hi = S.wrongBoost, lo = S.masteredLow;
+  BOX_W = [0, 1, 2, 3, 4, 5].map(i => hi * Math.pow(lo / hi, i / 5));
+  // 答對後隔多久再複習：1、3、7、14、30 天（乘上複習速度）
+  REVIEW = [0, 1, 3, 7, 14, 30].map(d => d * DAY * S.reviewSpeed);
+}
+const DUE_BOOST = 2.5;                                 // 到了複習時間 → 權重 ×2.5
+const COOLDOWN = 90e3;                                 // 剛出過的題 90 秒內幾乎不再出（避免同一場重複）
+const NEW_W = 1.2;                                     // 沒做過的題
+const UNIT_WINDOW = 20;                                // 知識點正確率看最近 20 次
+
+const store = typeof localStorage !== 'undefined' ? localStorage : { _m: {}, getItem(k) { return this._m[k] ?? null; }, setItem(k, v) { this._m[k] = String(v); } };
+function load() {
+  try { const d = JSON.parse(store.getItem(KEY)); if (d && d.v === 1) return d; } catch (e) { }
+  return { v: 1, q: {}, u: {}, log: [] };
+}
+let D = load();
+S = loadS(); applyS();
+const save = () => { try { store.setItem(KEY, JSON.stringify(D)); } catch (e) { } };
+
+// 知識點弱度倍率：正確率越低倍率越高（0.6 ~ 2.2）
+function unitMult(unit) {
+  const u = D.u[unit]; if (!u || !u.r.length) return 1;
+  const ok = u.r.reduce((a, b) => a + b, 0), acc = (ok + 1) / (u.r.length + 2);
+  return 0.6 + 1.6 * (1 - acc);
+}
+function weight(q, now = Date.now()) {
+  const s = D.q[q.id];
+  let w = s ? BOX_W[s.box] : NEW_W;
+  if (s) {
+    if (s.box >= 1 && now - s.last >= REVIEW[s.box]) w *= DUE_BOOST;   // 該複習了
+    if (now - s.last < COOLDOWN) w *= 0.05;                            // 剛出過
+  }
+  const pri = S.unitPri[q.unit];
+  if (pri === 'off') return 0;
+  if (pri === 'focus') w *= 2;
+  return w * unitMult(q.unit);
+}
+// 依權重抽 n 題、不重複（Efraimidis–Spirakis 加權抽樣）
+// 科目比例：家長有設定時，先照比例決定每一題是哪一科，再在該科裡依錯題權重挑題（比例精準照設定）
+// 保底：候選裡有新題時，至少 newMin% 是新題（不會整場都在複習，保持新鮮感）
+function wpick(list, now) {
+  const keyed = list.map(q => { const w = weight(q, now); return { q, k: w > 0 ? Math.pow(Math.random(), 1 / w) : -1 }; });
+  let best = null; for (const x of keyed) if (x.k >= 0 && (!best || x.k > best.k)) best = x;
+  return best && best.q;
+}
+function pick(pool, n = 1, opt = {}) {
+  const now = opt.now ?? Date.now(), newMin = opt.newMin ?? S.newMin / 100;
+  const left = pool.filter(q => weight(q, now) > 0), out = [];
+  const set = S.subj, subs = Object.keys(set).filter(k => set[k] > 0);
+  for (let i = 0; i < n && left.length; i++) {
+    let cand = left;
+    const have = subs.filter(k => left.some(q => q.subj === k));
+    if (have.length) {
+      let r = Math.random() * have.reduce((a, k) => a + set[k], 0), sub = have[0];
+      for (const k of have) { r -= set[k]; if (r <= 0) { sub = k; break; } }
+      cand = left.filter(q => q.subj === sub);
+    }
+    const q = wpick(cand, now); if (!q) break;
+    out.push(q); left.splice(left.indexOf(q), 1);
+  }
+  // 新題保底：用同科目的新題換掉已經比較熟的題
+  const need = Math.ceil(out.length * newMin);
+  let fresh = out.filter(q => !D.q[q.id]).length;
+  for (let i = out.length - 1; i >= 0 && fresh < need; i--) {
+    const s = D.q[out[i].id]; if (!s || s.box < 2) continue;
+    const f = left.find(q => !D.q[q.id] && q.subj === out[i].subj); if (!f) continue;
+    left.splice(left.indexOf(f), 1); out[i] = f; fresh++;
+  }
+  return out;
+}
+// 記錄一次作答
+// ok：是否答對；ms：作答時間；src：來源（石碑、戰鬥、鏡之湖…）
+function record(q, ok, ms = 0, src = '') {
+  const now = Date.now();
+  const s = D.q[q.id] ||= { n: 0, c: 0, w: 0, box: 0, last: 0, unit: q.unit, subj: q.subj, text: q.text || '' };
+  s.n++; s.last = now;
+  if (ok) {
+    s.c++;
+    const u = D.u[q.unit], slow = u && u.ms && ms > u.ms * 3;          // 答對但想很久（超過平常 3 倍）→ 不升盒，再練一次
+    if (!slow) s.box = Math.min(5, s.box + 1);
+  } else { s.w++; s.box = 0; }
+  const u = D.u[q.unit] ||= { subj: q.subj, n: 0, c: 0, r: [], ms: 0 };
+  u.n++; if (ok) u.c++;
+  u.r.push(ok ? 1 : 0); if (u.r.length > UNIT_WINDOW) u.r.shift();
+  if (ok && ms > 0) u.ms = u.ms ? u.ms * 0.8 + ms * 0.2 : ms;            // 平常答對速度（移動平均）
+  D.log.push([now, q.id, q.unit, q.subj, ok ? 1 : 0, Math.round(ms), src]);
+  if (D.log.length > LOG_MAX) D.log.splice(0, D.log.length - LOG_MAX);
+  save();
+}
+// 家長頁統計
+function report(now = Date.now()) {
+  const wk = (from, to) => D.log.filter(e => e[0] >= now - from && e[0] < now - to);
+  const acc = a => a.length ? Math.round(a.filter(e => e[4]).length / a.length * 100) : null;
+  const units = Object.entries(D.u).map(([id, u]) => {
+    const thisW = wk(7 * DAY, 0).filter(e => e[2] === id), lastW = wk(14 * DAY, 7 * DAY).filter(e => e[2] === id);
+    return { unit: id, subj: u.subj, total: u.n, acc: Math.round(u.c / u.n * 100), recentAcc: Math.round((u.r.reduce((a, b) => a + b, 0) / u.r.length) * 100),
+      thisWeek: acc(thisW), lastWeek: acc(lastW), weak: +(unitMult(id)).toFixed(2) };
+  }).sort((a, b) => b.weak - a.weak);
+  const qs = Object.entries(D.q);
+  return {
+    answered: D.log.length,
+    mastered: qs.filter(([, s]) => s.box >= 4).length,
+    toReview: qs.filter(([, s]) => s.box === 0 || (s.box >= 1 && now - s.last >= REVIEW[s.box])).length,
+    wrongBook: qs.filter(([, s]) => s.box <= 1 && s.w > 0).map(([id, s]) => ({ id, text: s.text, unit: s.unit, wrong: s.w, box: s.box })).sort((a, b) => b.wrong - a.wrong),
+    units
+  };
+}
+function settings() { return JSON.parse(JSON.stringify(S)); }
+function setSettings(patch) { S = Object.assign({}, S, patch); applyS(); try { store.setItem(SKEY, JSON.stringify(S)); } catch (e) { } }
+function resetSettings() { S = { ...DEFAULTS }; applyS(); try { store.setItem(SKEY, JSON.stringify(S)); } catch (e) { } }
+const QE = { pick, record, report, weight, unitMult, settings, setSettings, resetSettings, DEFAULTS, KEY, SKEY, data: () => D, reset: () => { D = { v: 1, q: {}, u: {}, log: [] }; save(); }, reload: () => { D = load(); } };
+if (typeof window !== 'undefined') window.QE = QE;
+export default QE;

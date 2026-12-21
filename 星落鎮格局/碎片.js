@@ -20,20 +20,23 @@ css.textContent = `
 #shardBanner.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
 #shardBanner .t{font-size:30px;font-weight:bold;color:#ffe27a;letter-spacing:4px}
 #shardBanner .s{font-size:17px;color:#9ae8ff;margin-top:6px}
-#quiz{position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:70;background:#0008;font-family:'Microsoft JhengHei',sans-serif}
-#quiz .box{width:min(560px,92vw);background:linear-gradient(180deg,#2a2f44,#1a1f30);border:3px solid #c9a227;border-radius:18px;padding:20px 22px;color:#fff;box-shadow:0 0 50px #7ce8ff55}
-#quiz .hd{color:#9ae8ff;font-size:15px;letter-spacing:2px}
-#quiz .pr{display:flex;gap:8px;margin:8px 0 4px}
-#quiz .pr i{flex:1;height:10px;border-radius:5px;background:#ffffff22}
-#quiz .pr i.ok{background:#7ce8ff;box-shadow:0 0 8px #7ce8ff}
-#quiz .q{font-size:30px;font-weight:bold;text-align:center;margin:16px 0;color:#ffe27a}
-#quiz .ch{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-#quiz .ch button{font:bold 26px 'Microsoft JhengHei',sans-serif;padding:14px;border-radius:14px;border:2px solid #c9a227;background:#16204a;color:#fff;cursor:pointer}
-#quiz .ch button:hover{background:#24306a}
-#quiz .ch button.right{background:#2a8a5a;border-color:#7cffb0}
-#quiz .ch button.wrong{background:#8a2a3a;border-color:#ff8a9a}
-#quiz .msg{min-height:26px;text-align:center;margin-top:12px;font-size:17px;color:#cfe8ff}
-#quiz .close{float:right;background:none;border:none;color:#aaa;font-size:15px;cursor:pointer}`;
+.quizM{position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:70;background:#0008;font-family:'Microsoft JhengHei',sans-serif}
+.quizM .box{width:min(560px,92vw);background:linear-gradient(180deg,#2a2f44,#1a1f30);border:3px solid #c9a227;border-radius:18px;padding:20px 22px;color:#fff;box-shadow:0 0 50px #7ce8ff55}
+.quizM .hd{color:#9ae8ff;font-size:15px;letter-spacing:2px}
+.quizM .pr{display:flex;gap:8px;margin:8px 0 4px}
+.quizM .pr i{flex:1;height:10px;border-radius:5px;background:#ffffff22}
+.quizM .pr i.ok{background:#7ce8ff;box-shadow:0 0 8px #7ce8ff}
+.quizM .q{font-size:30px;font-weight:bold;text-align:center;margin:16px 0;color:#ffe27a}
+.quizM .ch{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.quizM .ch button{font:bold 26px 'Microsoft JhengHei',sans-serif;padding:14px;border-radius:14px;border:2px solid #c9a227;background:#16204a;color:#fff;cursor:pointer}
+.quizM .ch button:hover{background:#24306a}
+.quizM .ch button.right{background:#2a8a5a;border-color:#7cffb0}
+.quizM .ch button.wrong{background:#8a2a3a;border-color:#ff8a9a}
+.quizM .msg{min-height:26px;text-align:center;margin-top:12px;font-size:17px;color:#cfe8ff}
+.quizM .close{float:right;background:none;border:none;color:#aaa;font-size:15px;cursor:pointer}`;
+css.textContent += `
+.fbtn{margin-top:10px;margin-right:8px;font:bold 16px 'Microsoft JhengHei',sans-serif;padding:8px 14px;border-radius:10px;border:2px solid #c9a227;background:#16204a;color:#ffe27a;cursor:pointer}
+#fadeK{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .6s;z-index:65}`;
 document.head.appendChild(css);
 const hud = document.createElement('div'); hud.id = 'shardHud'; document.body.appendChild(hud);
 const banner = document.createElement('div'); banner.id = 'shardBanner'; document.body.appendChild(banner);
@@ -221,29 +224,38 @@ MINIS.push((g, T) => {
   const S = addShard({ id: 'tablet', name: '智慧之碑', x, y: y + 1.4, z: z + 1.6, visible: got.has('tablet') });
   S.obj.visible = false;   // 已拿過就不再出現；還沒解開時藏著
 
-  // 題庫：依年級出題（目前預設二年級；之後接 3D 存檔的年級）
+  // 題庫：依年級出題；接上出題引擎（錯題更常出、答對越來越少出，每題都記錄）
   const grade = +(localStorage.getItem('stardust3d-grade') || 2);
   const R = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+  const GEN = grade <= 1 ? {
+    '10以內加法': () => { const a = R(2, 9), b = R(1, 9); return `${a} + ${b} = ?`; },
+    '10以內減法': () => { const a = R(2, 9), b = R(1, 9); return `${a + b} − ${b} = ?`; }
+  } : grade === 2 ? {
+    '二位數加法': () => `${R(12, 68)} + ${R(11, 29)} = ?`,
+    '二位數減法': () => `${R(40, 95)} − ${R(12, 38)} = ?`,
+    '乘法（2~5的段）': () => `${R(2, 5)} × ${R(2, 9)} = ?`,
+    '錢幣計算': () => `${R(3, 9)} 個 5 元硬幣是幾元？`
+  } : {
+    '乘法（6~9的段）': () => `${R(6, 9)} × ${R(6, 9)} = ?`,
+    '除法': () => { const b = R(3, 9), c = R(4, 12); return `${b * c} ÷ ${b} = ?`; },
+    '三位數加法': () => `${R(120, 480)} + ${R(110, 390)} = ?`,
+    '三位數減法': () => `${R(500, 900)} − ${R(120, 380)} = ?`
+  };
+  const ansOf = t => { const n = t.match(/\d+/g).map(Number);
+    return t.includes('+') ? n[0] + n[1] : t.includes('−') ? n[0] - n[1] : t.includes('×') ? n[0] * n[1] : t.includes('÷') ? n[0] / n[1] : n[0] * 5; };
+  const mk = (unit, text) => ({ id: 'tab:' + text, unit, subj: 'math', text });
   function makeQ() {
-    let q, ans;
-    const pick = R(0, 3);
-    if (grade <= 1) { const a = R(2, 9), b = R(1, 9); [q, ans] = pick % 2 ? [`${a + b} − ${b} = ?`, a] : [`${a} + ${b} = ?`, a + b]; }
-    else if (grade === 2) {
-      if (pick === 0) { const a = R(12, 68), b = R(11, 29); [q, ans] = [`${a} + ${b} = ?`, a + b]; }
-      else if (pick === 1) { const a = R(40, 95), b = R(12, 38); [q, ans] = [`${a} − ${b} = ?`, a - b]; }
-      else if (pick === 2) { const a = R(2, 5), b = R(2, 9); [q, ans] = [`${a} × ${b} = ?`, a * b]; }
-      else { const n = R(3, 9); [q, ans] = [`${n} 個 5 元硬幣是幾元？`, n * 5]; }
-    } else {
-      if (pick === 0) { const a = R(6, 9), b = R(6, 9); [q, ans] = [`${a} × ${b} = ?`, a * b]; }
-      else if (pick === 1) { const b = R(3, 9), ans2 = R(4, 12); [q, ans] = [`${b * ans2} ÷ ${b} = ?`, ans2]; }
-      else if (pick === 2) { const a = R(120, 480), b = R(110, 390); [q, ans] = [`${a} + ${b} = ?`, a + b]; }
-      else { const a = R(500, 900), b = R(120, 380); [q, ans] = [`${a} − ${b} = ?`, a - b]; }
-    }
-    const ch = new Set([ans]);
+    const QE = window.QE;
+    const cands = [];
+    for (const [u, f] of Object.entries(GEN)) for (let i = 0; i < 4; i++) { const t = f(); if (!cands.some(c => c.text === t)) cands.push(mk(u, t)); }
+    // 以前做過的石碑題（含錯題）也放進候選，錯過的就有機會再出現
+    if (QE) for (const [id, st] of Object.entries(QE.data().q)) if (id.startsWith('tab:') && GEN[st.unit] && !cands.some(c => c.id === id)) cands.push(mk(st.unit, id.slice(4)));
+    const Q = (QE ? QE.pick(cands, 1)[0] : null) || cands[0];
+    const ans = ansOf(Q.text), ch = new Set([ans]);
     while (ch.size < 4) { const d = ans + [-10, -2, -1, 1, 2, 10, -5, 5][R(0, 7)]; if (d >= 0) ch.add(d); }
-    return { q, ans, ch: [...ch].sort(() => Math.random() - .5) };
+    return { ...Q, q: Q.text, ans, ch: [...ch].sort(() => Math.random() - .5), t0: performance.now() };
   }
-  const box = document.createElement('div'); box.id = 'quiz'; document.body.appendChild(box);
+  const box = document.createElement('div'); box.className = 'quizM'; document.body.appendChild(box);
   let streak = 0;
   function open() {
     if (got.has('tablet')) { toast('🗿 石碑安靜地發著光。'); return; }
@@ -257,6 +269,7 @@ MINIS.push((g, T) => {
     box.querySelector('.close').onclick = () => { box.style.display = 'none'; };
     box.querySelectorAll('.ch button').forEach(b => b.onclick = () => {
       const v = +b.textContent; box.querySelectorAll('.ch button').forEach(x => x.disabled = true);
+      window.QE?.record(Q, v === Q.ans, performance.now() - Q.t0, '古代石碑');
       if (v === Q.ans) {
         b.classList.add('right'); streak++; SFX.ok();
         if (streak >= 3) { setTimeout(() => { box.style.display = 'none'; solveTablet(); }, 700); }
@@ -307,3 +320,162 @@ TICKS.push((t, dt) => {
 });
 
 window.__SHARDS = { SHARDS, got, reset: () => { localStorage.removeItem(SAVE_KEY); location.reload(); } };   // 測試用
+
+// ════════════════════════════════════════════════════════════════════
+// 第二批：#2 屋頂鷹架、#5 城牆巡邏道、#6 夜晚星紋、#7 夜鴉暗號
+// ════════════════════════════════════════════════════════════════════
+const { PADS } = G;
+const WOOD = new THREE.MeshLambertMaterial({ color: 0x8a5a32 }), WOOD2 = new THREE.MeshLambertMaterial({ color: 0x6a4426 });
+const GOLD = new THREE.MeshLambertMaterial({ color: 0xc9a227 });
+const mk = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; scene.add(m); return m; };
+const plank = (x0, x1, z0, z1, h, mat = WOOD) => mk(new THREE.BoxGeometry(x1 - x0, 0.25, z1 - z0), mat, (x0 + x1) / 2, h - 0.125, (z0 + z1) / 2);
+function lantern(x, y, z) { mk(new THREE.BoxGeometry(0.35, 0.5, 0.35), GOLD, x, y, z); const s = glowSprite(1.6, 0xffd27a, 0.85); s.position.set(x, y, z); scene.add(s); }
+
+// ════════ #2 屋頂觀星台：住宅高台的修屋鷹架，跳 14 層到屋頂上 ════════
+{
+  const cx = -60, cz = -51, base = 2.5, top = 16.1, N = 14;
+  const C = [[1.9, 1.9], [1.9, -1.9], [-1.9, -1.9], [-1.9, 1.9]], PW = 1.2;   // 平台半寬 1.2 → 相鄰平台間隔 1.4 公尺   // 依序繞圈往上
+  // 鷹架四根主柱＋每 4 公尺一圈橫梁
+  for (const [dx, dz] of [[0.45, 0.45], [0.45, -0.45], [-0.45, -0.45], [-0.45, 0.45]]) mk(new THREE.BoxGeometry(0.28, top - base + 1.2, 0.28), WOOD2, cx + dx, (base + top + 1.2) / 2, cz + dz);
+  G.CIRCS.push({ x: cx, z: cz, r: 0.7 });
+  for (let h = base + 3; h < top; h += 4) { mk(new THREE.BoxGeometry(1.1, 0.18, 0.18), WOOD2, cx, h, cz + 0.45); mk(new THREE.BoxGeometry(1.1, 0.18, 0.18), WOOD2, cx, h, cz - 0.45);
+    mk(new THREE.BoxGeometry(0.18, 0.18, 1.1), WOOD2, cx + 0.45, h, cz); mk(new THREE.BoxGeometry(0.18, 0.18, 1.1), WOOD2, cx - 0.45, h, cz); }
+  for (let i = 0; i < N; i++) {
+    const h = base + (top - base) * (i + 1) / N, [dx, dz] = C[i % 4], x = cx + dx, z = cz + dz;
+    PADS.push({ x0: x - PW, x1: x + PW, z0: z - PW, z1: z + PW, h, tol: 0.9 });
+    plank(x - PW, x + PW, z - PW, z + PW, h, i % 2 ? WOOD : WOOD2);
+    const br = mk(new THREE.BoxGeometry(0.12, 0.12, 2.2), WOOD2, cx + dx * 0.45, h - 0.3, cz + dz * 0.45); br.rotation.y = Math.atan2(dx, dz);   // 托架接回主柱
+    if (i % 4 === 3) lantern(x + Math.sign(dx) * 1.0, h + 0.6, z + Math.sign(dz) * 1.0);
+  }
+  // 起點木箱（看起來是「從這裡爬上去」）
+  label('🪜 修屋鷹架', cx + 2.4, base + 3.2, cz + 3.6, '#ffffff', 0.6);
+  // 最上層 → 木橋 → 屋頂觀星台
+  const last = C[(N - 1) % 4], lx = cx + last[0];
+  PADS.push({ x0: lx - 0.6, x1: lx + 0.6, z0: -57.4, z1: cz + last[1] - PW + 0.05, h: top }); plank(lx - 0.6, lx + 0.6, -57.4, cz + last[1] - PW + 0.05, top);
+  const dk = { x0: -62.5, x1: -57.5, z0: -62.5, z1: -57.4 };
+  PADS.push({ ...dk, h: top }); plank(dk.x0, dk.x1, dk.z0, dk.z1, top, WOOD2);
+  for (const [x, z] of [[-62.3, -62.3], [-57.7, -62.3], [-62.3, -57.6]]) mk(new THREE.BoxGeometry(0.15, 1.1, 0.15), GOLD, x, top + 0.55, z);
+  mk(new THREE.BoxGeometry(4.8, 0.1, 0.1), GOLD, -60, top + 1.05, -62.3); mk(new THREE.BoxGeometry(0.1, 0.1, 4.8), GOLD, -62.3, top + 1.05, -60);
+  // 小望遠鏡＋旗子
+  const tel = mk(new THREE.CylinderGeometry(0.12, 0.2, 1.3, 10), GOLD, -61.5, top + 1.1, -61.3); tel.rotation.z = 0.9; tel.rotation.y = 0.6;
+  mk(new THREE.CylinderGeometry(0.05, 0.05, 1, 6), WOOD2, -61.5, top + 0.5, -61.3);
+  lantern(-57.8, top + 1.2, -62.2);
+  label('🔭 屋頂觀星台', -60, top + 3.2, -60, '#ffe27a', 0.75);
+  addShard({ id: 'roof', name: '屋頂觀星台', x: -59.6, y: top + 1.1, z: -59.8, py: top, r: 2.2 });
+}
+
+// ════════ #5 城牆巡邏道：鍛造坊後的長梯 → 西牆木棧道 → 西北角瞭望台 ════════
+{
+  const lz0 = -17.6, lz1 = -16.4, xb = -61, xt = -67, H = 7;
+  // 長梯（功能上是陡坡，走得上去）
+  PADS.push({ x0: xt, x1: xb, z0: lz0, z1: lz1, tol: 1.6, h: x => Math.max(0, Math.min(H, H * (xb - x) / (xb - xt))) });
+  const len = Math.hypot(xb - xt, H), ang = Math.atan2(H, xb - xt);
+  for (const zz of [lz0 + 0.1, lz1 - 0.1]) { const rail = mk(new THREE.BoxGeometry(len, 0.14, 0.14), WOOD2, (xb + xt) / 2, H / 2, zz); rail.rotation.z = -ang; }
+  for (let i = 1; i < 20; i++) { const t = i / 20; mk(new THREE.BoxGeometry(0.1, 0.1, 1.2), WOOD, xb + (xt - xb) * t, H * t, (lz0 + lz1) / 2); }
+  // 木棧道：貼著西牆內側，從梯子頂一路到西北角
+  const wz0 = -68.4, wz1 = -15.8, wx0 = -69.0, wx1 = -67.0;
+  PADS.push({ x0: wx0, x1: wx1, z0: wz0, z1: wz1, h: H, tol: 1.2 });
+  plank(wx0, wx1, wz0, wz1, H, WOOD2);
+  for (let z = wz1 - 1; z > wz0; z -= 4) { mk(new THREE.BoxGeometry(0.22, H, 0.22), WOOD2, wx1 - 0.2, H / 2, z); }   // 撐柱（底下照樣能走）
+  mk(new THREE.BoxGeometry(0.1, 0.1, wz1 - wz0), GOLD, wx1 - 0.05, H + 0.9, (wz0 + wz1) / 2);                       // 欄杆
+  for (let z = wz1 - 2; z > wz0; z -= 3) mk(new THREE.BoxGeometry(0.1, 0.9, 0.1), WOOD, wx1 - 0.05, H + 0.45, z);
+  // 西北角瞭望台
+  const lk = { x0: -68.6, x1: -63.5, z0: -68.6, z1: -65.2 };
+  PADS.push({ ...lk, h: H, tol: 1.2 }); plank(lk.x0, lk.x1, lk.z0, lk.z1, H, WOOD);
+  lantern(-63.8, H + 1.1, -65.4);
+  label('🛡️ 西北瞭望台', -66, H + 3.2, -67, '#ffe27a', 0.75);
+  addShard({ id: 'wall', name: '城牆巡邏道的盡頭', x: -66.2, y: H + 1.1, z: -67.0, py: H, r: 2.2 });
+}
+
+// ════════ #6 夜晚星紋：住旅店到晚上 → 勇者之泉的劍光指路 → 東北角夜光花 ════════
+const NIGHT = { v: 0, target: 0 };
+{
+  // 找到主程式的燈光，晚上調暗
+  const lights = []; scene.traverse(o => { if (o.isHemisphereLight || o.isDirectionalLight) lights.push({ o, base: o.intensity }); });
+  const fogDay = scene.fog.color.clone(), fogNight = new THREE.Color(0x1a2448), envBase = scene.environmentIntensity;
+  const veil = new THREE.Mesh(new THREE.SphereGeometry(290, 24, 12), new THREE.MeshBasicMaterial({ color: 0x070c26, transparent: true, opacity: 0, side: THREE.BackSide, depthWrite: false, fog: false }));
+  veil.renderOrder = -1; scene.add(veil);
+  const sp = []; for (let i = 0; i < 500; i++) { const u = Math.random() * 0.85 + 0.12, a = Math.random() * 6.283, r = Math.sqrt(1 - u * u); sp.push(Math.cos(a) * r * 280, u * 280, Math.sin(a) * r * 280); }
+  const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(sp, 3));
+  const stars = new THREE.Points(sg, new THREE.PointsMaterial({ color: 0xffffff, size: 2.2, sizeAttenuation: false, transparent: true, opacity: 0, fog: false, depthWrite: false }));
+  scene.add(stars);
+  // 路燈夜光
+  const LAMPS = [[6, 26], [-6, 40], [6, 54], [-6, 64], [-22, 5], [-40, -5], [22, 5], [48, 5], [6, -20], [6, -44], [-6, -60], [57, 24], [57, -24]];
+  const lampGlows = LAMPS.map(([x, z]) => { const s = glowSprite(4, 0xffd27a, 0); s.position.set(x, ground(x, z) + 4.9, z); scene.add(s); return s; });
+  // 星紋路線：噴泉 → 東路 → 石橋 → 東岸北路 → 繞過藥水店 → 東北角
+  const PATH = [[9, 0], [13, 0], [17, 0], [21, 0], [25, 0], [29, 0], [33, 0], [37, 0], [41, 0], [45, 0], [49, -1], [52, -5], [52, -9], [52, -13], [52, -17], [52, -21], [52, -25], [52, -29], [52, -33], [52, -37], [55, -41], [59, -44], [63, -46], [66.5, -49], [66.5, -53], [66.5, -57], [65.5, -61]];
+  const starTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.translate(64, 64); g.beginPath();
+    for (let i = 0; i < 10; i++) { const r = i % 2 ? 22 : 56, a = i * Math.PI / 5; g.lineTo(Math.sin(a) * r, -Math.cos(a) * r); } g.fill(); const t = new THREE.CanvasTexture(c); return t; })();
+  const marks = PATH.map(([x, z], i) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 1.3), new THREE.MeshBasicMaterial({ map: starTex, color: 0x9ae8ff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
+    m.rotation.x = -Math.PI / 2; m.rotation.z = i * 0.7; m.position.set(x, ground(x, z) + 0.08, z); scene.add(m); return m; });
+  // 雕像的劍光：從泉頂斜斜指向東方
+  const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.5, 14, 10, 1, true), new THREE.MeshBasicMaterial({ color: 0x9ae8ff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+  beam.position.set(5.5, 8, 0); beam.rotation.z = Math.atan2(-0.81, -0.59); scene.add(beam);   // 從泉頂 (0,12) 斜向下指到星紋起點 (11,4)
+  // 夜光花圈（白天是普通花，晚上發光）
+  const fx = 62.5, fz = -63.5, flowers = [];
+  for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283, f = glowSprite(0.7, i % 2 ? 0xb8a8ff : 0x9ae8ff, 0); f.position.set(fx + Math.cos(a) * 1.6, 0.35, fz + Math.sin(a) * 1.6); scene.add(f); flowers.push(f);
+    mk(new THREE.ConeGeometry(0.18, 0.5, 5), new THREE.MeshLambertMaterial({ color: i % 2 ? 0x8a7aff : 0x6ad8ff }), fx + Math.cos(a) * 1.6, 0.25, fz + Math.sin(a) * 1.6); }
+  const S6 = addShard({ id: 'night', name: '夜光花的守護', x: fx, y: 1.3, z: fz, visible: false });
+
+  const fade = document.createElement('div'); fade.id = 'fadeK'; document.body.appendChild(fade);
+  window.__fire = window.__fire || {};
+  window.__fire.rest = () => {
+    document.getElementById('dlg').style.display = 'none';
+    fade.style.opacity = 1;
+    setTimeout(() => { NIGHT.target = NIGHT.target ? 0 : 1; NIGHT.v = NIGHT.target; fade.style.opacity = 0; toast(NIGHT.target ? '🌙 夜晚降臨了……勇者之泉在發光？' : '☀️ 天亮了！'); }, 900);
+  };
+  TICKS.push((t, dt) => {
+    NIGHT.v += (NIGHT.target - NIGHT.v) * Math.min(1, dt * 2); const n = NIGHT.v;
+    lights.forEach(L => L.o.intensity = L.base * (1 - (L.o.isHemisphereLight ? 0.55 : 0.8) * n));
+    scene.fog.color.copy(fogDay).lerp(fogNight, n); scene.environmentIntensity = envBase * (1 - 0.55 * n);
+    veil.position.copy(G.camera.position); stars.position.copy(G.camera.position);
+    veil.material.opacity = 0.82 * n; stars.material.opacity = n;
+    lampGlows.forEach(s => s.material.opacity = 0.85 * n);
+    beam.material.opacity = (0.35 + Math.sin(t * 2.5) * 0.12) * n;
+    marks.forEach((m, i) => m.material.opacity = n * (0.35 + 0.65 * Math.max(0, Math.sin(t * 3 - i * 0.45))));
+    flowers.forEach((f, i) => f.material.opacity = n * (0.6 + Math.sin(t * 2 + i) * 0.3));
+    const show = n > 0.6 && !got.has('night'); S6.visible = show; S6.obj.visible = show; S6.act.off = !show;
+  });
+}
+
+// ════════ #7 夜鴉的暗號：三個關於他的問題，線索在其他 NPC 的對話裡 ════════
+{
+  const QS = [
+    { q: '我最喜歡什麼顏色？', ch: ['紫色', '紅色', '藍色', '綠色'], a: '紫色' },
+    { q: '我的貓頭鷹叫什麼名字？', ch: ['咕咕', '喵喵', '小白', '阿福'], a: '咕咕' },
+    { q: '我的幸運數字是多少？', ch: ['7', '3', '5', '9'], a: '7' }
+  ];
+  const S7 = addShard({ id: 'crow', name: '夜鴉的秘密寶物', x: 52.6, y: 1.3, z: 1.8, visible: false });
+  const box = document.createElement('div'); box.className = 'quizM'; document.body.appendChild(box);
+  let k = 0;
+  function ask(msg = '') {
+    const Q = QS[k], ch = [...Q.ch].sort(() => Math.random() - .5);
+    box.innerHTML = `<div class="box"><button class="close">✕ 先離開</button><div class="hd">🦉 稀有商人・夜鴉的暗號</div>
+      <div class="pr">${QS.map((_, i) => `<i class="${i < k ? 'ok' : ''}"></i>`).join('')}</div>
+      <div class="q" style="font-size:26px">「${Q.q}」</div><div class="ch">${ch.map(c => `<button>${c}</button>`).join('')}</div><div class="msg">${msg}</div></div>`;
+    box.querySelector('.close').onclick = () => { box.style.display = 'none'; };
+    box.querySelectorAll('.ch button').forEach(b => b.onclick = () => {
+      box.querySelectorAll('.ch button').forEach(x => x.disabled = true);
+      if (b.textContent === Q.a) { b.classList.add('right'); SFX.ok(); k++;
+        if (k >= QS.length) setTimeout(() => { box.style.display = 'none'; reveal(S7); burst(S7.obj.position, 0xb8a8ff, 40); SFX.fanfare(); toast('🦉 嘿嘿……你真的認識我呢。寶物送你！'); }, 700);
+        else setTimeout(() => ask('嘿嘿，答對了……下一題。'), 700);
+      } else { b.classList.add('wrong'); SFX.wrong(); setTimeout(() => { box.style.display = 'none'; toast('🦉 嘿嘿，不對喔～去鎮上多問問吧。'); }, 900); }
+    });
+  }
+  window.__fire = window.__fire || {};
+  window.__fire.crow = () => {
+    document.getElementById('dlg').style.display = 'none';
+    if (got.has('crow') || S7.visible) { toast('🦉 寶物已經給你囉，嘿嘿。'); return; }
+    k = 0; box.style.display = 'flex'; ask('「想要我的秘密寶物？答對三個關於我的問題……鎮上的人都知道一點點。」');
+  };
+}
+
+// ── 第二批的 NPC 線索與按鈕 ──
+hint('鐵叔', '住宅高台在修屋頂，搭了好高的鷹架……爬上去能看見整座鎮！');
+hint('岩爺', '我鋪子後面靠城牆有把長梯，以前衛兵都從那裡上巡邏道。');
+hint('岩爺', '夜鴉每次都要我在刀柄刻 <b>7</b> 顆星，說那是他的幸運數字。');
+hint('薄荷', '夜鴉養了一隻叫「<b>咕咕</b>」的貓頭鷹，常常來偷吃藥草！');
+hint('星眠', '夜鴉總是穿著一身<b>紫色</b>的斗篷，好神秘喔。');
+hint('星眠', '聽說晚上勇者之泉的劍會發光，好像在指路呢。<br><button class="fbtn" onclick="__fire.rest()">🛏️ 住一晚（切換白天／晚上）</button>');
+hint('夜鴉', '<button class="fbtn" onclick="__fire.crow()">🗝️ 說出暗號</button>');
+window.__NIGHT = NIGHT;   // 測試用
