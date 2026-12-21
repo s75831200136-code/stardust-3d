@@ -206,7 +206,7 @@ const stations={};
   for(let i=0;i<7;i++){const lg=new THREE.Mesh(new THREE.CylinderGeometry(.08,.1,.9),wood);const a=i*.9;lg.position.set(Math.cos(a)*.35,.05,Math.sin(a)*.35);lg.rotation.set(Math.PI/2,0,a);g.add(lg);}
   g.userData={liq,top:new THREE.Vector3(0,1.2,0),idle(t,dt){ // 爐火與小泡泡
     if(Math.random()<.9)FX.emit({x:R(-.5,.5),y:.1,z:R(-.5,.5),vy:R(.6,1.4),color:Math.random()<.5?'#ff7a1a':'#ffc24a',size:R(.15,.3),size1:0,life:R(.4,.8),drag:.99});
-    if(Math.random()<.25){const a=R(0,6.28),r=R(0,.75);FX.emit({x:Math.cos(a)*r,y:1.17,z:Math.sin(a)*r,vy:R(.2,.5),color:liq.material.emissive.getStyle(),size:.12,size1:.22,life:.5});}}};
+    if(Math.random()<.25){const a=R(0,6.28),r=R(0,.75);FX.emit({x:Math.cos(a)*r,y:liq.position.y+.02,z:Math.sin(a)*r,vy:R(.2,.5),color:liq.material.emissive.getStyle(),size:.12,size1:.22,life:.5});}}};
   stations.potion=g; }
 // 鐵砧
 { const g=new THREE.Group();
@@ -250,9 +250,9 @@ function useModel(k,file,H,rotY,keep,after){
     const st=stations[k];st.children.forEach(ch=>{if(!keep.includes(ch))ch.visible=false;});st.add(m);
     b=new THREE.Box3().setFromObject(m);after(st.userData,b);st.userData.model=m;},undefined,e=>console.warn('模型載入失敗，用方塊版',file,e));
 }
-useModel('potion','大鍋.glb',1.45,0,[stations.potion.userData.liq],(u,b)=>{const w=b.max.x-b.min.x;u.liq.position.y=b.max.y*RIM;u.liq.scale.setScalar(w*.36/.9);u.top.y=u.liq.position.y;});
-useModel('equip','鐵砧.glb',1.35,Math.PI/2,[stations.equip.userData.ingot,stations.equip.userData.hammer],(u,b)=>{u.ingot.position.y=b.max.y+.05;u.top.y=b.max.y+.05;u.hammer.position.y=b.max.y+.3;});
-useModel('alchemy','鍊金台.glb',1.15,0,[stations.alchemy.userData.c1,stations.alchemy.userData.c2],(u,b)=>{u.top.y=b.max.y+.45;});
+useModel('potion','大鍋.glb',1.65,0,[stations.potion.userData.liq],(u,b)=>{const w=b.max.x-b.min.x;u.liq.position.y=b.max.y*RIM;u.liq.scale.setScalar(w*.36/.9);u.top.y=u.liq.position.y;});
+useModel('equip','鐵砧.glb',1.35,Math.PI/2,[stations.equip.userData.ingot,stations.equip.userData.hammer],(u,b)=>{u.ingot.position.y=b.max.y+.05;u.top.y=b.max.y+.05;u.hammer.position.set(.62,b.max.y+.12,0);});
+useModel('alchemy','鍊金台.glb',1.35,0,[stations.alchemy.userData.c1,stations.alchemy.userData.c2],(u,b)=>{u.top.y=b.max.y+.45;});
 
 /* ---------------- 成品模型 ---------------- */
 function bottle(liquid,core){const g=new THREE.Group();
@@ -366,19 +366,19 @@ async function gather(r,top){
 function orbAura(dt){orbs.forEach(o=>{const c=o.userData.c;if(Math.random()<.5)FX.emit({x:o.position.x+R(-.08,.08),y:o.position.y+R(-.08,.08),z:o.position.z+R(-.08,.08),color:c==='rainbow'?rainbow():c,size:.25,size1:0,life:.3});});}
 // ② 藥水：大鍋
 async function fusePotion(r){
-  const liq=stations.potion.userData.liq.material;const target=new THREE.Color(r.liquid);const c0=liq.color.clone();
+  const liq=stations.potion.userData.liq.material;const target=new THREE.Color(r.liquid);const c0=liq.color.clone();const L=stations.potion.userData.liq.position.y;
   for(const o of [...orbs]){
     const from=o.position.clone();
-    await tween(260,k=>{o.position.lerpVectors(from,new THREE.Vector3(from.x*.3,1.15,from.z*.3),k*k);});
+    await tween(260,k=>{o.position.lerpVectors(from,new THREE.Vector3(from.x*.3,L,from.z*.3),k*k);});
     scene.remove(o);orbs.splice(orbs.indexOf(o),1);
-    burst(new THREE.Vector3(o.position.x,1.2,o.position.z),26,o.userData.c==='rainbow'?rainbow:o.userData.c,3,{up:1,lift:2,gravity:7});
-    burst(new THREE.Vector3(o.position.x,1.2,o.position.z),14,'#bfe',2,{lift:2.5,gravity:8,size:.12});
+    burst(new THREE.Vector3(o.position.x,L+.05,o.position.z),26,o.userData.c==='rainbow'?rainbow:o.userData.c,3,{up:1,lift:2,gravity:7});
+    burst(new THREE.Vector3(o.position.x,L+.05,o.position.z),14,'#bfe',2,{lift:2.5,gravity:8,size:.12});
     shakeAmt=.05;
   }
   say('攪一攪……顏色變了！');
   await tween(1100,k=>{liq.color.lerpColors(c0,target,k);liq.emissive.lerpColors(new THREE.Color('#1d5a2a'),target,k);liq.emissiveIntensity=1.2-k*.5;camK=easeIO(k)*.5;
-    for(let i=0;i<3;i++){const a=R(0,6.28),rr=R(0,.8);FX.emit({x:Math.cos(a)*rr,y:1.18,z:Math.sin(a)*rr,vy:R(.5,1.6),color:target,size:R(.1,.22),size1:.3,life:R(.4,.8)});}
-    if(Math.random()<.3)FX.emit({x:R(-.3,.3),y:1.2,z:R(-.3,.3),vy:R(1.5,2.5),vx:R(-.4,.4),color:'#fff',size:.15,size1:0,life:.6});});
+    for(let i=0;i<3;i++){const a=R(0,6.28),rr=R(0,.8);FX.emit({x:Math.cos(a)*rr,y:L+.03,z:Math.sin(a)*rr,vy:R(.5,1.6),color:target,size:R(.1,.22),size1:.3,life:R(.4,.8)});}
+    if(Math.random()<.3)FX.emit({x:R(-.3,.3),y:L+.05,z:R(-.3,.3),vy:R(1.5,2.5),vx:R(-.4,.4),color:'#fff',size:.15,size1:0,life:.6});});
 }
 // ② 裝備：鐵砧 + 點擊敲打
 function tapShow(){$('#tap').classList.add('show');}

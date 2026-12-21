@@ -356,8 +356,8 @@ function gate(z, y, name) {
   BLK_GATE[z] = grab(g0);
   label(name, 0, y + WALL_H + 3.2, z, '#ffe27a', 1.2);
 }
-gate(-HALF, 4, '北門・往星落遺跡');
-gate(HALF, 0, '南門・往晨星草原');
+gate(-HALF, 4, '北門・往晨星草原');
+gate(HALF, 0, '南門・往冒險地圖');
 // 西門：往迷霧森林（藤蔓、青苔、霧氣，從鎮裡就看得出那邊是森林）
 {
   const g0 = scene.children.length, X = -HALF, VINE = M(0x2f6b3a), MOSS = M(0x4f7d45);
@@ -740,8 +740,8 @@ function move(dx, dz) {
 const areaEl = document.getElementById('area');
 let curArea = '';
 function areaAt(x, z) {
-  if (z > HALF - 4 && Math.abs(x) < 7) return ['南門', '出生點・往晨星草原'];
-  if (z < -HALF + 4 && Math.abs(x) < 7) return ['北門', '往星落遺跡'];
+  if (z > HALF - 4 && Math.abs(x) < 7) return ['南門', '出生點・往冒險地圖'];
+  if (z < -HALF + 4 && Math.abs(x) < 7) return ['北門', '往晨星草原'];
   if (x < -HALF + 4 && Math.abs(z) < 7) return ['西門', '往迷霧森林'];
   if (x * x + z * z < 22 * 22) return ['星落廣場', '星之噴泉・市集'];
   if (inR(PLATS[0], x, z)) return ['星辰觀測台', '全鎮最高的地標'];
@@ -1146,7 +1146,7 @@ function tick() {
     h.position.copy(h.parent.worldToLocal(w)); h.updateMatrixWorld(true);
   }
   // 城門外：先擋回來
-  if (Math.abs(P.z) > HALF - 1.5) { toast(P.z < 0 ? '🏛️ 星落遺跡（之後接上）' : '🌾 晨星草原（之後接上）'); P.z = Math.sign(P.z) * (HALF - 3); }
+  if (Math.abs(P.z) > HALF - 1.5) { toast(P.z < 0 ? '🌾 晨星草原（之後接上）' : '🗺️ 冒險地圖（之後接上）'); P.z = Math.sign(P.z) * (HALF - 3); }
   if (P.x < -(HALF - 1.5)) { toast('🌲 迷霧森林（之後接上）'); P.x = -(HALF - 3); }
   if (window.__WFOG) { const t = performance.now() / 1000; for (const w of window.__WFOG) { w.f.position.z = w.b.z + Math.sin(t * 0.25 + w.p) * 2.5; w.f.position.x = w.b.x + Math.cos(t * 0.18 + w.p) * 1.5; } }
   // 鏡頭
