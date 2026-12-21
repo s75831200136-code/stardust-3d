@@ -35,6 +35,15 @@
 </style>
 </head>
 <body>
+<!-- 手機直拿時蓋上「請轉橫向」提示（iPhone 的 Safari 不能用程式鎖定方向，只能提示；平板不限制） -->
+<style>
+#rotate{display:none;position:fixed;inset:0;z-index:9999;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:radial-gradient(ellipse at 50% 40%,#2a3a8a 0%,#0b1030 65%,#04061a 100%);color:#ffe27a;font-family:'Microsoft JhengHei',sans-serif;text-align:center}
+#rotate .ph{width:58px;height:96px;border:4px solid #ffe27a;border-radius:12px;animation:rotPh 2s ease-in-out infinite}
+#rotate b{font-size:24px;letter-spacing:4px}#rotate span{font-size:15px;color:#cfd8ff}
+@keyframes rotPh{0%,25%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
+@media (orientation: portrait) and (max-width: 600px) and (pointer: coarse){#rotate{display:flex}}
+</style>
+<div id="rotate"><div class="ph"></div><b>請把手機轉成橫向</b><span>星塵勇者要橫著玩，畫面才看得清楚喔！</span></div>
 <!-- 開場遮罩：一打開就蓋住城鎮，等選角.js 打開開場旁白／勇者殿堂才拿掉（避免先閃一下城鎮） -->
 <div id="boot" style="position:fixed;inset:0;z-index:600;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 40%,#2a3a8a 0%,#0b1030 60%,#04061a 100%);color:#ffe27a;font-family:'Microsoft JhengHei',sans-serif">
   <div style="width:70px;height:70px;border-radius:50%;background:radial-gradient(circle,#fff 0%,#ffe27a 30%,#c9a22700 70%);box-shadow:0 0 50px #ffd45a;animation:bootP 1.6s ease-in-out infinite"></div>
@@ -65,10 +74,15 @@ const grab = from => scene.children.slice(from).filter(o => !o.isSprite);
 
 // ════════ 基本場景 ════════
 const cv = document.getElementById('c');
-const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+// 手機／平板省效能模式：觸控裝置自動開（網址加 ?hq 強制高畫質、?lite 強制省效能）
+const LITE = /[?&]lite/.test(location.search) || (!/[?&]hq/.test(location.search) && (navigator.maxTouchPoints > 1 || matchMedia('(pointer: coarse)').matches));
+window.__LITE = LITE;
+const MODEL_DIR = LITE ? '輕量' : '遊戲用';   // 輕量：三角面約 2～3 成的減面版
+const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: !LITE || devicePixelRatio < 2, powerPreference: 'high-performance' });
+let PR_MAX = LITE ? 1.25 : 1.5;
+renderer.setPixelRatio(Math.min(devicePixelRatio, PR_MAX));
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.type = LITE ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 const scene = new THREE.Scene();
 const SKY = 0xf0b878;
@@ -94,7 +108,7 @@ const camera = new THREE.PerspectiveCamera(55, 1, 0.1, 400);
 scene.add(new THREE.HemisphereLight(0xb8c8ff, 0x5a4a5a, 1.0));
 const sun = new THREE.DirectionalLight(0xffc488, 2.8);
 sun.position.set(-80, 48, 30); sun.castShadow = true;
-sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.mapSize.set(LITE ? 1024 : 2048, LITE ? 1024 : 2048);
 Object.assign(sun.shadow.camera, { left: -95, right: 95, top: 95, bottom: -95, near: 1, far: 220 });
 sun.shadow.bias = -0.0006;
 scene.add(sun);
@@ -782,9 +796,9 @@ const LANDMARKS = [
   { f: '北門', x: 0, z: -HALF, fit: 'w', size: 22, rot: -Math.PI / 2, hide: () => BLK_GATE[-HALF], col: 0 }
 ];
 loadEl.textContent = `⏳ 載入地標模型 0/${LANDMARKS.length}`;
-LANDMARKS.forEach(L => loader.load(`../模型/星落鎮/遊戲用/${encodeURIComponent(L.f)}.glb`, gl => {
+LANDMARKS.forEach(L => loader.load(`../模型/星落鎮/${MODEL_DIR}/${encodeURIComponent(L.f)}.glb`, gl => {
   const m = gl.scene; m.rotation.y = L.rot;
-  m.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; if (o.material.map) o.material.map.anisotropy = renderer.capabilities.getMaxAnisotropy(); } });
+  m.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; if (o.material.map) o.material.map.anisotropy = LITE ? 4 : renderer.capabilities.getMaxAnisotropy(); } });
   m.updateMatrixWorld(true);
   let b = new THREE.Box3().setFromObject(m), sz = b.getSize(new THREE.Vector3());
   const k = L.size / (L.fit === 'h' ? sz.y : Math.max(sz.x, sz.z)); m.scale.setScalar(k);
@@ -821,7 +835,7 @@ const BUILDINGS = [
 ];
 const NOHIT = { x0: 1e9, x1: 1e9, z0: 1e9, z1: 1e9, y0: 0 };
 const fileCache = {};
-function loadGLB(f) { return fileCache[f] ||= new Promise((ok, no) => loader.load(`../模型/星落鎮/遊戲用/${encodeURIComponent(f)}.glb`, ok, undefined, no)); }
+function loadGLB(f) { return fileCache[f] ||= new Promise((ok, no) => loader.load(`../模型/星落鎮/${MODEL_DIR}/${encodeURIComponent(f)}.glb`, ok, undefined, no)); }
 BUILDINGS.forEach(B => loadGLB(B.f).then(gl => {
   const m = gl.scene.clone(true);
   m.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; if (B.tint) { o.material = o.material.clone(); o.material.color.setHex(B.tint); } } });
@@ -860,7 +874,7 @@ function placeInstanced(kind, gl, list) {
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
   meshes.forEach(src => {
     const im = new THREE.InstancedMesh(src.geometry, src.material, list.length);
-    im.castShadow = kind !== '花叢'; im.receiveShadow = true;
+    im.castShadow = kind !== '花叢' && !(LITE && (kind === '灌木' || kind === '岩石' || kind === '柵欄')); im.receiveShadow = true;
     list.forEach((p, i) => {
       q.setFromAxisAngle(up, p.rot - YAW[PROP_FRONT]);
       m4.compose(new THREE.Vector3(p.x, p.y, p.z), q, new THREE.Vector3(p.s, p.s, p.s)).multiply(norm).multiply(src.matrixWorld);
@@ -1047,6 +1061,25 @@ function resize() { renderer.setSize(innerWidth, innerHeight, false); camera.asp
 addEventListener('resize', resize); resize();
 const clock = new THREE.Clock();
 let bob = 0; const VEL = { x: 0, z: 0 };
+// ── 點光源輪替：場上有 30 多盞點光源，每個像素都要算一遍太吃效能 → 只開離勇者最近的幾盞（盞數固定，不會重新編譯著色器）
+const LP_N = LITE ? 4 : 10, _lv = new THREE.Vector3(); let LP = [], lpT = -9;
+function lightPool(t) {
+  if (t - lpT < 0.3) return; lpT = t;
+  LP.length = 0; scene.traverse(o => { if (o.isPointLight) LP.push(o); });
+  const on = [];
+  for (const l of LP) { let p = l.parent, ok = true; while (p) { if (!p.visible) { ok = false; break; } p = p.parent; } if (!ok) continue;
+    l.getWorldPosition(_lv); on.push([Math.hypot(_lv.x - P.x, _lv.y - P.y, _lv.z - P.z) - (l.distance || 10) - (l.intensity > 20 ? 30 : 0), l]); }
+  on.sort((a, b) => a[0] - b[0]); on.forEach(([, l], i) => l.visible = i < LP_N);
+}
+// ── 自動解析度：連續卡頓就降一點畫面解析度，順了再慢慢升回來
+let frT = 0, frN = 0;
+function autoRes(dt) {
+  frT += dt; frN++; if (frT < 2) return;
+  const fps = frN / frT; frT = frN = 0;
+  const pr = renderer.getPixelRatio(), lo = LITE ? 0.85 : 1;
+  if (fps < 45 && pr > lo) renderer.setPixelRatio(Math.max(lo, pr - 0.15));
+  else if (fps > 57 && pr < Math.min(devicePixelRatio, PR_MAX)) renderer.setPixelRatio(Math.min(devicePixelRatio, PR_MAX, pr + 0.1));
+}
 function tick() {
   const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
   // 輸入方向（相對鏡頭）
@@ -1134,7 +1167,9 @@ function tick() {
   if (an && an !== curArea) { curArea = an; areaEl.innerHTML = `${an}<small>${sub}</small>`; areaEl.style.opacity = 1; clearTimeout(areaEl.h); areaEl.h = setTimeout(() => areaEl.style.opacity = 0, 2200); }
   if (!an) curArea = '';
   drawMini();
-  renderer.render(scene, camera);
+  lightPool(t);
+  if (document.getElementById('hall')?.style.display !== 'block') renderer.render(scene, camera);   // 勇者殿堂打開時城鎮不用畫（省一半效能）
+  autoRes(dt);
   requestAnimationFrame(tick);
 }
 P.y = ground(P.x, P.z);
@@ -1167,7 +1202,7 @@ addEventListener('appinstalled', () => { ib.style.display = 'none'; });
 // 全螢幕：按鈕或 F 鍵切換；裝成 App 開啟時，第一次點畫面就自動全螢幕
 const fsb = document.getElementById('fsBtn'), root = document.documentElement;
 const isFS = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
-const goFS = () => (root.requestFullscreen || root.webkitRequestFullscreen)?.call(root, { navigationUI: 'hide' })?.catch?.(() => {});
+const goFS = () => { const pr = (root.requestFullscreen || root.webkitRequestFullscreen)?.call(root, { navigationUI: 'hide' }); pr?.then?.(() => screen.orientation?.lock?.('landscape').catch(() => {})).catch?.(() => {}); };   // 全螢幕後順便鎖橫向（Android 可以，iPhone 不支援）
 const exitFS = () => (document.exitFullscreen || document.webkitExitFullscreen)?.call(document);
 const toggleFS = () => isFS() ? exitFS() : goFS();
 fsb.addEventListener('click', e => { e.stopPropagation(); toggleFS(); });

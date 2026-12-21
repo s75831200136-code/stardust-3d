@@ -318,7 +318,7 @@ const $ = s => hall.querySelector(s);
 
 // 殿堂自己的 3D 舞台（獨立 renderer；關掉殿堂就停止繪製）
 const cv = $('canvas'), R = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true });
-R.setPixelRatio(Math.min(devicePixelRatio, 2)); R.outputColorSpace = THREE.SRGBColorSpace; R.shadowMap.enabled = true;
+R.setPixelRatio(Math.min(devicePixelRatio, window.__LITE ? 1.5 : 2)); R.outputColorSpace = THREE.SRGBColorSpace; R.shadowMap.enabled = true;
 const S3 = new THREE.Scene(), cam = new THREE.PerspectiveCamera(36, 1, 0.1, 200);
 S3.add(new THREE.HemisphereLight(0xcfd8ff, 0x2a2440, 1.6));
 const key = new THREE.DirectionalLight(0xfff2d8, 2.4); key.position.set(4, 9, 8); key.castShadow = true;
