@@ -232,7 +232,8 @@ function inR(r, x, z) { return x >= r.x0 && x <= r.x1 && z >= r.z0 && z <= r.z1;
 function ground(x, z) {
   for (const s of STAIRS) if (inR(s, x, z)) {
     const t = s.axis === 'z' ? (z - s.z0) / (s.z1 - s.z0) : (x - s.x0) / (s.x1 - s.x0);
-    return s.h0 + (s.h1 - s.h0) * t;
+    const n = Math.max(4, Math.round(Math.abs(s.h1 - s.h0) / 0.35)), i = Math.min(n - 1, Math.floor(t * n));
+    return Math.max(s.h0 + (s.h1 - s.h0) * (i + 0.5) / n, 0.05);   // 站在第 i 階的階面上
   }
   if (inR(BRIDGE, x, z)) return 0.9 * Math.sin(Math.PI * (x - BRIDGE.x0) / (BRIDGE.x1 - BRIDGE.x0));
   for (const p of PLATS) if (inR(p, x, z)) return p.h;
@@ -576,9 +577,9 @@ function npc(x, z, color, name, line, face = 0) {
   const y = ground(x, z), g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = face;
   const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.6, 1.1, 4, 10), M(color)); body.position.y = 1.15; body.castShadow = true; g.add(body);
   const head = new THREE.Mesh(new THREE.SphereGeometry(0.5, 14, 10), M(0xffd8b0)); head.position.y = 2.45; head.castShadow = true; g.add(head);
-  scene.add(g); solidCirc(x, z, 0.9);
+  scene.add(g); const circ = { x, z, r: 0.9 }; CIRCS.push(circ);
   const lb = name ? label(name, x, y + 3.6, z, '#ffffff', 0.75) : null;
-  const n = { g, x, z, name, line, lb }; NPCS.push(n); return n;
+  const n = { g, x, z, name, line, lb, circ }; NPCS.push(n); return n;
 }
 npc(-46, 43.5, 0xb83a2a, '武器商・鐵叔', '歡迎！好劍配好勇者。（商店畫面之後接上）', Math.PI);
 npc(-50, -5.5, 0x6a5a4a, '鍛造師傅・岩爺', '帶材料來，我幫你把裝備敲得更強！', 0);
@@ -624,7 +625,7 @@ cv.addEventListener('pointerdown', e => {
     joy.id = e.pointerId; joy.cx = e.clientX; joy.cy = e.clientY;
     joyEl.style.left = (e.clientX - 65) + 'px'; joyEl.style.top = (e.clientY - 65) + 'px'; joyEl.style.bottom = 'auto';
   } else if (look.id === null) { look.id = e.pointerId; look.lx = e.clientX; look.ly = e.clientY; }
-  cv.setPointerCapture(e.pointerId);
+  try { cv.setPointerCapture(e.pointerId); } catch (_) {}
 });
 cv.addEventListener('pointermove', e => {
   if (e.pointerId === joy.id) {
@@ -661,9 +662,22 @@ function blockedAt(x, z, fromY) {
   for (const c of CIRCS) if ((x - c.x) ** 2 + (z - c.z) ** 2 < (c.r + P.R) ** 2) return true;
   return false;
 }
+function camBlocked(x, y, z) {
+  if (y < ground(x, z) + 0.3) return true;
+  const out = Math.abs(x) > HALF - 0.6 || Math.abs(z) > HALF - 0.6;
+  if (out && y < WALL_H + 1 && !(Math.abs(x) < 4 && Math.abs(z) > HALF - 3)) return true;
+  for (const b of BOXES) if (x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1 && y < b.y0 + (b.h || 6.5)) return true;
+  return false;
+}
 function move(dx, dz) {
   const fy = P.y + (P.onGround ? 0 : 0.6);
   if (!blockedAt(P.x + dx, P.z + dz, fy)) { P.x += dx; P.z += dz; return; }
+  if (blockedAt(P.x, P.z, fy) && !(Math.abs(P.x + dx) > HALF - 1.2 || Math.abs(P.z + dz) > HALF - 1.2)) { P.x += dx; P.z += dz; return; }   // 被別人擠進碰撞圈 → 讓勇者走得出來
+  // 擋住時試著稍微偏一點方向繞過去（路燈、樹這類圓形障礙不會卡住），再不行才沿牆滑動
+  for (const a of [0.35, -0.35, 0.7, -0.7, 1.05, -1.05, 1.4, -1.4, 1.75, -1.75]) {
+    const c = Math.cos(a), sn = Math.sin(a), k = 0.85, rx = (dx * c - dz * sn) * k, rz = (dx * sn + dz * c) * k;
+    if (!blockedAt(P.x + rx, P.z + rz, fy)) { P.x += rx; P.z += rz; return; }
+  }
   if (!blockedAt(P.x + dx, P.z, fy)) P.x += dx;          // 沿牆滑動
   else if (!blockedAt(P.x, P.z + dz, fy)) P.z += dz;
 }
@@ -687,10 +701,12 @@ function areaAt(x, z) {
 }
 const actBtn = document.getElementById('act'), dlg = document.getElementById('dlg'), toastEl = document.getElementById('toast');
 let near = null, gold = 0, opened = 0;
+const ACTS = [], TICKS = [], MINIS = [];   // 外掛模組（碎片.js 等）用的互動點、每幀更新、小地圖圖層
 actBtn.onclick = () => doAct();
 function doAct() {
   if (dlg.style.display === 'block') { dlg.style.display = 'none'; return; }
   if (!near) return;
+  if (near.act) { near.act(); return; }
   if (near.lid) {
     if (near.open) return; near.open = true; opened++; gold += near.gold; if (near.glow) near.glow.intensity = 0; if (near.model) near.model.rotation.z = 0;
     toast(`💰 獲得 ${near.gold} 金幣！`);
@@ -719,6 +735,7 @@ function drawMini() {
   mg.drawImage(mapBase, 0, 0);
   mg.fillStyle = '#ffe27a'; NPCS.forEach(n => { mg.beginPath(); mg.arc(T(n.x), T(n.z), 4, 0, 7); mg.fill(); });
   mg.fillStyle = '#c9a227'; CHESTS.forEach(c => { if (!c.open) mg.fillRect(T(c.x) - 4, T(c.z) - 4, 8, 8); });
+  MINIS.forEach(f => f(mg, T));
   mg.save(); mg.translate(T(P.x), T(P.z)); mg.rotate(-P.yaw + Math.PI);
   mg.fillStyle = '#ff4a4a'; mg.beginPath(); mg.moveTo(0, -11); mg.lineTo(8, 8); mg.lineTo(-8, 8); mg.closePath(); mg.fill(); mg.restore();
 }
@@ -750,8 +767,8 @@ LANDMARKS.forEach(L => loader.load(`../模型/星落鎮/遊戲用/${encodeURICom
   if (L.col) { const sz2 = new THREE.Box3().setFromObject(m).getSize(new THREE.Vector3()); const ci = CIRCS.findIndex(q => q.x === L.x && q.z === L.z); if (ci >= 0) CIRCS[ci].r = Math.max(sz2.x, sz2.z) * L.col; }
   { // 依模型外框加碰撞：觀測塔整個底座、城門兩側塔樓（中間拱門可以走）
     const bb = new THREE.Box3().setFromObject(m), y0 = gy;
-    if (L.f === '星辰觀測塔') BOXES.push({ x0: bb.min.x * 0.9, x1: bb.max.x * 0.9, z0: L.z - (L.z - bb.min.z) * 0.8, z1: L.z + (bb.max.z - L.z) * 0.8, y0 });
-    if (L.f.endsWith('門')) for (const sgn of [-1, 1]) BOXES.push({ x0: sgn < 0 ? bb.min.x : 4.8, x1: sgn < 0 ? -4.8 : bb.max.x, z0: bb.min.z, z1: bb.max.z, y0 });
+    if (L.f === '星辰觀測塔') BOXES.push({ x0: bb.min.x * 0.9, x1: bb.max.x * 0.9, z0: L.z - (L.z - bb.min.z) * 0.8, z1: L.z + (bb.max.z - L.z) * 0.8, y0, h: bb.max.y - y0 });
+    if (L.f.endsWith('門')) for (const sgn of [-1, 1]) BOXES.push({ x0: sgn < 0 ? bb.min.x : 4.8, x1: sgn < 0 ? -4.8 : bb.max.x, z0: bb.min.z, z1: bb.max.z, y0, h: bb.max.y - y0 });
   }
   L.model = m; loaded++;
   loadEl.textContent = loaded === LANDMARKS.length ? '' : `⏳ 載入地標模型 ${loaded}/${LANDMARKS.length}`;
@@ -789,7 +806,7 @@ BUILDINGS.forEach(B => loadGLB(B.f).then(gl => {
     S.objs.forEach(o => o.visible = false);
     S.boxes.forEach(b => Object.assign(b, NOHIT)); S.circs.forEach(q => q.r = 0);
     S.labels.forEach(l => l.position.y = bb.max.y + 1.2); });
-  BOXES.push({ x0: bb.min.x + 0.6, x1: bb.max.x - 0.6, z0: bb.min.z + 0.6, z1: bb.max.z - 0.6, y0: gy });
+  BOXES.push({ x0: bb.min.x + 0.6, x1: bb.max.x - 0.6, z0: bb.min.z + 0.6, z1: bb.max.z - 0.6, y0: gy, h: bb.max.y - gy });
   B.model = m;
   console.log('建築', B.f, B.slots[0], '尺寸', bb.getSize(new THREE.Vector3()).toArray().map(v => v.toFixed(1)).join(' × '));
 }).catch(() => {}));
@@ -839,6 +856,44 @@ for (const kind of Object.keys(PROP_FIT)) loadGLB(kind).then(gl => {
   console.log('小物件', kind, kind === '柵欄' ? FENCES.length + ' 條' : PROPS[kind].length + ' 個');
 }).catch(() => {});
 window.__PROPS = PROPS;
+
+// ════════ 武器店展示台：5 件 Tripo 武器懸浮旋轉展示 ════════
+const WEAPON_SHOW = [];
+{
+  const stand = (x, z, w) => {
+    const g = new THREE.Group(); g.position.set(x, ground(x, z), z); scene.add(g);
+    const base = new THREE.Mesh(new THREE.BoxGeometry(w, 0.9, 1.6), MAT.stone); base.position.y = 0.45; base.castShadow = base.receiveShadow = true; g.add(base);
+    const top = new THREE.Mesh(new THREE.BoxGeometry(w + 0.2, 0.12, 1.8), M(0x1a2a4a)); top.position.y = 0.96; g.add(top);
+    for (const zz of [-0.92, 0.92]) { const t = new THREE.Mesh(new THREE.BoxGeometry(w + 0.24, 0.08, 0.06), M(0xc9a227)); t.position.set(0, 1.0, zz); g.add(t); }
+    solidBox(x, z, w + 0.3, 2);
+  };
+  // 左台：劍、盾；右台：弓、迴旋鏢、炸彈（門在中間 x=-46）
+  stand(-52.2, 42.2, 5.2); stand(-39.6, 42.2, 7.2);
+  const items = [
+    { f: '星落之劍', x: -53.6, z: 42.2, h: 2.4, fit: 'h' },
+    { f: '星落之盾', x: -50.6, z: 42.2, h: 1.9, fit: 'max' },
+    { f: '星弦弓', x: -42.4, z: 42.2, h: 2.4, fit: 'h' },
+    { f: '星輪迴旋鏢', x: -39.6, z: 42.2, h: 1.6, fit: 'max' },
+    { f: '星爆炸彈', x: -36.8, z: 42.2, h: 1.2, fit: 'max' }
+  ];
+  items.forEach((it, i) => loader.load(`../模型/武器/遊戲用/${encodeURIComponent(it.f)}.glb`, gl => {
+    const m = gl.scene; m.updateMatrixWorld(true);
+    const bb = new THREE.Box3().setFromObject(m), sz = bb.getSize(new THREE.Vector3()), c = bb.getCenter(new THREE.Vector3());
+    const k = it.h / (it.fit === 'h' ? sz.y : Math.max(sz.x, sz.y, sz.z));
+    m.position.set(-c.x * k, -c.y * k, -c.z * k); m.scale.setScalar(k);
+    m.traverse(o => { if (o.isMesh) o.castShadow = true; });
+    const pivot = new THREE.Group(); pivot.add(m);
+    const y0 = ground(it.x, it.z) + 1.0 + it.h / 2 + 0.12; pivot.position.set(it.x, y0, it.z); scene.add(pivot);
+    const glow = new THREE.PointLight(0x7ce8ff, 6, 3.5); glow.position.set(it.x, y0, it.z + 0.6); scene.add(glow);
+    WEAPON_SHOW.push({ pivot, y0, ph: i * 1.3 });
+  }, undefined, () => {}));
+  label('⚔️ 新貨上架', -46, 5.2, 41.2, '#ffe27a', 0.8);
+  let last = performance.now();
+  (function spin(now) { const dt = Math.min(0.05, (now - last) / 1000); last = now; const t = now / 1000;
+    WEAPON_SHOW.forEach(w => { w.pivot.rotation.y += dt * 0.8; w.pivot.position.y = w.y0 + Math.sin(t * 1.6 + w.ph) * 0.08; });
+    requestAnimationFrame(spin); })(last);
+}
+window.__WEAPONS = WEAPON_SHOW;
 
 // ════════ Tripo 角色（減面版、靜態，尚未綁骨架：移動時維持同一姿勢） ════════
 // 角色模型原始正面各自不同：勇者朝 -Z（N）、獅王朝 +Z（S）；建築則是 +X
@@ -892,11 +947,14 @@ loadChar('勇者_動作').then(gl => {
   const g = fitChar(gl, 2.6, 0, HERO_FRONT);
   hero.children.forEach(o => o.visible = false); hero.add(g);
   const mixer = new THREE.AnimationMixer(gl.scene), act = {};
-  gl.animations.forEach(c => act[c.name] = mixer.clipAction(c));
+  gl.animations.forEach(c => {
+    act[c.name] = mixer.clipAction(c);
+  });
   if (act.walk) act.walk.timeScale = 1.3;
   if (act.slash) { act.slash.setLoop(THREE.LoopOnce); act.slash.clampWhenFinished = true; act.slash.timeScale = 1.6; }
   mixer.addEventListener('finished', e => { if (e.action === act.slash) heroAnim.busy = false; });
-  heroAnim = { mixer, act, cur: null, busy: false }; heroPlay('idle', 0);
+  let hip = null; gl.scene.traverse(o => { if (!hip && o.isBone && /hip|pelvis/i.test(o.name)) hip = o; });
+  heroAnim = { mixer, act, cur: null, busy: false, hip }; heroPlay('idle', 0);
   console.log('角色 勇者（動作版）已換上', Object.keys(act));
 }).catch(e => {
   console.warn('勇者動作版載入失敗，改用靜態版', e);
@@ -904,16 +962,32 @@ loadChar('勇者_動作').then(gl => {
     .catch(e2 => console.warn('勇者模型載入失敗，維持方塊人', e2));
 });
 // 星焰獅王：鎮外測試位置（南門外空地，從城門看得到；之後移到野外地圖）
-loadChar('星焰獅王').then(gl => {
-  const g = fitChar(gl, 4.2, YAW.N, 'S'); g.position.set(0, ground(0, HALF + 16), HALF + 16); scene.add(g);
-  console.log('角色 星焰獅王 放在南門外', g.position.toArray());
-}).catch(e => console.warn('獅王模型載入失敗', e));
+// 動作版：在門外繞圈走路（四足骨架＋走路動作）；載入失敗就改用靜態版站著
+const ANIM_MIXERS = [];
+let lionWalk = null;   // { g, c: 圓心, R, w: 角速度, a: 目前角度 }
+loadChar('星焰獅王_動作').then(gl => {
+  const g = fitChar(gl, 4.2, 0, 'S'); scene.add(g);
+  const mx = new THREE.AnimationMixer(gl.scene); if (gl.animations[0]) mx.clipAction(gl.animations[0]).play(); ANIM_MIXERS.push(mx);
+  lionWalk = { g, cx: 0, cz: HALF + 18, R: 7, w: 1.6 / 7, a: 0 };
+  console.log('角色 星焰獅王（動作版）在南門外繞圈');
+}).catch(e => {
+  console.warn('獅王動作版載入失敗，改用靜態版', e);
+  loadChar('星焰獅王').then(gl => { const g = fitChar(gl, 4.2, YAW.N, 'S'); g.position.set(0, ground(0, HALF + 16), HALF + 16); scene.add(g); })
+    .catch(e2 => console.warn('獅王模型載入失敗', e2));
+});
+// 武器商・鐵叔：Tripo 角色＋待機動作，取代膠囊（模型原始正面朝 +X）
+loadChar('武器店老闆_動作').then(gl => {
+  const n = NPCS.find(q => q.name === '武器商・鐵叔'); if (!n) return;
+  const g = fitChar(gl, 2.5, 0, 'E'); n.g.children.forEach(o => o.visible = false); n.g.add(g);
+  const mx = new THREE.AnimationMixer(gl.scene); if (gl.animations[0]) mx.clipAction(gl.animations[0]).play(); ANIM_MIXERS.push(mx);
+  console.log('角色 武器商・鐵叔 已換上');
+}).catch(e => console.warn('鐵叔模型載入失敗，維持膠囊', e));
 
 // ════════ 主迴圈 ════════
 function resize() { renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
 addEventListener('resize', resize); resize();
 const clock = new THREE.Clock();
-let bob = 0;
+let bob = 0; const VEL = { x: 0, z: 0 };
 function tick() {
   const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
   // 輸入方向（相對鏡頭）
@@ -921,6 +995,9 @@ function tick() {
   let iz = (keys.KeyS || keys.ArrowDown ? 1 : 0) - (keys.KeyW || keys.ArrowUp ? 1 : 0) + joy.y;
   const L = Math.hypot(ix, iz);
   const running = keys.ShiftLeft || keys.ShiftRight || Math.hypot(joy.x, joy.y) > 0.92;
+  ANIM_MIXERS.forEach(m => m.update(dt));
+  if (lionWalk) { const W = lionWalk; W.a += W.w * dt; const s = Math.sin(W.a), c = Math.cos(W.a);
+    W.g.position.set(W.cx + s * W.R, ground(W.cx + s * W.R, W.cz + c * W.R), W.cz + c * W.R); W.g.rotation.y = Math.atan2(c, -s); }
   for (const d of DUMMIES) { d.g.rotation.x = Math.sin(t * 22) * 0.3 * d.wob; d.wob = Math.max(0, d.wob - dt * 1.6); }
   if (heroAnim) { heroAnim.mixer.update(dt); if (!heroAnim.busy) heroPlay(L > 0.12 ? (running ? 'run' : 'walk') : 'idle'); }
   if (L > 0.12) {
@@ -930,8 +1007,7 @@ function tick() {
     // camYaw 是鏡頭在勇者「後方」的角度：前進方向 = -(sin,cos)
     const fx = -Math.sin(camYaw), fz = -Math.cos(camYaw), rx = Math.cos(camYaw), rz = -Math.sin(camYaw);
     const mx = (fx * -iz + rx * ix) * sp, mz = (fz * -iz + rz * ix) * sp;
-    const steps = Math.ceil(Math.hypot(mx, mz) / 0.25);
-    for (let i = 0; i < steps; i++) move(mx / steps, mz / steps);
+    const a = Math.min(1, dt * 14); VEL.x += (mx / dt - VEL.x) * a; VEL.z += (mz / dt - VEL.z) * a;
     const want = Math.atan2(mx, mz);
     let d = want - P.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); P.yaw += d * Math.min(1, dt * 12);
     bob += dt * (run ? 16 : 10);
@@ -940,6 +1016,9 @@ function tick() {
     // 否則鏡頭一轉、前方跟著轉，斜走或橫走會變成一直繞圈
     if (performance.now() - lastLook > 1500 && iz < -0.5 && Math.abs(ix) < 0.15) { let e = P.yaw + Math.PI - camYaw; e = Math.atan2(Math.sin(e), Math.cos(e)); camYaw += e * dt * 1.2; }
   }
+  if (L <= 0.12) { const a = Math.min(1, dt * 12); VEL.x -= VEL.x * a; VEL.z -= VEL.z * a; }
+  { const ex = VEL.x * dt, ez = VEL.z * dt, steps = Math.ceil(Math.hypot(ex, ez) / 0.25);
+    if (steps) for (let i = 0; i < steps; i++) move(ex / steps, ez / steps); }
   // 重力與地面
   const g = ground(P.x, P.z);
   if (P.onGround && g < P.y - 0.6) P.onGround = false;   // 走下岩壁 → 掉下去
@@ -947,16 +1026,27 @@ function tick() {
   else { P.vy -= 22 * dt; P.y += P.vy * dt; if (P.y <= g) { P.y = g; P.vy = 0; P.onGround = true; } }
   hero.position.set(P.x, P.y + (P.onGround && !heroAnim ? Math.abs(Math.sin(bob)) * 0.12 * (L > 0.12 ? 1 : 0) : 0), P.z);
   hero.rotation.y = P.yaw;
+  if (heroAnim && heroAnim.hip) {
+    const h = heroAnim.hip; hero.updateMatrixWorld(true);
+    const w = h.getWorldPosition(new THREE.Vector3()); w.x = hero.position.x; w.z = hero.position.z;
+    h.position.copy(h.parent.worldToLocal(w)); h.updateMatrixWorld(true);
+  }
   // 城門外：先擋回來
   if (Math.abs(P.z) > HALF - 1.5) { toast(P.z < 0 ? '🌾 晨星草原（之後接上）' : '🗺️ 冒險地圖（之後接上）'); P.z = Math.sign(P.z) * (HALF - 3); }
   // 鏡頭
   const tx = P.x, ty = P.y + 2.2, tz = P.z;
   let cx = tx + Math.sin(camYaw) * Math.cos(camPitch) * camDist, cz = tz + Math.cos(camYaw) * Math.cos(camPitch) * camDist;
   let cy = ty + Math.sin(camPitch) * camDist; cy = Math.max(cy, ground(cx, cz) + 1);
+  { const vx = (cx - tx) / camDist, vy = (cy - ty) / camDist, vz = (cz - tz) / camDist; let hitD = camDist;
+    for (let d = 0.8; d <= camDist; d += 0.35) { const px = tx + vx * d, py = ty + vy * d, pz = tz + vz * d;
+      if (camBlocked(px, py, pz)) { hitD = Math.max(1.2, d - 0.6); break; } }
+    if (hitD < camDist) { cx = tx + vx * hitD; cy = ty + vy * hitD; cz = tz + vz * hitD;
+      const cur = camera.position.distanceTo(new THREE.Vector3(tx, ty, tz)); if (cur > hitD) camera.position.set(cx, cy, cz); } }
   camera.position.lerp(new THREE.Vector3(cx, cy, cz), Math.min(1, dt * 10));
   camera.lookAt(tx, ty, tz);
   // 動畫
   animHero(t, dt);
+  for (const f of TICKS) f(t, dt);
   STAR.rotation.y += dt * 0.8; STAR.position.y = 39 + Math.sin(t * 1.5) * 0.6;
   FOUNT.rotation.y -= dt * 2.5; FOUNT.position.y = 11.6 + Math.sin(t * 2) * 0.15;
   forge.intensity = 26 + Math.sin(t * 13) * 6 + Math.sin(t * 7) * 4;
@@ -965,13 +1055,15 @@ function tick() {
   WALKERS.forEach(w => {
     const [x, z] = w.path[w.i], n = w.n, dx = x - n.g.position.x, dz = z - n.g.position.z, d = Math.hypot(dx, dz);
     if (d < 0.3) w.i = (w.i + 1) % w.path.length;
-    else { n.g.position.x += dx / d * dt * 2.6; n.g.position.z += dz / d * dt * 2.6; n.g.rotation.y = Math.atan2(dx, dz); }
+    else if (Math.hypot(P.x - n.g.position.x, P.z - n.g.position.z) > 2.2) { n.g.position.x += dx / d * dt * 2.6; n.g.position.z += dz / d * dt * 2.6; n.g.rotation.y = Math.atan2(dx, dz); }
+    n.circ.x = n.x = n.g.position.x; n.circ.z = n.z = n.g.position.z;
   });
   // 附近可互動
   near = null; let best = 3.4;
-  for (const n of NPCS) { const d = Math.hypot(n.x - P.x, n.z - P.z); if (d < best) { best = d; near = n; } }
+  for (const n of NPCS) { if (!n.name) continue; const d = Math.hypot(n.x - P.x, n.z - P.z); if (d < best) { best = d; near = n; } }
   for (const c of CHESTS) { const d = Math.hypot(c.x - P.x, c.z - P.z); if (!c.open && d < best) { best = d; near = c; } }
-  if (near) { actBtn.style.display = 'block'; actBtn.textContent = near.lid ? '📦 打開' : '💬 對話'; } else { actBtn.style.display = 'none'; dlg.style.display = 'none'; }
+  for (const a of ACTS) { if (a.off) continue; const d = Math.hypot(a.x - P.x, a.z - P.z); if (d < (a.r || 3.4) && d < best + 0.5 && Math.abs(P.y - (a.y ?? P.y)) < 3) { best = d; near = a; } }
+  if (near) { actBtn.style.display = 'block'; actBtn.textContent = near.btn || (near.lid ? '📦 打開' : '💬 對話'); } else { actBtn.style.display = 'none'; dlg.style.display = 'none'; }
   // 區域名稱
   const [an, sub] = areaAt(P.x, P.z);
   if (an && an !== curArea) { curArea = an; areaEl.innerHTML = `${an}<small>${sub}</small>`; areaEl.style.opacity = 1; clearTimeout(areaEl.h); areaEl.h = setTimeout(() => areaEl.style.opacity = 0, 2200); }
@@ -983,9 +1075,11 @@ function tick() {
 P.y = ground(P.x, P.z);
 camera.position.set(P.x, 8, P.z + 11);
 tick();
-window.__P = P; // 測試用
-window.__cam = () => camYaw;
+window.__P = P; window.__hero = hero; window.__heroAnim = () => heroAnim; // 測試用
+window.__G = { scene, camera, ground, P, toast, label, NPCS, MAT, CREEK, BRIDGE, PLATS, BOXES, CIRCS, ACTS, TICKS, MINIS };
+window.__cam = () => camYaw; window.__setCam = v => { camYaw = v; lastLook = performance.now(); }; window.__blk = blockedAt; window.__ground = ground;
 </script>
+<script type="module" src="碎片.js"></script>
 <button id="fsBtn" title="全螢幕（F 鍵）" style="position:fixed;right:14px;top:auto;bottom:170px;z-index:50;width:52px;height:52px;border:2px solid #c9a227;border-radius:50%;background:#16204aD9;color:#ffe27a;font:bold 24px sans-serif;cursor:pointer">⛶</button>
 <button id="installBtn" style="display:none;position:fixed;left:14px;top:96px;z-index:50;padding:9px 16px;border:2px solid #c9a227;border-radius:12px;background:#16204aE6;color:#ffe27a;font:bold 15px 'Microsoft JhengHei',sans-serif;cursor:pointer">⬇ 安裝成 App</button>
 <script>
