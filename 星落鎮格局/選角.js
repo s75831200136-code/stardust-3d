@@ -92,7 +92,7 @@ let S; try { S = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { S = {}; 
 S.cur = byId(S.cur) ? S.cur : 'sword'; S.lv ||= {}; S.form ||= {}; S.armor ||= {};
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
 const prog = id => (S.lv[id] ||= { lv: 1, exp: 0 });
-const needExp = lv => lv * 50;
+const needExp = lv => 12 + lv * 8;   // 和野外（草原、森林）同一條經驗曲線
 const stat = (h, k) => statAt(h.id, k, prog(h.id).lv);   // 每升 1 級，10 項能力都 +6%
 const played = id => { const p = prog(id); return p.lv > 1 || p.exp > 0; };
 function gainExp(n) {

@@ -740,7 +740,11 @@ const saveGold = () => { try { const p = JSON.parse(localStorage.getItem(WALLET_
 const expNeed = lv => 12 + lv * 8;
 const hudEl = document.getElementById('gold');
 function hud() { saveGold(); hudEl.innerHTML = `⭐ Lv${HERO.lv}　EXP ${HERO.exp}/${expNeed(HERO.lv)}　💰 ${HERO.gold}<br>📦 寶箱 ${HERO.opened}/${TOTAL_CHESTS}　✨ 星紋碎片 ${HERO.frag}/1　⚔ 擊敗 ${HERO.beaten}`; }
-function gainExp(n) { HERO.exp += n; let up = false; while (HERO.exp >= expNeed(HERO.lv)) { HERO.exp -= expNeed(HERO.lv); HERO.lv++; up = true; } hud(); return up; }
+function gainExp(n) { HERO.exp += n; let up = false; while (HERO.exp >= expNeed(HERO.lv)) { HERO.exp -= expNeed(HERO.lv); HERO.lv++; up = true; } saveLv(); hud(); return up; }
+// 等級和經驗：跟選角殿堂、迷霧森林同一份（stardust3d-heroes-v1 的 lv[目前勇者]）
+const HEROES_KEY = 'stardust3d-heroes-v1';
+try { const h = JSON.parse(localStorage.getItem(HEROES_KEY)) || {}, p = h.lv?.[h.cur || 'sword']; if (p) { HERO.lv = Math.max(1, p.lv | 0); HERO.exp = Math.max(0, p.exp | 0); } } catch {}
+function saveLv() { try { const h = JSON.parse(localStorage.getItem(HEROES_KEY)) || {}; h.lv ||= {}; h.lv[h.cur || 'sword'] = { lv: HERO.lv, exp: HERO.exp }; localStorage.setItem(HEROES_KEY, JSON.stringify(h)); } catch {} }
 
 // 勇者方塊（模型載入前的替身）
 const hero = new THREE.Group();

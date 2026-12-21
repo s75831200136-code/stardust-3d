@@ -467,11 +467,14 @@ function npc(x, z, color, name, talk, face = 0, hat = null) {
   const n = { g, x, z, name, talk, lb, mark }; NPCS.push(n); return n;
 }
 npc(92, -56, 0x5a6a3a, '路標・獵人阿杉', () => [
-  '嘿，小勇者！這裡是迷霧森林，從星落鎮西門出來就到了。',
+  ...(CUR_HERO() === 'archer' ? ['颯！你長這麼大啦？你爸爸以前常跟我在草原上一起打獵呢。'] : ['嘿，小勇者！西門的阿松跟你說過我吧？我是這片森林的獵人。']),
+  '星核碎掉那晚，有一片<b>星紋碎片</b>掉進了這座森林。從那天起，霧就再也沒散過。',
+  '森林裡的霧會一陣濃一陣淡。霧淡的時候，常常會看到平常看不到的東西喔。',
   '森林裡的霧會一陣濃一陣淡。霧淡的時候，常常會看到平常看不到的東西喔。',
   '魔物分住在不同地方：草地有史萊姆和岩甲龜，林道有狼和翼獸，',
   '西邊的石林有算數的水晶獸，東南的詩碑林有墨火的詩魂，高處還有翼龍。',
-  '最深處住著星焰獅王。先打倒 4 隻魔物，牠才會出來跟你對決！'
+  '最深處住著星焰獅王。先打倒 4 隻魔物，牠才會出來跟你對決！',
+  '受傷了就去林間泉水喝口水，旁邊的<b>存檔石</b>會幫你記住冒險的進度。',
 ], -Math.PI / 2, 0x3a4a2a).need = function () { return !this.seen; };
 const GRANNY = npc(78, -50, 0x9a6a4a, '松鼠奶奶', () => {
   if (Q.hen === 'none') { Q.hen = 'on'; spawnChicks(); return ['哎呀呀，我的 3 隻小松鼠跑進林道裡了……', '霧這麼濃，牠們一定找不到回家的路。', '小勇者，可以幫我把牠們抱回來嗎？走到旁邊按「抱起來」就行了。', '（任務：找回小松鼠 0/3）']; }
@@ -520,7 +523,7 @@ function chest(x, z, kind, reward, opt = {}) {
   const C = { x, z, kind, reward, lid, g, glow, open: false, locked: !!opt.locked }; CHESTS.push(C); return C;
 }
 chest(84, -72, 'open', { gold: 40, text: '💰 40 金幣' });
-chest(-8, -18, 'open', { gold: 0, item: '晨露藥水 ×2', text: '🧪 晨露藥水 ×2' });
+chest(-8, -18, 'open', { gold: 0, pot: ['small', 2], text: '🧪 星露小藥水 ×2（放進背包，戰鬥中使用）' });
 chest(-64, -30, 'open', { gold: 70, text: '💰 70 金幣' });
 chest(58, 14, 'open', { gold: 70, text: '💰 70 金幣' });
 chest(-46, 50, 'open', { gold: 100, text: '💰 100 金幣' });
@@ -719,8 +722,8 @@ EXTRA.push({ x: BIG.x, z: BIG.z + 1.6, r: 3.6, txt: '📜 補上詩碑的字', o
   const ok = INK_Q.have.includes('月') && INK_Q.have.includes('霜');
   if (!ok) { talk = { name: '大詩碑', lines: ['「床前明＿光，疑是地上＿。」', INK_Q.have.length ? `你手上有：${INK_Q.have.join('、')}……好像還不對。` : '缺的字散落在林子裡，發著橘光。'], i: 0 }; showLine(); return; }
   INK_Q.done = true; INK_CHEST.locked = false; flash('📜 「床前明月光，疑是地上霜。」詩碑完整了！寶箱打開了', '#ffc8a0'); } });
-EXTRA.push({ x: REST.x, z: REST.z, r: 4, txt: '💧 喝泉水', ok: () => true, act: () => toast('💧 好清涼！精神飽滿，可以去挑戰獅王了') });
-EXTRA.push({ x: SAVE.x, z: SAVE.z, r: 3, txt: '✨ 存檔石', ok: () => true, act: () => toast('✨ 存檔石亮了一下（存檔功能之後接上）') });
+EXTRA.push({ x: REST.x, z: REST.z, r: 4, txt: '💧 喝泉水', ok: () => true, act: () => { healFull(); toast('💧 好清涼！HP 全部回滿了'); } });
+EXTRA.push({ x: SAVE.x, z: SAVE.z, r: 3, txt: '✨ 存檔石', ok: () => true, act: () => { saveForest(); healFull(); flash('✨ 存檔石亮起來了！進度已記住，HP 也回滿了', '#9af4ff'); } });
 
 // ════════ 森林每幀的動畫 ════════
 const _fogNear = { v: 30, f: 165 };
@@ -750,7 +753,13 @@ const saveGold = () => { try { const p = JSON.parse(localStorage.getItem(WALLET_
 const expNeed = lv => 12 + lv * 8;
 const hudEl = document.getElementById('gold');
 function hud() { saveGold(); hudEl.innerHTML = `⭐ Lv${HERO.lv}　EXP ${HERO.exp}/${expNeed(HERO.lv)}　💰 ${HERO.gold}<br>📦 寶箱 ${HERO.opened}/${TOTAL_CHESTS}　✨ 星紋碎片 ${HERO.frag}/1　⚔ 擊敗 ${HERO.beaten}`; }
-function gainExp(n) { HERO.exp += n; let up = false; while (HERO.exp >= expNeed(HERO.lv)) { HERO.exp -= expNeed(HERO.lv); HERO.lv++; up = true; } hud(); return up; }
+function gainExp(n) { HERO.exp += n; let up = false; while (HERO.exp >= expNeed(HERO.lv)) { HERO.exp -= expNeed(HERO.lv); HERO.lv++; up = true; } saveLv(); hud(); return up; }
+// 等級和經驗：跟選角殿堂同一份（stardust3d-heroes-v1 的 lv[目前勇者]），換地圖、回城鎮都還在
+const HEROES_KEY = 'stardust3d-heroes-v1';
+const CUR_HERO = () => { try { return (JSON.parse(localStorage.getItem(HEROES_KEY)) || {}).cur || 'sword'; } catch { return 'sword'; } };
+try { const h = JSON.parse(localStorage.getItem(HEROES_KEY)) || {}, p = h.lv?.[h.cur || 'sword']; if (p) { HERO.lv = Math.max(1, p.lv | 0); HERO.exp = Math.max(0, p.exp | 0); } } catch {}
+function saveLv() { try { const h = JSON.parse(localStorage.getItem(HEROES_KEY)) || {}; h.lv ||= {}; h.lv[h.cur || 'sword'] = { lv: HERO.lv, exp: HERO.exp }; localStorage.setItem(HEROES_KEY, JSON.stringify(h)); } catch {} }
+function healFull() { HERO.hp = 1e9; try { const b = JSON.parse(localStorage.getItem('stardust3d-bag-v1')) || {}; b.hp = 1; localStorage.setItem('stardust3d-bag-v1', JSON.stringify(b)); } catch {} }
 
 // 勇者方塊（模型載入前的替身）
 const hero = new THREE.Group();
@@ -909,7 +918,7 @@ function doAct() {
   if (n.kind === 'sign') { talk = { name: n.o.name, lines: n.o.lines, i: 0 }; showLine(); return; }
   if (n.kind === 'chest') {
     const C = n.o; if (C.open) return; if (C.locked) { toast('🔒 上鎖了……好像要鑰匙'); return; }
-    C.open = true; HERO.opened++; C.glow.intensity = 0; HERO.gold += C.reward.gold; if (C.reward.item) HERO.items.push(C.reward.item);
+    C.open = true; HERO.opened++; C.glow.intensity = 0; C.lid.rotation.x = -1.1; HERO.gold += C.reward.gold; if (C.reward.item) HERO.items.push(C.reward.item); if (C.reward.pot) addPot(...C.reward.pot); saveForest();
     toast(`${C.kind === 'hidden' ? '🌟 隱藏寶箱！' : ''}獲得 ${C.reward.text}`); hud(); return; }
   if (n.kind === 'tree') { const T = n.o; T.shake = 1;
     const a = T.apples.find(q => !q.userData.picked); if (!a) { toast('🍎 這棵樹的蘋果被摘光了'); return; }
@@ -918,7 +927,7 @@ function doAct() {
     if (Q.chick === 3) setTimeout(() => toast('🐿️ 3 隻都找到了，回去找松鼠奶奶！'), 1700); return; }
   if (n.kind === 'extra') { n.o.act(); return; }
   if (n.kind === 'pin') { if (Q.pin) return; Q.pin = true; PIN.visible = false; toast(Q.girl === 'on' ? '⭐ 找到小葵的星星髮夾！' : '⭐ 撿到一支會發光的星星髮夾……是誰的呢？'); return; }
-  if (n.kind === 'frag') { if (HERO.frag) return; HERO.frag = 1; FRAG.visible = false; FRAG.userData.light.intensity = 0; hud(); flash('✨ 獲得星紋碎片！（1/12）', '#9af4ff'); return; }
+  if (n.kind === 'frag') { if (HERO.frag) return; HERO.frag = 1; FRAG.visible = false; FRAG.userData.light.intensity = 0; hud(); flash('✨ 獲得星紋碎片！（1/12）', '#9af4ff'); saveForest(); return; }
   if (n.kind === 'gate') { location.href = '../星落鎮格局/?from=west'; return; }
 }
 function toast(t) { toastEl.textContent = t; toastEl.style.opacity = 1; clearTimeout(toast.h); toast.h = setTimeout(() => toastEl.style.opacity = 0, 1900); }
@@ -998,11 +1007,11 @@ function endBattle(res) {
   const { m } = battle; BTL.style.display = 'none'; window.__BGM_BATTLE?.(false); window.__BGM_FIELD?.(true);
   if (win) {
     if (m === BOSS) { BOSS.beaten = true; BARRIER.visible = false; EXIT_LABEL.visible = false; label('往更深的森林（之後開放）', EXIT.x, H(EXIT.x, EXIT.z) + 13, EXIT.z, '#ffe27a', 0.8);
-      const up = gainExp(80); HERO.gold += 200; hud(); flash(`🏆 打倒星焰獅王！EXP +80、💰 +200${up ? `　⭐ 升到 Lv${HERO.lv}！` : ''}`, '#ffe27a'); lootDrop('星焰獅王', true); }
+      const up = gainExp(80); HERO.gold += 200; hud(); flash(`🏆 打倒星焰獅王！EXP +80、💰 +200${up ? `　⭐ 升到 Lv${HERO.lv}！` : ''}`, '#ffe27a'); lootDrop('星焰獅王', true); saveForest(); }
     else { m.dead = true; m.respawn = performance.now() + 45000; monVisible(m, false); HERO.beaten++;
       const e = 6 + m.lv * 4, gld = 5 + m.lv * 6, up = gainExp(e); HERO.gold += gld; hud();
       toast(`勝利！EXP +${e}、💰 +${gld}${up ? `　⭐ 升到 Lv${HERO.lv}！` : ''}`);
-      lootDrop(m.type, false);
+      lootDrop(m.type, false); saveForest();
       if (HERO.beaten === 4) setTimeout(() => flash('🦁 星焰獅王感受到你的實力了！去西南最深處的獅王巢穴吧', '#ffb27a'), 2000); }
   } else {   // 逃跑：往後退、短暫無敵
     P.inv = 3; if (m !== BOSS) m.stun = 3;
@@ -1171,6 +1180,28 @@ function tick() {
   renderer.render(scene, camera);
   requestAnimationFrame(tick);
 }
+// ════════ 森林進度存檔（stardust3d-forest-v1）：寶箱、碎片、任務、擊敗數、獅王 ════════
+const FOREST_KEY = 'stardust3d-forest-v1';
+function addPot(id, n) { try { const b = JSON.parse(localStorage.getItem('stardust3d-bag-v1')) || {}; b.pot ||= {}; b.pot[id] = (b.pot[id] || 0) + n; localStorage.setItem('stardust3d-bag-v1', JSON.stringify(b)); } catch {} }
+function saveForest() {
+  const d = { beaten: HERO.beaten, frag: HERO.frag, chests: CHESTS.map((c, i) => c.open ? i : -1).filter(i => i >= 0), items: HERO.items,
+    hen: Q.hen === 'done' ? 'done' : 'none', crys: CRYS_Q.done, ink: INK_Q.done, boss: BOSS.beaten, seen: NPCS.filter(n => n.seen).map(n => n.name) };
+  try { localStorage.setItem(FOREST_KEY, JSON.stringify(d)); } catch {}
+  saveLv();
+}
+(function loadForest() {
+  let d; try { d = JSON.parse(localStorage.getItem(FOREST_KEY)); } catch {} if (!d) return;
+  HERO.beaten = d.beaten | 0; HERO.items = d.items || [];
+  (d.chests || []).forEach(i => { const C = CHESTS[i]; if (!C) return; C.open = true; C.locked = false; C.glow.intensity = 0; C.lid.rotation.x = -1.1; HERO.opened++; });
+  if (d.frag) { HERO.frag = 1; FRAG.visible = false; FRAG.userData.light.intensity = 0; }
+  if (d.hen === 'done') Q.hen = 'done';
+  if (d.crys) { CRYS_Q.done = true; CRYS_CHEST.locked = false; NUM_CRYS.forEach(c => { c.lit = true; c.mat.emissiveIntensity = 2.2; }); }
+  if (d.ink) { INK_Q.done = true; INK_CHEST.locked = false; INK_CH.forEach(c => { c.got = true; c.sp.visible = false; }); }
+  if (d.boss) { BOSS.beaten = true; BARRIER.visible = false; EXIT_LABEL.visible = false; label('往更深的森林（之後開放）', EXIT.x, H(EXIT.x, EXIT.z) + 13, EXIT.z, '#ffe27a', 0.8); }
+  (d.seen || []).forEach(nm => { const n = NPCS.find(q => q.name === nm); if (n) n.seen = true; });
+})();
+setInterval(saveForest, 5000);   // 每 5 秒自動存一次（存檔石是「手動存＋回血」）
+addEventListener('pagehide', saveForest);
 P.y = ground(P.x, P.z); camYaw = Math.PI / 2; camera.position.set(P.x + 11, 8, P.z); hud();
 tick();
 window.__near = () => findNear()?.txt; window.__act = doAct; window.__R = renderer; window.__S = scene; window.__C = camera; window.__P = P; window.__MONS = MONS; window.__Q = Q; window.__H = H; window.__HERO = HERO; window.__battle = () => battle; window.__end = endBattle; window.__CHESTS = CHESTS;

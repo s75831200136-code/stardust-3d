@@ -1,5 +1,5 @@
 // 星落鎮 3D：離線快取。改版時把版本號 +1，玩家下次開啟就會拿到新版。
-const VER = 'starfall-202612220754';
+const VER = 'starfall-202612220759';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png',
   '../模型/three/build/three.module.js'];
 self.addEventListener('install', e => {
