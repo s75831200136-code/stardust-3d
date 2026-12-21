@@ -1,0 +1,49 @@
+// 星塵勇者 3D：打倒魔物掉落合成材料
+// 來源：舊版 MONSTER_DROPS（每隻怪的素材表）＋ dropRateFor 的機率（一階 45%／二階 18%／三階 8%）
+// 套用 2026-12-21 合併：青苔纖維→草藥、算晶核心→機械機核、墨焰筆鋒→詩劍墨玉、音波翼膜→風羽
+// 舊版的溪畔卵石、麥穗束沒有任何配方用到，3D 版不掉
+// 待 YI 確認：小怪 10% 掉蒼穹星砂、首領固定掉落、每場至少 1 個材料（見 遊戲機制.md 第 6 節）
+import { MATERIAL_FAMILIES } from './合成配方.js';
+
+export const TIER_RATE = [0.45, 0.18, 0.08];   // 一般魔物：一階／二階／三階
+export const STARSAND_RATE = 0.10;             // 小怪也有機會掉蒼穹星砂（修正星砂卡關）
+
+// [材料, 階級]
+export const DROP_TABLE = {
+  草露史萊姆: [['草藥', 0], ['晨露珠', 0]],
+  裂影狼: [['狼牙', 0], ['松脂塊', 0], ['楓火木芯', 1]],
+  岩甲龜: [['強化石', 1], ['霧嶺鐵砂', 1]],
+  疾風翼獸: [['風羽', 1], ['雲羽鱗片', 1]],
+  裂晶算獸: [['琥珀碎片', 1], ['機械機核', 2]],
+  墨焰詩魄: [['詩劍墨玉', 2]],
+  幻音翼龍: [['河光貝殼', 0], ['風羽', 1]],
+};
+// 首領只打一次：固定掉落（獅王焰心是隱藏配方「星君斷空劍」要用的）
+export const BOSS_DROPS = {
+  星焰獅王: [['星焰鬃毛', 2], ['蒼穹星砂', 2], ['獅王焰心', 1]],
+};
+
+const FAMILY_OF = {};
+for (const [fam, list] of Object.entries(MATERIAL_FAMILIES)) for (const n of list) FAMILY_OF[n] = fam;
+export const familyOf = n => FAMILY_OF[n] || '其他';
+
+// 擲骰：回傳 [[材料, 數量], ...]，至少 1 個
+export function rollDrops(type, { boss = false, rnd = Math.random } = {}) {
+  if (boss) return (BOSS_DROPS[type] || []).map(r => [...r]);
+  const table = DROP_TABLE[type]; if (!table) return [];
+  const got = {};
+  for (const [n, t] of table) if (rnd() < TIER_RATE[t]) got[n] = (got[n] || 0) + 1;
+  if (rnd() < STARSAND_RATE) got['蒼穹星砂'] = (got['蒼穹星砂'] || 0) + 1;
+  if (!Object.keys(got).length) { const low = table.reduce((a, b) => b[1] < a[1] ? b : a); got[low[0]] = 1; }   // 保底：最常見的那一種
+  return Object.entries(got);
+}
+
+// 放進背包（和星落鎮鍛造坊共用存檔；3D 版自己的 key，絕不碰舊版 xiao-si-rpg-*）
+export const CRAFT_SAVE_KEY = 'stardust3d-craft-v1';
+export function addToBag(list) {
+  let S; try { S = JSON.parse(localStorage.getItem(CRAFT_SAVE_KEY)) || {}; } catch { S = {}; }
+  S.bag ||= {};
+  for (const [n, q] of list) S.bag[n] = (S.bag[n] | 0) + q;
+  try { localStorage.setItem(CRAFT_SAVE_KEY, JSON.stringify(S)); } catch {}
+  return S.bag;
+}

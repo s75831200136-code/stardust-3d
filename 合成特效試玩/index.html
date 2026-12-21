@@ -64,6 +64,7 @@
   .page .ln{font-size:14px;margin-top:8px;line-height:1.6}
   #stamp{position:absolute;right:26px;bottom:22px;width:96px;height:96px;border-radius:50%;border:5px solid #d0281c;color:#d0281c;display:grid;place-items:center;font:900 24px inherit;transform:rotate(-16deg) scale(3);opacity:0;transition:transform .25s cubic-bezier(.5,0,.8,1.6),opacity .15s}
   #book.stamped #stamp{transform:rotate(-16deg) scale(1);opacity:.92}
+  body.embed #panel,body.embed #title{display:none}body.embed #skip{right:24px}body.embed #banner,body.embed #tap,body.embed #pop,body.embed #book{left:50%}
   @media (max-width:760px){#banner,#tap,#pop,#book{left:50%!important}#panel{width:auto;left:10px;right:10px;top:auto;bottom:10px;padding:10px}#npc{bottom:auto;top:70px}#skip{right:16px;bottom:auto;top:16px}#title{font-size:17px}#book{width:340px;height:240px}#banner .big{font-size:34px}}
 </style>
 </head>
@@ -98,14 +99,15 @@
 <div id="flash"></div>
 <button id="skip">跳過 ▶▶</button>
 <div id="book">
-  <div class="page l"><h4>配方書・第 7 頁</h4><div class="ln">打倒星落遺跡的兩位首領，<br>岩爺終於想起了<br>這把傳說之劍的鍛法……</div></div>
-  <div class="page r"><h4>隱藏配方</h4><div class="nm">星君斷空劍</div><div class="ln">獅王焰心 ×1<br>鷹王嵐羽心 ×1<br>蒼穹星砂 ×2</div><div id="stamp">新發現</div></div>
+  <div class="page l"><h4>配方書・第 7 頁</h4><div class="ln" id="bkL">打倒星落遺跡的兩位首領，<br>岩爺終於想起了<br>這把傳說之劍的鍛法……</div></div>
+  <div class="page r"><h4>隱藏配方</h4><div class="nm" id="bkN">星君斷空劍</div><div class="ln" id="bkR">獅王焰心 ×1<br>鷹王嵐羽心 ×1<br>蒼穹星砂 ×2</div><div id="stamp">新發現</div></div>
   <div class="flip"></div>
 </div>
 
 <script type="importmap">{"imports":{"three":"../模型/three/build/three.module.js"}}</script>
 <script type="module">
 import * as THREE from 'three';
+import { MATERIAL_FAMILIES } from '../資料/合成配方.js';
 import { GLTFLoader } from '../模型/three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from '../模型/three/examples/jsm/libs/meshopt_decoder.module.js';
 
@@ -119,7 +121,10 @@ const RECIPES = {
   alchemy: { out:'星核回復藥', rate:.9,  need:[['小草藥水',1],['星落星核',1]] },
   hidden : { out:'星君斷空劍', rate:.7,  need:[['獅王焰心',1],['鷹王嵐羽心',1],['蒼穹星砂',2]] },
 };
-const famColor = n => FAM[MAT[n]];
+for(const [fam,list] of Object.entries(MATERIAL_FAMILIES)){const k=fam==='地圖核心'?'核心':fam==='首領之心'?'首領':fam.replace('類','');for(const n of list)MAT[n]??=k;}
+const famColor = n => FAM[MAT[n]||'藥水'];
+const EMBED=new URLSearchParams(location.search).has('embed');if(EMBED)document.body.classList.add('embed');
+let embedRecipe=null, embedPity=false, embedHidden=false;
 
 /* ---------------- 狀態 ---------------- */
 let kind='potion', want='ok', fails=0, busy=false, run=0;
@@ -295,7 +300,7 @@ function pop(t,color){const p=$('#pop');p.textContent=t;p.style.color=color;p.an
 function flash(op=1,ms=600){$('#flash').animate([{opacity:op},{opacity:0}],{duration:ms});}
 
 /* ---------------- UI ---------------- */
-function recipeNow(){return want==='hidden'?RECIPES.hidden:RECIPES[kind];}
+function recipeNow(){return embedRecipe||(want==='hidden'?RECIPES.hidden:RECIPES[kind]);}
 function refresh(){
   const r=recipeNow();
   $('#mats').innerHTML=r.need.map(([n,q])=>{const c=famColor(n);return `<div class="mat"><span class="dot ${c==='rainbow'?'rainbow':''}" style="background:${c};color:${c==='rainbow'?'#fff':c}"></span>${n} ×${q}<span style="margin-left:auto;opacity:.6;font-size:12.5px">${MAT[n]}${MAT[n]==='核心'?'（地圖核心）':MAT[n]==='首領'?'之心':MAT[n]==='藥水'?'':'類'}</span></div>`;}).join('');
@@ -333,7 +338,7 @@ async function craft(){
   const r=recipeNow(), st=stations[kind], top=st.userData.top, k=kind+(want==='hidden'?'H':'');
   $('#skip').style.display=crafted.has(k)?'block':'none';
   // 決定結果：保底優先
-  let result=want; let pityHit=false;
+  let result=want; let pityHit=embedPity;
   if(want==='fail'&&fails>=2){result='ok';pityHit=true;}
   say(want==='hidden'?'這……這不是傳說中的配方嗎！？':'好，材料放進來！');
   const myRun=run;
@@ -460,11 +465,11 @@ async function showResult(result,r,pityHit){
   tween(800,k=>{ring.scale.setScalar(.3+ease(k)*(hidden?5:3.5));ring.material.opacity=1-k;});
   burst(at,hidden?260:120,hidden?(()=>Math.random()<.7?'#ffd24a':'#fff6d0'):(()=>Math.random()<.5?col:'#ffffff'),hidden?7:5,{gravity:2,life:R(.8,1.4),size:.16,drag:.97});
   // 成品亮相
-  item=ITEM[hidden?'hidden':kind]();item.position.set(0,top.y+.9,0);item.scale.multiplyScalar(.01);scene.add(item);
+  item=embedRecipe?(kind==='equip'?sword(hidden):bottle(embedRecipe.liquid||'#ffb340',kind==='alchemy'?'#fff':null)):ITEM[hidden?'hidden':kind]();item.position.set(0,top.y+.9,0);item.scale.multiplyScalar(.01);scene.add(item);
   const s1=kind==='potion'||kind==='alchemy'?.95:1.05;
   await tween(550,k=>{item.scale.setScalar(Math.max(.01,back(k))*s1);});
   if(pityHit){banner('ok','保底成功！',`${r.out}　（失敗兩次，這次一定成功）`);fails=0;say('看吧！失敗不是白費的，保底讓你一定做出來！');}
-  else if(!hidden){banner('ok','合成成功！',r.out);fails=0;say(kind==='potion'?'香噴噴的回復藥，打怪前記得帶著！':kind==='equip'?'敲得好！這把劍會越用越順手。':'星核的力量裝進瓶子裡了，厲害！');}
+  else if(!hidden){banner('ok','合成成功！',r.out);fails=0;say(kind==='potion'?'香噴噴的藥水做好了，打怪前記得帶著！':kind==='equip'?'敲得好！這件裝備會越用越順手。':'鍊成了！魔法陣的力量都裝進去了！');}
   refresh();
   if(hidden){
     await wait(700);
@@ -495,7 +500,17 @@ function loop(){
   requestAnimationFrame(loop);
 }
 refresh();loop();
-window.__C={craft,get state(){return {kind,want,fails,busy};},set(k,w){kind=k;want=w;refresh();}};
+// 嵌入星落鎮：主程式決定結果，這裡只負責播特效
+async function play(o){
+  const st=o.kind==='potion'?'potion':o.kind==='equip'?'equip':'alchemy';
+  const c0=famColor(o.need[0][0]);
+  embedRecipe={out:o.out,rate:o.rate,need:o.need,liquid:o.liquid||(c0==='rainbow'?'#9ff0ff':c0)};
+  embedPity=!!o.pity;kind=st;want=o.result;fails=o.fails|0;
+  if(o.result==='hidden'){$('#bkN').textContent=o.out;$('#bkR').innerHTML=o.need.map(([n,q])=>`${n} ×${q}`).join('<br>');$('#bkL').textContent=o.hint||'岩爺翻出一頁塵封的配方……';}
+  if(o.seen)crafted.add(st+(o.result==='hidden'?'H':''));
+  refresh();await craft();embedRecipe=null;embedPity=false;
+}
+window.__C={craft,play,get state(){return {kind,want,fails,busy};},set(k,w){kind=k;want=w;refresh();}};
 </script>
 </body>
 </html>

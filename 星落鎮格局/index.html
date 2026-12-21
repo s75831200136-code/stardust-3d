@@ -660,12 +660,14 @@ const hero = new THREE.Group();
 }
 scene.add(hero);
 const P = { x: 0, z: 56, y: 0, vy: 0, yaw: Math.PI, onGround: true, R: 0.6 };
+if (/from=west/.test(location.search)) { P.x = -62; P.z = 0; P.yaw = Math.PI / 2; }   // 從迷霧森林回來：站在西門內
 
 // ════════ 輸入：鍵盤／滑鼠／觸控 ════════
 const keys = {};
 addEventListener('keydown', e => { keys[e.code] = true; if (e.code === 'KeyE' || e.code === 'Enter') doAct(); if (e.code === 'KeyC') camReset(); if (e.code === 'KeyJ') heroSlash(); if (e.code === 'Space') { e.preventDefault(); jump(); } });
 addEventListener('keyup', e => keys[e.code] = false);
 let camYaw = 0, camPitch = 0.32, camDist = 11;
+if (/from=west/.test(location.search)) camYaw = -Math.PI / 2;
 const joyEl = document.getElementById('joy'), knob = document.getElementById('knob');
 let joy = { id: null, x: 0, y: 0, cx: 0, cy: 0 }, look = { id: null, lx: 0, ly: 0 };
 const isTouch = matchMedia('(pointer:coarse)').matches;
@@ -1147,7 +1149,7 @@ function tick() {
   }
   // 城門外：先擋回來
   if (Math.abs(P.z) > HALF - 1.5) { toast(P.z < 0 ? '🌾 晨星草原（之後接上）' : '🗺️ 冒險地圖（之後接上）'); P.z = Math.sign(P.z) * (HALF - 3); }
-  if (P.x < -(HALF - 1.5)) { toast('🌲 迷霧森林（之後接上）'); P.x = -(HALF - 3); }
+  if (P.x < -(HALF - 1.5)) { P.x = -(HALF - 3); if (!window.__toForest) { window.__toForest = 1; toast('🌲 前往迷霧森林……'); setTimeout(() => location.href = '../迷霧森林/', 500); } }
   if (window.__WFOG) { const t = performance.now() / 1000; for (const w of window.__WFOG) { w.f.position.z = w.b.z + Math.sin(t * 0.25 + w.p) * 2.5; w.f.position.x = w.b.x + Math.cos(t * 0.18 + w.p) * 1.5; } }
   // 鏡頭
   const tx = P.x, ty = P.y + 2.2, tz = P.z;
@@ -1192,7 +1194,7 @@ function tick() {
   if (!an) curArea = '';
   drawMini();
   lightPool(t);
-  if (document.getElementById('hall')?.style.display !== 'block' && document.getElementById('tw')?.style.display !== 'block') renderer.render(scene, camera);   // 勇者殿堂／試煉塔打開時城鎮不用畫（省一半效能）
+  if (document.getElementById('hall')?.style.display !== 'block' && document.getElementById('tw')?.style.display !== 'block' && document.getElementById('craftFx')?.style.display !== 'block') renderer.render(scene, camera);   // 勇者殿堂／試煉塔打開時城鎮不用畫（省一半效能）
   autoRes(dt);
   requestAnimationFrame(tick);
 }
@@ -1207,6 +1209,7 @@ window.__cam = () => camYaw; window.__setCam = v => { camYaw = v; lastLook = per
 <script type="module" src="出題.js"></script>
 <script type="module" src="碎片.js"></script>
 <script type="module" src="商店.js"></script>
+<script type="module" src="合成.js"></script>
 <script type="module" src="弓箭.js"></script>
 <script type="module" src="迴旋鏢.js"></script>
 <script type="module" src="炸彈.js"></script>
