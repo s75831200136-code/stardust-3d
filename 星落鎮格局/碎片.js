@@ -1,6 +1,7 @@
 // ════════ 星燈火種 ×7（星落鎮城內隱藏要素；與世界地圖的「星紋碎片」不同）：本檔先做 #1 橋邊石縫、#3 四燈謎題、#4 古代石碑 ════════
 // 依賴主程式的 window.__G（scene、ground、P、ACTS、TICKS、MINIS…）
 import * as THREE from 'three';
+import './披風.js';   // 試煉塔的獎勵披風，穿在城鎮的勇者身上
 
 const G = window.__G;
 const { scene, ground, P, ACTS, TICKS, MINIS, toast, label } = G;

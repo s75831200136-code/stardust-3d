@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from '../模型/three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from '../模型/three/examples/jsm/libs/meshopt_decoder.module.js';
+import { makeCape } from './披風.js';
 
 const KEY = 'stardust3d-tower-v1';
 let SV; try { SV = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { SV = {}; }
@@ -247,6 +248,7 @@ guard.lookAt(HPOS.x, guard.position.y, HPOS.z);
 
 // ════════ 勇者：載入目前選的勇者與形態 ════════
 const hero = new THREE.Group(); scene.add(hero);
+const cape = makeCape(hero, { height: 2.4 });   // 已拿到的試煉披風，塔裡也穿著
 let heroMix = null, heroClips = {}, heroAct = null, heroFile = '';
 function curHeroInfo() {
   const H = window.__HEROSEL; if (!H) return { f: '勇者_動作', front: 'N', id: 'sword', name: '勇者', ult: '星落斬', act: { clip: 'slash' } };
@@ -258,7 +260,7 @@ function curHeroInfo() {
 async function loadHero() {
   const info = curHeroInfo();
   if (info.f === heroFile) return info;
-  heroFile = info.f; hero.clear(); heroMix = null; heroClips = {};
+  heroFile = info.f; hero.clear(); hero.add(cape.mesh); heroMix = null; heroClips = {};
   const gl = await new Promise((ok, no) => loader.load(`../模型/角色/${encodeURIComponent(info.f)}.glb`, ok, undefined, no)).catch(() => null);
   if (!gl) { const m = new THREE.Mesh(new THREE.CapsuleGeometry(0.4, 1.2), new THREE.MeshStandardMaterial({ color: 0x3a6fd8 })); m.position.y = 1; hero.add(m); return info; }
   const m = gl.scene; const bb = new THREE.Box3().setFromObject(m), h = bb.max.y - bb.min.y || 1, s = 2.4 / h;
@@ -330,7 +332,7 @@ function loop(now) {
   for (let i = FX.length - 1; i >= 0; i--) { const b = FX[i], p = b.pts.geometry.attributes.position; b.life -= dt;
     b.v.forEach((v, k) => { v.y -= dt * 4; p.setXYZ(k, p.getX(k) + v.x * dt, p.getY(k) + v.y * dt, p.getZ(k) + v.z * dt); }); p.needsUpdate = true;
     b.pts.material.opacity = Math.max(0, b.life / b.max); if (b.life <= 0) { scene.remove(b.pts); FX.splice(i, 1); } }
-  heroMix?.update(dt);
+  heroMix?.update(dt); cape.set(SV.cape); cape.update(Math.min(dt, 0.05));
   STEPS.forEach((s, i) => { s.g.position.y = s.y0 + Math.sin(t * 1.4 + i) * 0.08; s.star.material.opacity = s.lit ? 0.75 + Math.sin(t * 4 + i) * 0.2 : 0; });
   dust.rotation.y += dt * 0.03; beam.material.opacity = 0.06 + Math.sin(t * 0.8) * 0.02;
   const u = guard.userData;
@@ -554,7 +556,8 @@ async function victory(n) {
   if (first) {
     SV.cleared.push(n); exp = 40 + n * 20;
     if (n > SV.best) { SV.best = n; lines.push(`🏅 稱號「<b style="color:#ffe27a">越級勇者・${GNAME[n]}</b>」`); }
-    if (n === 7 || n === 10 || !SV.cape) { SV.cape = TIER(n).cape; lines.push(`🧣 獲得 ${TIER(n).cape}`); }
+    const topCape = TIER(Math.max(...SV.cleared)).cape;   // 披風看「通關過的最高層」，不會越打越退
+    if (SV.cape !== topCape) { SV.cape = topCape; lines.push(`🧣 獲得 ${topCape}（已穿在身上）`); }
     lines.push(`🗺️ 星紋碎片線索：${CLUE[n]}`);
     save();
   }

@@ -63,7 +63,23 @@ css.textContent = `
 #bt-result{position:fixed;inset:0;z-index:46;display:none;align-items:center;justify-content:center;background:#000a}
 #bt-result div{background:linear-gradient(#24305e,#16204a);border:3px solid #c9a227;border-radius:18px;padding:24px 30px;text-align:center;color:#fff;min-width:300px}
 #bt-result h2{margin:0 0 10px;font-size:32px;color:#ffe27a}#bt-result p{font-size:17px;margin:6px 0}
-@media (max-width:720px){.bt-opts{grid-template-columns:1fr}.bt-q{font-size:20px}.bt-bar{font-size:13px}}`;
+.boss-card{position:fixed;left:50%;top:26%;transform:translateX(-50%);z-index:44;text-align:center;pointer-events:none;animation:bossIn .7s cubic-bezier(.2,1.4,.4,1) both}
+.boss-card small{display:block;font:bold 18px "Microsoft JhengHei",sans-serif;letter-spacing:10px;color:#ffb06a;text-shadow:0 0 12px #ff6a00}
+.boss-card b{display:block;font:900 58px "Microsoft JhengHei",sans-serif;letter-spacing:8px;background:linear-gradient(#fff6c8,#ffb040 55%,#c8501a);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 4px 10px #000) drop-shadow(0 0 18px #ff7a2a)}
+.boss-card span{display:block;margin-top:6px;font:bold 18px "Microsoft JhengHei",sans-serif;color:#ffe9c8;text-shadow:0 2px 8px #000}
+.boss-card.out{animation:bossOut .5s forwards}
+@keyframes bossIn{from{opacity:0;transform:translateX(-50%) scale(1.6)}to{opacity:1;transform:translateX(-50%) scale(1)}}
+@keyframes bossOut{to{opacity:0;transform:translateX(-50%) translateY(-30px)}}
+#battle.bossfight .bt-bars{top:2.5vh}
+.bt-boss{position:absolute;right:4vw;top:0;width:min(520px,54vw);z-index:3;pointer-events:none;text-align:right;color:#fff}
+.bt-boss b{font-size:20px;letter-spacing:3px;color:#ffd27a;text-shadow:0 0 10px #ff6a00,0 2px 4px #000}
+.bt-boss .ph{display:inline-block;margin-left:10px;font-size:14px;padding:2px 10px;border-radius:10px;background:#5a1a0acc;border:1px solid #ff9a4a;color:#ffd2a0}
+.bt-boss .bar{position:relative;height:20px;margin-top:6px;border-radius:10px;background:#1a0a10dd;border:2px solid #c9a227;overflow:hidden;box-shadow:0 0 16px #ff6a0066}
+.bt-boss .bar i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#8a1010,#ff5a2a,#ffb040);transition:width .5s}
+.bt-boss .bar u{position:absolute;top:0;bottom:0;width:2px;background:#ffe27acc}
+.bt-boss.rage .bar{animation:bossRage 1s infinite}@keyframes bossRage{50%{box-shadow:0 0 30px #ff3a00}}
+#battle.bossfight .top{visibility:hidden}
+@media (max-width:720px){.boss-card b{font-size:40px}.bt-opts{grid-template-columns:1fr}.bt-q{font-size:20px}.bt-bar{font-size:13px}}`;
 document.head.appendChild(css);
 
 const BTL = document.getElementById('battle'), PANEL = BTL.querySelector('.panel');
@@ -125,12 +141,15 @@ async function run({ type, lv, boss = false, first = false, why = '' }) {
   inBattle = true;
   const H = HERO(); if (H.hp == null) H.hp = maxHp(); H.hp = Math.max(H.hp, maxHp() * 0.3);   // 至少帶 30% 血開打
   const N = boss ? 14 : 8;
-  const [qs] = await Promise.all([drawQuestions(type, N), STAGE.open(boss ? '星焰獅王' : type)]);
+  const [qs] = await Promise.all([drawQuestions(type, N), STAGE.open(boss ? '星焰獅王' : type, { boss })]);
+  BTL.classList.toggle('bossfight', boss);
   const lvGap = Math.max(-3, Math.min(6, lv - H.lv));
   const monMax = Math.round(baseAtk() * (boss ? 9 : 4.6) * (1 + lvGap * 0.08));   // 用基礎攻擊算，換勇者不會讓魔物變硬
   const MD = M();   // 開打時讀一次勇者能力
   if (!first && Math.random() < MD.first) { first = true; setTimeout(() => pop('hero', '💨 速度先攻！', '#ffe27a'), 600); }
-  const B = { hp: monMax, max: monMax, combo: 0, wrongStreak: 0, energy: 0, ultUsed: false, burn: 0, i: 0, right: 0, wrong: 0 };
+  const B = { hp: monMax, max: monMax, combo: 0, wrongStreak: 0, energy: 0, ultUsed: false, burn: 0, i: 0, right: 0, wrong: 0, phase: 1, atkN: 0 };
+  const PHASE_NAME = ['', '第一階段', '第二階段・怒吼', '最終階段・星焰覺醒'];
+  window.__BB = B;   // 除錯用
   const name = boss ? '星焰獅王' : type;
   const wrongPct = boss ? 0.19 : 0.09;
   const ARM = wornArmor(), DEF = ARM ? ARM.def : 0;   // 開打時讀一次穿著的防具
@@ -138,7 +157,9 @@ async function run({ type, lv, boss = false, first = false, why = '' }) {
   function drawBars() {
     bars.innerHTML = `<div class="bt-bar bt-hero"><b>${HERO_NAME()}</b> Lv${H.lv}${ARM ? `　<span style="color:#9ae8ff">🛡 ${ARM.id} +${DEF}%</span>` : ''}　HP ${Math.ceil(H.hp)}/${maxHp()}
       <div class="bt-hp"><i style="width:${H.hp / maxHp() * 100}%"></i></div><div class="bt-en"><i style="width:${B.energy}%"></i></div></div>
-      <div class="bt-bar bt-mon"><b>${name}</b> Lv${lv}　HP ${Math.max(0, Math.ceil(B.hp))}/${B.max}<div class="bt-hp"><i style="width:${Math.max(0, B.hp) / B.max * 100}%"></i></div></div>`;
+      ${boss ? '' : `<div class="bt-bar bt-mon"><b>${name}</b> Lv${lv}　HP ${Math.max(0, Math.ceil(B.hp))}/${B.max}<div class="bt-hp"><i style="width:${Math.max(0, B.hp) / B.max * 100}%"></i></div></div>`}`;
+    if (boss) bars.insertAdjacentHTML('beforeend', `<div class="bt-boss ${B.phase === 3 ? 'rage' : ''}"><b>👑 首領・${name}</b> <span style="font-size:15px">Lv${lv}</span><span class="ph">${PHASE_NAME[B.phase]}</span>
+      <div class="bar"><i style="width:${Math.max(0, B.hp) / B.max * 100}%"></i><u style="left:33.3%"></u><u style="left:66.6%"></u></div></div>`);
   }
   drawBars();
 
@@ -152,17 +173,18 @@ async function run({ type, lv, boss = false, first = false, why = '' }) {
   async function monHit() {
     B.wrongStreak++;
     const rage = [1, 1.2, 1.4, 1.6][Math.min(3, B.wrongStreak - 1)];
-    const raw = Math.min(baseHp() * 0.25, baseHp() * wrongPct * rage * (1 + Math.max(0, lvGap) * 0.05)) * MD.taken;   // 防禦能力：少扣血
+    const raw = Math.min(baseHp() * 0.25, baseHp() * wrongPct * rage * (boss ? [1, 1, 1.15, 1.3][B.phase] : 1) * (1 + Math.max(0, lvGap) * 0.05)) * MD.taken;   // 防禦能力：少扣血
     const dmg = Math.max(1, Math.round(raw / (1 + DEF / 100))), blocked = Math.round(raw) - dmg;   // 防具：傷害 ÷ (1 + 防禦%)
     if (rage > 1) pop('mon', `怒氣 ×${rage}`, '#ff9a6a');
-    if (Math.random() < MD.dodge) { await STAGE.monAttack(() => { pop('hero', '🌀 閃避！', '#7ce8ff'); }); await wait(350); return; }   // 閃避能力
-    await STAGE.monAttack(() => { SFX.hit(); H.hp = Math.max(0, H.hp - dmg); pop('hero', '-' + dmg + (blocked > 0 ? `（🛡 擋下 ${blocked}）` : ''), '#ff6a6a'); drawBars(); });
+    const atk = boss ? (fn => STAGE.bossAttack([['pounce', 'roar'], ['roar', 'pounce'], ['meteor', 'pounce', 'meteor']][B.phase - 1][B.atkN++ % (B.phase === 3 ? 3 : 2)], fn)) : (fn => STAGE.monAttack(fn));
+    if (Math.random() < MD.dodge) { await atk(() => { pop('hero', '🌀 閃避！', '#7ce8ff'); }); await wait(350); return; }   // 閃避能力
+    await atk(() => { SFX.hit(); H.hp = Math.max(0, H.hp - dmg); pop('hero', '-' + dmg + (blocked > 0 ? `（🛡 擋下 ${blocked}）` : ''), '#ff6a6a'); drawBars(); });
     await wait(350);
   }
   // 灼燒（龍息破）
   async function tickBurn() {
     if (B.burn <= 0 || B.hp <= 0) return;
-    B.burn--; STAGE.burn(); const d = Math.round(heroAtk() * 0.55); B.hp -= d; pop('mon', '🔥-' + d, '#7ce8ff'); drawBars(); await wait(500);
+    B.burn--; STAGE.burn(); const d = Math.round(heroAtk() * 0.55); B.hp -= d; pop('mon', '🔥-' + d, '#7ce8ff'); drawBars(); await wait(500); await checkPhase();
   }
 
   // 一題：回傳 true＝答對
@@ -217,8 +239,20 @@ async function run({ type, lv, boss = false, first = false, why = '' }) {
     });
     B.energy = 0; B.ultUsed = true; drawBars();
     PANEL.innerHTML = `<div class="bt-q" style="text-align:center;color:#9ae8ff">✨ ${pick.name}！<br><small style="font-size:16px;color:#dfe8ff">${pick.sub}</small></div>`;
-    await STAGE.skill(SKILLS.indexOf(pick), dealer(pick.mult, pick.hits || 1, '#9ae8ff')); if (pick.burn) B.burn = 2;
+    await STAGE.skill(SKILLS.indexOf(pick), dealer(pick.mult, pick.hits || 1, '#9ae8ff')); if (pick.burn) B.burn = 2; await checkPhase();
   }
+
+  // 首領：血量掉到 2/3、1/3 時進入下一階段（播舊版 Kling 技能影片＋3D 變身演出）
+  async function checkPhase() {
+    if (!boss || B.hp <= 0) return;
+    const want = B.hp <= B.max / 3 ? 3 : B.hp <= B.max * 2 / 3 ? 2 : 1;
+    while (B.phase < want) {
+      B.phase++; drawBars(); PANEL.innerHTML = `<div class="bt-q" style="text-align:center;color:#ffb06a">⚠ ${name} 進入${PHASE_NAME[B.phase]}！</div>`;
+      await playVideo(B.phase === 2 ? LION_VIDEOS[0] : LION_VIDEOS[2], B.phase === 2 ? '星焰獅王・怒吼！' : '星焰覺醒・流星雨！');
+      await STAGE.phase(B.phase); pop('mon', B.phase === 2 ? '😡 攻擊力上升！' : '🔥 星焰覺醒！', '#ff9a4a'); await wait(400);
+    }
+  }
+  if (boss) { PANEL.innerHTML = ''; bars.style.visibility = 'hidden'; await STAGE.intro(name, '迷霧森林深處的守護者'); bars.style.visibility = ''; }
 
   let result = null;
   while (!result) {
@@ -234,7 +268,7 @@ async function run({ type, lv, boss = false, first = false, why = '' }) {
       B.right++; B.combo++; B.wrongStreak = 0; B.energy = Math.min(100, B.energy + MD.energy);   // 智慧能力 SFX.ok();
       let mult = 1 + Math.min(MD.comboCap, (B.combo - 1) * 0.08);   // 連擊能力：加成上限
       if (first && B.i === 1) { mult *= 1.5; pop('hero', '先攻！', '#ffe27a'); }
-      await wait(350); await heroHit(mult);
+      await wait(350); await heroHit(mult); await checkPhase();
     } else {
       B.wrong++; B.combo = 0; SFX.no();
       await monHit();
@@ -246,16 +280,16 @@ async function run({ type, lv, boss = false, first = false, why = '' }) {
   // 結算畫面
   if (result === 'win') { SFX.win(); await STAGE.defeat(); }
   if (result === 'lose') await STAGE.heroDown();
-  const title = { win: '🏆 勝利！', lose: '💫 勇者力竭…', run: '🏃 成功逃跑', flee: `💨 ${name} 逃走了` }[result];
+  const title = { win: boss ? '👑 首領擊破！' : '🏆 勝利！', lose: '💫 勇者力竭…', run: '🏃 成功逃跑', flee: `💨 ${name} 逃走了` }[result];
   let lucky = 0;
   if (result === 'win') { H.hp = Math.min(maxHp(), H.hp + maxHp() * 0.1 * MD.regen);   // 回復能力：勝利後回血
     if (Math.random() < MD.luck) { lucky = 5 + lv * 6; H.gold = (H.gold || 0) + lucky; } }   // 幸運能力：多一份金幣
   const note = { win: lucky ? `🍀 幸運！多撿到 ${lucky} 金幣` : '', lose: '回到附近休息一下，HP 恢復一半。不會掉金幣和經驗。', run: '', flee: '題目答完還沒打倒，魔物跑掉了（不扣東西）。' }[result];
   rbox.innerHTML = `<div><h2>${title}</h2><p>答對 ${B.right} 題・答錯 ${B.wrong} 題</p>${B.wrong ? '<p style="color:#9ae8ff">答錯的題目已記進錯題本，之後會更常出現喔！</p>' : ''}<p>${note}</p>
-    <div class="bt-row"><button class="bt-go">回到草原 ▶</button></div></div>`;
+    <div class="bt-row"><button class="bt-go">回到森林 ▶</button></div></div>`;
   rbox.style.display = 'flex';
   await new Promise(r => rbox.querySelector('button').onclick = r);
-  rbox.style.display = 'none'; bars.innerHTML = ''; PANEL.innerHTML = ''; STAGE.close();
+  rbox.style.display = 'none'; bars.innerHTML = ''; PANEL.innerHTML = ''; STAGE.close(); BTL.classList.remove('bossfight');
   if (result === 'lose') H.hp = maxHp() * 0.5;
   inBattle = false;
   return result;

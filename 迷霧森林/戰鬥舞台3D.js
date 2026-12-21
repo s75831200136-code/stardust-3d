@@ -13,7 +13,7 @@ const MON = {   // h＝高度、col＝招式顏色、melee＝近身撲擊（否�
   裂晶算獸: { h: 2.3, col: 0xc08cff, glb: '../怪物3D/裂晶算獸', rot: FL },
   墨焰詩魄: { h: 2.4, col: 0xff7a3a, fly: 0.6, glb: '../怪物3D/墨焰詩魄', rot: FL },
   幻音翼龍: { h: 2.6, col: 0xff8ad8, fly: 1.1, glb: '../怪物3D/幻音翼龍', rot: -Math.PI + 0.45, cutX: 0.29 },   // cutX：原圖音波圈被做成實心圓盤（模型 +X 側的薄板），載入時把那些三角形刪掉
-  星焰獅王: { h: 3.0, col: 0xffa030, melee: true, glb: '星焰獅王_動作', rot: -Math.PI / 2 }
+  星焰獅王: { h: 3.6, col: 0xffa030, melee: true, glb: '星焰獅王_動作', rot: -Math.PI / 2, mx: 3.5 }
 };
 const HX = -3.1, MX = 3.1;   // 勇者／魔物站位
 
@@ -28,6 +28,8 @@ const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
 const texL = new THREE.TextureLoader();
 const FX = [];          // 特效粒子／飛行物 { o, v, life, max, upd }
 let hero = null, heroAnim = null, mon = null, shake = 0, camPush = 0, camX = 0, camAim = 0;
+let NORMAL = null, BOSSSET = null, bgNormal = null, isBoss = false, camOv = null, bossAura = null, phaseN = 1;
+let MXc = MX;   // 這一場魔物的站位（首領比較大，站遠一點）
 
 function glowTex(c1, c2) {
   const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
@@ -48,7 +50,8 @@ function init() {
   R = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: false });
   R.setPixelRatio(Math.min(devicePixelRatio, window.__LITE ? 1.25 : 1.5)); R.shadowMap.enabled = true; R.shadowMap.type = window.__LITE ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap; R.outputColorSpace = THREE.SRGBColorSpace;
   scene = new THREE.Scene();
-  const bg = texL.load('../模型/晨星草原/戰鬥背景_星落鎮周邊.webp'); bg.colorSpace = THREE.SRGBColorSpace; scene.background = bg;
+  const bg = texL.load('../模型/晨星草原/戰鬥背景_星落鎮周邊.webp'); bg.colorSpace = THREE.SRGBColorSpace; scene.background = bgNormal = bg;
+  NORMAL = new THREE.Group(); scene.add(NORMAL);
   scene.fog = new THREE.Fog(0x1a2450, 22, 46);
   cam = new THREE.PerspectiveCamera(42, 1, 0.1, 200);
   scene.add(new THREE.HemisphereLight(0xbfd8ff, 0x3a4a2a, 1.6));
@@ -57,25 +60,76 @@ function init() {
   const rim = new THREE.PointLight(0x9ad8ff, 30, 30); rim.position.set(0, 6, -6); scene.add(rim);
   // 圓形草地舞台＋外圈發光星石
   const ground = new THREE.Mesh(new THREE.CircleGeometry(16, 64), new THREE.MeshLambertMaterial({ map: grassTex() }));
-  ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+  ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; NORMAL.add(ground);
   const ring = new THREE.Mesh(new THREE.RingGeometry(6.6, 6.85, 96), new THREE.MeshBasicMaterial({ color: 0xffe27a, transparent: true, opacity: 0.16, blending: THREE.AdditiveBlending, depthWrite: false }));
-  ring.rotation.x = -Math.PI / 2; ring.position.y = 0.02; scene.add(ring);
+  ring.rotation.x = -Math.PI / 2; ring.position.y = 0.02; NORMAL.add(ring);
   const rockM = new THREE.MeshLambertMaterial({ color: 0x8a8fa8, flatShading: true }), crysM = new THREE.MeshBasicMaterial({ color: 0x9ae8ff });
   for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2 + 0.2, r = 9 + Math.random() * 4;
     if (Math.sin(a) > 0.55) continue;   // 鏡頭前方不擋
-    const rk = new THREE.Mesh(new THREE.DodecahedronGeometry(0.5 + Math.random() * 0.9, 0), rockM); rk.position.set(Math.cos(a) * r, 0.3, Math.sin(a) * r - 1); rk.rotation.set(Math.random(), Math.random(), 0); rk.castShadow = true; scene.add(rk);
-    if (i % 3 === 0) { const cr = new THREE.Mesh(new THREE.OctahedronGeometry(0.35, 0), crysM); cr.scale.y = 2.4; cr.position.set(rk.position.x + 0.5, 0.8, rk.position.z); scene.add(cr);
-      const gl = new THREE.Sprite(new THREE.SpriteMaterial({ map: GLOW, color: 0x7ce8ff, transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false })); gl.scale.setScalar(2.4); gl.position.copy(cr.position); scene.add(gl); } }
+    const rk = new THREE.Mesh(new THREE.DodecahedronGeometry(0.5 + Math.random() * 0.9, 0), rockM); rk.position.set(Math.cos(a) * r, 0.3, Math.sin(a) * r - 1); rk.rotation.set(Math.random(), Math.random(), 0); rk.castShadow = true; NORMAL.add(rk);
+    if (i % 3 === 0) { const cr = new THREE.Mesh(new THREE.OctahedronGeometry(0.35, 0), crysM); cr.scale.y = 2.4; cr.position.set(rk.position.x + 0.5, 0.8, rk.position.z); NORMAL.add(cr);
+      const gl = new THREE.Sprite(new THREE.SpriteMaterial({ map: GLOW, color: 0x7ce8ff, transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false })); gl.scale.setScalar(2.4); gl.position.copy(cr.position); NORMAL.add(gl); } }
   // 草叢
   const tuftG = new THREE.ConeGeometry(0.05, 0.28, 3); tuftG.translate(0, 0.14, 0);
   const tufts = new THREE.InstancedMesh(tuftG, new THREE.MeshLambertMaterial({ color: 0x5a9a3e }), 700), m4 = new THREE.Matrix4();
   for (let i = 0; i < 700; i++) { const a = Math.random() * 6.28, r = 1 + Math.random() * 14; m4.makeScale(1, 0.6 + Math.random(), 1).setPosition(Math.cos(a) * r, 0, Math.sin(a) * r); tufts.setMatrixAt(i, m4); }
-  scene.add(tufts);
+  NORMAL.add(tufts);
   // 漂浮星塵
   const sp = new Float32Array(300 * 3); for (let i = 0; i < 300; i++) sp.set([(Math.random() - 0.5) * 30, Math.random() * 9, (Math.random() - 0.5) * 20 - 3], i * 3);
   const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(sp, 3));
   const dust = new THREE.Points(sg, new THREE.PointsMaterial({ map: GLOW, color: 0xffe9a0, size: 0.18, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); dust.name = 'dust'; scene.add(dust);
   addEventListener('resize', size);
+}
+// ════════ 首領戰場地：迷霧森林深處的獅王巢穴（夜色、焦土裂紋、火盆、黑色樹影、上升的火星） ════════
+function canvasTex(w, h, draw, rep = 1) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; if (rep !== 1) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep, rep); } return t; }
+function bossArena() {
+  const G = new THREE.Group(); G.visible = false; scene.add(G);
+  G.userData.bg = canvasTex(4, 256, (g, w, h) => { const r = g.createLinearGradient(0, 0, 0, h);
+    r.addColorStop(0, '#07040f'); r.addColorStop(0.45, '#1c0d2a'); r.addColorStop(0.72, '#5a1f1a'); r.addColorStop(1, '#a8461c'); g.fillStyle = r; g.fillRect(0, 0, w, h); });
+  // 焦土地面：暗色土＋發光裂紋
+  const groundT = canvasTex(512, 512, (g, w, h) => { g.fillStyle = '#2a1d18'; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 5000; i++) { g.fillStyle = `hsl(${15 + Math.random() * 20},${20 + Math.random() * 20}%,${8 + Math.random() * 14}%)`; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); }
+    g.strokeStyle = '#ff7a2a'; g.shadowColor = '#ffb050'; g.shadowBlur = 8; g.lineWidth = 2.2;
+    for (let i = 0; i < 26; i++) { let x = Math.random() * w, y = Math.random() * h; g.beginPath(); g.moveTo(x, y);
+      for (let k = 0; k < 6; k++) { x += (Math.random() - 0.5) * 60; y += (Math.random() - 0.5) * 60; g.lineTo(x, y); } g.stroke(); } }, 3);
+  const ground = new THREE.Mesh(new THREE.CircleGeometry(18, 64), new THREE.MeshLambertMaterial({ map: groundT, emissive: 0x3a1206, emissiveMap: groundT }));
+  ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; G.add(ground);
+  // 腳下的星焰魔法陣（會轉）
+  const runeT = canvasTex(512, 512, (g, w) => { g.translate(w / 2, w / 2); g.strokeStyle = '#ffb04a'; g.lineWidth = 6; g.shadowColor = '#ff8a2a'; g.shadowBlur = 16;
+    for (const r of [235, 200, 120]) { g.beginPath(); g.arc(0, 0, r, 0, 7); g.stroke(); }
+    g.lineWidth = 4; g.beginPath(); for (let i = 0; i <= 10; i++) { const a = i * Math.PI * 0.8 - Math.PI / 2; g[i ? 'lineTo' : 'moveTo'](Math.cos(a) * 200, Math.sin(a) * 200); } g.stroke();
+    g.font = 'bold 26px serif'; g.fillStyle = '#ffd27a'; for (let i = 0; i < 16; i++) { g.save(); g.rotate(i / 16 * Math.PI * 2); g.fillText('✦', -8, -212); g.restore(); } });
+  const rune = new THREE.Mesh(new THREE.CircleGeometry(7.5, 64), new THREE.MeshBasicMaterial({ map: runeT, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false }));
+  rune.rotation.x = -Math.PI / 2; rune.position.y = 0.03; rune.name = 'rune'; G.add(rune);
+  // 外圈黑色樹影（只在後方與兩側，不擋鏡頭）
+  const trunkM = new THREE.MeshLambertMaterial({ color: 0x1a1214 }), leafM = new THREE.MeshLambertMaterial({ color: 0x14201c });
+  for (let i = 0; i < 22; i++) { const a = Math.PI + (i / 21) * Math.PI + (Math.random() - 0.5) * 0.1, r = 13 + Math.random() * 6;
+    const x = Math.cos(a) * r * 1.4, z = Math.sin(a) * r - 2, hgt = 7 + Math.random() * 6;
+    const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.5, hgt, 6), trunkM); tr.position.set(x, hgt / 2, z); G.add(tr);
+    for (let k = 0; k < 3; k++) { const c = new THREE.Mesh(new THREE.ConeGeometry(2.4 - k * 0.6, 3.2, 7), leafM); c.position.set(x, hgt * 0.55 + k * 1.7, z); G.add(c); } }
+  // 火盆：石座＋火焰（發光精靈圖會閃）
+  const stoneM = new THREE.MeshLambertMaterial({ color: 0x4a4048, flatShading: true }), fires = [];
+  for (const [x, z] of [[-9, -4], [9, -4], [-6.5, -8], [6.5, -8], [-11, 1], [11, 1]]) {
+    const b = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.65, 1.3, 7), stoneM); b.position.set(x, 0.65, z); b.castShadow = true; G.add(b);
+    const f = new THREE.Sprite(new THREE.SpriteMaterial({ map: GLOW, color: 0xff8a2a, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); f.position.set(x, 1.8, z); f.scale.set(1.4, 2.2, 1); G.add(f);
+    const f2 = new THREE.Sprite(new THREE.SpriteMaterial({ map: GLOW, color: 0xffe27a, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); f2.position.set(x, 1.6, z); f2.scale.set(0.7, 1.1, 1); G.add(f2);
+    fires.push(f, f2); }
+  G.userData.fires = fires;
+  const fireL = new THREE.PointLight(0xff7a2a, 40, 26); fireL.position.set(0, 5, -5); G.add(fireL); G.userData.fireL = fireL;
+  // 上升的火星
+  const N = 220, ep = new Float32Array(N * 3); for (let i = 0; i < N; i++) ep.set([(Math.random() - 0.5) * 30, Math.random() * 10, (Math.random() - 0.5) * 18 - 3], i * 3);
+  const eg = new THREE.BufferGeometry(); eg.setAttribute('position', new THREE.BufferAttribute(ep, 3));
+  const embers = new THREE.Points(eg, new THREE.PointsMaterial({ map: GLOW, color: 0xff9a40, size: 0.22, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); G.add(embers); G.userData.embers = embers;
+  return G;
+}
+function bossTick(dt, t) {
+  if (!isBoss || !BOSSSET) return;
+  const U = BOSSSET.userData; U.fires.forEach((f, i) => { const k = 0.8 + Math.sin(t * 9 + i * 1.7) * 0.12 + Math.random() * 0.08; f.scale.y = (i % 2 ? 1.1 : 2.2) * k; });
+  U.fireL.intensity = 36 + Math.sin(t * 7) * 6 + (phaseN - 1) * 18;
+  const p = U.embers.geometry.attributes.position; for (let i = 0; i < p.count; i++) { let y = p.getY(i) + dt * (0.6 + (i % 5) * 0.25) * (1 + (phaseN - 1) * 0.5); if (y > 10) y = 0; p.setY(i, y); } p.needsUpdate = true;
+  BOSSSET.getObjectByName('rune').rotation.z = t * 0.12 * phaseN;
+  if (bossAura && mon) { bossAura.position.set(mon.position.x, 0, 0); bossAura.children.forEach((s, i) => { const a = t * 2 + i; s.position.set(Math.cos(a) * 1.8, 0.5 + ((t * 1.5 + i * 0.37) % 1) * 4, Math.sin(a) * 1.2); s.material.opacity = 0.75 * (1 - ((t * 1.5 + i * 0.37) % 1)); }); }
 }
 let lastPh = -1;
 function size() { if (!R) return; const w = box.clientWidth, h = box.clientHeight, pn = box.querySelector('.panel'), ph = Math.min(h * 0.6, pn ? pn.offsetHeight : 0) * 0.8; lastPh = pn ? pn.offsetHeight : 0;
@@ -100,7 +154,8 @@ async function makeHero() {
   const mixer = new THREE.AnimationMixer(gl.scene), act = {}; gl.animations.forEach(c => act[c.name] = mixer.clipAction(c));
   if (act.slash) { act.slash.setLoop(THREE.LoopOnce); act.slash.clampWhenFinished = true; act.slash.timeScale = 1.7; }
   if (act.run) act.run.timeScale = 1.4;
-  heroAnim = { mixer, act, cur: null }; play('idle', 0);
+  let hip = null; gl.scene.traverse(o => { if (!hip && o.isBone && /hip|pelvis/i.test(o.name)) hip = o; });   // 動畫自帶根位移（Hip），每幀釘回原地
+  heroAnim = { mixer, act, cur: null, hip }; play('idle', 0);
   return g;
 }
 function play(n, fade = 0.15) { const A = heroAnim; if (!A || !A.act[n]) return; if (A.cur === n && n !== 'slash') return;
@@ -189,15 +244,17 @@ function dashFX(o, dir = 1) {
 }
 function moveX(obj, to, dur) { const from = obj.position.x; return new Promise(res => FX.push({ o: null, life: dur, max: dur, upd: k => { obj.position.x = from + (to - from) * (1 - (1 - k) ** 2); }, end: res })); }
 // 魔物身體最靠近勇者那一側的 X（各隻體型不同，量實際模型）
-function monFront() { if (!mon) return MX - 2; const sx = mon.scale.x; mon.scale.setScalar(1); mon.updateMatrixWorld(true);
-  const bb = new THREE.Box3().setFromObject(mon); mon.scale.setScalar(sx); return Math.min(MX - 1.2, Math.max(HX + 2, bb.min.x + 0.35)); }
+function monFront() { if (!mon) return MXc - 2; const sx = mon.scale.x; mon.scale.setScalar(1); mon.updateMatrixWorld(true);
+  const bb = new THREE.Box3().setFromObject(mon); mon.scale.setScalar(sx); return Math.min(MXc - 1.2, Math.max(HX + 2, bb.min.x + 0.35)); }
 const center = (o, up = 1.3) => o.position.clone().add(new THREE.Vector3(0, up, 0));
 
+const _hipV = new THREE.Vector3();
 function loop() {
   if (!running) return; requestAnimationFrame(loop);
   const dt = performance.now() < freezeUntil ? (clock.getDelta(), 0) : Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
   const pn = box.querySelector('.panel'); if (pn && pn.offsetHeight !== lastPh) size();
   heroAnim?.mixer.update(dt); mon?.userData.mixer?.update(dt);
+  if (heroAnim?.hip && hero) { const h = heroAnim.hip; hero.updateMatrixWorld(true); const w = h.getWorldPosition(_hipV); w.x = hero.position.x; w.z = hero.position.z; h.position.copy(h.parent.worldToLocal(w)); }   // 身體不會自己衝到前面再彈回
   if (mon?.userData.tex) { mon.userData.f += dt * 12; const f = Math.floor(mon.userData.f) % 18; mon.userData.tex.offset.set((f % 6) / 6, 1 - (Math.floor(f / 6) + 1) / 3); }
   if (mon?.userData.body && !mon.userData.mixer?._actions.length) { const b = mon.userData.body, T = mon.userData.T; b.scale.y = 1 + Math.sin(t * 3) * 0.025; b.position.y = (T.fly || 0) + (T.fly ? Math.sin(t * 2.4) * 0.2 : 0); }   // 沒骨架的 3D 魔物：呼吸起伏
   if (mon?.userData.plane) { const T = mon.userData.T; mon.userData.plane.position.y = T.h / 2 + (T.fly || 0) + (T.fly ? Math.sin(t * 2.4) * 0.2 : 0); }
@@ -212,25 +269,34 @@ function loop() {
     else if (p.grow) { p.o.scale.setScalar(1 + k * p.grow * 4); p.o.material.opacity = 1 - k; }
     p.upd?.(k);
     if (p.life <= 0) { if (p.o) { scene.remove(p.o); } FX.splice(i, 1); p.end?.(); } }
-  scene.getObjectByName('dust').rotation.y = t * 0.02;
+  scene.getObjectByName('dust').rotation.y = t * 0.02; bossTick(dt, t);
   // 鏡頭：側面、跟著戰況微推、受擊震動
   const base = cam.userData.base || new THREE.Vector3(0, 2.6, 13.5);
   camX += (camAim - camX) * Math.min(1, dt * 7);
   cam.position.set(base.x + camX + Math.sin(t * 0.3) * 0.4 + (Math.random() - 0.5) * shake, base.y + (Math.random() - 0.5) * shake, base.z - camPush);
-  cam.lookAt(camX * 0.8, 1.9, 0); shake *= 0.86; camPush *= 0.96;
+  cam.lookAt(camX * 0.8, 1.9, 0);
+  if (camOv) { camOv.k = Math.min(1, (camOv.k || 0) + dt * camOv.spd); const e = camOv.k * camOv.k * (3 - 2 * camOv.k);   // 首領對峙等特寫鏡頭
+    cam.position.lerp(camOv.pos, e); cam.position.x += (Math.random() - 0.5) * shake; cam.position.y += (Math.random() - 0.5) * shake; cam.lookAt(camOv.look); }
+  shake *= 0.86; camPush *= 0.96;
   R.render(scene, cam);
 }
 
 // ── 對外 API ──
 const STAGE = {
-  async open(type) {
+  async open(type, opt = {}) {
     if (!R) init(); R.setPixelRatio(Math.min(window.__AQ?.pr ?? 1.25, 1.25)); size(); FX.length = 0; camX = camAim = 0;   // 跟草原的自動畫質同步
+    isBoss = !!opt.boss; phaseN = 1; camOv = null; shake = 0;
+    if (isBoss) BOSSSET ||= bossArena();
+    NORMAL.visible = !isBoss; if (BOSSSET) BOSSSET.visible = isBoss;
+    scene.background = isBoss ? BOSSSET.userData.bg : bgNormal; scene.fog.color.set(isBoss ? 0x1a0c18 : 0x1a2450); scene.fog.near = isBoss ? 18 : 22;
+    if (bossAura) { scene.remove(bossAura); bossAura = null; }
+    MXc = (MON[type] || {}).mx || MX;
     if (hero) scene.remove(hero); if (mon) scene.remove(mon);
     const [h, m] = await Promise.all([makeHero().catch(e => { console.warn('3D 勇者載入失敗', e); return new THREE.Group(); }), makeMon(type).catch(() => new THREE.Group())]);
-    hero = h; mon = m; hero.position.set(HX, 0, 0); mon.position.set(MX + 4, 0, 0); scene.add(hero, mon);
-    hero.userData.home = HX; mon.userData.home = MX; mon.scale.setScalar(1); mon.userData.busy = false; hero.userData.busy = false;
+    hero = h; mon = m; hero.position.set(HX, 0, 0); mon.position.set(MXc + 4, 0, 0); scene.add(hero, mon);
+    hero.userData.home = HX; mon.userData.home = MXc; mon.scale.setScalar(1); mon.userData.busy = false; hero.userData.busy = false;
     running = true; clock.getDelta(); loop();
-    moveX(mon, MX, 0.6);   // 魔物登場
+    if (!isBoss) moveX(mon, MXc, 0.6);   // 魔物登場（首領由 intro 演出登場）
     await wait(300);
   },
   close() { running = false; FX.length = 0; },
@@ -248,7 +314,7 @@ const STAGE = {
     camAim = 0.9; camPush = 1.6; spark(new THREE.Vector3(h.position.x, 0.2, 0), 0xd9c9a0, 14, 4, 0.6, 0.4);
     let acc = 0; const x0 = h.position.x;
     // 起步就在跑、越跑越快；跑五步
-    await tween(0.5, k => { const e = 0.25 * k + 0.75 * k * k; h.position.x = x0 + (toX - x0) * e; h.position.y = Math.abs(Math.sin(k * Math.PI * 5)) * 0.14;
+    await tween(0.62, k => { const e = 0.3 * k + 0.7 * k * k; h.position.x = x0 + (toX - x0) * e; h.position.y = Math.abs(Math.sin(k * Math.PI * 5)) * 0.14;
       h.rotation.z = -0.18 * Math.min(1, k * 2.5); if (++acc % 2 === 0) dashFX(h, 1); });
     // ③ 斬擊：急停、揮劍、命中停格
     h.rotation.z = -0.1; h.position.y = 0; play('slash', 0.03); h.position.x = toX + 0.2;
@@ -283,13 +349,66 @@ const STAGE = {
     }
     await wait(300); play('idle');
   },
+  // ── 首領：對峙登場（鏡頭特寫→踏步→咆哮衝擊波→標題）──
+  async intro(name, sub) {
+    mon.userData.busy = true; mon.position.x = MXc + 6;
+    camOv = { pos: new THREE.Vector3(MXc - 3.2, 1.6, 6.5), look: new THREE.Vector3(MXc, 2.6, 0), spd: 0.9 };
+    await moveX(mon, MXc, 1.4);
+    for (let i = 0; i < 2; i++) { shake = 0.35; spark(new THREE.Vector3(MXc - 0.8, 0.2, 0.6), 0xd9a070, 14, 3, 0.7, 0.5); await wait(260); }
+    // 咆哮：身體鼓起＋三圈衝擊波＋大震動
+    const roar = tween(0.9, k => { const e = Math.sin(Math.min(1, k * 1.4) * Math.PI); mon.scale.setScalar(1 + e * 0.12); });
+    for (let i = 0; i < 3; i++) setTimeout(() => { const r = new THREE.Mesh(new THREE.RingGeometry(0.6, 1.0, 64), new THREE.MeshBasicMaterial({ color: 0xffa040, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+      r.position.copy(center(mon, 2.4)); r.lookAt(cam.position); scene.add(r); FX.push({ o: r, life: 0.7, max: 0.7, grow: 2.6 }); shake = 0.9; }, i * 220);
+    spark(center(mon, 2.4), 0xffb050, 40, 8, 0.8, 0.9);
+    const card = document.createElement('div'); card.className = 'boss-card'; card.innerHTML = `<small>首領</small><b>${name}</b><span>${sub}</span>`; document.body.appendChild(card);
+    await roar; await wait(1100); card.classList.add('out'); setTimeout(() => card.remove(), 600);
+    camOv.k = 0; camOv.pos = (cam.userData.base || new THREE.Vector3(0, 2.6, 13.5)).clone(); camOv.look = new THREE.Vector3(0, 1.9, 0); camOv.spd = 1.6;
+    await wait(650); camOv = null; mon.userData.busy = false; mon.scale.setScalar(1);
+  },
+  // ── 首領進入下一階段：火焰氣場、身體發紅、場地變亮 ──
+  async phase(n) {
+    phaseN = n; mon.userData.busy = true;
+    camOv = { pos: new THREE.Vector3(MXc - 3.6, 2.0, 7.5), look: new THREE.Vector3(MXc, 2.4, 0), spd: 2.5 };
+    (mon.userData.mats || []).forEach(m => { if (m.emissive) { m.emissive.set(n === 2 ? 0x2a0a00 : 0x4a1800); m.emissiveIntensity = 1; } });
+    if (!bossAura) { bossAura = new THREE.Group(); for (let i = 0; i < 14; i++) bossAura.add(new THREE.Sprite(new THREE.SpriteMaterial({ map: GLOW, color: 0xff7a2a, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }))); scene.add(bossAura); }
+    bossAura.children.forEach(s => { s.material.color.set(n === 3 ? 0xffd050 : 0xff7a2a); s.scale.setScalar(n === 3 ? 1.5 : 1.0); });
+    await wait(450);
+    for (let i = 0; i < 3; i++) setTimeout(() => { flashRing(center(mon, 2.2), n === 3 ? 0xffe27a : 0xff6a2a, 5); shake = 1.0; }, i * 200);
+    spark(center(mon, 2), n === 3 ? 0xffe27a : 0xff7a2a, 60, 9, 0.9, 1.1);
+    await tween(0.8, k => mon.scale.setScalar(1 + Math.sin(k * Math.PI) * 0.15));
+    camOv.k = 0; camOv.pos = (cam.userData.base || new THREE.Vector3(0, 2.6, 13.5)).clone(); camOv.look = new THREE.Vector3(0, 1.9, 0); camOv.spd = 2.2;
+    await wait(500); camOv = null; mon.userData.busy = false;
+  },
+  // ── 首領招式：roar 咆哮衝擊波／pounce 飛撲／meteor 星焰流星 ──
+  async bossAttack(kind, onHit) {
+    const T = mon.userData.T || {}; mon.userData.busy = true;
+    if (kind === 'pounce') {
+      const x0 = mon.position.x; await tween(0.22, k => { mon.position.x = x0 + 0.6 * k; mon.position.y = -0.15 * k; });   // 蓄力後縮
+      const tx = HX + 2.4; await tween(0.42, k => { mon.position.x = x0 + 0.6 + (tx - x0 - 0.6) * k; mon.position.y = Math.sin(k * Math.PI) * 2.6; });
+      mon.position.y = 0; spark(new THREE.Vector3(tx - 1, 0.2, 0), 0xd9a070, 26, 6, 0.8, 0.6); flashRing(center(hero), T.col, 4); hurt(hero, -1); onHit?.(); shake = 0.9; hitStop(80);
+      await wait(250); await moveX(mon, MXc, 0.5);
+    } else if (kind === 'roar') {
+      await tween(0.35, k => mon.scale.setScalar(1 + Math.sin(k * Math.PI) * 0.1));
+      const w = new THREE.Mesh(new THREE.TorusGeometry(1.2, 0.18, 8, 48), new THREE.MeshBasicMaterial({ color: 0xffa040, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+      w.rotation.y = Math.PI / 2; shake = 0.5;
+      await fly(w, center(mon, 2.0), center(hero, 1.3), 0.5, () => { spark(center(hero), 0xffa040, 30, 8); flashRing(center(hero), 0xffa040, 4); hurt(hero, -1); onHit?.(); shake = 0.8; });
+      scene.remove(w);
+    } else {   // meteor：從天上落下的星焰流星，最後一顆打中
+      await tween(0.4, k => { mon.position.y = Math.sin(k * Math.PI) * 0.6; }); mon.position.y = 0;
+      const ps = []; for (let k = 0; k < 6; k++) { const last = k === 5, tx = HX + (last ? 0 : (Math.random() - 0.5) * 4), tz = last ? 0 : (Math.random() - 0.5) * 3;
+        ps.push(wait(k * 160).then(() => fly(glowBall(k % 2 ? 0xffe27a : 0xff7a2a, 1.6), new THREE.Vector3(tx + 4, 12, tz - 2), new THREE.Vector3(tx, last ? 1.3 : 0.2, tz), 0.5,
+          () => { spark(new THREE.Vector3(tx, 0.3, tz), 0xff9a40, last ? 30 : 12, 6); flashRing(new THREE.Vector3(tx, 0.4, tz), 0xffa040, last ? 4 : 2); shake = 0.6; if (last) { hurt(hero, -1); onHit?.(); } }))); }
+      await Promise.all(ps);
+    }
+    mon.userData.busy = false;
+  },
   burn() { if (!mon) return; const p = center(mon, 0.6); for (let k = 0; k < 4; k++) setTimeout(() => spark(p.clone().add(new THREE.Vector3((Math.random() - 0.5), 0, 0)), 0x4aa8ff, 8, 2.5, 0.6, 0.7), k * 120); },
   // 魔物攻擊：近身撲擊或放飛彈
   async monAttack(onHit) {
     const T = mon.userData.T || {};
     if (T.melee) {
       mon.userData.busy = true; await moveX(mon, HX + 2.2, 0.28); spark(center(hero), T.col, 24, 7); flashRing(center(hero), T.col); hurt(hero, -1); onHit?.(); shake = 0.6;
-      await wait(200); await moveX(mon, MX, 0.4); mon.userData.busy = false;
+      await wait(200); await moveX(mon, MXc, 0.4); mon.userData.busy = false;
     } else {
       mon.userData.kb = 0.15;
       const from = center(mon, T.h * 0.55 + (T.fly || 0)), to = center(hero, 1.3);
