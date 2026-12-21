@@ -744,9 +744,12 @@ function forestTick(dt, t) {
 
 // ════════ 勇者狀態（3D 版新存檔：Lv1 起；目前只在記憶體，存檔下一步接 stardust3d-save-v1） ════════
 const HERO = { lv: 1, exp: 0, gold: 0, beaten: 0, items: [], frag: 0, opened: 0 };
+const WALLET_KEY = 'stardust3d-progress-v1';   // 金幣和星落鎮共用（資料/背包.js 同一份）
+try { HERO.gold = Math.max(0, (JSON.parse(localStorage.getItem(WALLET_KEY)) || {}).gold | 0); } catch {}
+const saveGold = () => { try { const p = JSON.parse(localStorage.getItem(WALLET_KEY)) || {}; if (p.gold !== HERO.gold) { p.gold = HERO.gold; localStorage.setItem(WALLET_KEY, JSON.stringify(p)); } } catch {} };
 const expNeed = lv => 12 + lv * 8;
 const hudEl = document.getElementById('gold');
-function hud() { hudEl.innerHTML = `⭐ Lv${HERO.lv}　EXP ${HERO.exp}/${expNeed(HERO.lv)}　💰 ${HERO.gold}<br>📦 寶箱 ${HERO.opened}/${TOTAL_CHESTS}　✨ 星紋碎片 ${HERO.frag}/1　⚔ 擊敗 ${HERO.beaten}`; }
+function hud() { saveGold(); hudEl.innerHTML = `⭐ Lv${HERO.lv}　EXP ${HERO.exp}/${expNeed(HERO.lv)}　💰 ${HERO.gold}<br>📦 寶箱 ${HERO.opened}/${TOTAL_CHESTS}　✨ 星紋碎片 ${HERO.frag}/1　⚔ 擊敗 ${HERO.beaten}`; }
 function gainExp(n) { HERO.exp += n; let up = false; while (HERO.exp >= expNeed(HERO.lv)) { HERO.exp -= expNeed(HERO.lv); HERO.lv++; up = true; } hud(); return up; }
 
 // 勇者方塊（模型載入前的替身）

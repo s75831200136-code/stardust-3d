@@ -1,0 +1,129 @@
+// ════════ 星落鎮鎮民：多句對話，和開場故事串在一起（星核、12 片星紋碎片、深淵惡魔、6 位勇者） ════════
+// - 沒有商店的 NPC：按 E 對話，一句一句往下翻
+// - 有商店的 NPC（鐵叔、岩爺、薄荷、星眠、小麥）：E 照舊開商店，旁邊多一顆「💬 聊天」（T 鍵）
+// - 最後一頁接上原本的台詞（碎片.js 加在 line 裡的線索、暗號按鈕都保留）
+// - 台詞會依「目前的勇者」改變（stardust3d-heroes-v1 的 cur）
+const G = window.__G;
+const { NPCS, P, TICKS } = G;
+
+const cur = () => { try { return (JSON.parse(localStorage.getItem('stardust3d-heroes-v1')) || {}).cur || 'sword'; } catch { return 'sword'; } };
+const HNAME = { sword: '晨', mage: '瑠星', knight: '雷恩', assassin: '夜', archer: '颯', berserker: '焰牙' };
+const you = () => HNAME[cur()] || '勇者';
+
+// 每位 NPC 的故事台詞：陣列＝依序翻頁；函式＝依目前勇者產生
+const STORY = {
+  '鎮長・星語婆婆': () => [
+    `${you()}，你來了。星核最後的光選中了你們六個孩子，這件事，婆婆一直記在心裡。`,
+    '很久以前，天上的「星核」照亮整個世界。有了它的光，花會開、麥會長，大家學過的東西也不會忘記。',
+    '可是那一晚，深淵惡魔從地底醒來，把星核打碎了。星核變成 <b>12 片星紋碎片</b>，掉到世界的 12 個角落。',
+    '你看天上，星星一天比一天暗……星光全部熄滅之前，一定要把碎片找回來。',
+    '從<b>北門</b>出去是晨星草原，從<b>西門</b>出去是迷霧森林。聽說森林深處的星焰獅王，正守著一片碎片。',
+    '答對題目，就是讓星光變強的方法。去吧，星落鎮會一直在這裡等你回來。',
+  ],
+  '武器商・鐵叔': () => cur() === 'sword' ? [
+    '晨！你這小子，又跑去哪裡冒險啦？',
+    '還記得嗎？你小時候在勇者之泉撿到那塊會發光的劍柄，抱著它睡了整整三天。',
+    '我那時候就知道……你總有一天會拿起真正的劍。',
+    '我店裡的武器，都是用墜落的<b>星鐵</b>打的。等你存夠金幣，就來挑一把吧！',
+  ] : [
+    `你就是星核選中的${you()}吧？我們家晨那孩子，也是其中一個喔。`,
+    '星星墜落那晚，天上掉下好多會發光的<b>星鐵</b>。我花了一千個夜晚，才把它們打成這些武器。',
+    '好武器配好勇者。金幣不夠的話，去野外打魔物、開寶箱，很快就存到了！',
+  ],
+  '鍛造師傅・岩爺': [
+    '哼，又是來找我打裝備的小鬼嗎？',
+    '野外的魔物身上，會掉出各種<b>材料</b>：草藥、狼牙、強化石……帶回來，我幫你敲成更強的裝備。',
+    '傳說迷霧森林的星焰獅王，身上有一顆永遠不會熄滅的<b>焰心</b>。要是拿得到……嘿嘿，我就能打出一把了不起的劍。',
+  ],
+  '市集・小麥': [
+    '歡迎光臨！今天的星星餅乾剛出爐喔！',
+    '自從星星變暗，田裡的麥子長得好慢……我好想念以前金黃色的麥田。',
+    '打魔物撿到用不到的材料，可以拿來市集賣給我，換一點金幣喔！',
+  ],
+  '藥水店・薄荷': [
+    '你好呀！我是薄荷，藥草園是我照顧的。',
+    '星光變暗以後，藥草也跟著沒精神……還好我找到一種沾了<b>星露</b>的草，做成的藥水特別有效！',
+    '去打首領之前，記得帶幾瓶藥水。戰鬥中按「🧪」就能喝，不會浪費題目喔。',
+  ],
+  '旅店老闆・星眠': [
+    '歡迎來到星眠旅店，累了就進來休息吧。',
+    '以前這裡每天都住滿旅人。深淵惡魔醒來以後，大家都不敢出遠門了……',
+    '你們這些勇者，是旅店最重要的客人。住一晚，HP 就會全部回滿喔。',
+  ],
+  '稀有商人・夜鴉': () => [
+    cur() === 'assassin' ? '……孩子，你終於來了。' : '嘿嘿……被星核選中的勇者，居然會來找我這個怪人？',
+    '我走過很多地方，看過很多東西。深淵惡魔……它其實<b>不是</b>一開始就那麼可怕的。',
+    cur() === 'assassin' ? '你的身世，總有一天我會告訴你。但不是現在。' : '別問我怎麼知道的。時候到了，你自然會明白。',
+    '我的店還在<b>準備中</b>。等你找到更多星紋碎片，再來看看我的寶物吧。',
+  ],
+  '秘笈書庫・墨老': () => [
+    cur() === 'mage' ? '瑠星啊，今晚也記得數星星。你是第一個發現天上少了星星的人，為師很驕傲。' : '年輕人，你可知道星核的光，為什麼能讓人記住學過的東西？',
+    '因為<b>知識就是光</b>。每答對一題，你心裡的星光就亮一分，打倒魔物的力量就是從這裡來的。',
+    '書庫裡收藏了古代勇者的<b>秘笈</b>，可惜還在整理中。等你變得更強，老夫再傳授給你。',
+  ],
+  '守衛隊長・葛隆': () => [
+    '站住！……喔，是勇者啊，失禮了。',
+    cur() === 'knight' ? '雷恩！星星墜落那晚，你一個人守住城門到天亮，整個守衛隊都以你為榮！' : '星星墜落那晚，我們最年輕的騎士雷恩，一個人守住這道城門到天亮。',
+    '從北門出去是<b>晨星草原</b>。草原上的魔物不算太強，很適合剛開始冒險的勇者。',
+    '魔物只看得到前面。從背後慢慢走過去，就可以<b>先攻</b>！記住了嗎？',
+  ],
+  '西門衛兵・阿松': [
+    '你要去迷霧森林？那裡的霧很濃，小心不要迷路。',
+    '森林深處的<b>獅王巢穴</b>，住著星焰獅王。它守著一片星紋碎片，誰都靠近不了。',
+    '聽獵人阿杉說，要先打倒森林裡 <b>4 隻魔物</b>，證明自己的實力，獅王才會出來應戰。',
+    '受傷了就回鎮上的星眠旅店休息，或是去藥草園買藥水。祝你平安回來！',
+  ],
+};
+
+// ── 對話框 ──
+const css = document.createElement('style');
+css.textContent = `
+#talk{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);width:min(720px,94vw);z-index:190;display:none;background:linear-gradient(#1a3a5cf2,#12283ff2);border:3px solid #c9a227;border-radius:18px;padding:14px 20px 12px;color:#fff;font-family:'Microsoft JhengHei','PingFang TC',sans-serif;box-shadow:0 8px 30px #000a;cursor:pointer}
+#talk .nm{display:inline-block;margin:-30px 0 6px -6px;padding:3px 14px;border-radius:12px;background:#c9a227;color:#2a1a00;font-weight:900;font-size:16px;letter-spacing:1px}
+#talk .tx{font-size:18px;line-height:1.65;min-height:58px}
+#talk .tx b{color:#ffe27a}
+#talk .nx{text-align:right;font-size:13.5px;color:#9ac8ff;margin-top:4px}
+#talkBtn{position:fixed;right:150px;bottom:96px;z-index:60;display:none;padding:12px 18px;border-radius:24px;border:2px solid #c9a227;background:#1a3a5cee;color:#ffe27a;font:900 16px 'Microsoft JhengHei',sans-serif;cursor:pointer;box-shadow:0 4px 14px #0008}
+`;
+document.head.appendChild(css);
+const box = document.createElement('div'); box.id = 'talk'; document.body.appendChild(box);
+const btn = document.createElement('button'); btn.id = 'talkBtn'; btn.textContent = '💬 聊天（T）'; document.body.appendChild(btn);
+
+let T = null;   // { npc, pages, i }
+function pagesOf(n) {
+  const s = STORY[n.name]; const list = typeof s === 'function' ? s() : (s || []).slice();
+  const extra = (n.line || '').split('<br>').slice(1).join('<br>');   // 碎片.js 加上去的線索／暗號按鈕
+  if (extra) list.push(extra);
+  return list.length ? list : [n.line];
+}
+function show() { const { npc, pages, i } = T;
+  box.innerHTML = `<div class="nm">${npc.name}</div><div class="tx">${pages[i]}</div><div class="nx">${i < pages.length - 1 ? `▶ 下一句（${i + 1}/${pages.length}）` : '✔ 結束對話'}</div>`;
+  box.style.display = 'block'; }
+function talk(n) {
+  if (T && T.npc === n) { if (++T.i >= T.pages.length) return end(); return show(); }
+  document.getElementById('dlg').style.display = 'none';
+  T = { npc: n, pages: pagesOf(n), i: 0 }; show();
+}
+function end() { T = null; box.style.display = 'none'; }
+box.addEventListener('click', e => { if (e.target.closest('button')) return; if (T) talk(T.npc); });   // 點對話框翻頁（暗號按鈕照常可按）
+
+// 沒有商店的 NPC：E 鍵就是對話；有商店的：另外顯示「聊天」鈕
+const talkers = new Set();
+(function hook(n = 0) {
+  if (NPCS.length < 7 && n < 50) return setTimeout(() => hook(n + 1), 200);
+  setTimeout(() => NPCS.forEach(q => { if (!STORY[q.name]) return; talkers.add(q); if (!q.act) { q.act = q.__talk = () => talk(q); q.btn = '💬 對話'; } }), 1500);   // 等商店模組先掛好自己的 act
+})();
+let nearNpc = null, tk = 0;
+TICKS.push(() => {
+  if (T && Math.hypot(T.npc.x - P.x, T.npc.z - P.z) > 5) end();
+  if (++tk % 6) return;
+  nearNpc = null; let best = 3.6;
+  for (const q of talkers) { const d = Math.hypot(q.x - P.x, q.z - P.z); if (d < best) { best = d; nearNpc = q; } }
+  btn.style.display = nearNpc && nearNpc.act && nearNpc.act !== nearNpc.__talk && !T ? 'block' : 'none';
+});
+btn.onclick = () => nearNpc && talk(nearNpc);
+addEventListener('keydown', e => {
+  if (e.code === 'KeyT' && nearNpc && !e.repeat && !/INPUT|TEXTAREA/.test(document.activeElement?.tagName)) talk(nearNpc);
+  if (e.code === 'Escape' && T) { end(); }
+});
+window.__TALK = { talk, STORY, end };   // 測試用

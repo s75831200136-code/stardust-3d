@@ -4,7 +4,8 @@
 import QE from '../資料/出題引擎.js';
 import STAGE from './戰鬥舞台3D.js';
 import { wornArmor } from '../資料/防具資料.js';
-import { battleMods, curHero } from '../資料/勇者能力.js';   // 勇者 10 項能力
+import { battleMods, curHero } from '../資料/勇者能力.js';
+import { POTIONS, potions, addPotion, hpFrac, setHpFrac } from '../資料/背包.js';   // 藥水、跨地圖血量   // 勇者 10 項能力
 window.QE = QE;
 
 const VID = '../模型/晨星草原/戰鬥/';
@@ -106,8 +107,8 @@ const maxHp = () => Math.round(baseHp() * M().hp);
 const heroAtk = () => baseAtk() * M().atk;
 const HERO_NAME = () => ({ sword: '星落勇者・晨', mage: '星辰法師・瑠星', knight: '鋼盾騎士・雷恩', assassin: '月影刺客・夜', archer: '疾風弓手・颯', berserker: '狂焰鬥士・焰牙' })[curHero().id];
 let inBattle = false;
-setInterval(() => { const H = HERO(); if (H.hp == null) H.hp = maxHp(); if (H.hp > maxHp()) H.hp = maxHp();
-  if (!inBattle && H.hp < maxHp()) H.hp = Math.min(maxHp(), H.hp + maxHp() * 0.01 * M().regen); }, 1000);   // 野外回血：回復能力
+setInterval(() => { const H = HERO(); if (H.hp == null) H.hp = maxHp() * hpFrac(); if (H.hp > maxHp()) H.hp = maxHp();
+  if (!inBattle && H.hp < maxHp()) H.hp = Math.min(maxHp(), H.hp + maxHp() * 0.01 * M().regen); setHpFrac(H.hp / maxHp()); }, 1000);   // 血量存起來：回星落鎮、換地圖都還在   // 野外回血：回復能力
 
 let PASSAGES = null;
 async function passage(id) { PASSAGES ||= (await import('../資料/題庫/閱讀文章.js')).default; return PASSAGES[id] || ''; }
@@ -123,7 +124,7 @@ async function drawQuestions(type, n) {
 
 async function run({ type, lv, boss = false, first = false, why = '' }) {
   inBattle = true;
-  const H = HERO(); if (H.hp == null) H.hp = maxHp(); H.hp = Math.max(H.hp, maxHp() * 0.3);   // 至少帶 30% 血開打
+  const H = HERO(); if (H.hp == null) H.hp = maxHp() * hpFrac(); H.hp = Math.max(H.hp, maxHp() * 0.3);   // 至少帶 30% 血開打
   const N = boss ? 14 : 8;
   const [qs] = await Promise.all([drawQuestions(type, N), STAGE.open(boss ? '星焰獅王' : type)]);
   const lvGap = Math.max(-3, Math.min(6, lv - H.lv));
@@ -131,6 +132,14 @@ async function run({ type, lv, boss = false, first = false, why = '' }) {
   const MD = M();   // 開打時讀一次勇者能力
   if (!first && Math.random() < MD.first) { first = true; setTimeout(() => pop('hero', '💨 速度先攻！', '#ffe27a'), 600); }
   const B = { hp: monMax, max: monMax, combo: 0, wrongStreak: 0, energy: 0, ultUsed: false, burn: 0, i: 0, right: 0, wrong: 0 };
+  // 🧪 戰鬥中喝藥水：每題最多喝一瓶，不用回答、魔物也不會趁機攻擊
+  const potBtns = () => { const have = potions(), H = HERO(); if (B.potQ === B.i) return '';
+    return POTIONS.filter(p => have[p.id] > 0).map(p => `<button class="bt-run bt-pot" data-pot="${p.id}" ${H.hp >= maxHp() ? 'disabled' : ''}>${p.icon} ×${have[p.id]}</button>`).join(''); };
+  const onPot = e => { const b = e.target.closest('[data-pot]'); if (!b || b.disabled) return;
+    const p = POTIONS.find(q => q.id === b.dataset.pot), H = HERO(); if (!p || potions()[p.id] <= 0 || B.potQ === B.i) return;
+    addPotion(p.id, -1); B.potQ = B.i; const before = H.hp; H.hp = Math.min(maxHp(), H.hp + maxHp() * p.heal); setHpFrac(H.hp / maxHp());
+    pop('hero', `${p.icon} +${Math.round(H.hp - before)}`, '#7cff9a'); SFX.ok(); drawBars(); PANEL.querySelectorAll('[data-pot]').forEach(x => x.remove()); };
+  PANEL.addEventListener('click', onPot);
   const name = boss ? '星焰獅王' : type;
   const wrongPct = boss ? 0.19 : 0.09;
   const ARM = wornArmor(), DEF = ARM ? ARM.def : 0;   // 開打時讀一次穿著的防具
@@ -191,7 +200,7 @@ async function run({ type, lv, boss = false, first = false, why = '' }) {
       let sel = -1;
       PANEL.innerHTML = meta + pass + `<div class="bt-q">${esc(q.q)}</div>
         <div class="bt-opts">${opts.map((o, i) => `<button data-o="${i}">${OPT[i]} ${esc(o)}</button>`).join('')}</div>
-        <div class="bt-row">${B.energy >= 100 && !B.ultUsed ? '<button class="bt-ult" data-ult>✨ 必殺技</button>' : ''}<button class="bt-run" data-run>🏃 逃跑</button><button class="bt-go" data-go disabled>✔ 確定</button></div>`;
+        <div class="bt-row">${potBtns()}${B.energy >= 100 && !B.ultUsed ? '<button class="bt-ult" data-ult>✨ 必殺技</button>' : ''}<button class="bt-run" data-run>🏃 逃跑</button><button class="bt-go" data-go disabled>✔ 確定</button></div>`;
       PANEL.querySelectorAll('[data-o]').forEach(b => b.onclick = () => { sel = +b.dataset.o; PANEL.querySelectorAll('[data-o]').forEach(x => x.classList.toggle('sel', x === b)); PANEL.querySelector('[data-go]').disabled = false; });
       PANEL.querySelector('[data-run]').onclick = () => res({ run: true });
       PANEL.querySelector('[data-ult]')?.addEventListener('click', () => res({ ult: true }));
@@ -255,6 +264,7 @@ async function run({ type, lv, boss = false, first = false, why = '' }) {
     <div class="bt-row"><button class="bt-go">回到草原 ▶</button></div></div>`;
   rbox.style.display = 'flex';
   await new Promise(r => rbox.querySelector('button').onclick = r);
+  PANEL.removeEventListener('click', onPot); setHpFrac(HERO().hp / maxHp());
   rbox.style.display = 'none'; bars.innerHTML = ''; PANEL.innerHTML = ''; STAGE.close();
   if (result === 'lose') H.hp = maxHp() * 0.5;
   inBattle = false;
