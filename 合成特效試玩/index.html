@@ -106,8 +106,11 @@
 <script type="importmap">{"imports":{"three":"../模型/three/build/three.module.js"}}</script>
 <script type="module">
 import * as THREE from 'three';
+import { GLTFLoader } from '../模型/three/examples/jsm/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from '../模型/three/examples/jsm/libs/meshopt_decoder.module.js';
 
 /* ---------------- 資料（取自 資料/合成配方.js） ---------------- */
+const RIM=.9;
 const FAM = { 草藥:'#7be06a', 水露:'#5ab8ff', 礦石:'#ff8a4a', 晶石:'#c08bff', 星砂:'#ffd84a', 獸羽:'#f2f4ff', 核心:'rainbow', 首領:'#ff4a5a', 藥水:'#9df5a0' };
 const MAT = { 草藥:'草藥', 晨露珠:'水露', 琥珀碎片:'晶石', 強化石:'礦石', 霧嶺鐵砂:'礦石', 蒼穹星砂:'星砂', 小草藥水:'藥水', 星落星核:'核心', 獅王焰心:'首領', 鷹王嵐羽心:'首領' };
 const RECIPES = {
@@ -238,6 +241,18 @@ const stations={};
   g.userData={c1,c2,top:new THREE.Vector3(0,1.6,0),spin:.15,idle(t,dt){c1.rotation.z+=dt*this.spin;c2.rotation.z-=dt*this.spin*1.6;}};
   stations.alchemy=g; }
 for(const k in stations){stations[k].visible=false;scene.add(stations[k]);}
+/* Tripo 模型：載入成功就把方塊版藏起來，失敗就保留方塊版 */
+const gltf=new GLTFLoader();gltf.setMeshoptDecoder(MeshoptDecoder);
+function useModel(k,file,H,rotY,keep,after){
+  gltf.load('../模型/鍛造坊/'+file,g=>{const m=g.scene;m.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
+    m.rotation.y=rotY;let b=new THREE.Box3().setFromObject(m);m.scale.setScalar(H/(b.max.y-b.min.y));
+    b=new THREE.Box3().setFromObject(m);const c=b.getCenter(new THREE.Vector3());m.position.set(-c.x,-b.min.y,-c.z);
+    const st=stations[k];st.children.forEach(ch=>{if(!keep.includes(ch))ch.visible=false;});st.add(m);
+    b=new THREE.Box3().setFromObject(m);after(st.userData,b);st.userData.model=m;},undefined,e=>console.warn('模型載入失敗，用方塊版',file,e));
+}
+useModel('potion','大鍋.glb',1.45,0,[stations.potion.userData.liq],(u,b)=>{const w=b.max.x-b.min.x;u.liq.position.y=b.max.y*RIM;u.liq.scale.setScalar(w*.36/.9);u.top.y=u.liq.position.y;});
+useModel('equip','鐵砧.glb',1.35,Math.PI/2,[stations.equip.userData.ingot,stations.equip.userData.hammer],(u,b)=>{u.ingot.position.y=b.max.y+.05;u.top.y=b.max.y+.05;u.hammer.position.y=b.max.y+.3;});
+useModel('alchemy','鍊金台.glb',1.15,0,[stations.alchemy.userData.c1,stations.alchemy.userData.c2],(u,b)=>{u.top.y=b.max.y+.45;});
 
 /* ---------------- 成品模型 ---------------- */
 function bottle(liquid,core){const g=new THREE.Group();
@@ -374,9 +389,9 @@ async function fuseEquip(r){
   const u=stations.equip.userData;
   // 材料融成發光鐵塊
   const centers=orbs.map(o=>o.position.clone());
-  await tween(450,k=>{orbs.forEach((o,i)=>o.position.lerpVectors(centers[i],new THREE.Vector3(0,1.5,0),easeIO(k)));});
+  await tween(450,k=>{orbs.forEach((o,i)=>o.position.lerpVectors(centers[i],u.ingot.position,easeIO(k)));});
   orbs.forEach(o=>scene.remove(o));orbs=[];
-  u.ingot.visible=true;u.ingot.material.emissiveIntensity=2.5;burst(new THREE.Vector3(0,1.5,0),40,'#ffb040',2.5,{gravity:3});
+  u.ingot.visible=true;u.ingot.material.emissiveIntensity=2.5;burst(u.ingot.position.clone(),40,'#ffb040',2.5,{gravity:3});
   say('好！換你來敲！看準時機點螢幕！');
   const ringEl=$('#tapRing .m');
   for(let i=0;i<3;i++){
@@ -397,9 +412,9 @@ async function fuseEquip(r){
 }
 async function strike(u,perfect,word){
   await tween(110,k=>{u.hammer.rotation.z=-.9+k*1.05;});
-  const at=new THREE.Vector3(0,1.57,0);
+  const at=u.ingot.position.clone().add(new THREE.Vector3(0,.07,0));
   burst(at,perfect?160:70,()=>Math.random()<.7?'#ffcf5a':'#ff7a1a',perfect?6:4,{up:.8,lift:1.5,gravity:9,size:R(.06,.12),life:R(.4,.9),drag:.985});
-  if(perfect){ring.position.set(0,1.45,0);ring.material.color.set('#ffd24a');tween(350,k=>{ring.scale.setScalar(.2+k*2);ring.material.opacity=1-k;});flash(.35,250);}
+  if(perfect){ring.position.set(0,u.ingot.position.y-.05,0);ring.material.color.set('#ffd24a');tween(350,k=>{ring.scale.setScalar(.2+k*2);ring.material.opacity=1-k;});flash(.35,250);}
   u.ingot.material.emissiveIntensity=4;shakeAmt=perfect?.16:.09;
   if(word)pop(word,perfect?'#ffe14a':'#fff');
   await tween(220,k=>{u.hammer.rotation.z=.15-k*1.05;u.ingot.material.emissiveIntensity=4-k*1.5;});
