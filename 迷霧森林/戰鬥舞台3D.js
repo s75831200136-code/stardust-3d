@@ -156,8 +156,25 @@ async function makeHero() {
   if (act.run) act.run.timeScale = 1.4;
   let hip = null; gl.scene.traverse(o => { if (!hip && o.isBone && /hip|pelvis/i.test(o.name)) hip = o; });   // 動畫自帶根位移（Hip），每幀釘回原地
   heroAnim = { mixer, act, cur: null, hip }; play('idle', 0);
+  holdSword(gl.scene);
   return g;
 }
+// 勇者手上的劍：有裝備就拿裝備的劍，沒有就拿星落之劍（模型的劍已拿掉，不掛會變空手揮）
+let swordSrc = null;
+function holdSword(root) {
+  let hand = null; root.traverse(o => { if (!hand && o.isBone && /^(R_Hand|right.?hand|hand.?r)$/i.test(o.name)) hand = o; }); if (!hand) return;
+  let id = '星落之劍'; try { const eq = JSON.parse(localStorage.getItem('stardust3d-shop-v1') || '{}').equipped; if (eq && /劍/.test(eq)) id = eq; } catch {}
+  (swordSrc ||= {})[id] ||= new Promise(ok => loader.load(`../模型/武器/遊戲用/${encodeURIComponent(id)}.glb`, gl => ok(gl.scene), undefined, () => ok(null)));
+  swordSrc[id].then(src => { if (!src) return;
+    const m = src.clone(true); m.updateMatrixWorld(true);
+    const bb = new THREE.Box3().setFromObject(m), sz = bb.getSize(new THREE.Vector3()), c = bb.getCenter(new THREE.Vector3()), k = 1.3 / Math.max(sz.x, sz.y, sz.z);
+    m.scale.setScalar(k); m.position.set(-c.x * k, -bb.min.y * k - 1.3 * 0.12, -c.z * k); m.traverse(o => { if (o.isMesh) o.castShadow = true; });
+    const wrap = new THREE.Group(); wrap.add(m); hand.updateMatrixWorld(true); const ws = new THREE.Vector3(); hand.getWorldScale(ws); wrap.scale.set(1 / ws.x, 1 / ws.y, 1 / ws.z); hand.add(wrap); });
+}
+// 魔物跳躍移動（沒有走路骨架的魔物不再像在冰上滑行）：hops 下、每下有高度、身體前傾
+function hopX(obj, to, dur, hops = 2, hgt = 0.45) { const from = obj.position.x, dir = Math.sign(to - from) || 1, b = obj.userData.body;
+  return tween(dur, k => { const e = k < 1 ? k * k * (3 - 2 * k) : 1; obj.position.x = from + (to - from) * e; obj.position.y = Math.abs(Math.sin(k * Math.PI * hops)) * hgt;
+    if (b) b.rotation.z = -dir * 0.12 * Math.sin(k * Math.PI); }).then(() => { obj.position.y = 0; if (b) b.rotation.z = 0; }); }
 function play(n, fade = 0.15) { const A = heroAnim; if (!A || !A.act[n]) return; if (A.cur === n && n !== 'slash') return;
   A.act[n].reset().fadeIn(fade).play(); if (A.cur && A.cur !== n && A.act[A.cur]) A.act[A.cur].fadeOut(fade); A.cur = n; }
 
@@ -165,7 +182,7 @@ async function makeMon(type) {
   const T = MON[type] || { h: 2.6, col: 0xffffff }, g = new THREE.Group(); g.userData.T = T;
   if (T.glb) {
     const gl = await clone(await loadChar(T.glb)); if (T.cutX != null && !gl.userData.cut) cutPlate(gl, T.cutX); const m = fit(gl, T.h, T.rot ?? 0); g.add(m); g.userData.body = m;
-    const mx = new THREE.AnimationMixer(gl.scene); if (gl.animations[0]) { const a = mx.clipAction(gl.animations[0]); a.timeScale = 0.35; a.play(); } g.userData.mixer = mx;
+    const mx = new THREE.AnimationMixer(gl.scene); if (gl.animations[0]) { const a = mx.clipAction(gl.animations[0]); a.timeScale = 0; a.play(); g.userData.walk = a; } g.userData.mixer = mx;
     g.userData.mats = []; m.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); g.userData.mats.push(o.material); } });   // 每場重新 clone 材質沒關係（很少）
   } else {
     const tex = await new Promise(ok => texL.load(`../模型/晨星草原/怪物/${encodeURIComponent(type)}_待機.webp`, ok, undefined, () => ok(null)));
@@ -222,6 +239,7 @@ function blade(col) {
 function hurt(target, dir) {
   const mats = target === hero ? [] : target.userData.mats || [];
   mats.forEach(m => m.color?.setRGB(4, 4, 4)); setTimeout(() => mats.forEach(m => m.color?.setRGB(1, 1, 1)), 110);
+  if (target === hero && !hero.userData.busy) FX.push({ o: null, life: 0.45, max: 0.45, upd: k => { hero.rotation.z = Math.sin(k * Math.PI) * 0.28 * (1 - k * 0.5); }, end: () => { hero.rotation.z = 0; } });
   if (target === hero) hero.traverse(o => { if (o.isMesh && o.material.emissive) { o.material.emissive.setRGB(1.2, 0.2, 0.2); setTimeout(() => o.material.emissive.setRGB(0, 0, 0), 140); } });
   target.userData.kb = 0.5 * dir; shake = Math.max(shake, 0.35);
 }
@@ -253,10 +271,12 @@ function loop() {
   if (!running) return; requestAnimationFrame(loop);
   const dt = performance.now() < freezeUntil ? (clock.getDelta(), 0) : Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
   const pn = box.querySelector('.panel'); if (pn && pn.offsetHeight !== lastPh) size();
+  if (mon?.userData.walk) { const v = Math.abs(mon.position.x - (mon.userData.lx ?? mon.position.x)) / Math.max(dt, 1e-3); mon.userData.lx = mon.position.x;
+    const w = mon.userData.walk; w.timeScale += (Math.min(2.2, v * 0.45) - w.timeScale) * Math.min(1, dt * 10); }   // 不動就不踏步（不再原地太空漫步）
   heroAnim?.mixer.update(dt); mon?.userData.mixer?.update(dt);
   if (heroAnim?.hip && hero) { const h = heroAnim.hip; hero.updateMatrixWorld(true); const w = h.getWorldPosition(_hipV); w.x = hero.position.x; w.z = hero.position.z; h.position.copy(h.parent.worldToLocal(w)); }   // 身體不會自己衝到前面再彈回
   if (mon?.userData.tex) { mon.userData.f += dt * 12; const f = Math.floor(mon.userData.f) % 18; mon.userData.tex.offset.set((f % 6) / 6, 1 - (Math.floor(f / 6) + 1) / 3); }
-  if (mon?.userData.body && !mon.userData.mixer?._actions.length) { const b = mon.userData.body, T = mon.userData.T; b.scale.y = 1 + Math.sin(t * 3) * 0.025; b.position.y = (T.fly || 0) + (T.fly ? Math.sin(t * 2.4) * 0.2 : 0); }   // 沒骨架的 3D 魔物：呼吸起伏
+  if (mon?.userData.body && (!mon.userData.mixer?._actions.length || mon.userData.walk) && !mon.userData.busy) { const b = mon.userData.body, T = mon.userData.T; b.scale.y = 1 + Math.sin(t * 3) * 0.025; b.position.y = (T.fly || 0) + (T.fly ? Math.sin(t * 2.4) * 0.2 : 0); }   // 沒骨架的 3D 魔物：呼吸起伏
   if (mon?.userData.plane) { const T = mon.userData.T; mon.userData.plane.position.y = T.h / 2 + (T.fly || 0) + (T.fly ? Math.sin(t * 2.4) * 0.2 : 0); }
   for (const o of [hero, mon]) { if (!o) continue;
     if (o.userData.kb) { o.position.x += o.userData.kb * dt * 10; o.userData.kb *= 0.8; if (Math.abs(o.userData.kb) < 0.01) o.userData.kb = 0; }
@@ -306,8 +326,8 @@ const STAGE = {
     return { x: r.left + (p.x + 1) / 2 * r.width, y: r.top + (1 - p.y) / 2 * r.height }; },
   // 一般攻擊：衝過去揮劍
   async slash(onHit) {
-    const h = hero, A = heroAnim?.act, toX = monFront() - 1.0;   // 停在魔物身體最前緣前方一步，不穿進身體
-    h.userData.busy = true; if (A?.run) A.run.timeScale = 2.6;
+    const h = hero, A = heroAnim?.act, toX = monFront() - 1.5;   // 停在魔物身體最前緣前方一步，不穿進身體
+    h.userData.busy = true; if (A?.run) A.run.timeScale = 1.9;
     // ① 蓄力：壓低重心往後一縮
     play('run', 0.06); await tween(0.13, k => { h.rotation.z = 0.12 * k; h.position.x = HX - 0.3 * k; h.position.y = -0.08 * k; });
     // ② 爆衝：越跑越快、身體前傾、速度線＋揚塵＋殘影，鏡頭跟過去
@@ -317,7 +337,7 @@ const STAGE = {
     await tween(0.62, k => { const e = 0.3 * k + 0.7 * k * k; h.position.x = x0 + (toX - x0) * e; h.position.y = Math.abs(Math.sin(k * Math.PI * 5)) * 0.14;
       h.rotation.z = -0.18 * Math.min(1, k * 2.5); if (++acc % 2 === 0) dashFX(h, 1); });
     // ③ 斬擊：急停、揮劍、命中停格
-    h.rotation.z = -0.1; h.position.y = 0; play('slash', 0.03); h.position.x = toX + 0.2;
+    h.rotation.z = -0.1; h.position.y = 0; play('slash', 0.03); h.position.x = toX;
     await wait(170);
     const c = crescent(0xfff2b0, 1.5); c.position.copy(center(mon)); c.rotation.y = Math.PI / 2; scene.add(c); FX.push({ o: c, life: 0.28, max: 0.28, upd: k => { c.scale.setScalar(0.6 + k * 1.2); c.children[0].material.opacity = 1 - k; } });
     spark(center(mon), 0xffe27a, 28, 9); flashRing(center(mon), 0xffe27a); hurt(mon, 1); onHit?.(); shake = 0.55; hitStop(90);
@@ -407,8 +427,11 @@ const STAGE = {
   async monAttack(onHit) {
     const T = mon.userData.T || {};
     if (T.melee) {
-      mon.userData.busy = true; await moveX(mon, HX + 2.2, 0.28); spark(center(hero), T.col, 24, 7); flashRing(center(hero), T.col); hurt(hero, -1); onHit?.(); shake = 0.6;
-      await wait(200); await moveX(mon, MXc, 0.4); mon.userData.busy = false;
+      mon.userData.busy = true; const b = mon.userData.body, x0 = mon.position.x;
+      await tween(0.28, k => { mon.position.x = x0 + 0.45 * Math.sin(k * Math.PI / 2); if (b) { b.scale.y = 1 - 0.12 * k; b.rotation.z = 0.1 * k; } });   // 蓄力：往後縮、壓低
+      if (b) { b.scale.y = 1; b.rotation.z = 0; }
+      await hopX(mon, HX + 2.0, 0.34, 1, 1.0); spark(new THREE.Vector3(HX + 1.6, 0.2, 0), 0xd9c9a0, 12, 3, 0.5, 0.4); spark(center(hero), T.col, 24, 7); flashRing(center(hero), T.col); hurt(hero, -1); onHit?.(); shake = 0.6;
+      await wait(220); await hopX(mon, MXc, 0.55, 2, 0.35); mon.userData.busy = false;
     } else {
       mon.userData.kb = 0.15;
       const from = center(mon, T.h * 0.55 + (T.fly || 0)), to = center(hero, 1.3);
@@ -426,4 +449,4 @@ const STAGE = {
 };
 window.STAGE3D = STAGE;
 export default STAGE;
-window.__BT = { get hero() { return hero; }, get mon() { return mon; }, get cam() { return cam; } };   // 除錯用
+window.__BT = { get hero() { return hero; }, get mon() { return mon; }, get cam() { return cam; }, get anim() { return heroAnim; }, play };   // 除錯用

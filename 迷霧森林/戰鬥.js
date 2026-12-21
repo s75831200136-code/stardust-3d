@@ -192,7 +192,7 @@ async function run({ type, lv, boss = false, first = false, why = '' }) {
     return new Promise(async res => {
       const meta = `<div class="bt-meta"><span>第 ${B.i + 1} / ${qs.length} 題・${SUBJ[q.subj] || q.subj}・${esc(q.unit)}</span><span>${B.combo >= 2 ? `🔥 連對 ${B.combo}（傷害 +${Math.round(Math.min(MD.comboCap, (B.combo - 1) * 0.08) * 100)}%）` : ''}</span></div>`;
       const pass = q.passage ? `<details class="bt-pass"><summary>📖 閱讀文章（點開）</summary>${esc(await passage(q.passage))}</details>` : '';
-      const t0 = performance.now();
+      const t0 = performance.now(); window.__BQ = q;   // 除錯／錄影用
       if (q.words) {   // 排句題：依序點單字
         const picked = [];
         const render = () => {
