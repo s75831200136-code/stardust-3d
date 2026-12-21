@@ -1,0 +1,264 @@
+// ════════ 晨星草原：側面答題戰鬥（沿用舊版規則與 Kling 影片；題目由出題引擎依錯題權重抽） ════════
+// 對外：window.BATTLE.run({ type, lv, boss, first, why }) → Promise<'win' | 'lose' | 'run' | 'flee'>
+//   win＝打倒、lose＝勇者力竭、run＝勇者逃跑、flee＝題目用完魔物逃走
+import QE from '../資料/出題引擎.js';
+import STAGE from './戰鬥舞台3D.js';
+import { wornArmor } from '../資料/防具資料.js';
+import { battleMods, curHero } from '../資料/勇者能力.js';   // 勇者 10 項能力
+window.QE = QE;
+
+const VID = '../模型/晨星草原/戰鬥/';
+const MON_VIDEO = { 草露史萊姆: 1, 裂影狼: 1, 岩甲龜: 1, 疾風翼獸: 1, 裂晶算獸: 1, 墨焰詩魄: 1, 幻音翼龍: 1 };
+const LION_VIDEOS = ['星焰獅王_技能1_咆哮', '星焰獅王_技能2_飛撲', '星焰獅王_技能3_流星'];
+// 主題怪：一場裡有一半題目出自己的科目（舊版：今日怪物 數理／詩詞／語言）
+const THEME = { 裂晶算獸: ['math'], 墨焰詩魄: ['chinese', 'poetry'], 幻音翼龍: ['english'] };
+// 必殺三招（舊版數值）
+const SKILLS = [
+  { name: '星痕・裂天斬', sub: '一道劍光，劈開夜空', mult: 3.8 },
+  { name: '曜夜・千刃嵐', sub: '千把光刃，如暴雨落下', mult: 3.1, hits: 5 },
+  { name: '蒼焰・龍息破', sub: '蒼藍火焰，化作龍形', mult: 2.6, burn: 0.55 }
+];
+const SUBJ = { math: '數學', chinese: '國語', english: '英文', poetry: '古詩' };
+const OPT = ['①', '②', '③', '④', '⑤'];
+
+// ── 介面 ──
+const css = document.createElement('style');
+css.textContent = `
+#battle .panel{padding:14px 18px 16px;max-height:52vh;overflow:auto}
+#battle .top,#battle .stage,#battle .panel{position:relative;z-index:1}
+.bt-bars{position:absolute;left:0;right:0;top:calc(4vh + 80px);display:flex;justify-content:space-between;padding:0 4vw;pointer-events:none;z-index:2}
+.bt-bar{width:36vw;max-width:380px;background:#0a1028cc;border:2px solid #c9a227;border-radius:12px;padding:8px 12px;color:#fff;font-size:15px}
+.bt-bar b{color:#ffe27a}.bt-hp{height:14px;border-radius:7px;background:#ffffff22;margin-top:6px;overflow:hidden}
+.bt-hp i{display:block;height:100%;transition:width .5s}.bt-hero i{background:linear-gradient(90deg,#3ad48a,#9af08a)}.bt-mon i{background:linear-gradient(90deg,#c53030,#ff8a6a)}
+.bt-en{height:8px;border-radius:4px;background:#ffffff22;margin-top:5px;overflow:hidden}.bt-en i{display:block;height:100%;background:linear-gradient(90deg,#7ce8ff,#ffe27a);transition:width .4s}
+.bt-meta{display:flex;justify-content:space-between;font-size:15px;color:#cfe;margin-bottom:6px}
+.bt-q{font-size:24px;font-weight:bold;color:#fff;margin:4px 0 12px;line-height:1.5;text-align:left}
+.bt-opts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.bt-opts button,.bt-words button{font:bold 19px "Microsoft JhengHei",sans-serif;padding:12px 14px;border-radius:14px;border:2px solid #c9a227;background:#16204a;color:#fff;cursor:pointer;text-align:left;margin:0}
+.bt-opts button.sel{background:#2a4a8a;border-color:#7ce8ff;box-shadow:0 0 12px #7ce8ff88}
+.bt-opts button.ok{background:#1f6a44;border-color:#5ad48a}.bt-opts button.no{background:#5b1a24;border-color:#ff5d73}
+.bt-row{display:flex;gap:10px;justify-content:center;margin-top:12px;flex-wrap:wrap}
+.bt-row button{font:bold 19px "Microsoft JhengHei",sans-serif;padding:12px 26px;border-radius:30px;border:none;cursor:pointer;margin:0}
+.bt-go{background:linear-gradient(#ffe27a,#f0a020);color:#4a2a00;box-shadow:0 4px 0 #a86a00}.bt-go:disabled{opacity:.4}
+.bt-run{background:#ffffff22;color:#fff;border:2px solid #fff8 !important}
+.bt-ult{background:linear-gradient(#ffb0ff,#7ce8ff);color:#1a1f30;box-shadow:0 0 18px #7ce8ff;animation:btpulse 1s infinite}
+@keyframes btpulse{50%{transform:scale(1.06)}}
+.bt-exp{margin-top:10px;padding:10px 12px;background:#0a1028aa;border-left:4px solid #ffe27a;border-radius:8px;text-align:left;font-size:16px;color:#e8eeff}
+.bt-pass{text-align:left;background:#0a1028aa;border-radius:8px;padding:8px 12px;margin-bottom:8px;font-size:15px;white-space:pre-wrap;color:#dfe8ff}
+.bt-words{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}.bt-words button:disabled{opacity:.25}
+.bt-ans{min-height:48px;border:2px dashed #7ce8ff88;border-radius:12px;padding:8px;font-size:20px;color:#ffe27a;text-align:left}
+.bt-skills{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.bt-skills button{font:bold 17px "Microsoft JhengHei",sans-serif;padding:12px;border-radius:14px;border:2px solid #7ce8ff;background:#16204a;color:#fff;cursor:pointer}
+.bt-skills small{display:block;font-weight:normal;color:#9ae8ff;font-size:13px;margin-top:4px}
+.bt-pop{position:fixed;z-index:35;font:900 44px "Microsoft JhengHei",sans-serif;pointer-events:none;-webkit-text-stroke:2px #1a1f30;animation:btpop 1s ease-out forwards}
+@keyframes btpop{0%{transform:translateY(0) scale(.6);opacity:0}15%{transform:translateY(-10px) scale(1.2);opacity:1}100%{transform:translateY(-90px) scale(1);opacity:0}}
+.bt-shake{animation:btshake .4s}@keyframes btshake{20%{transform:translateX(-14px)}40%{transform:translateX(12px)}60%{transform:translateX(-8px)}80%{transform:translateX(5px)}}
+.bt-hit{animation:bthit .35s}@keyframes bthit{50%{filter:brightness(3) saturate(0)}}
+.bt-lunge-r{animation:btlr .45s}@keyframes btlr{40%{transform:translateX(18vw)}}
+.bt-lunge-l{animation:btll .45s}@keyframes btll{40%{transform:translateX(-18vw)}}
+.bt-slash{position:fixed;z-index:34;pointer-events:none;width:42vw;height:8px;border-radius:4px;background:linear-gradient(90deg,transparent,#fff,#ffe27a,transparent);box-shadow:0 0 24px #ffe27a;animation:btsl .35s forwards}
+@keyframes btsl{from{transform:rotate(-28deg) scaleX(0);opacity:1}to{transform:rotate(-28deg) scaleX(1.2);opacity:0}}
+#bt-video{position:fixed;inset:0;z-index:45;background:#000d;display:none;align-items:center;justify-content:center;flex-direction:column;cursor:pointer}
+#bt-video video{max-height:78vh;max-width:94vw;border-radius:14px;box-shadow:0 0 40px #7ce8ff66}
+#bt-video b{color:#ffe27a;font-size:30px;margin-top:12px;text-shadow:0 2px 8px #000}#bt-video small{color:#ccc;font-size:14px;margin-top:4px}
+#bt-result{position:fixed;inset:0;z-index:46;display:none;align-items:center;justify-content:center;background:#000a}
+#bt-result div{background:linear-gradient(#24305e,#16204a);border:3px solid #c9a227;border-radius:18px;padding:24px 30px;text-align:center;color:#fff;min-width:300px}
+#bt-result h2{margin:0 0 10px;font-size:32px;color:#ffe27a}#bt-result p{font-size:17px;margin:6px 0}
+@media (max-width:720px){.bt-opts{grid-template-columns:1fr}.bt-q{font-size:20px}.bt-bar{font-size:13px}}`;
+document.head.appendChild(css);
+
+const BTL = document.getElementById('battle'), PANEL = BTL.querySelector('.panel');
+const bars = document.createElement('div'); bars.className = 'bt-bars'; BTL.appendChild(bars);
+const vbox = document.createElement('div'); vbox.id = 'bt-video'; vbox.innerHTML = '<video playsinline webkit-playsinline preload="auto"></video><b></b><small>點畫面可以跳過</small>'; document.body.appendChild(vbox);
+const rbox = document.createElement('div'); rbox.id = 'bt-result'; document.body.appendChild(rbox);
+const HCV = () => document.getElementById('bhero'), MCV = () => document.getElementById('bmon');
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const esc = s => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+
+function pop(who, text, color) {   // who：'hero' | 'mon'（位置跟著 3D 角色）
+  const r = STAGE.screen(who), p = document.createElement('div'); p.className = 'bt-pop'; p.textContent = text; p.style.color = color;
+  p.style.left = (r.x - 40 + Math.random() * 30) + 'px'; p.style.top = (r.y - 30) + 'px';
+  document.body.appendChild(p); setTimeout(() => p.remove(), 1000);
+}
+// 全螢幕技能影片：播完／點畫面／逾時 6.5 秒都會繼續，絕不卡住
+function playVideo(file, title) {
+  return new Promise(res => {
+    const v = vbox.querySelector('video'); let done = false;
+    const fin = () => { if (done) return; done = true; vbox.style.display = 'none'; try { v.pause(); } catch (e) { } res(); };
+    vbox.querySelector('b').textContent = title; vbox.style.display = 'flex'; vbox.onclick = fin;
+    v.onended = fin; v.onerror = fin; v.muted = localStorage.getItem('starfall3d-muted') === '1'; v.src = VID + encodeURIComponent(file) + '.mp4';
+    v.play().catch(() => { v.muted = true; v.play().catch(fin); });
+    setTimeout(fin, 6500);
+  });
+}
+// 簡單音效（不用外部檔）
+let AC; function beep(f, d = 0.12, type = 'triangle', vol = 0.15) {
+  try { AC ||= new AudioContext(); const o = AC.createOscillator(), g = AC.createGain(); o.type = type; o.frequency.value = f;
+    g.gain.setValueAtTime(vol, AC.currentTime); g.gain.exponentialRampToValueAtTime(0.001, AC.currentTime + d); o.connect(g).connect(AC.destination); o.start(); o.stop(AC.currentTime + d); } catch (e) { }
+}
+const SFX = { ok: () => { beep(660); setTimeout(() => beep(990), 90); }, no: () => beep(180, 0.3, 'sawtooth', 0.12), hit: () => beep(120, 0.18, 'square', 0.12), win: () => [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => beep(f, 0.2), i * 120)) };
+
+// ── 勇者 HP：跨戰鬥保留；野外每秒回 1% ──
+const HERO = () => window.__HERO || { lv: 1 };
+// 等級決定基礎值；選的勇者決定特色倍率（生命、攻擊…10 項，見 資料\勇者能力.js）
+const M = () => battleMods();
+const baseHp = () => 100 + (HERO().lv - 1) * 12, baseAtk = () => 18 + HERO().lv * 3;
+const maxHp = () => Math.round(baseHp() * M().hp);
+const heroAtk = () => baseAtk() * M().atk;
+const HERO_NAME = () => ({ sword: '星落勇者・晨', mage: '星辰法師・瑠星', knight: '鋼盾騎士・雷恩', assassin: '月影刺客・夜', archer: '疾風弓手・颯', berserker: '狂焰鬥士・焰牙' })[curHero().id];
+let inBattle = false;
+setInterval(() => { const H = HERO(); if (H.hp == null) H.hp = maxHp(); if (H.hp > maxHp()) H.hp = maxHp();
+  if (!inBattle && H.hp < maxHp()) H.hp = Math.min(maxHp(), H.hp + maxHp() * 0.01 * M().regen); }, 1000);   // 野外回血：回復能力
+
+let PASSAGES = null;
+async function passage(id) { PASSAGES ||= (await import('../資料/題庫/閱讀文章.js')).default; return PASSAGES[id] || ''; }
+
+async function drawQuestions(type, n) {
+  const theme = THEME[type];
+  let qs = [];
+  if (theme) qs = await QE.draw(Math.ceil(n / 2), { subj: theme });
+  const rest = await QE.draw(n * 2, {});
+  for (const q of rest) { if (qs.length >= n) break; if (!qs.some(x => x.id === q.id)) qs.push(q); }
+  return qs.sort(() => Math.random() - 0.5);
+}
+
+async function run({ type, lv, boss = false, first = false, why = '' }) {
+  inBattle = true;
+  const H = HERO(); if (H.hp == null) H.hp = maxHp(); H.hp = Math.max(H.hp, maxHp() * 0.3);   // 至少帶 30% 血開打
+  const N = boss ? 14 : 8;
+  const [qs] = await Promise.all([drawQuestions(type, N), STAGE.open(boss ? '星焰獅王' : type)]);
+  const lvGap = Math.max(-3, Math.min(6, lv - H.lv));
+  const monMax = Math.round(baseAtk() * (boss ? 9 : 4.6) * (1 + lvGap * 0.08));   // 用基礎攻擊算，換勇者不會讓魔物變硬
+  const MD = M();   // 開打時讀一次勇者能力
+  if (!first && Math.random() < MD.first) { first = true; setTimeout(() => pop('hero', '💨 速度先攻！', '#ffe27a'), 600); }
+  const B = { hp: monMax, max: monMax, combo: 0, wrongStreak: 0, energy: 0, ultUsed: false, burn: 0, i: 0, right: 0, wrong: 0 };
+  const name = boss ? '星焰獅王' : type;
+  const wrongPct = boss ? 0.19 : 0.09;
+  const ARM = wornArmor(), DEF = ARM ? ARM.def : 0;   // 開打時讀一次穿著的防具
+
+  function drawBars() {
+    bars.innerHTML = `<div class="bt-bar bt-hero"><b>${HERO_NAME()}</b> Lv${H.lv}${ARM ? `　<span style="color:#9ae8ff">🛡 ${ARM.id} +${DEF}%</span>` : ''}　HP ${Math.ceil(H.hp)}/${maxHp()}
+      <div class="bt-hp"><i style="width:${H.hp / maxHp() * 100}%"></i></div><div class="bt-en"><i style="width:${B.energy}%"></i></div></div>
+      <div class="bt-bar bt-mon"><b>${name}</b> Lv${lv}　HP ${Math.max(0, Math.ceil(B.hp))}/${B.max}<div class="bt-hp"><i style="width:${Math.max(0, B.hp) / B.max * 100}%"></i></div></div>`;
+  }
+  drawBars();
+
+  // 勇者攻擊
+  function dealer(mult, hits = 1, color = '#ffe27a') {   // 每打中一下扣一次血
+    return () => { const crit = Math.random() < MD.crit;   // 爆擊
+      const dmg = Math.round(baseAtk() * MD.atk * mult / hits * (0.92 + Math.random() * 0.16) * (crit ? 1.5 : 1)); B.hp -= dmg; SFX.hit(); pop('mon', (crit ? '💥爆擊 ' : '') + '-' + dmg, crit ? '#ff9a3a' : color); drawBars(); };
+  }
+  async function heroHit(mult) { await STAGE.slash(dealer(mult)); }
+  // 魔物攻擊（答錯）
+  async function monHit() {
+    B.wrongStreak++;
+    const rage = [1, 1.2, 1.4, 1.6][Math.min(3, B.wrongStreak - 1)];
+    const raw = Math.min(baseHp() * 0.25, baseHp() * wrongPct * rage * (1 + Math.max(0, lvGap) * 0.05)) * MD.taken;   // 防禦能力：少扣血
+    const dmg = Math.max(1, Math.round(raw / (1 + DEF / 100))), blocked = Math.round(raw) - dmg;   // 防具：傷害 ÷ (1 + 防禦%)
+    if (rage > 1) pop('mon', `怒氣 ×${rage}`, '#ff9a6a');
+    if (Math.random() < MD.dodge) { await STAGE.monAttack(() => { pop('hero', '🌀 閃避！', '#7ce8ff'); }); await wait(350); return; }   // 閃避能力
+    await STAGE.monAttack(() => { SFX.hit(); H.hp = Math.max(0, H.hp - dmg); pop('hero', '-' + dmg + (blocked > 0 ? `（🛡 擋下 ${blocked}）` : ''), '#ff6a6a'); drawBars(); });
+    await wait(350);
+  }
+  // 灼燒（龍息破）
+  async function tickBurn() {
+    if (B.burn <= 0 || B.hp <= 0) return;
+    B.burn--; STAGE.burn(); const d = Math.round(heroAtk() * 0.55); B.hp -= d; pop('mon', '🔥-' + d, '#7ce8ff'); drawBars(); await wait(500);
+  }
+
+  // 一題：回傳 true＝答對
+  function ask(q) {
+    return new Promise(async res => {
+      const meta = `<div class="bt-meta"><span>第 ${B.i + 1} / ${qs.length} 題・${SUBJ[q.subj] || q.subj}・${esc(q.unit)}</span><span>${B.combo >= 2 ? `🔥 連對 ${B.combo}（傷害 +${Math.round(Math.min(MD.comboCap, (B.combo - 1) * 0.08) * 100)}%）` : ''}</span></div>`;
+      const pass = q.passage ? `<details class="bt-pass"><summary>📖 閱讀文章（點開）</summary>${esc(await passage(q.passage))}</details>` : '';
+      const t0 = performance.now();
+      if (q.words) {   // 排句題：依序點單字
+        const picked = [];
+        const render = () => {
+          PANEL.innerHTML = meta + pass + `<div class="bt-q">${esc(q.q)}</div><div class="bt-ans">${picked.map(i => esc(q.words[i])).join(' ') || '　'}</div>
+            <div class="bt-words">${q.words.map((w, i) => `<button data-i="${i}" ${picked.includes(i) ? 'disabled' : ''}>${esc(w)}</button>`).join('')}</div>
+            <div class="bt-row"><button class="bt-run" data-clr>↺ 重排</button><button class="bt-go" data-go ${picked.length ? '' : 'disabled'}>✔ 確定</button></div>`;
+          PANEL.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { picked.push(+b.dataset.i); render(); });
+          PANEL.querySelector('[data-clr]').onclick = () => { picked.length = 0; render(); };
+          PANEL.querySelector('[data-go]').onclick = () => {
+            const ans = picked.map(i => q.words[i]).join(' ').replace(/\s+/g, ' ').trim();
+            const ok = ans === String(q.answer).replace(/\s+/g, ' ').trim();
+            QE.record(q, ok, performance.now() - t0, `晨星草原・${name}`); res({ ok, shown: q.answer });
+          };
+        };
+        render(); return;
+      }
+      const opts = [...q.options].sort(() => Math.random() - 0.5);
+      let sel = -1;
+      PANEL.innerHTML = meta + pass + `<div class="bt-q">${esc(q.q)}</div>
+        <div class="bt-opts">${opts.map((o, i) => `<button data-o="${i}">${OPT[i]} ${esc(o)}</button>`).join('')}</div>
+        <div class="bt-row">${B.energy >= 100 && !B.ultUsed ? '<button class="bt-ult" data-ult>✨ 必殺技</button>' : ''}<button class="bt-run" data-run>🏃 逃跑</button><button class="bt-go" data-go disabled>✔ 確定</button></div>`;
+      PANEL.querySelectorAll('[data-o]').forEach(b => b.onclick = () => { sel = +b.dataset.o; PANEL.querySelectorAll('[data-o]').forEach(x => x.classList.toggle('sel', x === b)); PANEL.querySelector('[data-go]').disabled = false; });
+      PANEL.querySelector('[data-run]').onclick = () => res({ run: true });
+      PANEL.querySelector('[data-ult]')?.addEventListener('click', () => res({ ult: true }));
+      PANEL.querySelector('[data-go]').onclick = () => {
+        const ok = opts[sel] === q.answer;
+        PANEL.querySelectorAll('[data-o]').forEach((b, i) => { b.disabled = true; if (opts[i] === q.answer) b.classList.add('ok'); else if (i === sel) b.classList.add('no'); });
+        PANEL.querySelectorAll('.bt-row button').forEach(b => b.disabled = true);
+        QE.record(q, ok, performance.now() - t0, `晨星草原・${name}`); res({ ok, shown: q.answer });
+      };
+    });
+  }
+  async function showExp(q) {   // 答錯：看解說再繼續
+    return new Promise(res => {
+      const box = document.createElement('div'); box.className = 'bt-exp';
+      box.innerHTML = `<b>正確答案：${esc(q.answer)}</b><br>${q.exp || q.hint || ''}<div class="bt-row"><button class="bt-go">我懂了，繼續 ▶</button></div>`;
+      PANEL.appendChild(box); box.querySelector('button').onclick = res; PANEL.scrollTop = PANEL.scrollHeight;
+    });
+  }
+  async function ult() {
+    const pick = await new Promise(res => {
+      PANEL.innerHTML = `<div class="bt-q">✨ 選擇必殺技</div><div class="bt-skills">${SKILLS.map((s, i) => `<button data-s="${i}">${s.name}<small>${s.sub}</small></button>`).join('')}</div>`;
+      PANEL.querySelectorAll('[data-s]').forEach(b => b.onclick = () => res(SKILLS[+b.dataset.s]));
+    });
+    B.energy = 0; B.ultUsed = true; drawBars();
+    PANEL.innerHTML = `<div class="bt-q" style="text-align:center;color:#9ae8ff">✨ ${pick.name}！<br><small style="font-size:16px;color:#dfe8ff">${pick.sub}</small></div>`;
+    await STAGE.skill(SKILLS.indexOf(pick), dealer(pick.mult, pick.hits || 1, '#9ae8ff')); if (pick.burn) B.burn = 2;
+  }
+
+  let result = null;
+  while (!result) {
+    if (B.hp <= 0) { result = 'win'; break; }
+    if (H.hp <= 0) { result = 'lose'; break; }
+    if (B.i >= qs.length) { result = 'flee'; break; }
+    const q = qs[B.i];
+    const r = await ask(q);
+    if (r.run) { result = 'run'; break; }
+    if (r.ult) { await ult(); continue; }
+    B.i++;
+    if (r.ok) {
+      B.right++; B.combo++; B.wrongStreak = 0; B.energy = Math.min(100, B.energy + MD.energy);   // 智慧能力 SFX.ok();
+      let mult = 1 + Math.min(MD.comboCap, (B.combo - 1) * 0.08);   // 連擊能力：加成上限
+      if (first && B.i === 1) { mult *= 1.5; pop('hero', '先攻！', '#ffe27a'); }
+      await wait(350); await heroHit(mult);
+    } else {
+      B.wrong++; B.combo = 0; SFX.no();
+      await monHit();
+      if (H.hp > 0) await showExp(q);
+    }
+    await tickBurn();
+  }
+
+  // 結算畫面
+  if (result === 'win') { SFX.win(); await STAGE.defeat(); }
+  if (result === 'lose') await STAGE.heroDown();
+  const title = { win: '🏆 勝利！', lose: '💫 勇者力竭…', run: '🏃 成功逃跑', flee: `💨 ${name} 逃走了` }[result];
+  let lucky = 0;
+  if (result === 'win') { H.hp = Math.min(maxHp(), H.hp + maxHp() * 0.1 * MD.regen);   // 回復能力：勝利後回血
+    if (Math.random() < MD.luck) { lucky = 5 + lv * 6; H.gold = (H.gold || 0) + lucky; } }   // 幸運能力：多一份金幣
+  const note = { win: lucky ? `🍀 幸運！多撿到 ${lucky} 金幣` : '', lose: '回到附近休息一下，HP 恢復一半。不會掉金幣和經驗。', run: '', flee: '題目答完還沒打倒，魔物跑掉了（不扣東西）。' }[result];
+  rbox.innerHTML = `<div><h2>${title}</h2><p>答對 ${B.right} 題・答錯 ${B.wrong} 題</p>${B.wrong ? '<p style="color:#9ae8ff">答錯的題目已記進錯題本，之後會更常出現喔！</p>' : ''}<p>${note}</p>
+    <div class="bt-row"><button class="bt-go">回到草原 ▶</button></div></div>`;
+  rbox.style.display = 'flex';
+  await new Promise(r => rbox.querySelector('button').onclick = r);
+  rbox.style.display = 'none'; bars.innerHTML = ''; PANEL.innerHTML = ''; STAGE.close();
+  if (result === 'lose') H.hp = maxHp() * 0.5;
+  inBattle = false;
+  return result;
+}
+
+window.BATTLE = { run, maxHp };

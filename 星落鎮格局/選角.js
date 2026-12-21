@@ -111,6 +111,7 @@ function formIdx(h) {   // 目前穿的形態；存的值無效就用已解鎖�
 const curForm = h => FORMS[h.id][formIdx(h)];
 function wearForm(h, announce) {
   const fm = curForm(h);
+  try { localStorage.setItem('stardust3d-look', JSON.stringify({ id: h.id, f: fm.f || h.f, clip: h.act.clip, ranged: !!h.act.bolt, color: h.act.bolt?.color })); } catch {}   // 野外地圖、戰鬥讀這個換成同一位勇者
   const ob = document.getElementById('outfit'); if (ob) ob.style.display = openForms(h).length > 1 ? '' : 'none';
   return G.wearOutfit(0, false, { f: fm.f, name: fm.name, front: h.front }).then(() => announce && toast(announce));
 }

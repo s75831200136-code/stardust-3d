@@ -819,16 +819,18 @@ function heroSlash() { const A = heroAnim; if (!A || !A.act.slash || A.busy) ret
 // 勇者外觀跟星落鎮一樣：穿著防具就換成那套防具外觀（資料/防具資料.js），沒穿照舊讀 stardust3d-outfit
 const HERO_OUTFITS = ['勇者_動作', '勇者_晨星騎士鎧_動作'];
 const outfitIdx = +(localStorage.getItem('stardust3d-outfit') || 0) % HERO_OUTFITS.length;
+const LOOK = (() => { try { return JSON.parse(localStorage.getItem('stardust3d-look')) || {}; } catch { return {}; } })();   // 星落鎮選的勇者（選角.js 寫入）
 const wearHero = f => loadChar(f).then(gl => {
   const g = fitChar(gl, 2.6, 0, 'N'); hero.children.forEach(o => o.visible = false); hero.add(g);
   const mixer = new THREE.AnimationMixer(gl.scene), act = {}; gl.animations.forEach(c => act[c.name] = mixer.clipAction(c));
+  if (!act.slash) act.slash = act[LOOK.clip] || Object.values(act).find(a => !['idle', 'walk', 'run'].includes(a.getClip().name));   // 其他勇者的攻擊動作（施法、重劈、射擊…）
   if (act.walk) act.walk.timeScale = 1.3;
   if (act.slash) { act.slash.setLoop(THREE.LoopOnce); act.slash.clampWhenFinished = true; act.slash.timeScale = 1.6; }
   mixer.addEventListener('finished', e => { if (e.action === act.slash) heroAnim.busy = false; });
   let hip = null; gl.scene.traverse(o => { if (!hip && o.isBone && /hip|pelvis/i.test(o.name)) hip = o; });
   heroAnim = { mixer, act, cur: null, busy: false, hip }; heroPlay('idle', 0);
 });
-import('../資料/防具資料.js').then(m => { const a = m.curHeroId() === 'sword' && m.wornArmor(); return a ? a.f : HERO_OUTFITS[outfitIdx]; }, () => HERO_OUTFITS[outfitIdx])   // 穿著防具 → 換成那一套外觀
+import('../資料/防具資料.js').then(m => { if (LOOK.id && LOOK.id !== 'sword' && LOOK.f) return LOOK.f; const a = m.curHeroId() === 'sword' && m.wornArmor(); return a ? a.f : (LOOK.id === 'sword' && LOOK.f) || HERO_OUTFITS[outfitIdx]; }, () => LOOK.f || HERO_OUTFITS[outfitIdx])   // 穿著防具 → 換成那一套外觀
   .then(wearHero).catch(() => wearHero('勇者_動作')).catch(e => console.warn('勇者模型載入失敗，維持方塊人', e));
 
 loadChar('星焰獅王_動作').then(gl => {

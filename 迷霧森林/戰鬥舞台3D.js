@@ -148,19 +148,22 @@ const loadChar = f => charCache[f] ||= new Promise((ok, no) => loader.load(`../�
 const clone = gl => gl;   // 同一時間只有一場戰鬥，直接重複使用同一份模型
 
 async function makeHero() {
-  const files = ['勇者_動作', '勇者_晨星騎士鎧_動作'], f = files[+(localStorage.getItem('stardust3d-outfit') || 0) % files.length];
+  const files = ['勇者_動作', '勇者_晨星騎士鎧_動作'];
+  let L = {}; try { L = JSON.parse(localStorage.getItem('stardust3d-look')) || {}; } catch {}   // 星落鎮選的勇者
+  const f = L.f || files[+(localStorage.getItem('stardust3d-outfit') || 0) % files.length]; LOOK = L;
   const gl = await clone(await loadChar(f).catch(() => loadChar('勇者_動作')));
   const g = fit(gl, 2.6, Math.PI / 2 - Math.PI);   // 模型正面是 -Z → 轉向 +X（面對魔物）
   const mixer = new THREE.AnimationMixer(gl.scene), act = {}; gl.animations.forEach(c => act[c.name] = mixer.clipAction(c));
+  if (!act.slash) act.slash = act[LOOK.clip] || Object.values(act).find(a => !['idle', 'walk', 'run'].includes(a.getClip().name));
   if (act.slash) { act.slash.setLoop(THREE.LoopOnce); act.slash.clampWhenFinished = true; act.slash.timeScale = 1.7; }
   if (act.run) act.run.timeScale = 1.4;
   let hip = null; gl.scene.traverse(o => { if (!hip && o.isBone && /hip|pelvis/i.test(o.name)) hip = o; });   // 動畫自帶根位移（Hip），每幀釘回原地
   heroAnim = { mixer, act, cur: null, hip }; play('idle', 0);
-  holdSword(gl.scene);
+  if (!LOOK.id || LOOK.id === 'sword') holdSword(gl.scene);   // 只有星落勇者要另外掛劍，其他勇者模型自帶武器
   return g;
 }
 // 勇者手上的劍：有裝備就拿裝備的劍，沒有就拿星落之劍（模型的劍已拿掉，不掛會變空手揮）
-let swordSrc = null;
+let swordSrc = null, LOOK = {};
 function holdSword(root) {
   let hand = null; root.traverse(o => { if (!hand && o.isBone && /^(R_Hand|right.?hand|hand.?r)$/i.test(o.name)) hand = o; }); if (!hand) return;
   let id = '星落之劍'; try { const eq = JSON.parse(localStorage.getItem('stardust3d-shop-v1') || '{}').equipped; if (eq && /劍/.test(eq)) id = eq; } catch {}
@@ -326,6 +329,11 @@ const STAGE = {
     return { x: r.left + (p.x + 1) / 2 * r.width, y: r.top + (1 - p.y) / 2 * r.height }; },
   // 一般攻擊：衝過去揮劍
   async slash(onHit) {
+    if (LOOK.ranged) {   // 法師、弓手：站在原地施法／射擊，光彈飛過去
+      hero.userData.busy = true; play('slash', 0.06); await wait(LOOK.id === 'archer' ? 520 : 480);
+      const col = LOOK.color || 0x9ae8ff; await fly(glowBall(col, 1.3), center(hero, 1.5), center(mon), 0.32, () => { spark(center(mon), col, 28, 8); flashRing(center(mon), col); hurt(mon, 1); onHit?.(); shake = 0.5; hitStop(80); });
+      await wait(380); play('idle', 0.2); hero.userData.busy = false; return;
+    }
     const h = hero, A = heroAnim?.act, toX = monFront() - 1.5;   // 停在魔物身體最前緣前方一步，不穿進身體
     h.userData.busy = true; if (A?.run) A.run.timeScale = 1.9;
     // ① 蓄力：壓低重心往後一縮
