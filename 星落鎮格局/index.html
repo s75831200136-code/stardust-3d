@@ -35,6 +35,12 @@
 </style>
 </head>
 <body>
+<!-- 開場遮罩：一打開就蓋住城鎮，等選角.js 打開開場旁白／勇者殿堂才拿掉（避免先閃一下城鎮） -->
+<div id="boot" style="position:fixed;inset:0;z-index:600;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 40%,#2a3a8a 0%,#0b1030 60%,#04061a 100%);color:#ffe27a;font-family:'Microsoft JhengHei',sans-serif">
+  <div style="width:70px;height:70px;border-radius:50%;background:radial-gradient(circle,#fff 0%,#ffe27a 30%,#c9a22700 70%);box-shadow:0 0 50px #ffd45a;animation:bootP 1.6s ease-in-out infinite"></div>
+  <b style="margin-top:22px;font-size:30px;letter-spacing:10px">星塵勇者</b><span style="margin-top:8px;font-size:15px;color:#cfd8ff;letter-spacing:3px">星光集合中…</span>
+  <style>@keyframes bootP{50%{transform:scale(1.15);box-shadow:0 0 80px #ffd45a}}</style>
+</div>
 <canvas id="c"></canvas>
 <div class="ui" id="title"><b>星落鎮</b><span>星塵勇者・3D</span></div>
 <div class="ui" id="gold">💰 0　📦 寶箱 0/4</div>

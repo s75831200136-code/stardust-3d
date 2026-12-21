@@ -572,13 +572,8 @@ window.__NIGHT = NIGHT;   // 測試用
     SFX.fanfare(); burst(new THREE.Vector3(GX, GY + 2.5, GZ + 1), 0x9ae8ff, 70); burst(new THREE.Vector3(GX, GY + 4, GZ + 1), 0xffe9a0, 40);
     toast('🌌 星門打開了！星階試煉塔在等著你。');
   }
-  function enter() {
-    const gr = gradeNow(), floor = Math.min(12, gr + 1);
-    box.style.display = 'flex';
-    box.innerHTML = `<div class="box"><button class="close">✕</button><div class="hd">🌌 星階試煉塔</div>
-      <div class="ok2">星門後是一道往上的星光階梯。<br>你的第一層是 <b style="color:#ffe27a">第 ${floor} 層・${floor} 年級的題目</b>。<br><br>
-      <span style="color:#ffb37a">🚧 試煉塔裡面還在建造中，下次更新就能挑戰！</span></div></div>`;
-    box.querySelector('.close').onclick = close;
+  function enter() {   // 走進星門 → 載入星階試煉塔（試煉塔.js）
+    import('./試煉塔.js').then(m => m.default.open()).catch(e => { console.error(e); toast('星門的光閃了一下……試煉塔暫時進不去'); });
   }
   const lit = () => ORDER.filter(id => got.has(id)).length;
   const gateAct = {

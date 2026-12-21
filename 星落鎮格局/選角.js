@@ -287,8 +287,8 @@ css.textContent = `
 #hall .go:active{transform:translateY(3px);box-shadow:0 1px 0 #9a5a00}
 @keyframes goGlow{50%{box-shadow:0 4px 0 #9a5a00,0 0 34px #ffcf4aaa}}
 #hall .note{font-size:12.5px;color:#8f9cc8;margin-top:9px;text-align:center}
-#hall .tabs{position:absolute;left:0;right:0;bottom:20px;z-index:2;display:flex;justify-content:center;gap:10px;flex-wrap:wrap;padding:0 12px}
-#hall .tab{position:relative;min-width:112px;padding:9px 12px 7px;border-radius:12px;border:1.5px solid #ffffff2a;background:linear-gradient(#1a2558dd,#0b1030ee);color:#dfe5f7;cursor:pointer;font:bold 15px 'Microsoft JhengHei',sans-serif;text-align:center;overflow:hidden;transition:transform .15s}
+#hall .tabs{position:absolute;left:0;right:0;bottom:20px;z-index:2;display:flex;justify-content:center;gap:7px;flex-wrap:wrap;padding:0 12px}
+#hall .tab{position:relative;min-width:0;padding:8px 10px 6px;border-radius:12px;border:1.5px solid #ffffff2a;background:linear-gradient(#1a2558dd,#0b1030ee);color:#dfe5f7;cursor:pointer;font:bold 14px 'Microsoft JhengHei',sans-serif;text-align:center;overflow:hidden;transition:transform .15s;white-space:nowrap}
 #hall .tab::before{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:var(--c)}
 #hall .tab:hover{transform:translateY(-3px)}
 #hall .tab small{display:block;font-weight:normal;font-size:12.5px;opacity:.75}
@@ -398,8 +398,45 @@ function loadSlot(s) {
     s.mixer.addEventListener('finished', () => play(s, 'idle'));
     play(s, 'idle'); s.act.idle && (s.act.idle.time = Math.random() * 5);
     if (first && ++loaded === slots.length) $('.load').style.display = 'none';
+    giveSword(s);
     if (s === slots[sel]) showOff(s);
   }, undefined, e => { console.warn('殿堂模型載入失敗', file, e); if (first && ++loaded === slots.length) $('.load').style.display = 'none'; });
+}
+// ── 殿堂裡的星落勇者：右手握劍＋持劍待機姿勢（只在殿堂，遊戲裡照商店裝備）──
+const SWORD_ADJ = [0, 0, 0];   // 劍在手中的角度微調（度）
+const HALL_POSE = { sword: { R_Upperarm: [24, 0, 8], R_Forearm: [90, 0, 0], R_Hand: [12, 0, 0] } };   // 舉劍立誓的架式   // 持劍待機：在待機動作上再轉（度、骨頭自己的軸）
+let swordSrc = null;
+function giveSword(s) {
+  if (s.h.id !== 'sword') return;
+  let hand = null; s.g.traverse(o => { if (!hand && o.isBone && o.name === 'R_Hand') hand = o; }); if (!hand) return;
+  (swordSrc ||= new Promise(ok => loader.load(`../模型/武器/遊戲用/${encodeURIComponent('星落之劍')}.glb`, gl => ok(gl.scene), undefined, () => ok(null)))).then(src => {
+    if (!src || !hand.parent) return;
+    const m = src.clone(true); m.updateMatrixWorld(true);
+    const bb = new THREE.Box3().setFromObject(m), sz = bb.getSize(new THREE.Vector3()), c = bb.getCenter(new THREE.Vector3()), k = 1.3 / Math.max(sz.x, sz.y, sz.z);
+    m.scale.setScalar(k); m.position.set(-c.x * k, -bb.min.y * k - 1.3 * 0.12, -c.z * k);   // 跟商店一樣：握在握把附近
+    m.traverse(o => { if (o.isMesh) { o.castShadow = true; o.userData.slot = s; } });
+    const adj = new THREE.Group(); adj.add(m); adj.rotation.set(...SWORD_ADJ.map(d => d * Math.PI / 180));
+    const wrap = new THREE.Group(); wrap.add(adj); hand.updateMatrixWorld(true); const ws = new THREE.Vector3(); hand.getWorldScale(ws); wrap.scale.set(1 / ws.x, 1 / ws.y, 1 / ws.z);
+    hand.add(wrap); s.sword = adj;
+  });
+}
+const _e = new THREE.Euler(), _qp = new THREE.Quaternion();
+function hallPose(s, dt) {   // 待機時把劍舉起來；揮劍時淡出
+  const cfg = (window.__HPOSE || HALL_POSE)[s.h.id]; if (!cfg) return;
+  s.pw = THREE.MathUtils.lerp(s.pw || 0, s.cur === 'idle' ? 1 : 0, Math.min(1, dt * 6));
+  if (s.pw < 0.01) return;
+  const tu = (clk.elapsedTime - (s.twT ?? -9)) / 1.1, env = tu >= 0 && tu < 1 ? Math.sin(Math.PI * tu) : 0;   // 轉劍時手臂往外打開
+  s.pb ||= {}; for (const n in cfg) { const b = s.pb[n] ||= (() => { let r = null; s.g.traverse(o => { if (!r && o.isBone && o.name === n) r = o; }); return r; })(); if (!b) continue;
+    let [x, y, z] = cfg[n]; if (n === 'R_Upperarm') z -= 40 * env; if (n === 'R_Forearm') x += Math.sin(clk.elapsedTime * 1.7) * 4; if (n === 'R_Hand') { x += Math.sin(clk.elapsedTime * 1.7 + 0.8) * 6; }   // 劍微微晃動，像在掂劍
+    _e.set(x * s.pw * Math.PI / 180, y * s.pw * Math.PI / 180, z * s.pw * Math.PI / 180); b.quaternion.multiply(_qp.setFromEuler(_e)); }
+  // 轉劍：手臂打開，手腕帶著劍在身體外側前後轉兩圈（以左右軸為軸，劍不會劃過身體）
+  const u = tu, hb = s.pb.R_Hand;
+  if (hb && u >= 0 && u < 1) {
+    s.g.updateMatrixWorld(true); const ax = new THREE.Vector3(1, 0, 0).applyQuaternion(s.g.getWorldQuaternion(new THREE.Quaternion()));
+    ax.applyQuaternion(hb.parent.getWorldQuaternion(new THREE.Quaternion()).invert());
+    hb.quaternion.premultiply(_qp.setFromAxisAngle(ax, -Math.PI * 4 * (u * u * (3 - 2 * u))));
+  }
+  if (window.__SWADJ && s.sword) s.sword.rotation.set(...window.__SWADJ.map(d => d * Math.PI / 180));
 }
 function play(s, n, fade = 0.25) {
   const a = s.act[n]; if (!a || s.cur === n) return;
@@ -407,7 +444,7 @@ function play(s, n, fade = 0.25) {
   if (n === s.h.act.clip && s.h.act.from) a.time = s.h.act.from;
 }
 function showOff(s) {   // 被選中時秀一次招式
-  if (!s.g) return; play(s, s.h.act.clip, 0.15);
+  if (!s.g) return; if (s.h.id === 'sword') { s.shown = clk.elapsedTime; return; }   // 轉劍會砍到自己 → 暫停，等 Tripo 生成耍劍動作 play(s, s.h.act.clip, 0.15);
   clearTimeout(s.tEnd); if (s.h.act.end) s.tEnd = setTimeout(() => play(s, 'idle'), s.h.act.end + 400);
 }
 
@@ -457,6 +494,7 @@ function enter() {
   inGame = true;
 }
 function openHall(fromGame) {
+  document.getElementById('boot')?.remove();
   loadStage(); open = true; hall.style.display = 'block'; $('.back').style.display = fromGame && inGame ? 'block' : 'none';
   sel = Math.max(0, HEROES.findIndex(h => h.id === S.cur)); render(); showOff(slots[sel]);
   snap = true; if (!raf) loop();
@@ -486,16 +524,17 @@ function loop() {
   const t = clk.elapsedTime;
   const w = cv.clientWidth, hh = cv.clientHeight;
   if (cv.width !== Math.round(w * R.getPixelRatio()) || cv.height !== Math.round(hh * R.getPixelRatio())) R.setSize(w, hh, false);
-  for (const s of slots) if (s.mixer) { s.mixer.update(dt); straighten(s.g, s.g.children[0], s.h.id); if (s.hip && s.g) { s.g.updateMatrixWorld(true); const w = s.hip.getWorldPosition(new THREE.Vector3()); w.x = s.g.position.x; w.z = s.g.position.z; s.hip.position.copy(s.hip.parent.worldToLocal(w)); } }
+  for (const s of slots) if (s.mixer) { s.mixer.update(dt); straighten(s.g, s.g.children[0], s.h.id); hallPose(s, dt); if (s.hip && s.g) { s.g.updateMatrixWorld(true); const w = s.hip.getWorldPosition(new THREE.Vector3()); w.x = s.g.position.x; w.z = s.g.position.z; s.hip.position.copy(s.hip.parent.worldToLocal(w)); } }
   // 取景：勇者正面、置中在空白區，身高約佔空白區 82%
   const s = slots[sel], fa = freeArea(w, hh);
   cam.aspect = fa.w / fa.h; cam.setViewOffset(fa.w, fa.h, -fa.x, -fa.y, w, hh);
-  const H = 2.6 * 1.12, need = H / 0.82, fit = Math.max(need, (1.6 / 0.8) / cam.aspect);   // 窄空白區時以寬度為準
+  const H = 2.6 * 1.12, need = H / (s.sword ? 0.7 : 0.82), fit = Math.max(need, (1.6 / 0.8) / cam.aspect);   // 窄空白區時以寬度為準
   const dist = (fit / 2) / Math.tan(THREE.MathUtils.degToRad(cam.fov / 2));
   const d = new THREE.Vector3(F.x - s.x, 0, F.z - s.z).normalize();   // 勇者→圓心
   const wantPos = new THREE.Vector3(s.x, H * 0.5 + 0.9, s.z).addScaledVector(d, dist);
   const wantLook = new THREE.Vector3(s.x, H * 0.5, s.z);
   const k = snap ? 1 : Math.min(1, dt * 3); snap = false; cam.position.lerp(wantPos, k); look.lerp(wantLook, k); cam.lookAt(look);
+  if (s.cur === 'idle' && t - (s.shown || 0) > (s.h.id === 'sword' ? 4.5 : 7)) { s.shown = t; if (s.h.id !== 'sword') showOff(s); }   // 劍士轉劍；其他勇者秀招式   // 選中的勇者每 7 秒秀一次招式
   halo.position.x += (s.x - halo.position.x) * k; halo.position.z += (s.z - halo.position.z) * k; halo.rotation.z += dt * 0.6;
   beam.position.x = halo.position.x; beam.position.z = halo.position.z; beam.material.opacity = 0.35 + Math.sin(t * 2) * 0.08;
   for (let i = 0; i < SPK; i++) { const q = spkSeed[i]; q.y += q.v * dt; if (q.y > 4.5) q.y = 0; const a = q.a + t * 0.4;
@@ -525,6 +564,7 @@ const INTRO = [
   ['星光熄滅前，星核用最後的力量落在星落鎮，<br>選中了 <em>6 位勇者</em>。', 1],
   ['他們來自不同的地方、擁有不同的力量，<br>但目標只有一個──<br><em>找回 12 片星紋碎片，讓星核重新發光！</em>', 0]];
 function playIntro(done) {
+  document.getElementById('boot')?.remove();
   const el = document.createElement('div'); el.id = 'intro';
   el.innerHTML = '<div class="core"></div><p></p><button class="skip">跳過 ▶▶</button>'; document.body.appendChild(el);
   const p = el.querySelector('p'), core = el.querySelector('.core'); let i = -1, tm = 0, fin = false;
