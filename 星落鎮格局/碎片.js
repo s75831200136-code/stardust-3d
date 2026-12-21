@@ -106,7 +106,7 @@ function collect(S) {
   burst(S.obj.position); burst(S.obj.position, 0xffe9a0, 24); SFX.fanfare();
   banner.innerHTML = `<div class="t">🔥 獲得 星燈火種 🔥</div><div class="s">${S.name}　（${got.size}/${TOTAL}）</div>`;
   banner.classList.add('on'); clearTimeout(banner.h); banner.h = setTimeout(() => banner.classList.remove('on'), 2600);
-  if (got.size === TOTAL) setTimeout(() => toast('🌟 七顆火種到齊！星辰觀測塔頂層的門好像開了……'), 2800);
+  if (got.size === TOTAL) setTimeout(() => toast('🌟 七顆火種到齊！觀測塔下的星門亮起來了……'), 2800);
 }
 
 // 小地圖：已找到的碎片位置畫一顆小星（找到前不洩漏位置）
@@ -479,3 +479,137 @@ hint('星眠', '夜鴉總是穿著一身<b>紫色</b>的斗篷，好神秘喔。
 hint('星眠', '聽說晚上勇者之泉的劍會發光，好像在指路呢。<br><button class="fbtn" onclick="__fire.rest()">🛏️ 住一晚（切換白天／晚上）</button>');
 hint('夜鴉', '<button class="fbtn" onclick="__fire.crow()">🗝️ 說出暗號</button>');
 window.__NIGHT = NIGHT;   // 測試用
+
+// ════════════════════════════════════════════════════════════════════
+// 星門：觀測塔南面大門。七顆火種嵌進門框 → 門前星盤連續答對 10 題 → 永久開啟（遊戲機制 §9、§13）
+// ════════════════════════════════════════════════════════════════════
+{
+  const GX = 0, GZ = -45.2, GY = ground(0, -42);
+  const GATE_KEY = 'stardust3d-stargate-v1';
+  let opened = localStorage.getItem(GATE_KEY) === '1';
+  const ORDER = ['bridge', 'roof', 'lamps', 'tablet', 'wall', 'night', 'crow'];
+
+  // 門框上 7 個火種凹槽（半圓拱排列）
+  const ringMat = new THREE.MeshStandardMaterial({ color: 0x3a3550, metalness: 0.6, roughness: 0.4 });
+  const sockets = ORDER.map((id, i) => {
+    const a = Math.PI * (1 - i / 6), sx = GX + Math.cos(a) * 3.4, sy = GY + 2.2 + Math.sin(a) * 3.6;
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.09, 8, 20), ringMat); ring.position.set(sx, sy, GZ + 0.25); scene.add(ring);
+    const geo = new THREE.OctahedronGeometry(0.2, 0); geo.scale(0.75, 1.35, 0.75);
+    const gem = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0x3a3f55, emissive: 0x000000, flatShading: true }));
+    gem.position.set(sx, sy, GZ + 0.3); scene.add(gem);
+    const glow = glowSprite(1.5, 0xffc46a, 0); glow.position.set(sx, sy, GZ + 0.45); scene.add(glow);
+    return { id, gem, glow, lit: false };
+  });
+
+  // 門洞裡的星光漩渦（開門後才亮）
+  const swirl = (() => {
+    const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
+    const gr = g.createRadialGradient(128, 128, 4, 128, 128, 128); gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.3, '#9ae8ff'); gr.addColorStop(0.75, '#3a4aaa'); gr.addColorStop(1, '#10183a00');
+    g.fillStyle = gr; g.fillRect(0, 0, 256, 256);
+    g.strokeStyle = '#ffffffaa'; g.lineWidth = 3;
+    for (let k = 0; k < 5; k++) { g.beginPath(); for (let i = 0; i < 80; i++) { const a = k * 1.256 + i * 0.07, r = i * 1.5; g.lineTo(128 + Math.cos(a) * r, 128 + Math.sin(a) * r); } g.stroke(); }
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+  })();
+  const portal = new THREE.Mesh(new THREE.CircleGeometry(1.5, 40), new THREE.MeshBasicMaterial({ map: swirl, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
+  portal.scale.set(1, 1.55, 1); portal.position.set(GX, GY + 2.3, GZ + 0.35); scene.add(portal);
+  const pLight = new THREE.PointLight(0x7ce8ff, 0, 14); pLight.position.set(GX, GY + 2.5, GZ + 2); scene.add(pLight);
+
+  // 門前星盤：石台＋一圈 10 顆星（答對一題亮一顆）
+  const PX = GX, PZ = GZ + 4.2;
+  const stone = new THREE.MeshLambertMaterial({ color: 0x8a8698 });
+  const ped = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.9, 1.1, 10), stone); ped.position.set(PX, GY + 0.55, PZ); ped.castShadow = true; scene.add(ped);
+  const disc = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.1, 0.16, 32), new THREE.MeshStandardMaterial({ color: 0x1a2040, metalness: 0.5, roughness: 0.3, emissive: 0x0a1030 }));
+  disc.position.set(PX, GY + 1.18, PZ); scene.add(disc);
+  const dial = [...Array(10)].map((_, i) => { const a = i / 10 * Math.PI * 2, s = glowSprite(0.45, 0x9ae8ff, 0.15); s.position.set(PX + Math.sin(a) * 0.85, GY + 1.32, PZ - Math.cos(a) * 0.85); scene.add(s); return s; });
+  G.CIRCS.push({ x: PX, z: PZ, r: 1.0 });
+  label('✨ 星門', GX, GY + 7.4, GZ + 0.6, '#ffe27a', 0.9);
+
+  // ── 星盤題目：從出題引擎的年級題庫抽（錯題加權）；沒題庫時用算術題 ──
+  const gradeNow = () => window.QE?.settings?.().grade ?? +(localStorage.getItem('stardust3d-grade') || 2);
+  const R = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+  async function nextQ() {
+    const gr = gradeNow();
+    if (window.QE) {
+      try {
+        const pool = (await window.QE.draw(6, { grade: gr })).filter(q => Array.isArray(q.options) && q.options.includes(q.answer) && !q.words);
+        if (pool.length) { const q = pool[0]; return { src: q, q: q.q, a: String(q.answer), ch: [...q.options].map(String).sort(() => Math.random() - .5) }; }
+      } catch (e) { }
+    }
+    const a = R(2, 9), b = R(2, 9), ans = gr <= 1 ? a + b : a * b, ch = new Set([ans]);
+    while (ch.size < 4) { const d = ans + [-3, -2, -1, 1, 2, 3][R(0, 5)]; if (d >= 0) ch.add(d); }
+    return { src: null, q: gr <= 1 ? `${a} + ${b} = ?` : `${a} × ${b} = ?`, a: String(ans), ch: [...ch].map(String).sort(() => Math.random() - .5) };
+  }
+  const css2 = document.createElement('style');
+  css2.textContent = `.quizM.gate .q{font-size:24px;line-height:1.45}.quizM.gate .ch button{font-size:19px;padding:12px}.quizM.gate .pr i{height:12px}
+  .quizM.gate .ok2{font-size:17px;line-height:1.8;color:#cfe8ff;text-align:center;margin:14px 0}`;
+  document.head.appendChild(css2);
+  const box = document.createElement('div'); box.className = 'quizM gate'; document.body.appendChild(box);
+  let streak = 0, busy = false;
+  const close = () => { box.style.display = 'none'; };
+  async function ask(msg = '') {
+    const Q = await nextQ(); Q.t0 = performance.now();
+    box.innerHTML = `<div class="box"><button class="close">✕ 先離開</button><div class="hd">✨ 星盤・${gradeNow()} 年級・連續答對 10 題</div>
+      <div class="pr">${[...Array(10)].map((_, i) => `<i class="${i < streak ? 'ok' : ''}"></i>`).join('')}</div>
+      <div class="q">${Q.q}</div><div class="ch">${Q.ch.map(c => `<button>${c}</button>`).join('')}</div><div class="msg">${msg}</div></div>`;
+    box.querySelector('.close').onclick = close;
+    box.querySelectorAll('.ch button').forEach(b => b.onclick = () => {
+      box.querySelectorAll('.ch button').forEach(x => x.disabled = true);
+      const ok = b.textContent === Q.a;
+      if (Q.src) window.QE?.record(Q.src, ok, performance.now() - Q.t0, '星門');
+      if (ok) {
+        b.classList.add('right'); streak++; SFX.chime(streak); 
+        if (streak >= 10) setTimeout(() => { close(); openGate(); }, 700);
+        else setTimeout(() => ask(streak >= 7 ? `還差 ${10 - streak} 顆星！` : '答對了！星盤又亮了一顆星。'), 650);
+      } else {
+        b.classList.add('wrong'); SFX.wrong();
+        box.querySelectorAll('.ch button').forEach(x => { if (x.textContent === Q.a) x.classList.add('right'); });
+        streak = 0; setTimeout(() => ask(`星星全熄了……答案是「${Q.a}」。沒關係，從頭再來！`), 1600);
+      }
+    });
+  }
+  function openGate() {
+    opened = true; localStorage.setItem(GATE_KEY, '1');
+    SFX.fanfare(); burst(new THREE.Vector3(GX, GY + 2.5, GZ + 1), 0x9ae8ff, 70); burst(new THREE.Vector3(GX, GY + 4, GZ + 1), 0xffe9a0, 40);
+    toast('🌌 星門打開了！星階試煉塔在等著你。');
+  }
+  function enter() {
+    const gr = gradeNow(), floor = Math.min(12, gr + 1);
+    box.style.display = 'flex';
+    box.innerHTML = `<div class="box"><button class="close">✕</button><div class="hd">🌌 星階試煉塔</div>
+      <div class="ok2">星門後是一道往上的星光階梯。<br>你的第一層是 <b style="color:#ffe27a">第 ${floor} 層・${floor} 年級的題目</b>。<br><br>
+      <span style="color:#ffb37a">🚧 試煉塔裡面還在建造中，下次更新就能挑戰！</span></div></div>`;
+    box.querySelector('.close').onclick = close;
+  }
+  const lit = () => ORDER.filter(id => got.has(id)).length;
+  const gateAct = {
+    x: PX, z: PZ, y: GY, r: 2.6,
+    get btn() { return opened ? '🌌 走進星門' : lit() >= 7 ? '✨ 轉動星盤' : '✨ 查看星門'; },
+    act() {
+      if (opened) return enter();
+      const n = lit();
+      if (n < 7) { toast(`門框上有 7 個火種凹槽，已經亮了 ${n} 個。找齊星燈火種再來吧！`); return; }
+      streak = 0; box.style.display = 'flex'; ask('七顆火種在門框上燃燒……星盤轉動了：「連續答對十題，星門就為你打開。」');
+    }
+  };
+  ACTS.push(gateAct);
+
+  TICKS.push((t, dt) => {
+    const nv = window.__NIGHT ? window.__NIGHT.v : 0;
+    for (const s of sockets) {
+      const on = got.has(s.id);
+      if (on !== s.lit) { s.lit = on; s.gem.material.color.set(on ? 0xffe0a0 : 0x3a3f55); s.gem.material.emissive.set(on ? 0xff9a2a : 0x000000); s.gem.material.emissiveIntensity = on ? 1.4 : 0; }
+      s.glow.material.opacity = on ? 0.65 + Math.sin(t * 3 + s.gem.position.x) * 0.2 : 0.08 * nv;
+      if (on) s.gem.rotation.y += dt * 1.5;
+    }
+    const all = lit() >= 7;
+    const target = opened ? 0.95 : all ? 0.25 + Math.sin(t * 2) * 0.1 : 0.06 * nv;   // §9：平時沒反應、晚上微微發光
+    portal.material.opacity += (target - portal.material.opacity) * Math.min(1, dt * 3);
+    portal.rotation.z -= dt * (opened ? 1.2 : 0.3);
+    pLight.intensity = portal.material.opacity * 30;
+    const on = box.style.display === 'flex' ? streak : opened ? 10 : 0;
+    dial.forEach((s, i) => { s.material.opacity = i < on ? 0.95 : all ? 0.25 : 0.1; s.material.color.set(i < on ? 0xffe27a : 0x9ae8ff); });
+    disc.rotation.y += dt * (all ? 0.4 : 0.05);
+  });
+  hint('墨老', '觀測塔的星門……星星只回應<b>連續答對</b>的人。');
+  window.__GATE = { open: openGate, reset: () => { localStorage.removeItem(GATE_KEY); opened = false; }, get opened() { return opened; }, pos: { x: PX, z: PZ, y: GY } };   // 測試用
+}

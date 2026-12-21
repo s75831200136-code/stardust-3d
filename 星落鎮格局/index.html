@@ -674,11 +674,12 @@ function blockedAt(x, z, fromY) {
   for (const c of CIRCS) if ((x - c.x) ** 2 + (z - c.z) ** 2 < (c.r + P.R) ** 2) return true;
   return false;
 }
-function camBlocked(x, y, z) {
+function camBlocked(x, y, z, hx, hz) {
   if (y < ground(x, z) + 0.3) return true;
   const out = Math.abs(x) > HALF - 0.6 || Math.abs(z) > HALF - 0.6;
   if (out && y < WALL_H + 1 && !(Math.abs(x) < 4 && Math.abs(z) > HALF - 3)) return true;
-  for (const b of BOXES) if (x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1 && y < b.y0 + (b.h || 6.5)) return true;
+  for (const b of BOXES) if (x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1 && y < b.y0 + (b.h || 6.5)
+    && !(hx !== undefined && hx > b.x0 && hx < b.x1 && hz > b.z0 && hz < b.z1)) return true;   // 勇者自己站在這個框裡（屋簷、門廊下）→ 這個框不擋鏡頭
   return false;
 }
 function move(dx, dz) {
@@ -887,7 +888,7 @@ const WEAPON_SHOW = [];
     const base = new THREE.Mesh(new THREE.BoxGeometry(w, 0.9, 1.6), MAT.stone); base.position.y = 0.45; base.castShadow = base.receiveShadow = true; g.add(base);
     const top = new THREE.Mesh(new THREE.BoxGeometry(w + 0.2, 0.12, 1.8), M(0x1a2a4a)); top.position.y = 0.96; g.add(top);
     for (const zz of [-0.92, 0.92]) { const t = new THREE.Mesh(new THREE.BoxGeometry(w + 0.24, 0.08, 0.06), M(0xc9a227)); t.position.set(0, 1.0, zz); g.add(t); }
-    solidBox(x, z, w + 0.3, 2);
+    solidBox(x, z, w + 0.3, 2); BOXES[BOXES.length - 1].h = 1.2;   // 台子只有 1 公尺高，鏡頭可以從上面越過
   };
   // 左台：劍、盾；右台：弓、迴旋鏢、炸彈（門在中間 x=-46）
   stand(-52.2, 42.2, 5.2); stand(-39.6, 42.2, 7.2);
@@ -1004,8 +1005,10 @@ function wearOutfit(i, announce, other) {
   console.log('角色 勇者已換上', O.name, Object.keys(act));
   });
 }
-document.getElementById('outfit').onclick = () => wearOutfit((outfitIdx + 1) % HERO_OUTFITS.length, true);
-addEventListener('keydown', e => { if (e.code === 'KeyQ' && !e.repeat) wearOutfit((outfitIdx + 1) % HERO_OUTFITS.length, true); });
+// 換裝：有形態系統（選角.js）就交給它，只能在已解鎖的形態間切換
+const nextOutfit = () => window.__FORM ? window.__FORM.cycle() : wearOutfit((outfitIdx + 1) % HERO_OUTFITS.length, true);
+document.getElementById('outfit').onclick = nextOutfit;
+addEventListener('keydown', e => { if (e.code === 'KeyQ' && !e.repeat) nextOutfit(); });
 wearOutfit(outfitIdx).catch(e => {
   console.warn('勇者動作版載入失敗，改用靜態版', e);
   loadChar('勇者').then(gl => { const g = fitChar(gl, 2.6, 0, 'N'); hero.children.forEach(o => o.visible = false); hero.add(g); })
@@ -1085,11 +1088,17 @@ function tick() {
   if (Math.abs(P.z) > HALF - 1.5) { toast(P.z < 0 ? '🌾 晨星草原（之後接上）' : '🗺️ 冒險地圖（之後接上）'); P.z = Math.sign(P.z) * (HALF - 3); }
   // 鏡頭
   const tx = P.x, ty = P.y + 2.2, tz = P.z;
+  // 鏡頭背後被建築擋住（例如背對商店、站在屋簷下）：自動往旁邊轉到看得清楚的角度，不要貼在勇者後腦勺
+  { const clear = yw => { const vx = Math.sin(yw) * Math.cos(camPitch), vy = Math.sin(camPitch), vz = Math.cos(yw) * Math.cos(camPitch);
+      for (let d = 0.8; d <= camDist; d += 0.5) if (camBlocked(tx + vx * d, ty + vy * d, tz + vz * d, tx, tz)) return d; return camDist; };
+    if (performance.now() - lastLook > 1500 && clear(camYaw) < camDist * 0.6)
+      for (const o of [0.35, -0.35, 0.7, -0.7, 1.05, -1.05, 1.4, -1.4, 1.75, -1.75, 2.1, -2.1])
+        if (clear(camYaw + o) >= camDist * 0.9) { camYaw += Math.sign(o) * Math.min(Math.abs(o), dt * 2.2); break; } }
   let cx = tx + Math.sin(camYaw) * Math.cos(camPitch) * camDist, cz = tz + Math.cos(camYaw) * Math.cos(camPitch) * camDist;
   let cy = ty + Math.sin(camPitch) * camDist; cy = Math.max(cy, ground(cx, cz) + 1);
   { const vx = (cx - tx) / camDist, vy = (cy - ty) / camDist, vz = (cz - tz) / camDist; let hitD = camDist;
     for (let d = 0.8; d <= camDist; d += 0.35) { const px = tx + vx * d, py = ty + vy * d, pz = tz + vz * d;
-      if (camBlocked(px, py, pz)) { hitD = Math.max(1.2, d - 0.6); break; } }
+      if (camBlocked(px, py, pz, tx, tz)) { hitD = Math.max(1.2, d - 0.6); break; } }
     if (hitD < camDist) { cx = tx + vx * hitD; cy = ty + vy * hitD; cz = tz + vz * hitD;
       const cur = camera.position.distanceTo(new THREE.Vector3(tx, ty, tz)); if (cur > hitD) camera.position.set(cx, cy, cz); } }
   camera.position.lerp(new THREE.Vector3(cx, cy, cz), Math.min(1, dt * 10));
@@ -1137,7 +1146,9 @@ window.__cam = () => camYaw; window.__setCam = v => { camYaw = v; lastLook = per
 <script type="module" src="迴旋鏢.js"></script>
 <script type="module" src="炸彈.js"></script>
 <script type="module" src="盾牌.js"></script>
+<script type="module" src="展示台光效.js"></script>
 <script type="module" src="選角.js"></script>
+<script type="module" src="防具.js"></script>
 <button id="fsBtn" title="全螢幕（F 鍵）" style="position:fixed;right:14px;top:auto;bottom:170px;z-index:50;width:52px;height:52px;border:2px solid #c9a227;border-radius:50%;background:#16204aD9;color:#ffe27a;font:bold 24px sans-serif;cursor:pointer">⛶</button>
 <button id="installBtn" style="display:none;position:fixed;left:14px;top:96px;z-index:50;padding:9px 16px;border:2px solid #c9a227;border-radius:12px;background:#16204aE6;color:#ffe27a;font:bold 15px 'Microsoft JhengHei',sans-serif;cursor:pointer">⬇ 安裝成 App</button>
 <script>

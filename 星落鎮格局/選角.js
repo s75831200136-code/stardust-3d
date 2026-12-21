@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from '../模型/three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from '../模型/three/examples/jsm/libs/meshopt_decoder.module.js';
+import { STATS, statAt } from '../資料/勇者能力.js';   // 10 項能力（答題戰鬥也用同一份）
 
 const G = window.__G;
 const { scene, P, ground, TICKS, ACTS, toast } = G;
@@ -15,55 +16,124 @@ const { scene, P, ground, TICKS, ACTS, toast } = G;
 // atk：clip＝攻擊動作、delay＝出手到命中(ms)、end＝提早收招(ms)、from＝從動作第幾秒開始
 //      melee＝近戰判定 {r 距離, a 角度}；bolt＝飛行彈 {color, speed, life}；hits＝連打的多次命中時間；crit＝爆擊率
 const HEROES = [
-  { id: 'sword', name: '星焰劍士', role: '平衡型', icon: '⚔️', color: '#3a6fd8', f: '勇者_動作',
+  { id: 'sword', name: '星落勇者・晨', role: '平衡型', icon: '⚔️', color: '#3a6fd8', f: '勇者_動作',
     hp: 100, atk: 100, def: 100, spd: 100, atkType: '揮劍・近戰',
-    story: '在星落鎮長大的少年。某天夜裡，勇者之泉的星光選中了他手中的劍，從此他立誓要找回墜落各地的星塵。',
-    skills: ['星焰斬：向前揮劍，近距離扇形攻擊', '沒有短板，最適合第一次冒險', '可以換裝（Q 鍵），外觀隨裝備改變'],
+    story: '星落鎮長大的孤兒，武器店鐵叔把他養大。星星墜落那晚，他在勇者之泉撿到一塊會發光的劍柄。',
+    skills: ['星焰斬：向前揮劍，近距離扇形攻擊', '沒有短板，最適合第一次冒險', '外觀會隨等級進化（5 套），Q 鍵切換已解鎖的形態'],
+    battle: '【連擊】連續答對，每題傷害越來越高', explore: '揮劍斬開荊棘、劈開有裂痕的石頭', ult: '星落斬',
     act: { clip: 'slash', delay: 380, melee: { r: 3, a: 1.2 } } },
-  { id: 'mage', name: '星辰法師', role: '遠程範圍', icon: '🔮', color: '#7a4ad8', f: '星辰法師_動作',
+  { id: 'mage', name: '星辰法師・瑠星', role: '遠程範圍', icon: '🔮', color: '#7a4ad8', f: '星辰法師_動作',
     hp: 70, atk: 140, def: 55, spd: 90, atkType: '施法・遠程',
-    story: '星辰觀測塔最年輕的觀星師，聽得懂星座的低語。他把夜空的星光凝聚在法杖上，化成追蹤敵人的星光彈。',
+    story: '秘笈書庫墨老的徒弟，每天晚上數星星。星核碎掉時，他是第一個發現天上少了星星的人。',
     skills: ['星光彈：自動瞄準前方 16 公尺內的敵人', '攻擊力全隊最高', '血量與防禦最低，被近身很危險'],
+    battle: '【星光提示】每場一次，刪掉 2 個錯的選項', explore: '星杖照亮古代符文；隱藏寶箱的閃光看得更遠', ult: '流星雨',
     act: { clip: 'cast_a_spell', delay: 650, bolt: { color: 0x7ce8ff, speed: 26, life: 0.75 } } },
-  { id: 'knight', name: '鋼盾騎士', role: '坦克', icon: '🛡️', color: '#5f7d99', f: '鋼盾騎士_動作',
+  { id: 'knight', name: '鋼盾騎士・雷恩', role: '坦克', icon: '🛡️', color: '#5f7d99', f: '鋼盾騎士_動作',
     hp: 150, atk: 80, def: 160, spd: 75, atkType: '重劈・近戰',
-    story: '北門守備隊長之子，從小背著比自己還高的大盾練習。他發誓，任何襲向小鎮的災厄都要先通過他這面盾。',
-    skills: ['盾錘重擊：出手較慢但範圍大', '正面受到的傷害減半（戰鬥系統上線後生效）', 'HP 與防禦全隊最高'],
+    story: '星落鎮守衛隊最年輕的騎士。星星墜落那晚，他一個人守住城門到天亮。',
+    skills: ['盾錘重擊：出手較慢但範圍大', 'HP 與防禦全隊最高'],
+    battle: '【鋼鐵守護】答錯時受到的傷害減半（最適合剛開始玩）', explore: '推得動大石頭、擋住落石', ult: '星盾衝鋒',
     act: { clip: 'chop', delay: 1250, end: 1800, melee: { r: 3.2, a: 1.3 } } },
-  { id: 'assassin', name: '月影刺客', role: '爆擊', icon: '🗡️', color: '#6a3a8a', f: '月影刺客_動作',
+  { id: 'assassin', name: '月影刺客・夜', role: '爆擊', icon: '🗡️', color: '#6a3a8a', f: '月影刺客_動作',
     hp: 75, atk: 115, def: 60, spd: 140, atkType: '連打・近戰',
-    story: '稀有商人夜鴉從遠方帶回來的孤兒，沒人知道他的本名。他只在月光下行動，雙刀出手時，對手往往還沒看見。',
+    story: '身世是謎。只知道稀有商人夜鴉叫他「孩子」；他好像知道深淵惡魔的秘密。',
     skills: ['月影雙刃：一次攻擊連打兩下', '爆擊率 30%，爆擊傷害 ×2', '移動速度全隊最快'],
+    battle: '【月影閃避】每場可以躲開一次攻擊', explore: '潛行：魔物比較晚發現他；看得到別人看不到的暗道', ult: '月影瞬殺',
     act: { clip: 'box_02', delay: 350, end: 1500, hits: [350, 750], crit: 0.3, melee: { r: 2.6, a: 1.0 } } },
-  { id: 'archer', name: '疾風弓手', role: '遠程單體', icon: '🏹', color: '#2a8a5a', f: '疾風弓手_動作',
+  { id: 'archer', name: '疾風弓手・颯', role: '遠程單體', icon: '🏹', color: '#2a8a5a', f: '疾風弓手_動作',
     hp: 85, atk: 105, def: 70, spd: 120, atkType: '射擊・遠程',
-    story: '在晨星草原長大的獵人，能聽見風往哪裡吹。百步之外的目標，他只要拉一次弓就夠了。',
+    story: '晨星草原獵人的孩子，跟風一起長大，百步外射得中一顆蘋果。',
     skills: ['疾風箭：射程最遠（22 公尺）、飛得最快', '自動瞄準前方的敵人', '速度快，適合邊跑邊打'],
+    battle: '【先發制人】先攻時第一題傷害 ×2', explore: '射遠處的開關、鈴鐺、樹上的蘋果；跑步最快', ult: '疾風千箭',
     act: { clip: 'shoot', from: 5.0, delay: 700, end: 1300, bolt: { color: 0x9cf58a, speed: 40, life: 0.6, arrow: true } } },
-  { id: 'berserker', name: '狂焰鬥士', role: '高攻', icon: '🪓', color: '#c53030', f: '狂焰鬥士_動作',
+  { id: 'berserker', name: '狂焰鬥士・焰牙', role: '高攻', icon: '🪓', color: '#c53030', f: '狂焰鬥士_動作',
     hp: 130, atk: 150, def: 80, spd: 85, atkType: '重劈・近戰',
-    story: '來自火山部落的戰士，體內流著火焰之血。雙斧揮下時連地面都會發燙，受的傷越重，火焰就燒得越旺。',
-    skills: ['烈焰雙斧：攻擊範圍最大的近戰', '血量越少攻擊越高（戰鬥系統上線後生效）', '攻擊力與法師並列最高'],
+    story: '來自熔火深淵邊的火焰部落，部落的聖火被深淵惡魔偷走，他發誓要搶回來。',
+    skills: ['烈焰雙斧：攻擊範圍最大的近戰', '攻擊力與法師並列最高'],
+    battle: '【越戰越勇】血量越低，攻擊越高', explore: '燒掉擋路的藤蔓、點燃熄滅的火把', ult: '爆炎雙斬',
     act: { clip: 'chop', delay: 1250, end: 1800, melee: { r: 3.6, a: 1.6 } } },
 ];
 // 模型原本的正面方向：劍士（舊模型）朝 -Z＝'N'；Tripo 新做的 5 位朝 +X＝'E'
 for (const h of HEROES) h.front = h.id === 'sword' ? 'N' : 'E';
 const FRONT_YAW = { S: 0, E: Math.PI / 2, N: Math.PI, W: -Math.PI / 2 };
+// ── 形態：等級到了自動進化外觀（之後防具階級也能解鎖：armor 欄位）──
+// main：三大形態（初始／進階／星神覺醒）；f 為 null＝模型還沒做（顯示製作中，等級到了也先維持上一個形態）
+const FORM_LV = { base: 1, adv: 30, god: 60 };
+const FORMS = {
+  sword: [
+    { lv: 1, f: '勇者_動作', name: '旅行布衣', main: '初始' },
+    { lv: 15, f: '勇者_霧嶺皮甲_動作', name: '霧嶺皮甲' },
+    { lv: 30, f: '勇者_晨星騎士鎧_動作', name: '晨星騎士鎧', main: '進階' },
+    { lv: 45, f: '勇者_星君星冠鎧_動作', name: '星君星冠鎧' },
+    { lv: 60, f: '勇者_天璇星神鎧_動作', name: '天璇星神鎧', main: '星神覺醒' }],
+};
+for (const h of HEROES) FORMS[h.id] ||= [
+  { lv: FORM_LV.base, f: h.f, name: '初始形態', main: '初始' },
+  { lv: FORM_LV.adv, f: null, name: '進階形態', main: '進階' },
+  { lv: FORM_LV.god, f: null, name: '星神覺醒', main: '星神覺醒' }];
+
 const byId = id => HEROES.find(h => h.id === id);
+// ── 姿勢修正：Tripo 套的待機動作讓星落勇者駝背低頭，動作播完後把脊椎、脖子、頭往後扳正（角度：正＝往後挺）──
+const POSTURE = { sword: { Spine01: 4, Spine02: 6, NeckTwist01: 5, Head: 9 } };
+const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _ax = new THREE.Vector3();
+function straighten(root, model, id) {
+  const cfg = POSTURE[id]; if (!cfg || !model) return;
+  const B = model.userData.postureBones ||= (() => { const m = {}; model.traverse(o => { if (o.isBone && cfg[o.name] != null) m[o.name] = o; }); return m; })();
+  root.updateMatrixWorld(true);
+  const axW = _ax.set(1, 0, 0).applyQuaternion(root.getWorldQuaternion(_q));   // 角色的左右軸（世界座標）
+  for (const n in cfg) { const b = B[n]; if (!b) continue;
+    b.parent.getWorldQuaternion(_q2).invert(); const la = axW.clone().applyQuaternion(_q2);
+    b.quaternion.premultiply(_q.setFromAxisAngle(la, -cfg[n] * Math.PI / 180)); b.updateMatrixWorld(true); }
+}
 
 // ── 存檔：目前勇者＋每位勇者各自的等級／經驗 ──
 const KEY = 'stardust3d-heroes-v1';
 let S; try { S = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { S = {}; }
-S.cur = byId(S.cur) ? S.cur : 'sword'; S.lv ||= {};
+S.cur = byId(S.cur) ? S.cur : 'sword'; S.lv ||= {}; S.form ||= {}; S.armor ||= {};
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
 const prog = id => (S.lv[id] ||= { lv: 1, exp: 0 });
 const needExp = lv => lv * 50;
-const stat = (h, k) => Math.round(h[k] * (1 + 0.06 * (prog(h.id).lv - 1)));   // 每升 1 級，四項數值 +6%
+const stat = (h, k) => statAt(h.id, k, prog(h.id).lv);   // 每升 1 級，10 項能力都 +6%
 const played = id => { const p = prog(id); return p.lv > 1 || p.exp > 0; };
 function gainExp(n) {
-  const p = prog(S.cur); p.exp += n; let up = false;
+  const p = prog(S.cur), lv0 = p.lv; p.exp += n; let up = false;
   while (p.lv < 99 && p.exp >= needExp(p.lv)) { p.exp -= needExp(p.lv); p.lv++; up = true; }
-  save(); chip(); return up;
+  save(); chip(); if (up) evolve(byId(S.cur), lv0); return up;
+}
+// 形態工具
+const tierOf = h => S.armor[h.id] || 0;   // 防具階級（3D 版防具上線後由商店設定；目前都是 0）
+const isOpen = (h, fm) => prog(h.id).lv >= fm.lv || (fm.armor && tierOf(h) >= fm.armor);
+const openForms = h => FORMS[h.id].map((fm, i) => ({ fm, i })).filter(o => o.fm.f && isOpen(h, o.fm)).map(o => o.i);
+function formIdx(h) {   // 目前穿的形態；存的值無效就用已解鎖的最高形態
+  const ok = openForms(h), v = S.form[h.id];
+  return ok.includes(v) ? v : ok[ok.length - 1] ?? 0;
+}
+const curForm = h => FORMS[h.id][formIdx(h)];
+function wearForm(h, announce) {
+  const fm = curForm(h);
+  const ob = document.getElementById('outfit'); if (ob) ob.style.display = openForms(h).length > 1 ? '' : 'none';
+  return G.wearOutfit(0, false, { f: fm.f, name: fm.name, front: h.front }).then(() => announce && toast(announce));
+}
+// 升級跨過形態門檻：有模型就自動換上新形態；模型還沒做就先提醒
+function evolve(h, lv0) {
+  const lv = prog(h.id).lv, crossed = FORMS[h.id].map((fm, i) => ({ fm, i })).filter(o => o.fm.lv > lv0 && o.fm.lv <= lv);
+  if (!crossed.length) return;
+  const ready = crossed.filter(o => o.fm.f).pop();
+  if (ready) { S.form[h.id] = ready.i; save(); wearForm(h); evoFx(`✨ 形態進化！`, `${h.name} → ${ready.fm.name}`); }
+  else { const o = crossed.pop(); toast(`🌟 ${h.name} 達到「${o.fm.name}」等級！（新外觀製作中）`); }
+}
+// Q 鍵／🛡 鈕：在已解鎖的形態間切換
+function cycleForm() {
+  const h = byId(S.cur), ok = openForms(h);
+  if (ok.length < 2) { const nx = FORMS[h.id].find(fm => !isOpen(h, fm)); toast(nx ? `下一個形態「${nx.name}」在 Lv ${nx.lv} 解鎖` : '這位勇者目前只有一套外觀'); return; }
+  const i = ok[(ok.indexOf(formIdx(h)) + 1) % ok.length]; S.form[h.id] = i; save();
+  wearForm(h, `🛡 換上「${FORMS[h.id][i].name}」`);
+}
+window.__FORM = { cycle: cycleForm };
+// 進化演出：全畫面金光＋大字
+const fxEl = document.createElement('div'); fxEl.id = 'evoFx'; document.body.appendChild(fxEl);
+function evoFx(t1, t2) {
+  fxEl.innerHTML = `<b>${t1}</b><span>${t2}</span>`; fxEl.classList.remove('on'); void fxEl.offsetWidth; fxEl.classList.add('on');
 }
 
 // ── 命中：算傷害（含爆擊）、給經驗 ──
@@ -111,6 +181,7 @@ function hitWorld(p) {
   return false;
 }
 TICKS.push((t, dt) => {
+  straighten(G.hero, [...G.hero.children].reverse().find(c => c.visible && (c.userData.hasBone ??= !!c.getObjectByProperty('isBone', true))), S.cur);
   for (let i = BOLTS.length - 1; i >= 0; i--) {
     const B = BOLTS[i];
     if (B.boom > 0) {   // 命中後的光爆：放大、變淡
@@ -133,9 +204,8 @@ TICKS.push((t, dt) => {
 function apply(id) {
   const h = byId(id); S.cur = id; save();
   window.__heroLock = id !== 'sword';
-  const ob = document.getElementById('outfit'); if (ob) ob.style.display = id === 'sword' ? '' : 'none';
-  if (id === 'sword') G.wearOutfit(+(localStorage.getItem('stardust3d-outfit') || 0), false);
-  else G.wearOutfit(0, false, { f: h.f, name: h.name, front: h.front });
+  window.__heroLock = true;   // 外觀一律由形態系統管理（index.html 的 Q 鍵改呼叫 __FORM.cycle）
+  wearForm(h);
   const A = h.act;
   G.setAttack({ clip: A.clip, delay: A.delay, end: A.end, from: A.from,
     hit: () => { if (A.bolt) fireBolt(h); else { melee(h); for (const t of (A.hits || []).slice(1)) setTimeout(() => melee(h), t - A.delay); } } });
@@ -148,6 +218,30 @@ const css = document.createElement('style');
 css.textContent = `
 #heroChip{position:fixed;left:14px;top:140px;z-index:50;padding:7px 14px;border:2px solid #c9a227;border-radius:20px;background:#16204aE0;color:#fff;font:bold 15px 'Microsoft JhengHei',sans-serif;cursor:pointer}
 #heroChip b{color:#ffe27a}
+#evoFx{position:fixed;inset:0;z-index:400;pointer-events:none;display:flex;flex-direction:column;align-items:center;justify-content:center;opacity:0;font-family:'Microsoft JhengHei',sans-serif;background:radial-gradient(circle,#ffe27a66 0%,#ffcf4a22 35%,transparent 70%)}
+#evoFx.on{animation:evo 2.6s ease-out forwards}
+#evoFx b{font-size:54px;font-weight:900;letter-spacing:8px;background:linear-gradient(#fff6c8,#ffd45a 50%,#c98a1a);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 18px #ffcf4a) drop-shadow(0 4px 4px #000a)}
+#evoFx span{margin-top:6px;font-size:24px;font-weight:bold;color:#fff;text-shadow:0 0 12px #ffcf4a,0 2px 4px #000}
+@keyframes evo{0%{opacity:0;transform:scale(.6)}15%{opacity:1;transform:scale(1.08)}25%{transform:scale(1)}80%{opacity:1}100%{opacity:0}}
+#hall .forms{display:flex;gap:6px;flex-wrap:wrap}
+#hall .abil div{display:flex;gap:10px;align-items:baseline;font-size:14.5px;line-height:1.6;color:#e2e7f6;padding:5px 0;border-bottom:1px dashed #ffffff18}
+#hall .abil i{flex:0 0 82px;font-style:normal;font-weight:bold;color:#ffe27a;font-size:13.5px}
+#hall .abil small{display:block;margin-top:5px;font-size:12px;color:#8f9cc8}
+#intro{position:fixed;inset:0;z-index:500;display:none;align-items:center;justify-content:center;flex-direction:column;font-family:'Microsoft JhengHei',sans-serif;color:#fff;cursor:pointer;
+  background:radial-gradient(ellipse at 50% 40%,#2a3a8a 0%,#0b1030 60%,#04061a 100%)}
+#intro p{max-width:min(680px,86vw);margin:0;font-size:22px;line-height:1.9;text-align:center;letter-spacing:1px;text-shadow:0 2px 10px #000;opacity:0;transition:opacity 1s}
+#intro p.on{opacity:1}
+#intro p em{font-style:normal;color:#ffe27a;font-weight:bold}
+#intro .skip{position:absolute;right:22px;bottom:22px;padding:8px 18px;border-radius:20px;border:1.5px solid #c9a227;background:#0a0f2cb0;color:#ffe27a;font:bold 15px 'Microsoft JhengHei',sans-serif;cursor:pointer}
+#intro .core{width:90px;height:90px;margin-bottom:28px;border-radius:50%;background:radial-gradient(circle,#fff 0%,#ffe27a 30%,#c9a22700 70%);box-shadow:0 0 60px #ffd45a;transition:all 1.2s}
+#intro .core.broken{opacity:.25;transform:scale(.6);box-shadow:0 0 10px #ffd45a}
+#hall .fm{flex:1;min-width:84px;padding:6px 8px;border-radius:10px;border:1px solid #ffffff22;background:#ffffff0d;font-size:13px;line-height:1.35;text-align:center;color:#9aa6c8}
+#hall .fm b{display:block;font-size:13.5px;color:#cfd6ee}
+#hall .fm.ok{border-color:#c9a22799;background:#c9a2271f}
+#hall .fm.ok b{color:#fff}
+#hall .fm.now{border-color:#ffe27a;box-shadow:0 0 10px #ffcf4a66;background:#c9a22738}
+#hall .fm.now b{color:#ffe27a}
+#hall .fm.sub{flex:0 0 auto;min-width:0;opacity:.85}
 #hall{position:fixed;inset:0;z-index:300;display:none;overflow:hidden;font-family:'Microsoft JhengHei','PingFang TC',sans-serif;color:#fff;
   background:radial-gradient(ellipse 60% 45% at 28% 38%,#3b4fae55 0%,transparent 70%),radial-gradient(ellipse 50% 40% at 80% 18%,#7a3fae44 0%,transparent 70%),
   radial-gradient(ellipse 70% 30% at 50% 100%,#c9a22722 0%,transparent 70%),linear-gradient(#0a0f2c 0%,#121a46 45%,#0b1030 100%)}
@@ -176,7 +270,14 @@ css.textContent = `
 #hall ul{margin:0;padding-left:18px;font-size:14.5px;line-height:1.75;color:#e2e7f6}
 #hall li::marker{color:#c9a227}
 #hall .row{display:flex;align-items:center;gap:10px;margin:6px 0;font-size:14px}
+#hall .stats{display:grid;grid-template-columns:1fr 1fr;column-gap:14px}
+#hall .stats .row{gap:6px;margin:4px 0;font-size:13.5px}
 #hall .row span{width:36px;color:#aab6dc}
+#hall .stats .row span{width:58px;white-space:nowrap}
+#hall .stats .row em{width:30px;font-size:13.5px}
+#hall .stats .row{cursor:pointer;border-radius:6px;padding:0 3px}
+#hall .stats .row.pk{background:#c9a22733}
+#hall .stip{font-size:12px;color:#8f9cc8;margin-top:2px}
 #hall .bar{flex:1;height:9px;background:#ffffff14;border-radius:5px;overflow:hidden}
 #hall .bar i{display:block;height:100%;border-radius:5px;transition:width .4s}
 #hall .row em{width:36px;text-align:right;font-style:normal;color:#fff;font-weight:bold}
@@ -278,8 +379,14 @@ let sel = Math.max(0, HEROES.findIndex(h => h.id === S.cur)), loaded = 0;
 const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
 let started = false;
 function loadStage() {
-  if (started) return; started = true;
-  slots.forEach(s => loader.load(`../模型/角色/${encodeURIComponent(s.h.f)}.glb`, gl => {
+  if (!started) { started = true; slots.forEach(loadSlot); return; }
+  for (const s of slots) if (s.file && s.file !== curForm(s.h).f) loadSlot(s);   // 進化或換形態後，殿堂也換新外觀
+}
+function loadSlot(s) {
+  const file = s.file = curForm(s.h).f, first = !s.g;
+  loader.load(`../模型/角色/${encodeURIComponent(file)}.glb`, gl => {
+    if (s.file !== file) return;
+    if (s.g) { S3.remove(s.g); s.mixer?.stopAllAction(); } s.act = {}; s.hip = null; s.cur = null;
     const m = gl.scene; m.rotation.y = -FRONT_YAW[s.h.front || 'N'];   // 依模型原本的正面方向，轉成面對 +Z（鏡頭）
     let bb = new THREE.Box3().setFromObject(m); m.scale.setScalar(2.6 / bb.getSize(new THREE.Vector3()).y); m.updateMatrixWorld(true);
     bb = new THREE.Box3().setFromObject(m); const c = bb.getCenter(new THREE.Vector3()); m.position.set(-c.x, -bb.min.y, -c.z);
@@ -290,9 +397,9 @@ function loadStage() {
     const atk = s.act[s.h.act.clip]; if (atk) { atk.setLoop(THREE.LoopOnce); atk.clampWhenFinished = true; }
     s.mixer.addEventListener('finished', () => play(s, 'idle'));
     play(s, 'idle'); s.act.idle && (s.act.idle.time = Math.random() * 5);
-    if (++loaded === slots.length) $('.load').style.display = 'none';
+    if (first && ++loaded === slots.length) $('.load').style.display = 'none';
     if (s === slots[sel]) showOff(s);
-  }, undefined, e => { console.warn('殿堂模型載入失敗', s.h.f, e); if (++loaded === slots.length) $('.load').style.display = 'none'; }));
+  }, undefined, e => { console.warn('殿堂模型載入失敗', file, e); if (first && ++loaded === slots.length) $('.load').style.display = 'none'; });
 }
 function play(s, n, fade = 0.25) {
   const a = s.act[n]; if (!a || s.cur === n) return;
@@ -304,7 +411,6 @@ function showOff(s) {   // 被選中時秀一次招式
   clearTimeout(s.tEnd); if (s.h.act.end) s.tEnd = setTimeout(() => play(s, 'idle'), s.h.act.end + 400);
 }
 
-const BARS = [['HP', 'hp', '#2f9e44'], ['攻擊', 'atk', '#c53030'], ['防禦', 'def', '#1a3a5c'], ['速度', 'spd', '#c9a227']];
 function render() {
   const h = slots[sel].h, p = prog(h.id), isCur = S.cur === h.id;
   $('.gold').textContent = `💰 ${G.getGold?.() ?? 0} 金幣（全部勇者共用）`;
@@ -314,12 +420,20 @@ function render() {
     <div class="lv">Lv ${p.lv}${played(h.id) ? '' : '<small>新角色，從 Lv 1 開始</small>'}</div>
     <div class="ex"><i style="width:${p.exp / needExp(p.lv) * 100}%"></i></div><div class="exn">經驗值 ${p.exp} / ${needExp(p.lv)}</div>
     <h4>故事</h4><div class="story">${h.story}</div>
-    <h4>能力</h4>${BARS.map(([n, k, c]) => `<div class="row"><span>${n}</span><div class="bar"><i style="width:${Math.min(100, stat(h, k) / 1.8)}%;background:${c}"></i></div><em>${stat(h, k)}</em></div>`).join('')}
-    <h4>招式與特性</h4><ul>${h.skills.map(t => `<li>${t}</li>`).join('')}</ul>
+    <h4>能力</h4><div class="stats">${STATS.map(([k, n, ic, c, tip]) => `<div class="row" title="${tip}"><span>${ic} ${n}</span><div class="bar"><i style="width:${Math.min(100, stat(h, k) / 1.8)}%;background:${c}"></i></div><em>${stat(h, k)}</em></div>`).join('')}</div>
+    <div class="stip">點一下能力，看它在戰鬥中的用途</div>
+    <h4>形態</h4><div class="forms">${FORMS[h.id].map((fm, i) => { const ok = fm.f && isOpen(h, fm), now = ok && i === formIdx(h);
+      return `<div class="fm ${ok ? 'ok' : ''} ${now ? 'now' : ''} ${fm.main ? '' : 'sub'}"><b>${now ? '★ ' : ok ? '✔ ' : !fm.f ? '🛠 ' : '🔒 '}${fm.main || fm.name}</b>${fm.main ? fm.name + '<br>' : ''}${!fm.f ? '製作中' : ok ? (now ? '穿著中' : '已解鎖') : 'Lv ' + fm.lv}</div>`; }).join('')}</div>
+    <h4>勇者能力</h4><div class="abil">
+      <div><i>⚔ 答題戰鬥</i>${h.battle}</div><div><i>🧭 探索</i>${h.explore}</div><div><i>💥 必殺技</i>${h.ult}</div>
+      <small>※ 答題、探索、必殺能力在戰鬥系統上線後生效</small></div>
+    <h4>野外招式與特性</h4><ul>${h.skills.map(t => `<li>${t}</li>`).join('')}</ul>
     <button class="go">${isCur && inGame ? '✔ 繼續使用' : `▶ 以「${h.name}」進入世界`}</button>
     <div class="note">遊戲進度會自動存檔・金幣共用、等級各自分開</div>`;
   $('.tabs').innerHTML = slots.map((s, i) => `<button class="tab ${i === sel ? 'on' : ''}" data-i="${i}" style="--c:${s.h.color}">${s.h.icon} ${s.h.name}<small>Lv ${prog(s.h.id).lv}${S.cur === s.h.id ? '・上次使用' : ''}</small></button>`).join('');
   $('.go').onclick = enter;
+  $('.stats').onclick = e => { const r = e.target.closest('.row'); if (!r) return; $('.stats').querySelectorAll('.row').forEach(x => x.classList.toggle('pk', x === r));
+    $('.stip').innerHTML = `<b style="color:#ffe27a">${r.querySelector('span').textContent}</b>：${r.title}`; };
 }
 function pick(i) { sel = (i + slots.length) % slots.length; render(); showOff(slots[sel]); }
 $('.tabs').addEventListener('click', e => { const b = e.target.closest('.tab'); if (b) pick(+b.dataset.i); });
@@ -372,7 +486,7 @@ function loop() {
   const t = clk.elapsedTime;
   const w = cv.clientWidth, hh = cv.clientHeight;
   if (cv.width !== Math.round(w * R.getPixelRatio()) || cv.height !== Math.round(hh * R.getPixelRatio())) R.setSize(w, hh, false);
-  for (const s of slots) if (s.mixer) { s.mixer.update(dt); if (s.hip && s.g) { s.g.updateMatrixWorld(true); const w = s.hip.getWorldPosition(new THREE.Vector3()); w.x = s.g.position.x; w.z = s.g.position.z; s.hip.position.copy(s.hip.parent.worldToLocal(w)); } }
+  for (const s of slots) if (s.mixer) { s.mixer.update(dt); straighten(s.g, s.g.children[0], s.h.id); if (s.hip && s.g) { s.g.updateMatrixWorld(true); const w = s.hip.getWorldPosition(new THREE.Vector3()); w.x = s.g.position.x; w.z = s.g.position.z; s.hip.position.copy(s.hip.parent.worldToLocal(w)); } }
   // 取景：勇者正面、置中在空白區，身高約佔空白區 82%
   const s = slots[sel], fa = freeArea(w, hh);
   cam.aspect = fa.w / fa.h; cam.setViewOffset(fa.w, fa.h, -fa.x, -fa.y, w, hh);
@@ -405,5 +519,21 @@ for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; ACTS.push({ x: Math.sin
 
 // 一進遊戲先把上次的勇者穿上，再打開殿堂讓玩家選
 apply(S.cur);
-openHall(false);
-window.__HEROSEL = { HEROES, S, apply, openHall, gainExp, pick, enter, slots, snap: () => { snap = true; } };   // 測試用
+const INTRO = [
+  ['很久很久以前，天空中有一顆守護世界的<em>「星核」</em>。<br>它的光讓萬物生長，也讓人們記得學過的每一件事。', 0],
+  ['有一天，<em>深淵惡魔</em>從地底醒來，一口氣打碎了星核。<br>星核碎成 <em>12 片星紋碎片</em>，散落到世界的 12 個角落……', 1],
+  ['星光熄滅前，星核用最後的力量落在星落鎮，<br>選中了 <em>6 位勇者</em>。', 1],
+  ['他們來自不同的地方、擁有不同的力量，<br>但目標只有一個──<br><em>找回 12 片星紋碎片，讓星核重新發光！</em>', 0]];
+function playIntro(done) {
+  const el = document.createElement('div'); el.id = 'intro';
+  el.innerHTML = '<div class="core"></div><p></p><button class="skip">跳過 ▶▶</button>'; document.body.appendChild(el);
+  const p = el.querySelector('p'), core = el.querySelector('.core'); let i = -1, tm = 0, fin = false;
+  const end = () => { if (fin) return; fin = true; clearTimeout(tm); el.remove(); S.intro = 1; save(); done(); };
+  const next = () => { clearTimeout(tm); if (++i >= INTRO.length) return end();
+    p.classList.remove('on'); setTimeout(() => { p.innerHTML = INTRO[i][0]; core.classList.toggle('broken', !!INTRO[i][1] || i === 2); p.classList.add('on'); }, i ? 400 : 50);
+    tm = setTimeout(next, 6500); };
+  el.querySelector('.skip').onclick = e => { e.stopPropagation(); end(); };
+  el.onclick = next; el.style.display = 'flex'; next();
+}
+if (S.intro) openHall(false); else { playIntro(() => openHall(false)); }
+window.__HEROSEL = { HEROES, S, FORMS, playIntro, apply, openHall, gainExp, pick, enter, slots, cycleForm, snap: () => { snap = true; } };   // 測試用
