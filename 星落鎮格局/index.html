@@ -879,7 +879,6 @@ for (const [x, z] of [[8.5, 31], [8.5, 25]]) {
 }
 label('練習靶', 8.5, 3.6, 28, '#ffe27a', 0.8);
 let dummyHits = 0;
-window.__DUMMY = { DUMMIES, slashHit, P };   // 除錯用
 function slashHit() {
   let hit = false;
   for (const d of DUMMIES) {
@@ -937,7 +936,9 @@ function tick() {
     let d = want - P.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); P.yaw += d * Math.min(1, dt * 12);
     bob += dt * (run ? 16 : 10);
     // 沒有手動轉鏡頭時，鏡頭慢慢轉到勇者背後
-    if (performance.now() - lastLook > 1500 && iz <= 0.2) { let e = P.yaw + Math.PI - camYaw; e = Math.atan2(Math.sin(e), Math.cos(e)); camYaw += e * dt * 1.2; }
+    // 只在「直直往前走」時才跟；有左右輸入（A／D、W+A 斜走）就不轉鏡頭，
+    // 否則鏡頭一轉、前方跟著轉，斜走或橫走會變成一直繞圈
+    if (performance.now() - lastLook > 1500 && iz < -0.5 && Math.abs(ix) < 0.15) { let e = P.yaw + Math.PI - camYaw; e = Math.atan2(Math.sin(e), Math.cos(e)); camYaw += e * dt * 1.2; }
   }
   // 重力與地面
   const g = ground(P.x, P.z);
@@ -983,6 +984,7 @@ P.y = ground(P.x, P.z);
 camera.position.set(P.x, 8, P.z + 11);
 tick();
 window.__P = P; // 測試用
+window.__cam = () => camYaw;
 </script>
 <button id="fsBtn" title="全螢幕（F 鍵）" style="position:fixed;right:14px;top:auto;bottom:170px;z-index:50;width:52px;height:52px;border:2px solid #c9a227;border-radius:50%;background:#16204aD9;color:#ffe27a;font:bold 24px sans-serif;cursor:pointer">⛶</button>
 <button id="installBtn" style="display:none;position:fixed;left:14px;top:96px;z-index:50;padding:9px 16px;border:2px solid #c9a227;border-radius:12px;background:#16204aE6;color:#ffe27a;font:bold 15px 'Microsoft JhengHei',sans-serif;cursor:pointer">⬇ 安裝成 App</button>
