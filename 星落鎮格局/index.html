@@ -909,7 +909,7 @@ const WEAPON_SHOW = [];
     const glow = new THREE.PointLight(0x7ce8ff, 6, 3.5); glow.position.set(it.x, y0, it.z + 0.6); scene.add(glow);
     WEAPON_SHOW.push({ pivot, y0, ph: i * 1.3 });
   }, undefined, () => {}));
-  label('⚔️ 新貨上架', -46, 5.2, 41.2, '#ffe27a', 0.8);
+  label('⚔️ 傳說武器・降臨', -46, 5.2, 41.2, '#ffe27a', 0.8);
   let last = performance.now();
   (function spin(now) { const dt = Math.min(0.05, (now - last) / 1000); last = now; const t = now / 1000;
     WEAPON_SHOW.forEach(w => { w.pivot.rotation.y += dt * 0.8; w.pivot.position.y = w.y0 + Math.sin(t * 1.6 + w.ph) * 0.08; });
@@ -941,7 +941,10 @@ function heroSlash() {
   const A = heroAnim; if (!A || A.busy) return;
   const c = A.act[ATTACK.clip] ? ATTACK.clip : 'slash'; if (!A.act[c]) return;
   A.busy = true; heroPlay(c, 0.1);
+  if (ATTACK.from) A.act[c].time = ATTACK.from;   // 只用動作的一段（例：弓手從拉弓那段開始）
   setTimeout(() => ATTACK.hit(), ATTACK.delay);
+  // 動作很長時提早收招（ms），回到待機／走路
+  if (ATTACK.end) setTimeout(() => { if (heroAnim === A && A.cur === c) { A.busy = false; A.cur = null; A.act[c].fadeOut(0.2); } }, ATTACK.end);
 }
 // ════════ 練習用稻草人（揮劍打得到） ════════
 const DUMMIES = [];
@@ -968,8 +971,13 @@ function slashHit() {
   }
   if (hit) toast(`⚔ 命中！×${++dummyHits}`);
 }
-// 防具外觀：依階級換整套勇者模型（目前：布衣＝原版、3 階＝晨星騎士鎧）
-const HERO_OUTFITS = [{ f: '勇者_動作', name: '旅行布衣' }, { f: '勇者_晨星騎士鎧_動作', name: '晨星騎士鎧' }];
+// 防具外觀：依階級換整套勇者模型（5 套）
+const HERO_OUTFITS = [   // 依防具階級：1 階布衣 → 2 階皮甲 → 3 階騎士鎧 → 傳說 → 星神
+  { f: '勇者_動作', name: '旅行布衣（1 階）' },
+  { f: '勇者_霧嶺皮甲_動作', name: '霧嶺皮甲（2 階）' },
+  { f: '勇者_晨星騎士鎧_動作', name: '晨星騎士鎧（3 階）' },
+  { f: '勇者_星君星冠鎧_動作', name: '星君星冠鎧（傳說）' },
+  { f: '勇者_天璇星神鎧_動作', name: '天璇星神鎧（星神）' }];
 let outfitIdx = +(localStorage.getItem('stardust3d-outfit') || 0) % HERO_OUTFITS.length, heroModel = null;
 let wearTok = 0;
 // other = { f, name }：選角.js 換成別的勇者時用；選了非劍士的勇者時（__heroLock）換裝鍵不作用
@@ -978,7 +986,7 @@ function wearOutfit(i, announce, other) {
   const O = other || HERO_OUTFITS[i], tok = ++wearTok;
   return loadChar(O.f).then(gl => {
   if (tok !== wearTok) return;   // 連續切換時，只留最後一次
-  const g = fitChar(gl, 2.6, 0, HERO_FRONT);
+  const g = fitChar(gl, 2.6, 0, O.front || HERO_FRONT);   // 選角.js 的新勇者正面方向不同，會帶 front
   hero.children.forEach(o => o.visible = false); if (heroModel) hero.remove(heroModel); heroModel = g; hero.add(g);
   if (!other) { outfitIdx = i; localStorage.setItem('stardust3d-outfit', i); }
   if (announce) toast(`🛡 換上「${O.name}」`);
@@ -987,8 +995,10 @@ function wearOutfit(i, announce, other) {
     act[c.name] = mixer.clipAction(c);
   });
   if (act.walk) act.walk.timeScale = 1.3;
-  for (const [k, ts] of [['slash', 1.6], ['cast_a_spell', 1.4]]) if (act[k]) { act[k].setLoop(THREE.LoopOnce); act[k].clampWhenFinished = true; act[k].timeScale = ts; }
-  mixer.addEventListener('finished', e => { if (e.action === act.slash || e.action === act.cast_a_spell) heroAnim.busy = false; });
+  // 待機／走／跑以外的都是攻擊動作（揮劍、施法、重劈、連打、射擊…）：只播一次，播完才能再攻擊
+  const LOOPS = ['idle', 'walk', 'run'], ATK_TS = { slash: 1.6, cast_a_spell: 1.4, chop: 1.5, box_02: 1.3, shoot: 1.5 };
+  for (const k in act) if (!LOOPS.includes(k)) { act[k].setLoop(THREE.LoopOnce); act[k].clampWhenFinished = true; act[k].timeScale = ATK_TS[k] || 1.4; }
+  mixer.addEventListener('finished', e => { if (!LOOPS.includes(e.action.getClip().name)) heroAnim.busy = false; });
   let hip = null; gl.scene.traverse(o => { if (!hip && o.isBone && /hip|pelvis/i.test(o.name)) hip = o; });
   heroAnim = { mixer, act, cur: null, busy: false, hip }; heroPlay('idle', 0);
   console.log('角色 勇者已換上', O.name, Object.keys(act));
@@ -1125,6 +1135,8 @@ window.__cam = () => camYaw; window.__setCam = v => { camYaw = v; lastLook = per
 <script type="module" src="商店.js"></script>
 <script type="module" src="弓箭.js"></script>
 <script type="module" src="迴旋鏢.js"></script>
+<script type="module" src="炸彈.js"></script>
+<script type="module" src="盾牌.js"></script>
 <script type="module" src="選角.js"></script>
 <button id="fsBtn" title="全螢幕（F 鍵）" style="position:fixed;right:14px;top:auto;bottom:170px;z-index:50;width:52px;height:52px;border:2px solid #c9a227;border-radius:50%;background:#16204aD9;color:#ffe27a;font:bold 24px sans-serif;cursor:pointer">⛶</button>
 <button id="installBtn" style="display:none;position:fixed;left:14px;top:96px;z-index:50;padding:9px 16px;border:2px solid #c9a227;border-radius:12px;background:#16204aE6;color:#ffe27a;font:bold 15px 'Microsoft JhengHei',sans-serif;cursor:pointer">⬇ 安裝成 App</button>

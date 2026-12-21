@@ -1,6 +1,7 @@
 // ════════ 星弦弓：裝備弓時，J 鍵／攻擊鈕改成射箭；練習場的星靶射中給金幣 ════════
 // 依賴主程式的 window.__G（scene、P、ground、BOXES、CIRCS、TICKS、toast、label、addGold、DUMMIES）與商店 window.__SHOP
 import * as THREE from 'three';
+import { GLTFLoader } from '../模型/three/examples/jsm/loaders/GLTFLoader.js';
 
 const G = window.__G;
 const { scene, P, ground, BOXES, CIRCS, TICKS, toast, label } = G;
@@ -53,8 +54,34 @@ function aimTarget() {
     if ((dx * fx + dz * fz) / d < Math.cos(35 * Math.PI / 180)) continue; best = c; bd = d; }
   return best;
 }
+// ── 拉弓動作（Tripo 生成，布衣／騎士鎧各一份）：按下先拉弓，放箭那一刻才射出 ──
+const DRAW_TS = 2, RELEASE = 1.1 / DRAW_TS;   // 動作在 1.1 秒放箭；播 2 倍速 → 0.55 秒
+const DRAW_CLIPS = {};
+const gl = new GLTFLoader();
+[['0', '勇者布衣_拉弓'], ['1', '勇者騎士鎧_拉弓']].forEach(([k, f]) =>
+  gl.load(`../模型/角色/動作片段/${encodeURIComponent(f)}.glb`, g => { const c = g.animations[0]; if (c) { c.name = 'bowdraw'; DRAW_CLIPS[k] = c; } }, undefined, () => {}));
+const hooked = new WeakSet();
+function playDraw() {
+  const A = window.__heroAnim?.(); if (!A || A.busy || window.__heroLock) return false;
+  const clip = DRAW_CLIPS[localStorage.getItem('stardust3d-outfit') || '0'] || DRAW_CLIPS['0']; if (!clip) return false;
+  if (!A.act.bowdraw || A.act.bowdraw.getClip() !== clip) {
+    const a = A.mixer.clipAction(clip); a.setLoop(THREE.LoopOnce); a.clampWhenFinished = true; a.timeScale = DRAW_TS; A.act.bowdraw = a;
+  }
+  if (!hooked.has(A.mixer)) { hooked.add(A.mixer); A.mixer.addEventListener('finished', e => { if (e.action === A.act.bowdraw) { A.busy = false; } }); }
+  A.busy = true; A.cur = 'bowdraw'; A.act.bowdraw.reset().fadeIn(0.1).play();
+  for (const k in A.act) if (k !== 'bowdraw' && A.act[k].isRunning()) A.act[k].fadeOut(0.1);
+  return true;
+}
+let drawing = false;
 function shoot() {
-  if (cool > 0) return; cool = 0.45;
+  if (cool > 0 || drawing) return;
+  const tgt = aimTarget(); if (tgt) P.yaw = Math.atan2(tgt.x - P.x, tgt.z - P.z);
+  if (!playDraw()) return fireArrow();
+  drawing = true; cool = RELEASE + 0.45;
+  setTimeout(() => { drawing = false; fireArrow(); }, RELEASE * 1000);
+}
+function fireArrow() {
+  cool = Math.max(cool, 0.45);
   const tgt = aimTarget();
   const o = new THREE.Vector3(P.x + Math.sin(P.yaw) * 0.8, P.y + 1.5, P.z + Math.cos(P.yaw) * 0.8);
   let dir;
@@ -104,4 +131,4 @@ TICKS.push((t, dt) => {
 const slashBtn = document.getElementById('slash');
 addEventListener('keydown', e => { if (e.code === 'KeyJ' && bowOn() && !e.repeat) { e.stopImmediatePropagation(); shoot(); } }, true);
 slashBtn?.addEventListener('click', e => { if (bowOn()) { e.stopImmediatePropagation(); shoot(); } }, true);
-window.__BOW = { shoot, TARGETS, ARROWS };
+window.__BOW = { shoot, fireArrow, DRAW_CLIPS, TARGETS, ARROWS };

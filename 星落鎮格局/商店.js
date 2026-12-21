@@ -16,25 +16,38 @@ const persist = () => localStorage.setItem(SAVE_KEY, JSON.stringify({ owned: [..
 
 // 價格：四個寶箱總共 450 金幣，剛好可以全部買齊
 const GOODS = [
-  { id: '星落之劍', icon: '🗡️', price: 150, hand: 'R', size: 1.3, desc: '劍身流著星光的長劍。攻擊力 +5，揮劍更有力！' },
-  { id: '星落之盾', icon: '🛡️', price: 90, hand: 'L', size: 0.9, desc: '刻著星落紋章的圓盾。防禦力 +4。' },
-  { id: '星弦弓', icon: '🏹', price: 120, hand: 'L', size: 1.3, desc: '弓弦會發光的弓。可以射遠處的開關和目標。' },
-  { id: '星輪迴旋鏢', icon: '🌀', price: 60, hand: 'R', size: 0.6, desc: '丟出去會飛回來。可以拿遠處的寶物。' },
-  { id: '星爆炸彈', icon: '💣', price: 30, hand: 'R', size: 0.5, desc: '星形火花引信的炸彈。可以炸開裂開的牆。' }
+  { id: '星落之劍', icon: '🗡️', price: 150, hand: 'R', size: 1.3, name: '斬星・流光聖劍', rank: '傳說', stars: 5,
+    lore: '星辰墜落的那一夜，唯有握住此劍之人，能斬開黑暗的盡頭。', desc: '攻擊力 +5。勇者真正的第一把劍。' },
+  { id: '星落之盾', icon: '🛡️', price: 90, hand: 'L', size: 0.9, name: '蒼穹守護・星紋聖盾', rank: '史詩', stars: 4,
+    lore: '它擋下的不只是攻擊——還有名為「絕望」的東西。', desc: '按住舉盾，展開星光護罩，把星砲台的星球彈反彈回去。' },
+  { id: '星弦弓', icon: '🏹', price: 120, hand: 'L', size: 1.3, name: '天狼・破曉之弦', rank: '傳說', stars: 5,
+    lore: '弦音響起之時，星光化為箭矢，貫穿千里之外的命運。', desc: '自動瞄準前方目標。射中星靶 💰 +5。' },
+  { id: '星輪迴旋鏢', icon: '🌀', price: 60, hand: 'R', size: 0.6, name: '輪迴・星環飛刃', rank: '史詩', stars: 4,
+    lore: '無論飛得多遠，它終將回到主人手中——如同命運的輪迴。', desc: '丟出去會飛回來，能把高處、溪上的星光寶石帶回來。' },
+  { id: '星爆炸彈', icon: '💣', price: 30, hand: 'R', size: 0.5, name: '星爆・超新星核心', rank: '稀有', stars: 3,
+    lore: '裡面封印著一顆小小的超新星。點燃它，世界將為你讓路。', desc: '引信燒 2 秒後爆炸，能炸開有發光裂縫的石頭。' }
 ];
+const RANK_COLOR = { '傳說': '#ffb020', '史詩': '#c07cff', '稀有': '#5ad0ff' };
+const nameOf = id => GOODS.find(q => q.id === id)?.name || id;
 
 // ── 介面 ──
 const css = document.createElement('style');
 css.textContent = `
-#shop{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:#0008;z-index:50;font-family:'Microsoft JhengHei','PingFang TC',sans-serif}
+#shop{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:#0008;z-index:200;font-family:'Microsoft JhengHei','PingFang TC',sans-serif}
 #shop .box{width:min(720px,94vw);max-height:88vh;overflow:auto;background:linear-gradient(#1f4268,#16304e);border:3px solid #c9a227;border-radius:18px;box-shadow:0 10px 40px #000a;color:#fff;padding:18px 20px}
 #shop h2{margin:0 0 4px;color:#ffe27a;font-size:24px;letter-spacing:2px}
 #shop .say{color:#cfe2ff;font-size:15px;margin-bottom:10px}
 #shop .gold{float:right;color:#ffe27a;font-weight:bold;font-size:18px}
 #shop .row{display:flex;align-items:center;gap:12px;background:#ffffff10;border:1px solid #ffffff22;border-radius:12px;padding:10px 12px;margin:8px 0}
-#shop .row img{width:64px;height:64px;object-fit:contain;background:#faf7f2;border-radius:10px;flex:none}
+#shop .row img{width:72px;height:72px;object-fit:contain;background:radial-gradient(#ffffff,#d8e4f2);border-radius:12px;flex:none;box-shadow:0 0 12px var(--rc)}
 #shop .row .t{flex:1}
-#shop .row .t b{color:#ffe27a;font-size:18px}
+#shop .row .t b{font-size:20px;letter-spacing:1px;background:linear-gradient(90deg,#fff6c8,#ffe27a 30%,#fff 50%,#ffe27a 70%,#fff6c8);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 3s linear infinite}
+@keyframes shine{to{background-position:-200% 0}}
+#shop .row{position:relative;border-color:var(--rc)!important;box-shadow:0 0 14px -4px var(--rc),inset 0 0 18px -10px var(--rc)}
+#shop .row .rank{display:inline-block;margin-left:8px;padding:1px 8px;border-radius:10px;font-size:12px;font-weight:bold;color:#1a1a2a;background:var(--rc);vertical-align:3px}
+#shop .row .stars{color:var(--rc);font-size:13px;letter-spacing:1px;margin-left:4px;vertical-align:2px}
+#shop .row .t .lore{font-style:italic;color:#ffeab0;font-size:14.5px;margin-top:4px}
+#shop .row .t .desc{color:#cfe2ff;font-size:13.5px}
 #shop .row .t div{font-size:14px;color:#dbe6f5;margin-top:2px}
 #shop .row button{flex:none;min-width:110px;padding:10px 14px;border:none;border-radius:24px;font-size:16px;font-weight:bold;cursor:pointer}
 #shop .buy{background:linear-gradient(#ffe27a,#f0a020);color:#4a2a00;box-shadow:0 3px 0 #a86a00}
@@ -50,7 +63,7 @@ document.head.appendChild(css);
 const shop = document.createElement('div'); shop.id = 'shop'; document.body.appendChild(shop);
 const bag = document.createElement('div'); bag.id = 'bag'; document.body.appendChild(bag);
 
-const LINES = ['歡迎！好劍配好勇者。', '這些都是我用星落鐵打的，保證……呃，品質很好！', '錢不夠？去鎮上找找寶箱吧，哈哈！'];
+const LINES = ['來了啊，被星星選中的孩子。這裡的每一件，都在等它真正的主人。', '這些都是我用墜落的星鐵，敲了一千個夜晚打出來的！', '錢不夠？去鎮上找找寶箱、射射星靶吧，哈哈！', '武器會挑人的。你看，它在對你發光呢。'];
 function render(msg) {
   const g = G.getGold();
   shop.innerHTML = `<div class="box">
@@ -60,7 +73,7 @@ function render(msg) {
       const has = owned.has(w.id), on = equipped === w.id;
       const btn = !has ? `<button class="buy" data-buy="${w.id}" ${g < w.price ? 'disabled' : ''}>💰 ${w.price}</button>`
         : `<button class="${on ? 'on' : 'eq'}" data-eq="${w.id}">${on ? '✔ 裝備中' : '裝備'}</button>`;
-      return `<div class="row"><img src="../模型/武器/${encodeURIComponent(w.id)}_預覽.png" alt=""><div class="t"><b>${w.icon} ${w.id}</b><div>${w.desc}</div></div>${btn}</div>`;
+      return `<div class="row" style="--rc:${RANK_COLOR[w.rank]}"><img src="../模型/武器/${encodeURIComponent(w.id)}_預覽.png" alt=""><div class="t"><b>${w.icon} ${w.name}</b><span class="rank">${w.rank}</span><span class="stars">${'★'.repeat(w.stars)}</span><div class="lore">「${w.lore}」</div><div class="desc">${w.desc}</div></div>${btn}</div>`;
     }).join('')}
     <button class="close">離開商店（Esc）</button></div>`;
 }
@@ -70,7 +83,7 @@ shop.addEventListener('click', e => {
   if (b.dataset.buy) {
     const w = GOODS.find(q => q.id === b.dataset.buy); if (G.getGold() < w.price || owned.has(w.id)) return;
     G.addGold(-w.price); owned.add(w.id); equip(w.id); persist();
-    render(`${w.id}，好眼光！已經幫你裝備上了。`); renderBag();
+    render(`${w.name}……它選擇了你。已經幫你裝備上了！`); renderBag();
   }
   if (b.dataset.eq) { equip(equipped === b.dataset.eq ? null : b.dataset.eq); persist(); render(); renderBag(); }
 });
@@ -87,7 +100,7 @@ TICKS.push(() => { if (isOpen && tie && Math.hypot(tie.x - P.x, tie.z - P.z) > 6
 // 背包列（左上）：點一下切換裝備，鍵盤 1～5 也可以
 function renderBag() {
   bag.innerHTML = [...owned].map((id, i) => { const w = GOODS.find(q => q.id === id);
-    return `<div class="${equipped === id ? 'sel' : ''}" data-id="${id}" title="${i + 1}・${id}">${w.icon}</div>`; }).join('');
+    return `<div class="${equipped === id ? 'sel' : ''}" data-id="${id}" title="${i + 1}・${w.name}">${w.icon}</div>`; }).join('');
 }
 bag.addEventListener('click', e => { const d = e.target.closest('[data-id]'); if (!d) return; equip(equipped === d.dataset.id ? null : d.dataset.id); persist(); renderBag(); });
 
@@ -106,7 +119,7 @@ async function equip(id) {
   equipped = id;
   if (held) { held.parent?.remove(held); held = null; }
   if (!id) { toast('收起武器'); return; }
-  const w = GOODS.find(q => q.id === id); toast(`${w.icon} 裝備：${id}`);
+  const w = GOODS.find(q => q.id === id); toast(`${w.icon} 裝備：${w.name}`);
   const src = await loadW(id); if (!src || equipped !== id) return;
   const hand = findHand(w.hand); if (!hand) return;   // 勇者還沒換成有骨架的模型時，只記錄不顯示
   const m = src.clone(true); m.updateMatrixWorld(true);
@@ -129,4 +142,4 @@ let tie = null;
 })();
 renderBag();
 if (equipped) setTimeout(() => equip(equipped), 3000);   // 等勇者模型載完再掛上
-window.__SHOP = { owned, GOODS, equip, openShop, get equipped() { return equipped; }, get held() { return held; } };
+window.__SHOP = { nameOf, owned, GOODS, equip, openShop, get equipped() { return equipped; }, get held() { return held; } };
