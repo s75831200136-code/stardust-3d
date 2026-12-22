@@ -317,7 +317,7 @@ for (let z = -66; z <= 66; z += 6) { if (Math.abs(z) < 6) continue; box(1, 1.6, 
 // ════════ 小發現的音效（2026-12-23）：全部用 WebAudio 現場合成，不用音檔、不花點數 ════════
 // 小發現紀錄（2026-12-23）：冒險手冊「✨ 小發現」分頁用
 // 2026-12-23：每找到一個新的，畫面上方跳出金色小牌「✨ 新的小發現！（5 / 16）」；16 個全部找到 → 稱號＋10 金幣
-const ALL_FINDS = ['frog', 'jump', 'pigeon', 'kids', 'cat', 'hens', 'well', 'mush', 'dog', 'scope', 'picnic', 'sundial', 'meteor', 'bees', 'hop', 'fishing'];
+const ALL_FINDS = ['frog', 'jump', 'pigeon', 'kids', 'cat', 'hens', 'well', 'mush', 'dog', 'scope', 'picnic', 'sundial', 'meteor', 'bees', 'hop', 'fishing', 'rainbow'];
 function findPill(txt, ms = 2600, big = false) { let el = document.getElementById('findPill');
   if (!el) { el = document.createElement('div'); el.id = 'findPill'; el.style.cssText = 'position:fixed;left:50%;top:30%;transform:translateX(-50%) scale(.8);z-index:75;max-width:88vw;text-align:center;line-height:1.45;pointer-events:none;opacity:0;transition:opacity .25s,transform .25s cubic-bezier(.3,1.6,.5,1);background:linear-gradient(180deg,#fff4c8,#f2c94c);color:#5a3a00;font:bold 18px "Microsoft JhengHei",sans-serif;padding:8px 20px;border-radius:999px;border:2px solid #c9a227;box-shadow:0 4px 14px rgba(0,0,0,.35)'; document.body.appendChild(el); }
   el.textContent = txt; el.style.fontSize = big ? '21px' : '18px'; el.style.opacity = 1; el.style.transform = 'translateX(-50%) scale(1)'; clearTimeout(findPill.h);
@@ -326,7 +326,7 @@ function FIND(k) { try { const f = JSON.parse(localStorage.getItem('stardust3d-f
       const n = ALL_FINDS.filter(x => f[x]).length;
       setTimeout(() => findPill(`✨ 新的小發現！（${n} / ${ALL_FINDS.length}）冒險手冊裡看得到`), 400);
       if (n >= ALL_FINDS.length && !localStorage.getItem('stardust3d-finds-all')) { localStorage.setItem('stardust3d-finds-all', '1');
-        setTimeout(() => { findPill('🏅 星落鎮 16 個小發現全部找到！稱號「星落鎮小達人」（+10 金幣）', 5200, true); try { window.__G.addGold(10); } catch (e) {} try { TSFX.giggle(); } catch (e) {} }, 3400); } } } catch (e) {} }
+        setTimeout(() => { findPill(`🏅 星落鎮 ${ALL_FINDS.length} 個小發現全部找到！稱號「星落鎮小達人」（+10 金幣）`, 5200, true); try { window.__G.addGold(10); } catch (e) {} try { TSFX.giggle(); } catch (e) {} }, 3400); } } } catch (e) {} }
 const TSFX = (() => { let A = null, noise = null, creekG = null;
   const ctx = () => { if (!A) { A = new (window.AudioContext || window.webkitAudioContext)();
       const n = A.createBuffer(1, A.sampleRate * 2, A.sampleRate), d = n.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; noise = n; }
@@ -1538,6 +1538,24 @@ for (const [x, z] of [[8.5, 31], [8.5, 25]]) {
   DUMMIES.push({ g, x, z, wob: 0 });
 }
 label('練習靶', 8.5, 3.6, 28, '#ffe27a', 0.8);
+// ════════ 噴泉水霧裡的彩虹（2026-12-23）：跟真的彩虹一樣，要「背對太陽」看噴泉才看得到 ════════
+{ const IN = 3.3, OUT = 4.1;
+  const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false,
+    uniforms: { uOp: { value: 0 } },
+    vertexShader: `varying float vR; varying float vA; void main(){ vR = (length(position.xy) - ${IN.toFixed(2)}) / ${(OUT - IN).toFixed(2)}; vA = atan(position.y, position.x) / 3.14159; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `uniform float uOp; varying float vR; varying float vA;
+      vec3 hsv(float h){ vec3 k = clamp(abs(mod(h * 6.0 + vec3(0.0, 4.0, 2.0), 6.0) - 3.0) - 1.0, 0.0, 1.0); return mix(vec3(1.0), k, 0.72); }
+      void main(){ float h = mix(0.76, 0.0, vR); float a = uOp * sin(3.14159 * clamp(vR, 0.0, 1.0)) * smoothstep(0.0, 0.22, vA) * smoothstep(1.0, 0.78, vA); gl_FragColor = vec4(hsv(h), a); }` });
+  const bow = new THREE.Mesh(new THREE.RingGeometry(IN, OUT, 48, 1, 0, Math.PI), mat); bow.position.set(0, 1.9, 0); bow.renderOrder = 3; bow.visible = false; scene.add(bow);
+  const AS = new THREE.Vector2(-sun.position.x, -sun.position.z).normalize(), F = new THREE.Vector3(); let seen = false, seenT = 0;
+  TICKS.push(() => { const cx = camera.position.x, cz = camera.position.z, d = Math.hypot(cx, cz);
+    camera.getWorldDirection(F); const fl = Math.hypot(F.x, F.z) || 1; const sdot = (F.x * AS.x + F.z * AS.y) / fl;
+    const toF = (-cx * AS.x - cz * AS.y) / (d || 1);   // 噴泉也要在「背對太陽」那一側
+    const op = 0.4 * THREE.MathUtils.smoothstep(sdot, 0.5, 0.92) * THREE.MathUtils.smoothstep(toF, 0.4, 0.85) * THREE.MathUtils.smoothstep(d, 5, 9) * (1 - THREE.MathUtils.smoothstep(d, 34, 48));
+    bow.visible = op > 0.005; mat.uniforms.uOp.value = op;
+    if (op > 0.3 && !seen && (seenT += 1 / 60) > 1.2) { seen = true; toast('🌈 噴泉的水霧裡出現彩虹了！彩虹要「背對太陽」才看得到喔'); FIND('rainbow'); }
+    if (bow.visible) { bow.rotation.y = Math.atan2(cx, cz); bow.position.set(cx / d * 2.6, 2.4, cz / d * 2.6); } });   // 擺在噴泉靠鏡頭這一側的水霧裡（放正中間會被上層水盆擋住）
+}
 // ════════ 溪上的蜻蜓（2026-12-23）：停在半空 → 突然橫衝一段 → 又停住；翅膀快速拍動、身體會閃藍綠光 ════════
 { const DF = [], body = new THREE.MeshLambertMaterial({ color: 0x2a8ab0, emissive: 0x0a4a60 }), wingM = new THREE.MeshBasicMaterial({ color: 0xf4fbff, transparent: true, opacity: 0.75, side: THREE.DoubleSide, depthWrite: false });
   const wg = new THREE.PlaneGeometry(0.34, 0.085); wg.translate(0.17, 0, 0); wg.rotateX(-Math.PI / 2);
