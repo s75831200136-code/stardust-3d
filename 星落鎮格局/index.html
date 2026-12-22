@@ -1109,6 +1109,28 @@ const ACTS = [], TICKS = [], MINIS = [];   // 外掛模組（碎片.js 等）用
   window.__CAT = { x: bx, z: bz };
 }
 
+// ════════ 城牆爬藤（2026-12-23）：灰色長牆在旗子之間長一片片常春藤，牆腳比較密、往上稀疏 ════════
+{ let sd = 8821; const rr = () => ((sd = (sd * 16807) % 2147483647) - 1) / 2147483646;
+  const leafT = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
+    g.fillStyle = '#fff'; g.beginPath(); g.moveTo(32, 4); g.bezierCurveTo(56, 14, 58, 40, 32, 60); g.bezierCurveTo(6, 40, 8, 14, 32, 4); g.fill();
+    g.strokeStyle = 'rgba(0,0,0,0.25)'; g.lineWidth = 2; g.beginPath(); g.moveTo(32, 8); g.lineTo(32, 56); g.stroke(); return new THREE.CanvasTexture(c); })();
+  const L = [], F = 68.88;   // 牆內側面（牆厚 2、中心在 ±70）
+  const spots = [];
+  for (const v of [-64, -48, -32, -16, 16, 32, 48, 64]) {
+    if (Math.abs(v) > 14) { spots.push([v, -F, 0]); spots.push([v, F, Math.PI]); }        // 北牆、南牆（避開城門）
+    if (Math.abs(v) > 10) spots.push([-F, v, Math.PI / 2]);                              // 西牆（避開西門）
+    spots.push([F, v, -Math.PI / 2]); }                                                   // 東牆
+  for (const [sx, sz, ry] of spots) { const tx = Math.cos(ry), tz = -Math.sin(ry), nx = Math.sin(ry), nz = Math.cos(ry), base = ground(sx + nx * 1.2, sz + nz * 1.2);
+    const w = 1.4 + rr() * 1.4, top = 2.4 + rr() * 2.8, cnt = 150 + (rr() * 90 | 0);
+    for (let i = 0; i < cnt; i++) { const u = (rr() - 0.5) * 2 * w * (1 - 0.4 * rr()), h = Math.pow(rr(), 1.6) * top;   // 越高越稀
+      if (Math.abs(u) > w * (1 - h / top * 0.6)) continue;                                                                    // 上面窄、下面寬
+      L.push({ x: sx + tx * u + nx * (0.04 + rr() * 0.06), y: base + 0.1 + h, z: sz + tz * u + nz * (0.04 + rr() * 0.06), ry, rz: (rr() - 0.5) * 2.4, s: 0.42 + rr() * 0.3, k: rr() }); } }
+  const im = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshLambertMaterial({ map: leafT, alphaTest: 0.5, side: THREE.DoubleSide }), L.length);
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v3 = new THREE.Vector3(), sc = new THREE.Vector3(), col = new THREE.Color();
+  L.forEach((l, i) => { q.setFromEuler(e.set(0, l.ry, l.rz, 'YXZ')); im.setMatrixAt(i, m4.compose(v3.set(l.x, l.y, l.z), q, sc.set(l.s, l.s, l.s)));
+    im.setColorAt(i, col.setHSL(0.29 + l.k * 0.06, 0.5 + l.k * 0.15, 0.13 + l.k * 0.12)); });
+  im.receiveShadow = true; scene.add(im); window.__IVY = L.length;
+}
 // ════════ 勇者之泉：流下來的水珠＋下層水池的漣漪（2026-12-23） ════════
 { let sd = 2207; const rr = () => ((sd = (sd * 16807) % 2147483647) - 1) / 2147483646;
   const N = 150, pos = new Float32Array(N * 3), D = [];
