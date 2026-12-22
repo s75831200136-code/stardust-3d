@@ -1526,18 +1526,22 @@ label('練習靶', 8.5, 3.6, 28, '#ffe27a', 0.8);
     vertexShader: 'attribute float alpha; attribute vec3 color; varying float vA; varying vec3 vC; void main(){ vA = alpha; vC = color; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
     fragmentShader: 'uniform float uK; varying float vA; varying vec3 vC; void main(){ gl_FragColor = vec4(vC, vA * vA * uK); }' });
   const star = new THREE.Mesh(sg, sm); star.frustumCulled = false; star.visible = false; scene.add(star);
-  let next = 4 + Math.random() * 6, life = -1, dur = 0.8; const H = new THREE.Vector3(), D = new THREE.Vector3(), T = new THREE.Vector3(), V = new THREE.Vector3(), Sd = new THREE.Vector3(), O = new THREE.Vector3();
+  let next = 4 + Math.random() * 6, life = -1, dur = 0.8, seen = false; const H = new THREE.Vector3(), D = new THREE.Vector3(), T = new THREE.Vector3(), V = new THREE.Vector3(), Sd = new THREE.Vector3(), O = new THREE.Vector3();
   TICKS.push((t, dt) => { CL.rotation.y += dt * 0.004;
     const cam = window.__G?.camera; if (!cam) return;
     if (life < 0) { next -= dt; if (next > 0) return;
-      const az = Math.random() * Math.PI * 2, el = 0.6 + Math.random() * 0.45; O.set(Math.cos(az) * Math.cos(el), Math.sin(el), Math.sin(az) * Math.cos(el)).multiplyScalar(250);
-      const side = new THREE.Vector3(-Math.sin(az), 0, Math.cos(az)).multiplyScalar(Math.random() < 0.5 ? 1 : -1); D.copy(side).multiplyScalar(0.85).add(new THREE.Vector3(0, -0.5, 0)).normalize();
-      life = 0; dur = 0.6 + Math.random() * 0.5; star.visible = true; }
+      const low = Math.random() < 0.6; cam.getWorldDirection(V);   // 6 成出現在「正前方、山頭上方」→ 鏡頭往上拉（抬頭）就看得到
+      const az = low ? Math.atan2(V.z, V.x) + (Math.random() - 0.5) * 1.5 : Math.random() * Math.PI * 2, el = low ? 0.2 + Math.random() * 0.15 : 0.6 + Math.random() * 0.45; O.set(Math.cos(az) * Math.cos(el), Math.sin(el), Math.sin(az) * Math.cos(el)).multiplyScalar(250);
+      const side = new THREE.Vector3(-Math.sin(az), 0, Math.cos(az)).multiplyScalar(Math.random() < 0.5 ? 1 : -1); D.copy(side).multiplyScalar(0.85).add(new THREE.Vector3(0, low ? -0.32 : -0.5, 0)).normalize();
+      life = 0; dur = 0.6 + Math.random() * 0.5; star.visible = true; seen = false; }
     life += dt; const k = life / dur; if (k >= 1) { life = -1; star.visible = false; next = 5 + Math.random() * 9; return; }
     H.copy(O).addScaledVector(D, 140 * life).add(cam.position); const tl = 24 + 34 * Math.min(1, k * 3); T.copy(H).addScaledVector(D, -tl);
     V.subVectors(cam.position, H).normalize(); Sd.crossVectors(D, V).normalize(); const w = 0.85;
     pos.set([H.x + Sd.x * w, H.y + Sd.y * w, H.z + Sd.z * w, H.x - Sd.x * w, H.y - Sd.y * w, H.z - Sd.z * w, T.x, T.y, T.z, T.x, T.y, T.z]); sg.attributes.position.needsUpdate = true;
     sm.uniforms.uK.value = Math.sin(Math.PI * k);   // 淡入→最亮→淡出
+    if (!seen && k > 0.3 && k < 0.6) { V.copy(H).project(cam); if (Math.abs(V.x) < 0.85 && Math.abs(V.y) < 0.85 && V.z < 1) { seen = true;   // 流星真的出現在畫面上
+        let f = {}; try { f = JSON.parse(localStorage.getItem('stardust3d-finds') || '{}'); } catch (e) {}
+        if (!f.meteor) { FIND('meteor'); setTimeout(() => toast('🌠 看到流星了！快在心裡許個願吧～'), 300); } } }
   });
 }
 // ════════ 廣場彩旗串（2026-12-23）：四個市集攤位的屋頂之間拉起三角彩旗，隨風飄 ════════
