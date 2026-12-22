@@ -1505,6 +1505,26 @@ for (const [x, z] of [[8.5, 31], [8.5, 25]]) {
   DUMMIES.push({ g, x, z, wob: 0 });
 }
 label('練習靶', 8.5, 3.6, 28, '#ffe27a', 0.8);
+// ════════ 飄落的樹葉（2026-12-23）：勇者附近的大樹，偶爾飄下一片葉子，左右搖擺、打轉、落地後慢慢淡掉 ════════
+{ const leafT = (() => { const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d'); g.fillStyle = '#fff';
+    g.beginPath(); g.moveTo(16, 2); g.bezierCurveTo(29, 9, 28, 24, 16, 30); g.bezierCurveTo(4, 24, 3, 9, 16, 2); g.fill(); return new THREE.CanvasTexture(c); })();
+  const COLS = [0x6aa83a, 0x8ab840, 0xd8a838, 0xc8702a, 0x4a8a30];
+  const L = []; for (let i = 0; i < 26; i++) { const m = new THREE.Mesh(new THREE.PlaneGeometry(0.28, 0.28), new THREE.MeshLambertMaterial({ map: leafT, alphaTest: 0.4, side: THREE.DoubleSide, color: COLS[i % COLS.length], transparent: true }));
+    m.visible = false; scene.add(m); L.push({ m, t: 99, dur: 6, x: 0, z: 0, y0: 0, gy: 0, ph: 0, dx: 0, dz: 0 }); }
+  let cd = 0, li = 0;
+  TICKS.push((t, dt) => {
+    cd -= dt;
+    if (cd <= 0) { cd = 0.5 + Math.random() * 0.7; const T = (window.__TREES || []).filter(tr => Math.hypot(tr.x - P.x, tr.z - P.z) < 26);
+      if (T.length) { const tr = T[(Math.random() * T.length) | 0], s = tr.s || 1, a = Math.random() * 6.28, r = Math.random() * 3 * s, F = L[li++ % L.length];
+        F.x = tr.x + Math.cos(a) * r; F.z = tr.z + Math.sin(a) * r; F.gy = ground(F.x, F.z); F.y0 = F.gy + 4.5 * s + Math.random() * 2; F.t = 0; F.dur = 5 + Math.random() * 3; F.ph = Math.random() * 6;
+        F.dx = 0.25 + Math.random() * 0.3; F.dz = (Math.random() - 0.5) * 0.3; F.m.visible = true; F.m.material.opacity = 1; } }
+    for (const F of L) { if (F.t > F.dur + 2) { if (F.m.visible) F.m.visible = false; continue; } F.t += dt;
+      const k = Math.min(1, F.t / F.dur), y = F.y0 + (F.gy + 0.03 - F.y0) * k;
+      const tt = Math.min(F.t, F.dur); F.m.position.set(F.x + Math.sin(tt * 1.8 + F.ph) * 0.6 + F.dx * tt, y, F.z + F.dz * tt);   // 落地後就不再飄
+      if (k < 1) F.m.rotation.set(Math.sin(F.t * 2.3 + F.ph) * 0.9, F.t * 1.2, Math.cos(F.t * 1.7 + F.ph) * 0.7);
+      else { F.m.rotation.set(-Math.PI / 2, 0, F.ph); F.m.material.opacity = Math.max(0, 1 - (F.t - F.dur) / 2); } }
+  });
+}
 // ════════ 跑步揚塵（2026-12-23）：在泥土路、廣場上跑步，腳邊揚起一小團一小團的塵土 ════════
 { const tex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
     r.addColorStop(0, 'rgba(240,228,200,1)'); r.addColorStop(0.5, 'rgba(232,215,182,0.55)'); r.addColorStop(1, 'rgba(225,205,170,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
