@@ -302,6 +302,36 @@ water.rotation.x = -Math.PI / 2; water.position.set((CREEK.x0 + CREEK.x1) / 2, -
 // 溪岸石塊
 for (let z = -66; z <= 66; z += 6) { if (Math.abs(z) < 6) continue; box(1, 1.6, 5.6, MAT.stone, CREEK.x0 + 0.5, -0.8, z); box(1, 1.6, 5.6, MAT.stone, CREEK.x1 - 0.5, -0.8, z); }
 
+// ════════ 小發現的音效（2026-12-23）：全部用 WebAudio 現場合成，不用音檔、不花點數 ════════
+const TSFX = (() => { let A = null, noise = null, creekG = null;
+  const ctx = () => { if (!A) { A = new (window.AudioContext || window.webkitAudioContext)();
+      const n = A.createBuffer(1, A.sampleRate * 2, A.sampleRate), d = n.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; noise = n; }
+    if (A.state === 'suspended') A.resume(); return A; };
+  const nz = (t0, dur, f, q, vol, type = 'bandpass') => { const a = ctx(), s = a.createBufferSource(), fl = a.createBiquadFilter(), g = a.createGain(), t = a.currentTime + t0;
+    s.buffer = noise; fl.type = type; fl.frequency.value = f; fl.Q.value = q; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 0.01); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    s.connect(fl).connect(g).connect(a.destination); s.start(t, Math.random()); s.stop(t + dur + 0.05); return fl; };
+  const osc = (t0, dur, f0, f1, type, vol) => { const a = ctx(), o = a.createOscillator(), g = a.createGain(), t = a.currentTime + t0;
+    o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 0.03); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    o.connect(g).connect(a.destination); o.start(t); o.stop(t + dur + 0.05); };
+  // 溪水聲：一直開著的濾波雜訊，音量看勇者離小溪多近
+  const startCreek = () => { if (creekG) return; const a = ctx(), s = a.createBufferSource(), f1 = a.createBiquadFilter(), f2 = a.createBiquadFilter(), lfo = a.createOscillator(), lg = a.createGain();
+    s.buffer = noise; s.loop = true; f1.type = 'bandpass'; f1.frequency.value = 900; f1.Q.value = 0.8; f2.type = 'highpass'; f2.frequency.value = 300;
+    lfo.frequency.value = 0.35; lg.gain.value = 350; lfo.connect(lg).connect(f1.frequency); creekG = a.createGain(); creekG.gain.value = 0;
+    s.connect(f1).connect(f2).connect(creekG).connect(a.destination); s.start(); lfo.start(); };
+  const first = () => { try { startCreek(); } catch (e) {} };
+  addEventListener('pointerdown', first, { once: true }); addEventListener('keydown', first, { once: true });
+  document.addEventListener('visibilitychange', () => { if (A) document.hidden ? A.suspend() : A.resume(); });
+  return {
+    creek: d => { if (creekG) creekG.gain.setTargetAtTime(Math.max(0, 1 - d / 14) ** 2 * 0.09, A.currentTime, 0.3); },
+    splash: () => { try { nz(0, 0.35, 1400, 1.2, 0.22); nz(0.05, 0.5, 700, 0.8, 0.12); } catch (e) {} },
+    flap: () => { try { for (let i = 0; i < 7; i++) nz(i * 0.07, 0.08, 500 + Math.random() * 300, 1.5, 0.18); } catch (e) {} },
+    croak: () => { try { for (let i = 0; i < 2; i++) osc(i * 0.22, 0.16, 140, 95, 'square', 0.07); } catch (e) {} },
+    meow: () => { try { osc(0, 0.45, 620, 880, 'sine', 0.08); osc(0.18, 0.35, 880, 520, 'sine', 0.07); } catch (e) {} },
+    purr: () => { try { for (let i = 0; i < 10; i++) nz(i * 0.11, 0.09, 180, 2, 0.16, 'lowpass'); } catch (e) {} },
+    giggle: () => { try { [880, 990, 880, 1050].forEach((f, i) => osc(i * 0.09, 0.08, f, f * 1.1, 'triangle', 0.05)); } catch (e) {} }
+  };
+})();
+
 // ════════ 小溪細節（2026-12-23）：會流動的水面、閃光、岸邊圓石、蘆葦、跳出水面的魚、石頭上的青蛙 ════════
 const CREEK_FX = (() => { let sd = 4271; const rr = () => ((sd = (sd * 16807) % 2147483647) - 1) / 2147483646;   // 自己的亂數，不影響其他擺設
   const cx = (CREEK.x0 + CREEK.x1) / 2;
@@ -343,7 +373,7 @@ const CREEK_FX = (() => { let sd = 4271; const rr = () => ((sd = (sd * 16807) % 
   const splashMat = new THREE.MeshBasicMaterial({ color: 0xd8f4ff, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false });
   const ring = new THREE.Mesh(new THREE.RingGeometry(0.2, 0.32, 20), splashMat); ring.rotation.x = -Math.PI / 2; scene.add(ring);
   let fishT = -1, fishNext = 3, fz = 0, fdir = 1, ringT = 9, seenFish = false;
-  const splash = (x, z) => { ring.position.set(x, -0.62, z); ringT = 0; };
+  const splash = (x, z) => { ring.position.set(x, -0.62, z); ringT = 0; if (Math.hypot(P.x - x, P.z - z) < 16) TSFX.splash(); };
   // ⑤ 青蛙：蹲在石橋南邊那顆大石頭上，走近就「呱」一聲跳進水裡，過一陣子再爬回來
   const frog = new THREE.Group(); { const fm = new THREE.MeshLambertMaterial({ color: 0x5aa84a }), em = new THREE.MeshBasicMaterial({ color: 0x111111 }), wm = new THREE.MeshLambertMaterial({ color: 0xffffff });
     const b = new THREE.Mesh(new THREE.SphereGeometry(0.28, 10, 8), fm); b.scale.set(1.1, 0.7, 1); frog.add(b);
@@ -353,7 +383,7 @@ const CREEK_FX = (() => { let sd = 4271; const rr = () => ((sd = (sd * 16807) % 
   frog.position.copy(FROG_HOME); scene.add(frog);   // 臉朝東（溪中央）
   let frogState = 'sit', frogT = 0, frogHops = 0;
   return (t, dt) => {
-    rip.offset.y = (rip.offset.y - dt * 0.05) % 1; glint.offset.y = (glint.offset.y - dt * 0.032) % 1; glint.offset.x = Math.sin(t * 0.3) * 0.02;
+    TSFX.creek(Math.max(0, Math.abs(P.x - cx) - 3)); rip.offset.y = (rip.offset.y - dt * 0.05) % 1; glint.offset.y = (glint.offset.y - dt * 0.032) % 1; glint.offset.x = Math.sin(t * 0.3) * 0.02;
     gl.material.opacity = 0.35 + Math.sin(t * 2.1) * 0.15; gl.position.y = water.position.y + 0.02;
     REEDS.forEach(r => { r.g.rotation.z = Math.sin(t * 1.4 + r.ph) * 0.06; r.g.rotation.x = Math.sin(t * 1.1 + r.ph * 1.3) * 0.04; });
     // 跳魚：只在勇者靠近溪邊（10 公尺內）時出現
@@ -366,7 +396,7 @@ const CREEK_FX = (() => { let sd = 4271; const rr = () => ((sd = (sd * 16807) % 
     // 青蛙
     const fd = Math.hypot(P.x - FROG_HOME.x, P.z - FROG_HOME.z);
     if (frogState === 'sit') { frog.scale.y = 1 + Math.sin(t * 6) * 0.04;   // 喉嚨一鼓一鼓
-      if (fd < 3.2) { frogState = 'jump'; frogT = 0; frogHops++; toast(frogHops === 1 ? '🐸 呱！青蛙嚇得跳進水裡了' : '🐸 呱！'); } }
+      if (fd < 3.2) { frogState = 'jump'; frogT = 0; frogHops++; TSFX.croak(); toast(frogHops === 1 ? '🐸 呱！青蛙嚇得跳進水裡了' : '🐸 呱！'); } }
     else if (frogState === 'jump') { frogT += dt / 0.55; const k = Math.min(1, frogT); frog.position.set(FROG_HOME.x + k * 1.8, FROG_HOME.y + Math.sin(k * Math.PI) * 0.9 - k * 0.75, FROG_HOME.z);
       if (k >= 1) { frogState = 'gone'; frogT = 0; frog.visible = false; splash(FROG_HOME.x + 1.8, FROG_HOME.z); } }
     else if (frogState === 'gone') { frogT += dt; if (frogT > 8 && fd > 7) { frogState = 'sit'; frog.visible = true; frog.position.copy(FROG_HOME); } }
@@ -679,7 +709,7 @@ const PLAZA_FX = (() => { let sd = 9137; const rr = () => ((sd = (sd * 16807) % 
         if (b.walkT > 1.2 && b.walkT < 1.5) { g.position.x += Math.sin(g.rotation.y) * dt * 0.5; g.position.z += Math.cos(g.rotation.y) * dt * 0.5; }
         if (d < 3.8) { b.st = 'fly'; b.t = 0; b.from = g.position.clone(); const [tx, tz] = freeSpot(P.x, P.z); b.to = new THREE.Vector3(tx + (rr() - 0.5) * 2.5, 0.04, tz + (rr() - 0.5) * 2.5); b.dur = 2.2 + rr() * 0.8;
           g.rotation.y = Math.atan2(b.to.x - b.from.x, b.to.z - b.from.z);
-          if (!scared) { scared = true; toast('🕊️ 鴿子被你嚇得飛起來了！'); }
+          TSFX.flap(); if (!scared) { scared = true; toast('🕊️ 鴿子被你嚇得飛起來了！'); }
           BIRDS.forEach(o => { if (o !== b && o.st === 'peck' && o.g.position.distanceTo(g.position) < 5) o.wait = 0.05 + rr() * 0.35; }); } }
       if (b.wait > 0 && b.st === 'peck') { b.wait -= dt; if (b.wait <= 0) { b.wait = 0; b.st = 'fly'; b.t = 0; b.from = g.position.clone(); const [tx, tz] = freeSpot(P.x, P.z); b.to = new THREE.Vector3(tx + (rr() - 0.5) * 2.5, 0.04, tz + (rr() - 0.5) * 2.5); b.dur = 2.2 + rr() * 0.8; g.rotation.y = Math.atan2(b.to.x - b.from.x, b.to.z - b.from.z); } }
       if (b.st === 'fly') { b.t += dt / b.dur; const k = Math.min(1, b.t); g.position.lerpVectors(b.from, b.to, k); g.position.y = 0.04 + Math.sin(k * Math.PI) * 5.5;
@@ -692,7 +722,7 @@ const PLAZA_FX = (() => { let sd = 9137; const rr = () => ((sd = (sd * 16807) % 
     kidSpeed += ((block ? 0 : 0.42) - kidSpeed) * Math.min(1, dt * 5);
     for (const k of KIDS) { k.a += kidSpeed * dt; const x = Math.cos(k.a) * R, z = Math.sin(k.a) * R;
       k.g.position.set(x, Math.abs(Math.sin(t * 9 + k.a * 3)) * 0.12 * (kidSpeed / 0.42), z); k.g.rotation.y = Math.atan2(-Math.sin(k.a), Math.cos(k.a)); }
-    if (!kidTalk && KIDS.some(k => Math.hypot(P.x - k.g.position.x, P.z - k.g.position.z) < 3)) { kidTalk = true; toast('🧒 小朋友：「勇者～來追我們呀！」'); }
+    if (!kidTalk && KIDS.some(k => Math.hypot(P.x - k.g.position.x, P.z - k.g.position.z) < 3)) { kidTalk = true; TSFX.giggle(); toast('🧒 小朋友：「勇者～來追我們呀！」'); }
   };
 })();
 
@@ -1044,7 +1074,7 @@ const ACTS = [], TICKS = [], MINIS = [];   // 外掛模組（碎片.js 等）用
   const HEARTS = [];
   let purr = 0, pets = +(localStorage.getItem('stardust3d-cat') || 0);
   const lines = ['🐱 呼嚕呼嚕～貓咪瞇起眼睛', '🐱 喵～（翻身露出肚子）', '🐱 貓咪用頭蹭了蹭你的手', '🐱 呼嚕呼嚕……貓咪睡著了'];
-  ACTS.push({ x: bx, z: bz, r: 2.6, btn: '🐱 摸摸貓咪', act: () => { purr = 2.2; pets++; localStorage.setItem('stardust3d-cat', pets);
+  ACTS.push({ x: bx, z: bz, r: 2.6, btn: '🐱 摸摸貓咪', act: () => { purr = 2.2; pets++; TSFX.purr(); if (pets % 2) TSFX.meow(); localStorage.setItem('stardust3d-cat', pets);
     for (let i = 0; i < 3; i++) { const h = new THREE.Sprite(new THREE.SpriteMaterial({ map: heartTex, transparent: true, depthWrite: false })); h.scale.setScalar(0.35); h.position.set(bx + (rr() - 0.5) * 0.4, 1.7, bz + (rr() - 0.5) * 0.4); scene.add(h); HEARTS.push({ h, t: -i * 0.25 }); }
     if (pets === 5) { window.__G?.addGold?.(5); toast('🐱 貓咪很喜歡你，從桶子後面叼來 5 枚金幣！'); } else toast(lines[(pets - 1) % lines.length]); } });
   TICKS.push((t, dt) => {
