@@ -127,6 +127,23 @@ const TEX = (() => {
         wrap(g, X, Y, (px, py) => { g.fillStyle = tones[(r * 7 + c * 3) % tones.length]; g.beginPath(); g.roundRect(px + 3, py + 3, w - 6, h - 6, 5); g.fill();
           g.fillStyle = 'rgba(255,255,255,.13)'; g.fillRect(px + 5, py + 4, w - 10, 3); g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(px + 5, py + h - 8, w - 10, 4); }); } }
   });
+  // 天然岩壁（野外懸崖、陡坡）：不規則岩層＋裂縫＋青苔＋斑點，不是一塊塊磚（橫向用整數頻率正弦，左右無縫）
+  const rock = (base, light, dark, moss) => make(g => {
+    g.fillStyle = base; g.fillRect(0, 0, S, S);
+    for (let i = 0; i < 90; i++) blob(g, rnd() * S, rnd() * S, 20 + rnd() * 60, rnd() < .5 ? light : dark, 0.35);
+    const wave = (ph, k) => x => Math.sin(x / S * 6.2832 * k + ph) * 6 + Math.sin(x / S * 6.2832 * (k * 3 + 1) + ph * 2) * 2.5;
+    for (let b = 0; b < 7; b++) { const y0 = b * S / 7 + rnd() * 18, w = wave(rnd() * 6, 1 + (b % 3)), y = x => y0 + w(x);
+      g.lineWidth = 2.5; g.strokeStyle = dark.replace('A', 0.75);
+      for (const dy of [-S, 0, S]) { g.beginPath(); for (let x = 0; x <= S; x += 8) g.lineTo(x, y(x) + dy + (rnd() - .5) * 2); g.stroke(); }
+      g.lineWidth = 1.6; g.strokeStyle = light.replace('A', 0.55);
+      for (const dy of [-S, 0, S]) { g.beginPath(); for (let x = 0; x <= S; x += 8) g.lineTo(x, y(x) + dy + 3); g.stroke(); } }
+    for (let i = 0; i < 55; i++) { let x = rnd() * S, y = rnd() * S; const n = 3 + (rnd() * 5 | 0), pts = [[x, y]];
+      for (let k = 0; k < n; k++) { x += (rnd() - .5) * 10; y += 6 + rnd() * 10; pts.push([x, y]); }
+      g.lineWidth = 1 + rnd() * 1.4; g.strokeStyle = dark.replace('A', 0.7);
+      wrap(g, 0, 0, (ox, oy) => { g.beginPath(); pts.forEach(([a, c]) => g.lineTo(a + ox, c + oy)); g.stroke(); }); }
+    for (let i = 0; i < 28; i++) blob(g, rnd() * S, rnd() * S, 10 + rnd() * 26, moss, 0.45);
+    for (let i = 0; i < 1600; i++) { const x = rnd() * S, y = rnd() * S; g.fillStyle = rnd() < .5 ? light.replace('A', 0.5) : dark.replace('A', 0.45); g.fillRect(x, y, 1.6, 1.6); }
+  });
   const pebbles = make(g => { g.fillStyle = '#4a6878'; g.fillRect(0, 0, S, S);
     for (let i = 0; i < 700; i++) { const x = rnd() * S, y = rnd() * S, r = 3 + rnd() * 9, sh = 70 + rnd() * 70 | 0;
       wrap(g, x, y, (X, Y) => { g.fillStyle = `rgb(${sh},${sh + 18},${sh + 28})`; g.beginPath(); g.ellipse(X, Y, r, r * .7, rnd() * 3, 0, 7); g.fill(); }); } });
@@ -137,7 +154,7 @@ const TEX = (() => {
     plaza: flag(['#d6cbb4', '#c8bca2', '#e0d6c0', '#bfb39a', '#cfc4ae'], '#7a6e5c', 6),
     step: flag(['#b8b0a2', '#a8a092', '#c4bcae'], '#6a6258', 4),
     wall: brick(['#8e90a6', '#9a9cb2', '#84869c', '#a2a4b8'], '#4c4e62', 8),
-    cliff: brick(['#8a7e6c', '#96897a', '#7e7262', '#a09282'], '#4e4438', 5),
+    cliff: rock('#857a68', 'rgba(184,170,148,A)', 'rgba(62,52,42,A)', 'rgba(92,140,70,A)'),
     pebbles
   };
 })();
@@ -623,6 +640,11 @@ for (let t = 0; t < 3000 && PROPS.岩石.length < 50; t++) { const a = rnd() * 6
   const x = lake ? LAKE.x + Math.cos(a) * LAKE.rx * (1.0 + rnd() * 0.15) : (rnd() * 2 - 1) * (W - 13), z = lake ? LAKE.z + Math.sin(a) * LAKE.rz * (1.0 + rnd() * 0.15) : (rnd() * 2 - 1) * (W - 13);
   if (!freeSpot(x, z, 1.5) && !(lake && H(x, z) > WATER && maskAt(x, z) < 0.12)) continue;
   const s = 0.6 + rnd() * 0.8; PROPS.岩石.push({ x, z, y: H(x, z) - 0.2, s, rot: rnd() * 6.28 }); solidCirc(x, z, 1.3 * s); }
+// 懸崖腳下的落石堆：打破岩壁底部那條直線（避開坡道、瀑布、步道）
+for (let t = 0, n = 0; t < 600 && n < 34; t++) { const x = (rnd() * 2 - 1) * (W - 8), z = PLATEAU_Z + 2.2 + rnd() * 3.2;
+  if (x > RAMP.x0 - 4 && x < RAMP.x1 + 4) continue; if (Math.abs(x - 30) < 8) continue; if (!freeSpot(x, z, 1.2)) continue;
+  const s = 0.7 + rnd() * 1.1; PROPS.岩石.push({ x, z, y: H(x, z) - 0.35, s, rot: rnd() * 6.28 }); solidCirc(x, z, 1.1 * s); n++;
+  if (rnd() < 0.6) { const x2 = x + (rnd() - .5) * 3, z2 = z + 1 + rnd() * 1.5; if (freeSpot(x2, z2, 0.8)) PROPS.岩石.push({ x: x2, z: z2, y: H(x2, z2) - 0.2, s: s * 0.45, rot: rnd() * 6.28 }); } }
 for (let t = 0; t < 4000 && PROPS.花叢.length < 230; t++) { const inSea = PROPS.花叢.length < 160, a = rnd() * 6.28, r = Math.sqrt(rnd()) * FLOWERS.r;
   const x = inSea ? FLOWERS.x + Math.cos(a) * r : (rnd() * 2 - 1) * (W - 13), z = inSea ? FLOWERS.z + Math.sin(a) * r : (rnd() * 2 - 1) * (W - 13);
   if (maskAt(x, z) > 0.15 || H(x, z) < 0.15 || slope(x, z) > 0.9) continue; PROPS.花叢.push({ x, z, y: H(x, z), s: 0.7 + rnd() * 0.6, rot: rnd() * 6.28 }); }
