@@ -50,34 +50,71 @@ function init() {
   R = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: false });
   R.setPixelRatio(Math.min(devicePixelRatio, window.__LITE ? 1.25 : 1.5)); R.shadowMap.enabled = true; R.shadowMap.type = window.__LITE ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap; R.outputColorSpace = THREE.SRGBColorSpace;
   scene = new THREE.Scene();
-  const bg = texL.load('../模型/晨星草原/戰鬥背景_星落鎮周邊.webp'); bg.colorSpace = THREE.SRGBColorSpace; scene.background = bgNormal = bg;
+  // ── 迷霧森林的一般戰場：夜霧、青苔地、層層樹影、發光蘑菇、螢火蟲（不再借用草原的背景） ──
+  scene.background = bgNormal = canvasTex(1024, 512, (g, w, h) => {
+    const sky = g.createLinearGradient(0, 0, 0, h); sky.addColorStop(0, '#08131f'); sky.addColorStop(0.45, '#14303a'); sky.addColorStop(0.78, '#3f6a6a'); sky.addColorStop(1, '#6f9a90');
+    g.fillStyle = sky; g.fillRect(0, 0, w, h);
+    const moon = g.createRadialGradient(w * 0.72, h * 0.2, 0, w * 0.72, h * 0.2, 160); moon.addColorStop(0, 'rgba(235,250,240,.95)'); moon.addColorStop(0.12, 'rgba(210,240,230,.55)'); moon.addColorStop(1, 'rgba(160,210,200,0)');
+    g.fillStyle = moon; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 160; i++) { g.fillStyle = `rgba(220,255,240,${Math.random() * 0.7})`; g.fillRect(Math.random() * w, Math.random() * h * 0.5, 1.4, 1.4); }
+    // 三層樹影：越遠越淡、越藍
+    [['#2a4c50', 0.62, 46, 70], ['#183238', 0.7, 60, 95], ['#0c1c22', 0.8, 80, 130]].forEach(([col, base, tw, th]) => { g.fillStyle = col;
+      for (let x = -tw; x < w + tw; x += tw * (0.45 + Math.random() * 0.4)) { const hh = th * (0.7 + Math.random() * 0.6), y = h * base;
+        g.beginPath(); g.moveTo(x, y - hh); g.lineTo(x - tw * 0.55, y + 4); g.lineTo(x + tw * 0.55, y + 4); g.fill(); }
+      g.fillRect(0, h * base, w, h); });
+    const mist = g.createLinearGradient(0, h * 0.55, 0, h); mist.addColorStop(0, 'rgba(150,200,190,0)'); mist.addColorStop(0.5, 'rgba(150,200,190,.35)'); mist.addColorStop(1, 'rgba(120,170,160,.55)');
+    g.fillStyle = mist; g.fillRect(0, h * 0.55, w, h); });
   NORMAL = new THREE.Group(); scene.add(NORMAL);
-  scene.fog = new THREE.Fog(0x1a2450, 22, 46);
+  scene.fog = new THREE.Fog(0x24464a, 20, 44);
   cam = new THREE.PerspectiveCamera(42, 1, 0.1, 200);
-  scene.add(new THREE.HemisphereLight(0xbfd8ff, 0x3a4a2a, 1.6));
-  const sun = new THREE.DirectionalLight(0xfff0d8, 2.2); sun.position.set(-6, 12, 8); sun.castShadow = true;
+  scene.add(new THREE.HemisphereLight(0xbfe8e0, 0x2a3a2a, 1.5));
+  const sun = new THREE.DirectionalLight(0xe8fff4, 2.0); sun.position.set(6, 12, 8); sun.castShadow = true;
   sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -10, right: 10, top: 10, bottom: -10 }); scene.add(sun);
-  const rim = new THREE.PointLight(0x9ad8ff, 30, 30); rim.position.set(0, 6, -6); scene.add(rim);
-  // 圓形草地舞台＋外圈發光星石
-  const ground = new THREE.Mesh(new THREE.CircleGeometry(16, 64), new THREE.MeshLambertMaterial({ map: grassTex() }));
+  const rim = new THREE.PointLight(0x7cf0d8, 30, 30); rim.position.set(0, 6, -6); scene.add(rim);
+  // 青苔地面：深綠苔、落葉、零星發光苔點
+  const mossT = canvasTex(512, 512, (g, w, h) => { g.fillStyle = '#2f5236'; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 9000; i++) { g.fillStyle = `hsl(${110 + Math.random() * 50},${25 + Math.random() * 25}%,${16 + Math.random() * 20}%)`; g.fillRect(Math.random() * w, Math.random() * h, 2, 2 + Math.random() * 3); }
+    for (let i = 0; i < 140; i++) { g.fillStyle = ['#8a6a3a', '#a8743a', '#6a5a30'][i % 3]; g.save(); g.translate(Math.random() * w, Math.random() * h); g.rotate(Math.random() * 6.28); g.beginPath(); g.ellipse(0, 0, 5, 2.4, 0, 0, 7); g.fill(); g.restore(); }
+    g.shadowColor = '#9affe8'; g.shadowBlur = 6; for (let i = 0; i < 70; i++) { g.fillStyle = ['#a8fff0', '#d8ffa8'][i % 2]; g.beginPath(); g.arc(Math.random() * w, Math.random() * h, 1.6, 0, 7); g.fill(); } }, 5);
+  const ground = new THREE.Mesh(new THREE.CircleGeometry(16, 64), new THREE.MeshLambertMaterial({ map: mossT }));
   ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; NORMAL.add(ground);
-  const ring = new THREE.Mesh(new THREE.RingGeometry(6.6, 6.85, 96), new THREE.MeshBasicMaterial({ color: 0xffe27a, transparent: true, opacity: 0.16, blending: THREE.AdditiveBlending, depthWrite: false }));
+  const ring = new THREE.Mesh(new THREE.RingGeometry(6.6, 6.85, 96), new THREE.MeshBasicMaterial({ color: 0x9affe0, transparent: true, opacity: 0.14, blending: THREE.AdditiveBlending, depthWrite: false }));
   ring.rotation.x = -Math.PI / 2; ring.position.y = 0.02; NORMAL.add(ring);
-  const rockM = new THREE.MeshLambertMaterial({ color: 0x8a8fa8, flatShading: true }), crysM = new THREE.MeshBasicMaterial({ color: 0x9ae8ff });
-  for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2 + 0.2, r = 9 + Math.random() * 4;
-    if (Math.sin(a) > 0.55) continue;   // 鏡頭前方不擋
-    const rk = new THREE.Mesh(new THREE.DodecahedronGeometry(0.5 + Math.random() * 0.9, 0), rockM); rk.position.set(Math.cos(a) * r, 0.3, Math.sin(a) * r - 1); rk.rotation.set(Math.random(), Math.random(), 0); rk.castShadow = true; NORMAL.add(rk);
-    if (i % 3 === 0) { const cr = new THREE.Mesh(new THREE.OctahedronGeometry(0.35, 0), crysM); cr.scale.y = 2.4; cr.position.set(rk.position.x + 0.5, 0.8, rk.position.z); NORMAL.add(cr);
-      const gl = new THREE.Sprite(new THREE.SpriteMaterial({ map: GLOW, color: 0x7ce8ff, transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false })); gl.scale.setScalar(2.4); gl.position.copy(cr.position); NORMAL.add(gl); } }
-  // 草叢
-  const tuftG = new THREE.ConeGeometry(0.05, 0.28, 3); tuftG.translate(0, 0.14, 0);
-  const tufts = new THREE.InstancedMesh(tuftG, new THREE.MeshLambertMaterial({ color: 0x5a9a3e }), 700), m4 = new THREE.Matrix4();
-  for (let i = 0; i < 700; i++) { const a = Math.random() * 6.28, r = 1 + Math.random() * 14; m4.makeScale(1, 0.6 + Math.random(), 1).setPosition(Math.cos(a) * r, 0, Math.sin(a) * r); tufts.setMatrixAt(i, m4); }
+  // 後方與兩側的樹（不擋鏡頭）：深色樹幹＋三層針葉，偶爾一棵圓頂闊葉樹
+  const trunkM = new THREE.MeshLambertMaterial({ color: 0x3a2a22 }), leafMs = [0x1f4a3a, 0x24583f, 0x2c5f4a].map(c => new THREE.MeshLambertMaterial({ color: c, flatShading: true }));
+  for (let i = 0; i < 26; i++) { const a = Math.PI + (i / 25) * Math.PI + (Math.random() - 0.5) * 0.12, r = 11 + Math.random() * 7;
+    const x = Math.cos(a) * r * 1.35, z = Math.sin(a) * r - 1.5, hgt = 5 + Math.random() * 5, lm = leafMs[i % 3];
+    const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.42, hgt, 6), trunkM); tr.position.set(x, hgt / 2, z); tr.castShadow = true; NORMAL.add(tr);
+    if (i % 5 === 2) { const c = new THREE.Mesh(new THREE.IcosahedronGeometry(2.2, 0), lm); c.position.set(x, hgt * 0.85, z); c.scale.set(1, 0.85, 1); NORMAL.add(c); }
+    else for (let k = 0; k < 3; k++) { const c = new THREE.Mesh(new THREE.ConeGeometry(2.1 - k * 0.55, 2.8, 7), lm); c.position.set(x, hgt * 0.5 + k * 1.5, z); c.castShadow = true; NORMAL.add(c); } }
+  // 長青苔的石頭
+  const rockM = new THREE.MeshLambertMaterial({ color: 0x6f7a70, flatShading: true }), mossM = new THREE.MeshLambertMaterial({ color: 0x4f8a4a, flatShading: true });
+  for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2 + 0.3, r = 8.5 + Math.random() * 4; if (Math.sin(a) > 0.55) continue;
+    const sz = 0.5 + Math.random() * 0.8, rk = new THREE.Mesh(new THREE.DodecahedronGeometry(sz, 0), rockM); rk.position.set(Math.cos(a) * r, sz * 0.45, Math.sin(a) * r - 1); rk.rotation.set(Math.random(), Math.random(), 0); rk.castShadow = true; NORMAL.add(rk);
+    const mo = new THREE.Mesh(new THREE.SphereGeometry(sz * 0.85, 7, 4, 0, 6.28, 0, 1.1), mossM); mo.position.set(rk.position.x, rk.position.y + sz * 0.25, rk.position.z); NORMAL.add(mo); }
+  // 發光蘑菇（藍、紫、青），一叢一叢長在場邊
+  const stemM = new THREE.MeshLambertMaterial({ color: 0xe8e0d0 }), glows = [];
+  for (let i = 0; i < 11; i++) { const a = Math.PI * 0.95 + (i / 10) * Math.PI * 1.1, r = 6.2 + Math.random() * 3.2; if (Math.sin(a) > 0.5) continue;
+    const cx = Math.cos(a) * r, cz = Math.sin(a) * r - 1, col = [0x7cd8ff, 0xc89aff, 0x7cffd8][i % 3];
+    for (let k = 0; k < 2 + (i % 2); k++) { const s = 0.5 + Math.random() * 0.6, mx = cx + (Math.random() - 0.5) * 0.9, mz = cz + (Math.random() - 0.5) * 0.7;
+      const st = new THREE.Mesh(new THREE.CylinderGeometry(0.06 * s, 0.09 * s, 0.5 * s, 6), stemM); st.position.set(mx, 0.25 * s, mz); NORMAL.add(st);
+      const cap = new THREE.Mesh(new THREE.SphereGeometry(0.28 * s, 10, 6, 0, 6.28, 0, 1.4), new THREE.MeshBasicMaterial({ color: col })); cap.position.set(mx, 0.5 * s, mz); NORMAL.add(cap); }
+    const gl = new THREE.Sprite(new THREE.SpriteMaterial({ map: GLOW, color: col, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false })); gl.position.set(cx, 0.5, cz); gl.scale.setScalar(1.8); NORMAL.add(gl); glows.push(gl); }
+  NORMAL.userData.glows = glows;
+  // 地上的蕨類與草叢
+  const tuftG = new THREE.ConeGeometry(0.06, 0.32, 3); tuftG.translate(0, 0.16, 0);
+  const tufts = new THREE.InstancedMesh(tuftG, new THREE.MeshLambertMaterial({ color: 0x3f7a4a }), window.__LITE ? 350 : 600), m4 = new THREE.Matrix4();
+  for (let i = 0; i < tufts.count; i++) { const a = Math.random() * 6.28, r = 1 + Math.random() * 14; m4.makeScale(1, 0.6 + Math.random() * 1.2, 1).setPosition(Math.cos(a) * r, 0, Math.sin(a) * r); tufts.setMatrixAt(i, m4); }
   NORMAL.add(tufts);
+  // 低低飄過的霧（大片半透明，慢慢橫移）
+  const mistT = glowTex('rgba(210,240,235,.55)', 'rgba(190,230,225,.18)'), mists = [];
+  for (let i = 0; i < (window.__LITE ? 5 : 8); i++) { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: mistT, transparent: true, opacity: 0.32, depthWrite: false }));
+    m.scale.set(9 + Math.random() * 6, 2.2 + Math.random() * 1.2, 1); m.position.set((Math.random() - 0.5) * 30, 0.7 + Math.random() * 0.8, -3 - Math.random() * 7); m.userData.v = 0.25 + Math.random() * 0.35; NORMAL.add(m); mists.push(m); }
+  NORMAL.userData.mists = mists;
   // 漂浮星塵
   const sp = new Float32Array(300 * 3); for (let i = 0; i < 300; i++) sp.set([(Math.random() - 0.5) * 30, Math.random() * 9, (Math.random() - 0.5) * 20 - 3], i * 3);
   const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(sp, 3));
-  const dust = new THREE.Points(sg, new THREE.PointsMaterial({ map: GLOW, color: 0xffe9a0, size: 0.18, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); dust.name = 'dust'; scene.add(dust);
+  const dust = new THREE.Points(sg, new THREE.PointsMaterial({ map: GLOW, color: 0xd8ff8a, size: 0.2, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); dust.name = 'dust'; scene.add(dust);
   addEventListener('resize', size);
 }
 // ════════ 首領戰場地：迷霧森林深處的獅王巢穴（夜色、焦土裂紋、火盆、黑色樹影、上升的火星） ════════
@@ -313,6 +350,9 @@ function loop() {
     p.upd?.(k);
     if (p.life <= 0) { if (p.o) { scene.remove(p.o); } FX.splice(i, 1); p.end?.(); } }
   scene.getObjectByName('dust').rotation.y = t * 0.02; bossTick(dt, t);
+  if (NORMAL?.visible) { const U = NORMAL.userData; U.mists?.forEach(m => { m.position.x += m.userData.v * dt; if (m.position.x > 17) m.position.x = -17; });
+    U.glows?.forEach((g, i) => { g.material.opacity = 0.38 + Math.sin(t * 1.6 + i * 1.3) * 0.16; });
+    const dm = scene.getObjectByName('dust').material; dm.opacity = 0.65 + Math.sin(t * 2.3) * 0.3; }
   // 鏡頭：側面、跟著戰況微推、受擊震動
   const base = cam.userData.base || new THREE.Vector3(0, 2.6, 13.5);
   camX += (camAim - camX) * Math.min(1, dt * 7);
@@ -332,7 +372,7 @@ const STAGE = {
     isBoss = !!opt.boss; phaseN = 1; camOv = null; shake = 0;
     if (isBoss) BOSSSET ||= bossArena();
     NORMAL.visible = !isBoss; if (BOSSSET) BOSSSET.visible = isBoss;
-    scene.background = isBoss ? BOSSSET.userData.bg : bgNormal; scene.fog.color.set(isBoss ? 0x1a0c18 : 0x1a2450); scene.fog.near = isBoss ? 18 : 22;
+    scene.background = isBoss ? BOSSSET.userData.bg : bgNormal; scene.fog.color.set(isBoss ? 0x1a0c18 : 0x24464a); scene.fog.near = isBoss ? 18 : 20;
     if (bossAura) { scene.remove(bossAura); bossAura = null; }
     MXc = (MON[type] || {}).mx || MX;
     if (hero) scene.remove(hero); if (mon) scene.remove(mon);
