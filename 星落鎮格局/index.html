@@ -298,6 +298,77 @@ water.rotation.x = -Math.PI / 2; water.position.set((CREEK.x0 + CREEK.x1) / 2, -
 // 溪岸石塊
 for (let z = -66; z <= 66; z += 6) { if (Math.abs(z) < 6) continue; box(1, 1.6, 5.6, MAT.stone, CREEK.x0 + 0.5, -0.8, z); box(1, 1.6, 5.6, MAT.stone, CREEK.x1 - 0.5, -0.8, z); }
 
+// ════════ 小溪細節（2026-12-23）：會流動的水面、閃光、岸邊圓石、蘆葦、跳出水面的魚、石頭上的青蛙 ════════
+const CREEK_FX = (() => { let sd = 4271; const rr = () => ((sd = (sd * 16807) % 2147483647) - 1) / 2147483646;   // 自己的亂數，不影響其他擺設
+  const cx = (CREEK.x0 + CREEK.x1) / 2;
+  // ① 水面：程式畫的波紋貼圖，往南流；上面再疊一層更慢、會閃的亮紋
+  const mkTex = (draw, rx, ry) => { const c = document.createElement('canvas'); c.width = c.height = 256; draw(c.getContext('2d')); const t = new THREE.CanvasTexture(c);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); t.colorSpace = THREE.SRGBColorSpace; return t; };
+  const rip = mkTex(g => { g.fillStyle = '#3f9ee0'; g.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 90; i++) { const x = rr() * 256, y = rr() * 256, w = 18 + rr() * 50; g.strokeStyle = `rgba(${170 + rr() * 60 | 0},${225 + rr() * 30 | 0},255,${0.18 + rr() * 0.3})`; g.lineWidth = 1.5 + rr() * 2.5;
+      g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + w / 2, y - 4 - rr() * 5, x + w, y); g.stroke(); if (x + w > 256) { g.beginPath(); g.moveTo(x - 256, y); g.quadraticCurveTo(x - 256 + w / 2, y - 6, x - 256 + w, y); g.stroke(); } } }, 1, 40);
+  water.material = new THREE.MeshLambertMaterial({ map: rip, transparent: true, opacity: 0.82, emissive: 0x0a2a44 });
+  const glint = mkTex(g => { for (let i = 0; i < 60; i++) { const x = rr() * 256, y = rr() * 256, r = 1 + rr() * 2.5, gr = g.createRadialGradient(x, y, 0, x, y, r * 3);
+    gr.addColorStop(0, 'rgba(255,255,255,0.95)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(x - r * 3, y - r * 3, r * 6, r * 6); } }, 1, 30);
+  const gl = new THREE.Mesh(water.geometry, new THREE.MeshBasicMaterial({ map: glint, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false }));
+  gl.rotation.x = -Math.PI / 2; gl.position.set(cx, -0.68, 0); scene.add(gl);
+  // ② 岸邊圓石（半露出水面）＋岸上小石頭
+  const stoneGeo = new THREE.DodecahedronGeometry(0.5, 0), stoneMat = new THREE.MeshLambertMaterial({ color: 0x8a8f94 }), mossMat = new THREE.MeshLambertMaterial({ color: 0x6f8a5a });
+  const ST = []; for (let z = -64; z <= 64; z += 1.6 + rr() * 2.4) { if (Math.abs(z) < 5) continue;
+    const side = rr() < 0.5 ? 0 : 1, x = side ? CREEK.x1 - 1.3 - rr() * 0.6 : CREEK.x0 + 1.3 + rr() * 0.6, s = 0.5 + rr() * 0.8;
+    ST.push({ x, y: -0.62 + s * 0.22, z, s, sy: 0.6 + rr() * 0.35, r: rr() * 6.28, moss: rr() < 0.35 });
+    if (rr() < 0.4) ST.push({ x: side ? CREEK.x1 + 0.4 + rr() * 1.6 : CREEK.x0 - 0.4 - rr() * 1.6, y: 0.05, z: z + rr() - 0.5, s: 0.25 + rr() * 0.35, sy: 0.6, r: rr() * 6.28, moss: rr() < 0.5 }); }
+  for (const [mat, list] of [[stoneMat, ST.filter(o => !o.moss)], [mossMat, ST.filter(o => o.moss)]]) {
+    const im = new THREE.InstancedMesh(stoneGeo, mat, list.length), m4 = new THREE.Matrix4(), q = new THREE.Quaternion();
+    list.forEach((o, i) => { q.setFromEuler(new THREE.Euler(rr() * 0.4, o.r, rr() * 0.4)); im.setMatrixAt(i, m4.compose(new THREE.Vector3(o.x, o.y, o.z), q, new THREE.Vector3(o.s * 1.3, o.s * o.sy, o.s))); });
+    im.castShadow = im.receiveShadow = true; scene.add(im); }
+  // ③ 蘆葦：一叢 5~8 根細長葉片，隨風擺（跟草叢一樣用頂點擺動）
+  const reedMat = new THREE.MeshLambertMaterial({ color: 0x7a9a48, side: THREE.DoubleSide }), tipMat = new THREE.MeshLambertMaterial({ color: 0x8a5a32 });
+  const blade = new THREE.PlaneGeometry(0.07, 1.6, 1, 4); blade.translate(0, 0.8, 0);
+  const tip = new THREE.CylinderGeometry(0.06, 0.06, 0.32, 5); tip.translate(0, 1.55, 0);
+  const REEDS = [];
+  for (let z = -62; z <= 62; z += 2.5 + rr() * 4) { if (Math.abs(z) < 6) continue;
+    const side = rr() < 0.5 ? -1 : 1, x = side < 0 ? CREEK.x0 + 1.1 + rr() * 0.5 : CREEK.x1 - 1.1 - rr() * 0.5, g = new THREE.Group(); g.position.set(x, -0.75, z);
+    const n = 5 + (rr() * 4 | 0); for (let i = 0; i < n; i++) { const b = new THREE.Mesh(blade, reedMat), h = 0.7 + rr() * 0.7; b.scale.set(1, h, 1); b.position.set((rr() - 0.5) * 0.5, 0, (rr() - 0.5) * 0.5);
+      b.rotation.set((rr() - 0.5) * 0.3, rr() * 3.14, (rr() - 0.5) * 0.3); g.add(b); if (rr() < 0.45) { const t2 = new THREE.Mesh(tip, tipMat); t2.scale.set(1, h, 1); t2.position.copy(b.position); t2.rotation.copy(b.rotation); g.add(t2); } }
+    scene.add(g); REEDS.push({ g, ph: rr() * 6 }); }
+  // ④ 跳魚：勇者在溪邊時，附近偶爾有一條小魚跳出水面（弧線＋水花）
+  const fish = new THREE.Group(); { const body = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 6), new THREE.MeshLambertMaterial({ color: 0xf08a3a, emissive: 0x3a1a00 })); body.scale.set(1.6, 0.7, 0.6); fish.add(body);
+    const tail = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.3, 4), body.material); tail.rotation.z = Math.PI / 2; tail.position.x = -0.42; fish.add(tail); }
+  fish.visible = false; scene.add(fish);
+  const splashMat = new THREE.MeshBasicMaterial({ color: 0xd8f4ff, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false });
+  const ring = new THREE.Mesh(new THREE.RingGeometry(0.2, 0.32, 20), splashMat); ring.rotation.x = -Math.PI / 2; scene.add(ring);
+  let fishT = -1, fishNext = 3, fz = 0, fdir = 1, ringT = 9, seenFish = false;
+  const splash = (x, z) => { ring.position.set(x, -0.62, z); ringT = 0; };
+  // ⑤ 青蛙：蹲在石橋南邊那顆大石頭上，走近就「呱」一聲跳進水裡，過一陣子再爬回來
+  const frog = new THREE.Group(); { const fm = new THREE.MeshLambertMaterial({ color: 0x5aa84a }), em = new THREE.MeshBasicMaterial({ color: 0x111111 }), wm = new THREE.MeshLambertMaterial({ color: 0xffffff });
+    const b = new THREE.Mesh(new THREE.SphereGeometry(0.28, 10, 8), fm); b.scale.set(1.1, 0.7, 1); frog.add(b);
+    for (const s of [-1, 1]) { const e = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 6), wm); e.position.set(0.14, 0.2, s * 0.12); frog.add(e); const pu = new THREE.Mesh(new THREE.SphereGeometry(0.045, 6, 5), em); pu.position.set(0.21, 0.21, s * 0.12); frog.add(pu);
+      const leg = new THREE.Mesh(new THREE.SphereGeometry(0.12, 6, 5), fm); leg.scale.set(1.4, 0.5, 0.7); leg.position.set(-0.12, -0.12, s * 0.22); frog.add(leg); } }
+  const FROG_HOME = new THREE.Vector3(CREEK.x0 + 1.5, -0.05, 9); { const rock = new THREE.Mesh(stoneGeo, mossMat); rock.scale.set(1.6, 0.9, 1.3); rock.position.set(FROG_HOME.x, -0.55, FROG_HOME.z); rock.castShadow = rock.receiveShadow = true; scene.add(rock); }
+  frog.position.copy(FROG_HOME); scene.add(frog);   // 臉朝東（溪中央）
+  let frogState = 'sit', frogT = 0, frogHops = 0;
+  return (t, dt) => {
+    rip.offset.y = (rip.offset.y - dt * 0.05) % 1; glint.offset.y = (glint.offset.y - dt * 0.032) % 1; glint.offset.x = Math.sin(t * 0.3) * 0.02;
+    gl.material.opacity = 0.35 + Math.sin(t * 2.1) * 0.15; gl.position.y = water.position.y + 0.02;
+    REEDS.forEach(r => { r.g.rotation.z = Math.sin(t * 1.4 + r.ph) * 0.06; r.g.rotation.x = Math.sin(t * 1.1 + r.ph * 1.3) * 0.04; });
+    // 跳魚：只在勇者靠近溪邊（10 公尺內）時出現
+    const nearCreek = Math.abs(P.x - cx) < 10 && Math.abs(P.z) < 64;
+    if (fishT < 0) { fishNext -= dt; if (fishNext <= 0 && nearCreek) { fishT = 0; fdir = rr() < 0.5 ? 1 : -1; fz = Math.max(-60, Math.min(60, P.z + (rr() - 0.5) * 14)); if (Math.abs(fz) < 5) fz += 7; fish.visible = true; splash(cx, fz); } }
+    else { fishT += dt / 0.75; const k = Math.min(1, fishT); fish.position.set(cx + (rr() - 0.5) * 0.02, -0.7 + Math.sin(k * Math.PI) * 1.3, fz + fdir * (k - 0.5) * 2.2);
+      fish.rotation.set(0, fdir > 0 ? -Math.PI / 2 : Math.PI / 2, (0.5 - k) * 2.2 * 1); fish.children[1].rotation.y = Math.sin(t * 30) * 0.5;
+      if (k >= 1) { fish.visible = false; fishT = -1; fishNext = 5 + rr() * 7; splash(cx, fz + fdir * 1.1); if (!seenFish && Math.hypot(P.x - cx, P.z - fz) < 9) { seenFish = true; toast('🐟 有魚跳出水面了！'); } } }
+    if (ringT < 1) { ringT += dt / 0.6; ring.scale.setScalar(1 + ringT * 4); splashMat.opacity = 0.7 * (1 - ringT); } else splashMat.opacity = 0;
+    // 青蛙
+    const fd = Math.hypot(P.x - FROG_HOME.x, P.z - FROG_HOME.z);
+    if (frogState === 'sit') { frog.scale.y = 1 + Math.sin(t * 6) * 0.04;   // 喉嚨一鼓一鼓
+      if (fd < 3.2) { frogState = 'jump'; frogT = 0; frogHops++; toast(frogHops === 1 ? '🐸 呱！青蛙嚇得跳進水裡了' : '🐸 呱！'); } }
+    else if (frogState === 'jump') { frogT += dt / 0.55; const k = Math.min(1, frogT); frog.position.set(FROG_HOME.x + k * 1.8, FROG_HOME.y + Math.sin(k * Math.PI) * 0.9 - k * 0.75, FROG_HOME.z);
+      if (k >= 1) { frogState = 'gone'; frogT = 0; frog.visible = false; splash(FROG_HOME.x + 1.8, FROG_HOME.z); } }
+    else if (frogState === 'gone') { frogT += dt; if (frogT > 8 && fd > 7) { frogState = 'sit'; frog.visible = true; frog.position.copy(FROG_HOME); } }
+  };
+})();
+
 // 平台（上方草地＋岩壁）
 for (const p of PLATS) {
   box(p.x1 - p.x0, p.h, p.z1 - p.z0, MAT.cliff, (p.x0 + p.x1) / 2, p.h / 2, (p.z0 + p.z1) / 2);
@@ -1247,7 +1318,7 @@ function tick() {
   STAR.rotation.y += dt * 0.8; STAR.position.y = 39 + Math.sin(t * 1.5) * 0.6;
   FOUNT.rotation.y -= dt * 2.5; FOUNT.position.y = 11.6 + Math.sin(t * 2) * 0.15;
   forge.intensity = 26 + Math.sin(t * 13) * 6 + Math.sin(t * 7) * 4;
-  water.position.y = -0.7 + Math.sin(t) * 0.04;
+  water.position.y = -0.7 + Math.sin(t) * 0.04; CREEK_FX(t, dt);
   CHESTS.forEach(c => { if (c.open && c.lid.rotation.x > -1.9) c.lid.rotation.x -= dt * 4; });
   WALKERS.forEach(w => {
     const [x, z] = w.path[w.i], n = w.n, dx = x - n.g.position.x, dz = z - n.g.position.z, d = Math.hypot(dx, dz);
