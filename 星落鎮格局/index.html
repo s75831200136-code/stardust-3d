@@ -1401,12 +1401,16 @@ function buildMapBase() {
   g.fillStyle = '#9ae8ff'; g.strokeStyle = '#fff'; g.beginPath(); g.arc(T(0), T(-52), 11, 0, 7); g.fill(); g.stroke();
 }
 buildMapBase(); setTimeout(buildMapBase, 4000);   // 擺設載完再畫一次（樹、路燈）
+const MINI_ICON = { 武器商: '⚔️', 鍛造師傅: '🔨', 市集: '🌾', 藥水店: '🧪', 稀有商人: '🦉', 旅店老闆: '🛏️', 秘笈書庫: '📚' };
 function drawMini() {
   const V = miniFull ? 150 : 80, cx = miniFull ? 0 : Math.max(-75 + V / 2, Math.min(75 - V / 2, P.x)), cz = miniFull ? 0 : Math.max(-75 + V / 2, Math.min(75 - V / 2, P.z));
   const k = 340 / V, TX = x => (x - cx + V / 2) * k, TZ = z => (z - cz + V / 2) * k, sc = miniFull ? 0.8 : 1.2;
   mg.imageSmoothingEnabled = true; mg.drawImage(mapBase, (cx - V / 2 + 75) * mbS, (cz - V / 2 + 75) * mbS, V * mbS, V * mbS, 0, 0, 340, 340);
   const pin = (x, z, r, fill) => { mg.beginPath(); mg.arc(TX(x), TZ(z), r * sc, 0, 7); mg.lineWidth = 3; mg.strokeStyle = '#0008'; mg.stroke(); mg.fillStyle = fill; mg.fill(); };
-  NPCS.forEach(n => pin(n.x, n.z, 5.5, '#ffe27a'));
+  NPCS.forEach(n => { const ic = MINI_ICON[(n.name || '').split('・')[0]];   // 商人畫成店家圖示（2026-12-23），其他人維持黃點
+    if (!ic) return pin(n.x, n.z, 5.5, '#ffe27a');
+    const r = miniFull ? 19 : 13 * sc, x = TX(n.x), z = TZ(n.z); mg.beginPath(); mg.arc(x, z, r, 0, 7); mg.fillStyle = '#fff8e0'; mg.fill(); mg.lineWidth = 2.5; mg.strokeStyle = '#7a5a10'; mg.stroke();
+    mg.font = `${Math.round(r * 1.25)}px "Segoe UI Emoji","Apple Color Emoji",sans-serif`; mg.textAlign = 'center'; mg.textBaseline = 'middle'; mg.fillText(ic, x, z + 1); });
   CHESTS.forEach(c => { if (!c.open) { const q = 5.5 * sc; mg.fillStyle = '#5a3a10'; mg.fillRect(TX(c.x) - q - 1, TZ(c.z) - q - 1, 2 * q + 2, 2 * q + 2); mg.fillStyle = '#e8b830'; mg.fillRect(TX(c.x) - q, TZ(c.z) - q, 2 * q, 2 * q); } });
   { const s0 = 340 / 150, T0 = v => (v + 75) * s0;   // 外掛圖層（任務、碎片、引導）沿用舊座標，用畫布變換對到放大後的位置
     MINIS.forEach(f => { mg.save(); mg.translate((-75 - cx + V / 2) * k, (-75 - cz + V / 2) * k); mg.scale(k / s0, k / s0); f(mg, T0); mg.restore(); }); }
