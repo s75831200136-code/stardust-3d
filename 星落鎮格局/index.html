@@ -328,7 +328,7 @@ for (let z = -66; z <= 66; z += 6) { if (Math.abs(z) < 6) continue; box(1, 1.6, 
 // ════════ 小發現的音效（2026-12-23）：全部用 WebAudio 現場合成，不用音檔、不花點數 ════════
 // 小發現紀錄（2026-12-23）：冒險手冊「✨ 小發現」分頁用
 // 2026-12-23：每找到一個新的，畫面上方跳出金色小牌「✨ 新的小發現！（5 / 16）」；16 個全部找到 → 稱號＋10 金幣
-const ALL_FINDS = ['frog', 'jump', 'pigeon', 'kids', 'cat', 'hens', 'well', 'mush', 'dog', 'scope', 'picnic', 'sundial', 'meteor', 'bees', 'hop', 'fishing', 'rainbow'];
+const ALL_FINDS = ['frog', 'jump', 'pigeon', 'kids', 'cat', 'hens', 'well', 'mush', 'dog', 'scope', 'picnic', 'sundial', 'meteor', 'bees', 'hop', 'fishing', 'rainbow', 'swing', 'grind'];
 function findPill(txt, ms = 2600, big = false) { let el = document.getElementById('findPill');
   if (!el) { el = document.createElement('div'); el.id = 'findPill'; el.style.cssText = 'position:fixed;left:50%;top:30%;transform:translateX(-50%) scale(.8);z-index:75;max-width:88vw;text-align:center;line-height:1.45;pointer-events:none;opacity:0;transition:opacity .25s,transform .25s cubic-bezier(.3,1.6,.5,1);background:linear-gradient(180deg,#fff4c8,#f2c94c);color:#5a3a00;font:bold 18px "Microsoft JhengHei",sans-serif;padding:8px 20px;border-radius:999px;border:2px solid #c9a227;box-shadow:0 4px 14px rgba(0,0,0,.35)'; document.body.appendChild(el); }
   el.textContent = txt; el.style.fontSize = big ? '21px' : '18px'; el.style.opacity = 1; el.style.transform = 'translateX(-50%) scale(1)'; clearTimeout(findPill.h);
@@ -1625,7 +1625,7 @@ label('練習靶', 8.5, 3.6, 28, '#ffe27a', 0.8);
     const st = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.07, 0.3), seatM); st.position.y = -LEN; st.castShadow = true; pv.add(st); return pv; };
   const S1 = mkSeat(SX - 0.75), S2 = mkSeat(SX + 0.75);
   let ride = false, amp = 0, tr = 0, lockX = 0, lockZ = 0, lockY = 0;
-  const A = { x: SX, z: SZ, r: 2.6, btn: '🪢 盪鞦韆', act: () => { if (ride) return off(); ride = true; amp = 0.12; tr = 0;
+  const A = { x: SX, z: SZ, r: 2.6, btn: '🪢 盪鞦韆', act: () => { if (ride) return off(); ride = true; amp = 0.12; tr = 0; FIND('swing');
       lockX = P.x = SX - 0.75; lockZ = P.z = SZ; lockY = P.y = ground(P.x, P.z); P.yaw = Math.PI; A.btn = '🪢 跳下來';
       toast('🪢 盪起來囉～越盪越高！（按方向鍵或跳就會跳下來）'); try { TSFX.giggle(); } catch (e) {} } };
   const off = () => { ride = false; amp = 0; A.btn = '🪢 盪鞦韆'; hero.rotation.x = 0; P.x = SX - 0.75; P.z = SZ - 1.9; P.y = ground(P.x, P.z); };
@@ -2762,7 +2762,7 @@ function tick() {
     '⚙️ 磨刀是在把刃口磨成很窄的斜面：越窄越利，但也越容易缺角，所以要找到剛剛好的角度。'];
   queueMicrotask(() => solidCirc(GX, GZ, 0.75));
   label('⚙️ 磨刀石', GX, gy + 2.1, GZ, '#ffd9a0', 0.55);
-  ACTS.push({ x: GX, z: GZ, r: 2.4, btn: '⚙️ 磨一磨', act: () => { if (run > 0.3) return; run = 2.4; sword.visible = true; try { TSFX.grind(); } catch (e) {} toast(FACTS[fi]); fi = (fi + 1) % FACTS.length; } });
+  ACTS.push({ x: GX, z: GZ, r: 2.4, btn: '⚙️ 磨一磨', act: () => { if (run > 0.3) return; run = 2.4; sword.visible = true; FIND('grind'); try { TSFX.grind(); } catch (e) {} toast(FACTS[fi]); fi = (fi + 1) % FACTS.length; } });
   TICKS.push((t, dt) => {
     const near = Math.hypot(P.x - GX, P.z - GZ) < 30; if (!near && run <= 0 && spin < 0.01) return;
     if (run > 0) { run -= dt; spin = Math.min(9, spin + dt * 14); emit += dt * 70;
