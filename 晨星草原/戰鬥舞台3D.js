@@ -240,8 +240,23 @@ function blade(col) {
 }
 
 // 受擊：白閃＋後退
+// ── 戰鬥音效（2026-12-22，ElevenLabs 生成）：跑步、拔劍、揮劍、命中、放箭、施法、受擊、必殺 ──
+const SFX_DIR = '../音效/戰鬥/', SFX_VOL = { 跑步: 0.45, 拔劍: 0.5, 揮劍: 0.5, 命中: 0.55, 放箭: 0.5, 魔法: 0.5, 受擊: 0.6, 必殺: 0.6 };
+let sfxAC = null; const sfxBuf = {}, sfxLast = {}, sfxOff = {};
+function sfxInit() { if (sfxAC) return; try { sfxAC = new AudioContext(); } catch { return; }
+  Object.keys(SFX_VOL).forEach(n => fetch(SFX_DIR + encodeURIComponent(n) + '.mp3').then(r => r.ok ? r.arrayBuffer() : null).then(b => b && sfxAC.decodeAudioData(b)).then(a => { if (!a) return; const c = a.getChannelData(0); let i = 0; while (i < c.length && Math.abs(c[i]) < 0.02) i++; sfxOff[n] = Math.max(0, i / a.sampleRate - 0.01); sfxBuf[n] = a; }).catch(() => {})); }   // 跳過開頭空白，聲音才會跟畫面同步
+function sfx(n, vol = 1, rate = 1) {   // 沒載到就安靜略過；同一個音 60 毫秒內不重疊（千刃嵐、連發命中不會爆音）
+  sfxInit(); if (!sfxAC || !sfxBuf[n] || localStorage.getItem('starfall3d-muted') === '1') return null;
+  const now = performance.now(); if (now - (sfxLast[n] || 0) < 60) return null; sfxLast[n] = now;
+  if (sfxAC.state === 'suspended') sfxAC.resume();
+  const src = sfxAC.createBufferSource(), g = sfxAC.createGain(); src.buffer = sfxBuf[n]; src.playbackRate.value = rate * (0.95 + Math.random() * 0.1);
+  g.gain.value = SFX_VOL[n] * vol; src.connect(g).connect(sfxAC.destination); src.start(0, sfxOff[n] || 0); return { src, g };
+}
+sfxInit();   // 一載入就先把音效準備好，第一次衝刺就有聲音
+function sfxStop(h, fade = 0.12) { if (!h) return; try { h.g.gain.setTargetAtTime(0, sfxAC.currentTime, fade / 3); h.src.stop(sfxAC.currentTime + fade); } catch {} }
 function hurt(target, dir, power = 1) {   // power：1 一般、1.6 重擊（撲擊、飛撲）
   const mats = target === hero ? [] : target.userData.mats || [];
+  if (target === hero) sfx('受擊', Math.min(1.3, power)); else sfx('命中', power);
   mats.forEach(m => m.color?.setRGB(4, 4, 4)); setTimeout(() => mats.forEach(m => m.color?.setRGB(1, 1, 1)), 110);
   if (target === hero) {
     // 受擊動作：瞬間被打得後仰、身體一縮，再搖晃著站穩
@@ -361,28 +376,28 @@ const STAGE = {
   // 一般攻擊：衝過去揮劍
   async slash(onHit, tier = 1) {   // tier：連擊 5+ ＝十字雙斬、8+ ＝三連斬（最後一刀金色衝擊波）
     if (LOOK.ranged) {   // 法師、弓手：站在原地施法／射擊，光彈飛過去
-      hero.userData.busy = true; play('slash', 0.06); await wait(SWING_MS + 40);
+      hero.userData.busy = true; play('slash', 0.06); await wait(SWING_MS + 40); const shot = () => sfx(LOOK.id === 'archer' ? '放箭' : '魔法');
       const col = LOOK.color || 0x9ae8ff;
       for (let i = 0; i < tier; i++) { const big = i === 2, cc = big ? 0xffd040 : col; if (i) { play('slash', 0.04); await wait(SWING_MS); }
-        await fly(glowBall(cc, big ? 1.9 : 1.3), center(hero, 1.5), center(mon), 0.32, () => { spark(center(mon), cc, big ? 40 : 28, big ? 11 : 8); flashRing(center(mon), cc, big ? 3.4 : 2.2); hurt(mon, 1); onHit?.(); shake = big ? 0.8 : 0.5; hitStop(big ? 140 : 80); }); }
+        shot(); await fly(glowBall(cc, big ? 1.9 : 1.3), center(hero, 1.5), center(mon), 0.32, () => { spark(center(mon), cc, big ? 40 : 28, big ? 11 : 8); flashRing(center(mon), cc, big ? 3.4 : 2.2); hurt(mon, 1); onHit?.(); shake = big ? 0.8 : 0.5; hitStop(big ? 140 : 80); }); }
       await wait(380); play('idle', 0.2); hero.userData.busy = false; return;
     }
     const h = hero, A = heroAnim?.act, toX = monFront() - 1.5;   // 停在魔物身體最前緣前方一步，不穿進身體
     h.userData.busy = true; if (A?.run) A.run.timeScale = 1.9;
     // ① 蓄力：壓低重心往後一縮
-    play('run', 0.06); await tween(0.13, k => { h.rotation.z = 0.12 * k; h.position.x = HX - 0.3 * k; h.position.y = -0.08 * k; });
+    sfx('拔劍'); play('run', 0.06); await tween(0.13, k => { h.rotation.z = 0.12 * k; h.position.x = HX - 0.3 * k; h.position.y = -0.08 * k; });
     // ② 爆衝：越跑越快、身體前傾、速度線＋揚塵＋殘影，鏡頭跟過去
     camAim = 0.9; camPush = 1.6; spark(new THREE.Vector3(h.position.x, 0.2, 0), 0xd9c9a0, 14, 4, 0.6, 0.4);
-    let acc = 0; const x0 = h.position.x;
+    let acc = 0; const x0 = h.position.x; const steps = sfx('跑步', 1, 1.25);
     // 起步就在跑、越跑越快；跑五步
     await tween(0.62, k => { const e = 0.3 * k + 0.7 * k * k; h.position.x = x0 + (toX - x0) * e; h.position.y = 0; if (A?.run) A.run.timeScale = 1.3 + 1.7 * k;   // 腳步跟著速度加快（不再另外上下彈，避免跟跑步動作打架）
       h.rotation.z = -0.18 * Math.min(1, k * 2.5); if (++acc % 2 === 0) dashFX(h, 1); });
     // ③ 斬擊：急停、揮劍、命中停格
-    h.rotation.z = -0.1; h.position.y = 0; play('slash', 0.03); h.position.x = toX;
-    await wait(SWING_MS);
+    sfxStop(steps); h.rotation.z = -0.1; h.position.y = 0; play('slash', 0.03); h.position.x = toX;
+    await wait(SWING_MS - 90); sfx('揮劍'); await wait(90);
     const cuts = tier >= 3 ? [0.6, -0.6, 0] : tier === 2 ? [0.6, -0.6] : [0];   // 每一刀在畫面上的斜角
     for (let i = 0; i < cuts.length; i++) { const big = i === 2, col = big ? 0xffd040 : 0xfff2b0;
-      if (i) { play('slash', 0.03); await wait(SWING_MS); }
+      if (i) { play('slash', 0.03); await wait(SWING_MS - 90); sfx('揮劍', 1, 1.1); await wait(90); }
       const g = new THREE.Group(); g.position.copy(center(mon)); g.rotation.z = cuts[i]; const c = crescent(col, big ? 2.1 : 1.5); c.rotation.y = Math.PI / 2; g.add(c); scene.add(g);
       FX.push({ o: g, life: big ? 0.4 : 0.28, max: big ? 0.4 : 0.28, upd: k => { c.scale.setScalar(0.6 + k * (big ? 1.6 : 1.2)); c.children[0].material.opacity = 1 - k; } });
       spark(center(mon), big ? 0xffd040 : 0xffe27a, big ? 34 : 20, big ? 12 : 9, 0.4); flashRing(center(mon), big ? 0xffd040 : 0xffe27a, big ? 3.6 : 2.2); hurt(mon, 1); onHit?.(); shake = big ? 0.85 : 0.55; hitStop(big ? 150 : 90); }
@@ -398,7 +413,7 @@ const STAGE = {
     const aura = new THREE.Mesh(new THREE.RingGeometry(0.4, 1.4, 48), new THREE.MeshBasicMaterial({ color: [0xffe27a, 0xb0f0ff, 0x4aa8ff][i], transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
     aura.rotation.x = -Math.PI / 2; aura.position.set(hero.position.x, 0.05, 0); scene.add(aura); FX.push({ o: aura, life: 1.0, max: 1.0, upd: k => { aura.scale.setScalar(1 + k * 2); aura.material.opacity = 1 - k; aura.rotation.z += 0.1; } });
     spark(center(hero, 1.2), [0xffe27a, 0xb0f0ff, 0x4aa8ff][i], 30, 3, 0.6, 0.8);
-    await wait(420);
+    await wait(420); sfx('必殺');
     const from = center(hero, 1.5), to = center(mon);
     if (i === 0) {
       await fly(crescent(0xffe27a, 2.4), from, to, 0.45, () => { spark(to, 0xffe27a, 50, 10, 0.8); flashRing(to, 0xffffff, 5); hurt(mon, 1); onHit?.(0); shake = 0.7; });
