@@ -121,7 +121,7 @@ function draw(detail) {
   } else if (tab === 'find') {
     const f = rdFinds(), got = FINDS.filter(x => f[x[0]]).length;
     let fishN = 0; try { fishN = (JSON.parse(localStorage.getItem('stardust3d-fish')) || []).length; } catch {}
-    body = `<div class="sum">星落鎮小發現 <b>${got} / ${FINDS.length}</b>・到處走走看看，每個角落都有小驚喜</div>${FINDS.map(([k, ic, n, hint, desc]) => { const ok = f[k];
+    body = `<div class="sum">星落鎮小發現 <b>${got} / ${FINDS.length}</b>・${got >= FINDS.length ? '🏅 全部找到了！稱號「星落鎮小達人」' : '到處走走看看，每個角落都有小驚喜'}</div>${FINDS.map(([k, ic, n, hint, desc]) => { const ok = f[k];
       return `<div class="q"><div class="n"><b>${ok ? `${ic} ${n}` : '❔ ？？？'}</b><small>${ok ? desc + (k === 'fishing' ? `（魚圖鑑 ${fishN}/4）` : '') : '提示：' + hint}</small></div><span class="tag ${ok ? 't-done' : 't-none'}">${ok ? '✔ 找到了' : '還沒找到'}</span></div>`; }).join('')}`;
   } else {
     const R = questRows(), done = R.filter(r => r.s === 'done').length;

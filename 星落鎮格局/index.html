@@ -316,7 +316,17 @@ for (let z = -66; z <= 66; z += 6) { if (Math.abs(z) < 6) continue; box(1, 1.6, 
 
 // ════════ 小發現的音效（2026-12-23）：全部用 WebAudio 現場合成，不用音檔、不花點數 ════════
 // 小發現紀錄（2026-12-23）：冒險手冊「✨ 小發現」分頁用
-function FIND(k) { try { const f = JSON.parse(localStorage.getItem('stardust3d-finds') || '{}'); if (!f[k]) { f[k] = 1; localStorage.setItem('stardust3d-finds', JSON.stringify(f)); } } catch (e) {} }
+// 2026-12-23：每找到一個新的，畫面上方跳出金色小牌「✨ 新的小發現！（5 / 16）」；16 個全部找到 → 稱號＋10 金幣
+const ALL_FINDS = ['frog', 'jump', 'pigeon', 'kids', 'cat', 'hens', 'well', 'mush', 'dog', 'scope', 'picnic', 'sundial', 'meteor', 'bees', 'hop', 'fishing'];
+function findPill(txt, ms = 2600, big = false) { let el = document.getElementById('findPill');
+  if (!el) { el = document.createElement('div'); el.id = 'findPill'; el.style.cssText = 'position:fixed;left:50%;top:30%;transform:translateX(-50%) scale(.8);z-index:75;max-width:88vw;text-align:center;line-height:1.45;pointer-events:none;opacity:0;transition:opacity .25s,transform .25s cubic-bezier(.3,1.6,.5,1);background:linear-gradient(180deg,#fff4c8,#f2c94c);color:#5a3a00;font:bold 18px "Microsoft JhengHei",sans-serif;padding:8px 20px;border-radius:999px;border:2px solid #c9a227;box-shadow:0 4px 14px rgba(0,0,0,.35)'; document.body.appendChild(el); }
+  el.textContent = txt; el.style.fontSize = big ? '21px' : '18px'; el.style.opacity = 1; el.style.transform = 'translateX(-50%) scale(1)'; clearTimeout(findPill.h);
+  findPill.h = setTimeout(() => { el.style.opacity = 0; el.style.transform = 'translateX(-50%) scale(.8)'; }, ms); }
+function FIND(k) { try { const f = JSON.parse(localStorage.getItem('stardust3d-finds') || '{}'); if (!f[k]) { f[k] = 1; localStorage.setItem('stardust3d-finds', JSON.stringify(f));
+      const n = ALL_FINDS.filter(x => f[x]).length;
+      setTimeout(() => findPill(`✨ 新的小發現！（${n} / ${ALL_FINDS.length}）冒險手冊裡看得到`), 400);
+      if (n >= ALL_FINDS.length && !localStorage.getItem('stardust3d-finds-all')) { localStorage.setItem('stardust3d-finds-all', '1');
+        setTimeout(() => { findPill('🏅 星落鎮 16 個小發現全部找到！稱號「星落鎮小達人」（+10 金幣）', 5200, true); try { window.__G.addGold(10); } catch (e) {} try { TSFX.giggle(); } catch (e) {} }, 3400); } } } catch (e) {} }
 const TSFX = (() => { let A = null, noise = null, creekG = null;
   const ctx = () => { if (!A) { A = new (window.AudioContext || window.webkitAudioContext)();
       const n = A.createBuffer(1, A.sampleRate * 2, A.sampleRate), d = n.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; noise = n; }
