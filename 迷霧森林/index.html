@@ -28,7 +28,7 @@
   #dlg{left:50%;bottom:120px;transform:translateX(-50%);width:min(640px,88vw);background:#1a3a5cee;border:2px solid #c9a227;border-radius:14px;color:#fff;padding:14px 18px;font-size:18px;line-height:1.6;display:none;pointer-events:auto}
   #dlg b{color:#ffe27a;font-size:19px}
   #dlg .x{float:right;color:#ccc;font-size:13px}
-  #toast{top:40%;left:50%;transform:translate(-50%,-50%);color:#ffe27a;font-size:26px;font-weight:bold;text-shadow:0 2px 8px #000;opacity:0;transition:opacity .4s;text-align:center;width:90vw}
+  #toast{top:40%;left:50%;transform:translate(-50%,-50%);color:#ffe27a;font-size:26px;font-weight:bold;text-shadow:0 2px 8px #000;opacity:0;transition:opacity .4s;text-align:center;background:#0b1a33b8;padding:10px 20px;border-radius:16px;max-width:min(86vw,720px);width:max-content;line-height:1.45;pointer-events:none}
   #shatter{position:fixed;inset:0;z-index:40;display:none;pointer-events:none}
   #battle{position:fixed;inset:0;z-index:30;display:none;flex-direction:column;background:#0a1028 url('../模型/晨星草原/戰鬥背景_星落鎮周邊.webp') center/cover}
   #battle .stage{flex:1;display:flex;align-items:flex-end;justify-content:space-between;padding:0 6vw 4vh}
@@ -1271,7 +1271,7 @@ function doAct() {
   if (n.kind === 'frag') { if (HERO.frag) return; HERO.frag = 1; FRAG.visible = false; FRAG.userData.light.intensity = 0; hud(); flash('✨ 獲得星紋碎片！（1/12）', '#9af4ff'); saveForest(); return; }
   if (n.kind === 'gate') { import('../資料/過場.js').then(m => m.go('../星落鎮格局/?from=west', 'town')).catch(() => location.href = '../星落鎮格局/?from=west'); return; }
 }
-function toast(t) { toastEl.textContent = t; toastEl.style.opacity = 1; clearTimeout(toast.h); toast.h = setTimeout(() => toastEl.style.opacity = 0, 1900); }
+function toast(t) { t = String(t); toastEl.textContent = t; toastEl.style.fontSize = t.length > 26 ? '22px' : ''; toastEl.style.opacity = 1; clearTimeout(toast.h); toast.h = setTimeout(() => toastEl.style.opacity = 0, Math.min(8000, Math.max(1900, t.length * 110))); }   // 2026-12-23：長句停留久一點、有底板好讀（同星落鎮 v197）
 function flash(t, c) { toastEl.style.color = c; toast(t); setTimeout(() => toastEl.style.color = '', 2000); }
 function raiseStones() { stonesUp = true; toast('🪨 踏腳石浮上來了！'); }
 function findNear() {
