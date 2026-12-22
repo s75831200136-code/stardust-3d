@@ -455,13 +455,23 @@ for (const s of STAIRS) {
   }
 }
 // 石拱橋
-{
+{ const g0 = scene.children.length;
   const n = 12, w = BRIDGE.x1 - BRIDGE.x0;
   for (let i = 0; i < n; i++) {
     const x = BRIDGE.x0 + w * (i + 0.5) / n, y = 0.9 * Math.sin(Math.PI * (x - BRIDGE.x0) / w);
     box(w / n + 0.05, 0.5, 7, MAT.stone, x, y - 0.25, 0);
     box(w / n + 0.05, 0.9, 0.5, MAT.wall, x, y + 0.45, -3.4); box(w / n + 0.05, 0.9, 0.5, MAT.wall, x, y + 0.45, 3.4);
   }
+  // 2026-12-23：橋頭四角的小燈柱（暖黃燈籠＋柔光）
+  const poleM = new THREE.MeshLambertMaterial({ color: 0x2a2a34 }), lampM = new THREE.MeshLambertMaterial({ color: 0xffd890, emissive: 0xffb040, emissiveIntensity: 1.2 });
+  const LAMPS = [];
+  for (const lx of [BRIDGE.x0 - 0.45, BRIDGE.x1 + 0.45]) for (const lz of [-3.7, 3.7]) { const by = 0;   // 站在橋頭兩側的地上
+    box(0.16, 0.3, 0.16, poleM, lx, 0.15, lz); box(0.09, 2.0, 0.09, poleM, lx, by + 1.0, lz); box(0.34, 0.06, 0.34, poleM, lx, by + 2.02, lz);
+    box(0.26, 0.34, 0.26, lampM, lx, by + 2.22, lz, false); box(0.36, 0.06, 0.36, poleM, lx, by + 2.42, lz); LAMPS.push([lx, by + 2.22, lz]); queueMicrotask(() => solidCirc(lx, lz, 0.25)); }   // 碰撞表（CIRCS）在後面才宣告 → 等整段跑完再加
+  bakeStatic(scene.children.slice(g0).filter(o => o.isMesh));   // 36 塊橋石＋燈柱合併
+  const gc = document.createElement('canvas'); gc.width = gc.height = 64; { const g = gc.getContext('2d'), r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, 'rgba(255,210,120,0.9)'); r.addColorStop(0.4, 'rgba(255,170,60,0.35)'); r.addColorStop(1, 'rgba(255,150,40,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); }
+  const gm = new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(gc), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+  for (const [x, y, z] of LAMPS) { const sp = new THREE.Sprite(gm); sp.position.set(x, y, z); sp.scale.setScalar(1.6); scene.add(sp); }
 }
 
 // 道路
@@ -920,6 +930,7 @@ const GRASS_T = { value: 0 };
     for (const b of BOXES) if (x > b.x0 - 0.6 && x < b.x1 + 0.6 && z > b.z0 - 0.6 && z < b.z1 + 0.6) return true;
     for (const p of PLATS) { const e = Math.min(x - p.x0, p.x1 - x, z - p.z0, p.z1 - z); if (e > -1.2 && e < 0.8) return true; }
     if (Math.hypot(x + 11, z - 31) < 1.9 || Math.hypot(x + 14.2, z - 28.8) < 1.3) return true;   // 野餐墊、空心木頭（2026-12-23）
+    if (x > BRIDGE.x0 - 0.4 && x < BRIDGE.x1 + 0.4 && z > BRIDGE.z0 - 0.4 && z < BRIDGE.z1 + 0.4) return true;   // 石橋上不長草（2026-12-23）
     return false;
   };
   const N = 5200, im = new THREE.InstancedMesh(geo, mat, N), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), col = new THREE.Color();
