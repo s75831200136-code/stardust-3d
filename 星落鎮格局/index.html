@@ -1505,6 +1505,52 @@ for (const [x, z] of [[8.5, 31], [8.5, 25]]) {
   DUMMIES.push({ g, x, z, wob: 0 });
 }
 label('練習靶', 8.5, 3.6, 28, '#ffe27a', 0.8);
+// ════════ 觀測台望遠鏡（2026-12-23）：按「看望遠鏡」→ 圓形望遠鏡畫面，看一個真實星座＋一句小知識；可以換下一個 ════════
+{ const TX = 8, TZ = -41, ty = ground(TX, TZ);
+  const brass = new THREE.MeshLambertMaterial({ color: 0xc9a227, emissive: 0x2a1e00 }), navy = new THREE.MeshLambertMaterial({ color: 0x1a3a5c }), legM = new THREE.MeshLambertMaterial({ color: 0x5a3e26 });
+  const scope = new THREE.Group(); scope.position.set(TX, ty, TZ); scope.rotation.y = 2.6; scene.add(scope);
+  for (let i = 0; i < 3; i++) { const a = i / 3 * Math.PI * 2, l = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.05, 1.45, 5), legM);
+    l.position.set(Math.cos(a) * 0.3, 0.68, Math.sin(a) * 0.3); l.rotation.set(Math.sin(a) * 0.38, 0, -Math.cos(a) * 0.38); scope.add(l); }
+  const head = new THREE.Group(); head.position.y = 1.4; head.rotation.x = -0.6; scope.add(head);
+  const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.14, 1.5, 12), navy); tube.rotation.x = Math.PI / 2; head.add(tube);
+  for (const z of [-0.72, 0.1, 0.72]) { const r = new THREE.Mesh(new THREE.TorusGeometry(z > 0.5 ? 0.15 : 0.13, 0.025, 6, 14), brass); r.position.z = z; head.add(r); }
+  const eye = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 0.25, 8), brass); eye.rotation.x = Math.PI / 2; eye.position.z = -0.85; head.add(eye);
+  const lens = new THREE.Mesh(new THREE.CircleGeometry(0.14, 14), new THREE.MeshBasicMaterial({ color: 0x9ae8ff })); lens.position.z = 0.76; head.add(lens);
+  solidCirc(TX, TZ, 0.8);
+  const C = [
+    { n: '北斗七星（大熊座）', s: [['天樞', .33, .50], ['天璇', .36, .63], ['天璣', .52, .67], ['天權', .55, .54], ['玉衡', .67, .52], ['開陽', .77, .48], ['搖光', .88, .55], ['北極星', .24, .14, 1]],
+      l: [[0, 1], [1, 2], [2, 3], [3, 0], [3, 4], [4, 5], [5, 6]], dash: [[1, 7]], f: '把勺口的「天璇」和「天樞」連起來，往外延長大約 5 倍，就會找到北極星。北極星幾乎不會移動，古時候的人靠它在夜裡認方向。' },
+    { n: '獵戶座', s: [['參宿四', .35, .24, 2], ['參宿五', .63, .27], ['', .43, .52], ['', .50, .50], ['', .57, .48], ['參宿六', .40, .80], ['參宿七', .67, .77, 3]],
+      l: [[0, 1], [0, 2], [1, 4], [2, 3], [3, 4], [2, 5], [4, 6]], extra: [['獵戶腰帶（參宿一、二、三）', .30, .61]], f: '腰上三顆排成一直線的星叫「獵戶腰帶」。左上紅紅的參宿四是一顆紅超巨星，比太陽大好幾百倍；右下藍白色的參宿七則是全天最亮的星星之一。' },
+    { n: '仙后座', s: [['王良一', .16, .40], ['王良四', .34, .61], ['策', .50, .42], ['閣道三', .66, .63], ['閣道二', .84, .45]],
+      l: [[0, 1], [1, 2], [2, 3], [3, 4]], f: '五顆亮星排成一個「W」。它和北斗七星分別在北極星的兩邊，北斗七星躲到地平線下的季節，就可以改用仙后座找北極星。' },
+    { n: '天蠍座', s: [['房宿', .22, .22], ['', .25, .32], ['', .30, .38], ['心宿二', .40, .43, 2], ['', .47, .53], ['', .50, .64], ['', .56, .74], ['', .66, .81], ['', .76, .78], ['尾宿八', .80, .66]],
+      l: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 7], [7, 8], [8, 9]], f: '中間紅色的亮星是「心宿二」，古人叫它「大火」，用它來看季節。天蠍座在夏天晚上的南方天空，尾巴彎彎的像一個魚鉤。' },
+  ];
+  let idx = +(localStorage.getItem('stardust3d-scope') || 0) % C.length, ov = null;
+  const draw = () => { const c = C[idx], cv2 = ov.querySelector('canvas'), S = cv2.width, g = cv2.getContext('2d');
+    const bg = g.createRadialGradient(S / 2, S / 2, 0, S / 2, S / 2, S / 2); bg.addColorStop(0, '#16224a'); bg.addColorStop(1, '#05081a'); g.fillStyle = bg; g.fillRect(0, 0, S, S);
+    let sd = 77 + idx * 13; const rr = () => ((sd = (sd * 16807) % 2147483647) - 1) / 2147483646;
+    for (let i = 0; i < 260; i++) { g.fillStyle = `rgba(255,255,255,${0.2 + rr() * 0.5})`; g.beginPath(); g.arc(rr() * S, rr() * S, rr() * 1.3 + 0.3, 0, 7); g.fill(); }
+    g.strokeStyle = 'rgba(154,232,255,0.55)'; g.lineWidth = S / 260; c.l.forEach(([a, b]) => { g.beginPath(); g.moveTo(c.s[a][1] * S, c.s[a][2] * S); g.lineTo(c.s[b][1] * S, c.s[b][2] * S); g.stroke(); });
+    if (c.dash) { g.setLineDash([S / 60, S / 60]); g.strokeStyle = 'rgba(255,226,122,0.7)'; c.dash.forEach(([a, b]) => { const A = c.s[a], B = c.s[b]; g.beginPath(); g.moveTo(A[1] * S, A[2] * S); g.lineTo(B[1] * S, B[2] * S); g.stroke(); }); g.setLineDash([]); }
+    c.s.forEach(([nm, x, y, k]) => { const col = k === 2 ? '#ff8a5a' : k === 3 ? '#bfe0ff' : k === 1 ? '#ffe27a' : '#ffffff', r = S / (k ? 70 : 95);
+      const gl = g.createRadialGradient(x * S, y * S, 0, x * S, y * S, r * 3.5); gl.addColorStop(0, col); gl.addColorStop(0.3, col + '88'); gl.addColorStop(1, col + '00'); g.fillStyle = gl; g.beginPath(); g.arc(x * S, y * S, r * 3.5, 0, 7); g.fill();
+      if (nm) { g.fillStyle = k === 1 ? '#ffe27a' : '#d8ecff'; g.font = `bold ${Math.round(S / 26)}px "Microsoft JhengHei", sans-serif`; g.fillText(nm, x * S + r * 2.2, y * S - r * 1.6); } });
+    (c.extra || []).forEach(([t, x, y]) => { g.fillStyle = '#9ae8ff'; g.font = `bold ${Math.round(S / 30)}px "Microsoft JhengHei", sans-serif`; g.fillText(t, x * S, y * S); });
+    const vg = g.createRadialGradient(S / 2, S / 2, S * 0.36, S / 2, S / 2, S / 2); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,0.85)'); g.fillStyle = vg; g.fillRect(0, 0, S, S);
+    ov.querySelector('.t').textContent = `🔭 ${c.n}`; ov.querySelector('.f').textContent = c.f; ov.querySelector('.k').textContent = `星座 ${idx + 1} / ${C.length}`; };
+  const open = () => { FIND('scope');
+    if (!ov) { ov = document.createElement('div'); ov.style.cssText = 'position:fixed;inset:0;z-index:60;background:rgba(2,4,14,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;font-family:"Microsoft JhengHei",sans-serif;color:#ffe9b8;padding:12px;box-sizing:border-box';
+      ov.innerHTML = `<div class="t" style="font-size:24px;font-weight:bold;color:#ffe27a"></div><canvas width="640" height="640" style="width:min(72vmin,520px);height:min(72vmin,520px);border-radius:50%;border:6px solid #c9a227;box-shadow:0 0 40px #1a3a5c"></canvas>
+        <div class="f" style="max-width:560px;font-size:17px;line-height:1.6;text-align:center;color:#eaf4ff"></div><div class="k" style="font-size:14px;opacity:.7"></div>
+        <div style="display:flex;gap:10px"><button class="nx" style="font:bold 17px inherit;padding:9px 18px;border:none;border-radius:14px;background:#1a3a5c;color:#ffe27a;cursor:pointer">✨ 看下一個星座</button><button class="cl" style="font:bold 17px inherit;padding:9px 18px;border:none;border-radius:14px;background:#c9a227;color:#2a1a00;cursor:pointer">✕ 離開望遠鏡</button></div>`;
+      document.body.appendChild(ov);
+      ov.querySelector('.nx').onclick = () => { idx = (idx + 1) % C.length; localStorage.setItem('stardust3d-scope', idx); draw(); };
+      ov.querySelector('.cl').onclick = () => { ov.style.display = 'none'; }; }
+    ov.style.display = 'flex'; draw(); };
+  ACTS.push({ x: TX, z: TZ, r: 2.3, btn: '🔭 看望遠鏡', act: open });
+}
 // ════════ 小溪釣魚台（2026-12-23）：東岸小木棧板＋釣竿；按「釣魚」→ 等浮標往下沉 → 趕快按「拉起來」；4 種魚收集 ════════
 { const DZ = 24, WY = -0.7, bx = 36.0;   // 浮標位置
   const plankM = new THREE.MeshLambertMaterial({ color: 0x8a6440 }), darkM = new THREE.MeshLambertMaterial({ color: 0x5a3e26 });
