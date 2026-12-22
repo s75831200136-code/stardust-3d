@@ -1477,6 +1477,24 @@ for (const [x, z] of [[8.5, 31], [8.5, 25]]) {
   DUMMIES.push({ g, x, z, wob: 0 });
 }
 label('練習靶', 8.5, 3.6, 28, '#ffe27a', 0.8);
+// ════════ 小溪穿過城牆的水門（2026-12-23）：原本溪水直接鑽進牆裡 → 石拱＋黑洞＋鐵柵欄，南北牆內外各一個 ════════
+{ const cx = (CREEK.x0 + CREEK.x1) / 2, R = 2.7, base = -0.75;
+  const holeShape = new THREE.Shape(); holeShape.moveTo(-R, base); holeShape.lineTo(R, base); holeShape.lineTo(R, 0.2); holeShape.absarc(0, 0.2, R, 0, Math.PI, false); holeShape.lineTo(-R, base);
+  const holeG = new THREE.ShapeGeometry(holeShape, 16), holeM = new THREE.MeshBasicMaterial({ color: 0x0a0d14 });
+  const stoneM = new THREE.MeshLambertMaterial({ color: 0x7c7c8a }), keyM = new THREE.MeshLambertMaterial({ color: 0xc9a227, emissive: 0x3a2a00 });
+  const barM = new THREE.MeshLambertMaterial({ color: 0x6a6a7c }), barG = new THREE.CylinderGeometry(0.05, 0.05, 1, 6);
+  const blockG = new THREE.BoxGeometry(0.62, 0.55, 0.36);
+  for (const zf of [-69, 69, -71, 71]) { const out = Math.sign(zf) * (Math.abs(zf) > 70 ? 1 : -1);   // 牆面朝哪邊
+    const g = new THREE.Group(); g.position.set(cx, 0, zf + out * 0.015); g.rotation.y = out > 0 ? 0 : Math.PI; scene.add(g);
+    const hole = new THREE.Mesh(holeG, holeM); g.add(hole);
+    for (let i = 0; i <= 10; i++) { const a = i / 10 * Math.PI, b = new THREE.Mesh(i === 5 ? new THREE.BoxGeometry(0.7, 0.75, 0.42) : blockG, i === 5 ? keyM : stoneM);
+      b.position.set(Math.cos(a) * (R + 0.28), 0.2 + Math.sin(a) * (R + 0.28), 0.12); b.rotation.z = a - Math.PI / 2; g.add(b); }
+    for (const sx of [-1, 1]) { const pier = new THREE.Mesh(new THREE.BoxGeometry(0.6, 1.0, 0.4), stoneM); pier.position.set(sx * (R + 0.28), -0.3, 0.12); g.add(pier); }
+    for (let i = -3; i <= 3; i++) { const x = i * 0.72, top = 0.2 + Math.sqrt(Math.max(0, R * R - x * x)) - 0.05, len = top - base;
+      const bar = new THREE.Mesh(barG, barM); bar.scale.y = len; bar.position.set(x, base + len / 2, 0.08); g.add(bar); }
+    for (const y of [0.6, 1.7]) { const w = 2 * Math.sqrt(Math.max(0, R * R - (y - 0.2) ** 2)); const cross = new THREE.Mesh(new THREE.BoxGeometry(w, 0.08, 0.08), barM); cross.position.set(0, y, 0.08); g.add(cross); }
+  }
+}
 // ════════ 西區老水井（2026-12-23）：石砌井、小木屋頂、轆轤和水桶；按「搖井繩打水」→ 水桶降下去、噗通、再搖上來 ════════
 { const WX = -38, WZ = 24.5, wy = ground(WX, WZ);
   const stoneM = new THREE.MeshLambertMaterial({ color: 0x8a8a96 }), woodM = new THREE.MeshLambertMaterial({ color: 0x6b4a2a }), roofM = new THREE.MeshLambertMaterial({ color: 0x8a3a2a });
