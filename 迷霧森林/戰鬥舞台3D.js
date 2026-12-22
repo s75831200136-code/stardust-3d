@@ -230,7 +230,7 @@ async function makeHero() {
   if (act.slash) { act.slash.setLoop(THREE.LoopOnce); act.slash.clampWhenFinished = true; act.slash.timeScale = 1.7; }
   if (act.run) act.run.timeScale = 1.4;
   let hip = null; gl.scene.traverse(o => { if (!hip && o.isBone && /hip|pelvis/i.test(o.name)) hip = o; });   // 動畫自帶根位移（Hip），每幀釘回原地
-  heroAnim = { mixer, act, cur: null, hip }; play('idle', 0);
+  heroAnim = { mixer, act, cur: null, hip, peak: act.slash ? attackPeak(gl.scene, act.slash) : null }; play('idle', 0);
   if (!LOOK.id || LOOK.id === 'sword') holdSword(gl.scene);   // 只有星落勇者要另外掛劍，其他勇者模型自帶武器
   return g;
 }
@@ -267,8 +267,24 @@ function holdSword(root) {
 function hopX(obj, to, dur, hops = 2, hgt = 0.45) { const from = obj.position.x, dir = Math.sign(to - from) || 1, b = obj.userData.body;
   return tween(dur, k => { const e = k < 1 ? k * k * (3 - 2 * k) : 1; obj.position.x = from + (to - from) * e; obj.position.y = Math.abs(Math.sin(k * Math.PI * hops)) * hgt;
     if (b) b.rotation.z = -dir * 0.12 * Math.sin(k * Math.PI); }).then(() => { obj.position.y = 0; if (b) b.rotation.z = 0; }); }
+// 攻擊動作只播「舉起→出手→收招」那一段：從出手前 WIND 秒開始、加速播放，命中剛好落在出手最快的那一格
+const WIND = 0.5, SWING_TS = 2.2, SWING_MS = Math.round(WIND / SWING_TS * 1000);
+function attackPeak(root, action) {   // 找出攻擊動作裡右手移動最快的時間點＝出手瞬間（每位勇者的動作節奏不同，自動量）
+  let hand = null; root.traverse(o => { if (!hand && o.isBone && /^R_?Hand$/i.test(o.name)) hand = o; });
+  if (!hand) root.traverse(o => { if (!hand && o.isBone && /hand/i.test(o.name)) hand = o; });
+  const clip = action.getClip(); if (!hand) return Math.min(WIND, clip.duration);
+  const mixer = action.getMixer(), v = new THREE.Vector3(), pv = new THREE.Vector3(); let best = 0, bt = WIND;
+  action.reset().play(); action.setEffectiveWeight(1);
+  for (let t = 0; t <= clip.duration * 0.75; t += 1 / 30) { action.time = t; mixer.update(0); root.updateMatrixWorld(true); hand.getWorldPosition(v);
+    if (t > 0) { const d = v.distanceTo(pv); if (d > best) { best = d; bt = t; } } pv.copy(v); }
+  if (LOOK.ranged) {   // 遠程（射箭、施法）：出手＝拉弓／蓄勢的快動作結束、手停下來的那一刻（放箭）
+    let prev = null; for (let t = bt; t <= clip.duration * 0.75; t += 1 / 30) { action.time = t; mixer.update(0); root.updateMatrixWorld(true); hand.getWorldPosition(v);
+      if (prev && v.distanceTo(prev) < best * 0.3) { bt = t; break; } prev = (prev || new THREE.Vector3()).copy(v); } }
+  action.stop(); return bt;
+}
 function play(n, fade = 0.15) { const A = heroAnim; if (!A || !A.act[n]) return; if (A.cur === n && n !== 'slash') return;
-  A.act[n].reset().fadeIn(fade).play(); if (A.cur && A.cur !== n && A.act[A.cur]) A.act[A.cur].fadeOut(fade); A.cur = n; }
+  const a = A.act[n].reset(); if (n === 'slash' && A.peak != null) { a.time = Math.max(0, A.peak - WIND); a.timeScale = SWING_TS; }
+  a.fadeIn(fade).play(); if (A.cur && A.cur !== n && A.act[A.cur]) A.act[A.cur].fadeOut(fade); A.cur = n; }
 
 async function makeMon(type) {
   const T = MON[type] || { h: 2.6, col: 0xffffff }, g = new THREE.Group(); g.userData.T = T;
@@ -462,9 +478,9 @@ const STAGE = {
   // 一般攻擊：衝過去揮劍
   async slash(onHit, tier = 1) {   // tier：連擊 5+ ＝十字雙斬、8+ ＝三連斬（最後一刀金色衝擊波）
     if (LOOK.ranged) {   // 法師、弓手：站在原地施法／射擊，光彈飛過去
-      hero.userData.busy = true; play('slash', 0.06); await wait(LOOK.id === 'archer' ? 520 : 480);
+      hero.userData.busy = true; play('slash', 0.06); await wait(SWING_MS + 40);
       const col = LOOK.color || 0x9ae8ff;
-      for (let i = 0; i < tier; i++) { const big = i === 2, cc = big ? 0xffd040 : col; if (i) { play('slash', 0.04); await wait(170); }
+      for (let i = 0; i < tier; i++) { const big = i === 2, cc = big ? 0xffd040 : col; if (i) { play('slash', 0.04); await wait(SWING_MS); }
         await fly(glowBall(cc, big ? 1.9 : 1.3), center(hero, 1.5), center(mon), 0.32, () => { spark(center(mon), cc, big ? 40 : 28, big ? 11 : 8); flashRing(center(mon), cc, big ? 3.4 : 2.2); hurt(mon, 1); onHit?.(); shake = big ? 0.8 : 0.5; hitStop(big ? 140 : 80); }); }
       await wait(380); play('idle', 0.2); hero.userData.busy = false; return;
     }
@@ -476,14 +492,14 @@ const STAGE = {
     camAim = 0.9; camPush = 1.6; spark(new THREE.Vector3(h.position.x, 0.2, 0), 0xd9c9a0, 14, 4, 0.6, 0.4);
     let acc = 0; const x0 = h.position.x;
     // 起步就在跑、越跑越快；跑五步
-    await tween(0.62, k => { const e = 0.3 * k + 0.7 * k * k; h.position.x = x0 + (toX - x0) * e; h.position.y = Math.abs(Math.sin(k * Math.PI * 5)) * 0.14;
+    await tween(0.62, k => { const e = 0.3 * k + 0.7 * k * k; h.position.x = x0 + (toX - x0) * e; h.position.y = 0; if (A?.run) A.run.timeScale = 1.3 + 1.7 * k;   // 腳步跟著速度加快（不再另外上下彈，避免跟跑步動作打架）
       h.rotation.z = -0.18 * Math.min(1, k * 2.5); if (++acc % 2 === 0) dashFX(h, 1); });
     // ③ 斬擊：急停、揮劍、命中停格
     h.rotation.z = -0.1; h.position.y = 0; play('slash', 0.03); h.position.x = toX;
-    await wait(170);
+    await wait(SWING_MS);
     const cuts = tier >= 3 ? [0.6, -0.6, 0] : tier === 2 ? [0.6, -0.6] : [0];   // 每一刀在畫面上的斜角
     for (let i = 0; i < cuts.length; i++) { const big = i === 2, col = big ? 0xffd040 : 0xfff2b0;
-      if (i) { play('slash', 0.03); await wait(150); }
+      if (i) { play('slash', 0.03); await wait(SWING_MS); }
       const g = new THREE.Group(); g.position.copy(center(mon)); g.rotation.z = cuts[i]; const c = crescent(col, big ? 2.1 : 1.5); c.rotation.y = Math.PI / 2; g.add(c); scene.add(g);
       FX.push({ o: g, life: big ? 0.4 : 0.28, max: big ? 0.4 : 0.28, upd: k => { c.scale.setScalar(0.6 + k * (big ? 1.6 : 1.2)); c.children[0].material.opacity = 1 - k; } });
       spark(center(mon), big ? 0xffd040 : 0xffe27a, big ? 34 : 20, big ? 12 : 9, 0.4); flashRing(center(mon), big ? 0xffd040 : 0xffe27a, big ? 3.6 : 2.2); hurt(mon, 1); onHit?.(); shake = big ? 0.85 : 0.55; hitStop(big ? 150 : 90); }
