@@ -518,9 +518,37 @@ window.__NIGHT = NIGHT;   // 測試用
   // 門前星盤：石台＋一圈 10 顆星（答對一題亮一顆）
   const PX = GX, PZ = GZ + 4.2;
   const stone = new THREE.MeshLambertMaterial({ color: 0x8a8698 });
-  const ped = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.9, 1.1, 10), stone); ped.position.set(PX, GY + 0.55, PZ); ped.castShadow = true; scene.add(ped);
-  const disc = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.1, 0.16, 32), new THREE.MeshStandardMaterial({ color: 0x1a2040, metalness: 0.5, roughness: 0.3, emissive: 0x0a1030 }));
+  // 2026-12-23：石台加一圈發光符文、星盤面畫上金色刻度環＋10 個星座插槽＋中央星座（原本是素面石柱＋深藍圓片）
+  const runeTex = (() => { const W = 512, H = 64, c = document.createElement('canvas'), e = document.createElement('canvas'); c.width = e.width = W; c.height = e.height = H;
+    const g = c.getContext('2d'), ge = e.getContext('2d'); g.fillStyle = '#8a8698'; g.fillRect(0, 0, W, H); ge.fillStyle = '#000'; ge.fillRect(0, 0, W, H);
+    for (let i = 0; i < 400; i++) { const v = 120 + Math.random() * 40 | 0; g.fillStyle = `rgba(${v},${v - 4},${v + 14},0.4)`; g.fillRect(Math.random() * W, Math.random() * H, 2 + Math.random() * 5, 2 + Math.random() * 5); }
+    for (const ctx of [g, ge]) { ctx.strokeStyle = ctx === g ? '#3a3a5a' : '#000'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(0, 18); ctx.lineTo(W, 18); ctx.moveTo(0, 46); ctx.lineTo(W, 46); ctx.stroke(); }
+    let sd = 31; const rr = () => ((sd = (sd * 16807) % 2147483647) - 1) / 2147483646;
+    for (let k = 0; k < 16; k++) { const x0 = k * 32 + 8, s0 = sd; for (const [ctx, col, w] of [[g, '#5ad8ff', 2.6], [ge, '#7ae8ff', 2.6]]) { sd = s0; ctx.strokeStyle = col; ctx.lineWidth = w; ctx.lineCap = 'round'; ctx.beginPath();
+        let x = x0 + rr() * 6, y = 24 + rr() * 6; ctx.moveTo(x, y); for (let j = 0; j < 3; j++) { x = x0 + rr() * 16; y = 24 + rr() * 16; ctx.lineTo(x, y); } ctx.stroke(); } }   // 兩張圖畫同一個符文（同一段亂數）
+    const t1 = new THREE.CanvasTexture(c), t2 = new THREE.CanvasTexture(e); t1.colorSpace = t2.colorSpace = THREE.SRGBColorSpace; return [t1, t2]; })();
+  const pedM = new THREE.MeshLambertMaterial({ color: 0xffffff, map: runeTex[0], emissive: 0xffffff, emissiveMap: runeTex[1], emissiveIntensity: 0.9 });
+  const ped = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.9, 1.1, 20, 1, true), pedM); ped.position.set(PX, GY + 0.55, PZ); ped.castShadow = true; scene.add(ped);
+  const goldM = new THREE.MeshStandardMaterial({ color: 0xd8a830, metalness: 0.7, roughness: 0.35 });
+  for (const [y, r] of [[0.06, 0.92], [1.06, 0.74]]) { const band = new THREE.Mesh(new THREE.TorusGeometry(r, 0.05, 6, 28), goldM); band.rotation.x = Math.PI / 2; band.position.set(PX, GY + y, PZ); scene.add(band); }
+  const dialTex = (() => { const S = 512, c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d'), C = S / 2;
+    const bg = g.createRadialGradient(C, C, 10, C, C, C); bg.addColorStop(0, '#2a3878'); bg.addColorStop(1, '#10163a'); g.fillStyle = bg; g.fillRect(0, 0, S, S);
+    g.strokeStyle = '#e8c050'; g.lineWidth = 6; g.beginPath(); g.arc(C, C, C - 8, 0, Math.PI * 2); g.stroke();
+    g.lineWidth = 2.5; for (const r of [C * 0.92, C * 0.62]) { g.beginPath(); g.arc(C, C, r, 0, Math.PI * 2); g.stroke(); }
+    for (let i = 0; i < 60; i++) { const a = i / 60 * Math.PI * 2, r1 = C * (i % 6 ? 0.88 : 0.84); g.lineWidth = i % 6 ? 1.5 : 3; g.beginPath(); g.moveTo(C + Math.cos(a) * r1, C + Math.sin(a) * r1); g.lineTo(C + Math.cos(a) * C * 0.92, C + Math.sin(a) * C * 0.92); g.stroke(); }
+    g.strokeStyle = 'rgba(232,192,80,0.45)'; g.lineWidth = 1.5; g.beginPath(); g.arc(C, C, C * 0.773, 0, Math.PI * 2); g.stroke();   // 星星插槽的軌道（星盤會慢慢轉，插槽另外做成不會轉的金環）
+    const P = [[0, -0.32], [0.18, -0.12], [0.36, -0.2], [0.12, 0.1], [-0.16, 0.06], [-0.34, 0.24], [0.28, 0.3]];   // 中央的小星座
+    g.strokeStyle = 'rgba(160,220,255,0.7)'; g.lineWidth = 2; g.beginPath(); [[0, 1], [1, 2], [1, 3], [3, 4], [4, 5], [3, 6]].forEach(([a, b]) => { g.moveTo(C + P[a][0] * C, C + P[a][1] * C); g.lineTo(C + P[b][0] * C, C + P[b][1] * C); }); g.stroke();
+    for (const [x, y] of P) { g.fillStyle = '#ffffff'; g.beginPath(); g.arc(C + x * C, C + y * C, 5, 0, Math.PI * 2); g.fill(); }
+    for (let i = 0; i < 70; i++) { const a = Math.random() * 6.28, r = Math.random() * C * 0.58; g.fillStyle = `rgba(255,255,255,${0.2 + Math.random() * 0.5})`; g.fillRect(C + Math.cos(a) * r, C + Math.sin(a) * r, 1.6, 1.6); }
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; })();
+  const disc = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.1, 0.16, 40), [goldM, new THREE.MeshStandardMaterial({ map: dialTex, metalness: 0.3, roughness: 0.45, emissive: 0xffffff, emissiveMap: dialTex, emissiveIntensity: 0.35 }), goldM]);
   disc.position.set(PX, GY + 1.18, PZ); scene.add(disc);
+  { const ringI = new THREE.InstancedMesh(new THREE.TorusGeometry(0.075, 0.016, 5, 16), goldM, 10), holeI = new THREE.InstancedMesh(new THREE.CircleGeometry(0.075, 14), new THREE.MeshBasicMaterial({ color: 0x080c20 }), 10);
+    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -Math.PI / 2);
+    for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2, v = new THREE.Vector3(PX + Math.sin(a) * 0.85, GY + 1.268, PZ - Math.cos(a) * 0.85);
+      ringI.setMatrixAt(i, m4.compose(v, q, new THREE.Vector3(1, 1, 1))); holeI.setMatrixAt(i, m4.compose(v.setY(GY + 1.264), q, new THREE.Vector3(1, 1, 1))); }
+    scene.add(ringI, holeI); }   // 10 個插槽：跟 10 顆星同一個位置，不跟著星盤轉
   const dial = [...Array(10)].map((_, i) => { const a = i / 10 * Math.PI * 2, s = glowSprite(0.45, 0x9ae8ff, 0.15); s.position.set(PX + Math.sin(a) * 0.85, GY + 1.32, PZ - Math.cos(a) * 0.85); scene.add(s); return s; });
   G.CIRCS.push({ x: PX, z: PZ, r: 1.0 });
   label('✨ 星門', GX, GY + 7.4, GZ + 0.6, '#ffe27a', 0.9);
