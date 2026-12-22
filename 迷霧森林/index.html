@@ -342,7 +342,7 @@ const slope = (x, z) => Math.hypot(H(x + 0.5, z) - H(x - 0.5, z), H(x, z + 0.5) 
 function freeSpot(x, z, pad = 2) {   // 擺東西用：不在路上、不在懸崖、不擋重要地點
   if (Math.abs(x) > W - 13 || Math.abs(z) > W - 13) return false;
   if (maskAt(x, z) > 0.12 || slope(x, z) > 0.9) return false;
-  for (const [cx, cz, r] of [[ALTAR.x, ALTAR.z, 16], [REST.x, REST.z, 7], [ENT.x - 6, ENT.z, 10], [VIEW.x, VIEW.z, 6], [HOLLOW.x, HOLLOW.z, 5], [EXIT.x, EXIT.z, 8]]) if (Math.hypot(x - cx, z - cz) < r) return false;
+  for (const [cx, cz, r] of [[ALTAR.x, ALTAR.z, 16], [REST.x, REST.z, 7], [ENT.x - 6, ENT.z, 10], [VIEW.x, VIEW.z, 6], [HOLLOW.x, HOLLOW.z, 5], [HOLLOW.x + 8, HOLLOW.z, 7], [-17.8, -14.6, 5], [EXIT.x, EXIT.z, 8]]) if (Math.hypot(x - cx, z - cz) < r) return false;
   for (const c of CIRCS) if (Math.hypot(x - c.x, z - c.z) < c.r + pad) return false;
   return true;
 }
@@ -470,7 +470,6 @@ npc(92, -56, 0x5a6a3a, '路標・獵人阿杉', () => [
   ...(CUR_HERO() === 'archer' ? ['颯！你長這麼大啦？你爸爸以前常跟我在草原上一起打獵呢。'] : ['嘿，小勇者！西門的阿松跟你說過我吧？我是這片森林的獵人。']),
   '星核碎掉那晚，有一片<b>星紋碎片</b>掉進了這座森林。從那天起，霧就再也沒散過。',
   '森林裡的霧會一陣濃一陣淡。霧淡的時候，常常會看到平常看不到的東西喔。',
-  '森林裡的霧會一陣濃一陣淡。霧淡的時候，常常會看到平常看不到的東西喔。',
   '魔物分住在不同地方：草地有史萊姆和岩甲龜，林道有狼和翼獸，',
   '西邊的石林有算數的水晶獸，東南的詩碑林有墨火的詩魂，高處還有翼龍。',
   '最深處住著星焰獅王。先打倒 4 隻魔物，牠才會出來跟你對決！',
@@ -479,7 +478,7 @@ npc(92, -56, 0x5a6a3a, '路標・獵人阿杉', () => [
 const GRANNY = npc(78, -50, 0x9a6a4a, '松鼠奶奶', () => {
   if (Q.hen === 'none') { Q.hen = 'on'; spawnChicks(); return ['哎呀呀，我的 3 隻小松鼠跑進林道裡了……', '霧這麼濃，牠們一定找不到回家的路。', '小勇者，可以幫我把牠們抱回來嗎？走到旁邊按「抱起來」就行了。', '（任務：找回小松鼠 0/3）']; }
   if (Q.hen === 'on' && Q.chick < 3) return [`還差 ${3 - Q.chick} 隻……牠們最喜歡躲在霧最濃的地方。`];
-  if (Q.hen === 'on') { Q.hen = 'done'; HERO.gold += 120; hud(); return ['3 隻都回來了！謝謝你！', '這是奶奶存的 120 金幣，拿去買裝備吧。', '對了，告訴你一個秘密——', '林道北邊有一棵空心的老樹，樹洞裡晚上會發光……', '（獲得 💰 120，以及星紋碎片的線索）']; }
+  if (Q.hen === 'on') { Q.hen = 'done'; HERO.gold += 120; hud(); return ['3 隻都回來了！謝謝你！', '這是奶奶存的 120 金幣，拿去買裝備吧。', '對了，告訴你一個秘密——', '林道北邊有一棵空心的老樹，樹洞裡會發出星星一樣的光……', '（獲得 💰 120，以及星紋碎片的線索）']; }
   return ['小松鼠們在吃松果，好乖好乖。'];
 }, Math.PI * 0.6, 0xe0d0c0);
 GRANNY.need = () => Q.hen !== 'done';
@@ -719,9 +718,29 @@ NUM_CRYS.forEach(c => EXTRA.push({ x: c.x, z: c.z, r: 3.4, txt: `💎 碰水晶�
   else toast(`💎 水晶亮了！下一顆是 ${CRYS_Q.next}`); } }));
 INK_CH.forEach(c => EXTRA.push({ x: c.x, z: c.z, r: 2.6, txt: `🖋️ 撿起「${c.ch}」`, ok: () => !c.got, act: () => { c.got = true; c.sp.visible = false; INK_Q.have.push(c.ch); toast(`🖋️ 撿到墨字「${c.ch}」`); } }));
 EXTRA.push({ x: BIG.x, z: BIG.z + 1.6, r: 3.6, txt: '📜 補上詩碑的字', ok: () => !INK_Q.done, act: () => {
-  const ok = INK_Q.have.includes('月') && INK_Q.have.includes('霜');
-  if (!ok) { talk = { name: '大詩碑', lines: ['「床前明＿光，疑是地上＿。」', INK_Q.have.length ? `你手上有：${INK_Q.have.join('、')}……好像還不對。` : '缺的字散落在林子裡，發著橘光。'], i: 0 }; showLine(); return; }
-  INK_Q.done = true; INK_CHEST.locked = false; flash('📜 「床前明月光，疑是地上霜。」詩碑完整了！寶箱打開了', '#ffc8a0'); } });
+  // 自己選字填空：手上的墨字當選項（撿到假字「日」也會出現，要想一想才選得對）
+  if (INK_Q.have.length < 2) { talk = { name: '大詩碑', lines: ['「床前明＿光，疑是地上＿。」', INK_Q.have.length ? `你手上只有「${INK_Q.have[0]}」……還少一個字。` : '缺的字散落在林子裡，發著橘光。'], i: 0 }; showLine(); return; }
+  inkPick('床前明<b>＿</b>光，疑是地上＿。', '月', () => inkPick('床前明月光，疑是地上<b>＿</b>。', '霜', () => {
+    INK_Q.done = true; INK_CHEST.locked = false; flash('📜 「床前明月光，疑是地上霜。」詩碑完整了！寶箱打開了', '#ffc8a0'); saveForest?.(); })); } });
+function inkPick(line, ans, next) {
+  const el = document.createElement('div');
+  el.style.cssText = 'position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:#0008;font-family:"Microsoft JhengHei",sans-serif';
+  el.innerHTML = `<div style="background:linear-gradient(#2a2030,#16121c);border:3px solid #ffb070;border-radius:18px;padding:18px 24px;color:#fff;text-align:center;max-width:92vw">
+    <div style="color:#ffc8a0;font-weight:bold;margin-bottom:6px">📜 大詩碑・〈靜夜思〉</div>
+    <div style="font-size:26px;letter-spacing:4px;margin:6px 0 14px">${line.replace('<b>＿</b>', '<b style="display:inline-block;min-width:34px;color:#ffb070;border-bottom:3px solid #ffb070;animation:inkB 1s infinite alternate">？</b>')}<style>@keyframes inkB{to{opacity:.45}}</style></div>
+    <div style="font-size:15px;color:#cfc0d8;margin-bottom:10px">空格要放哪一個墨字？</div>
+    <div class="ch" style="display:flex;gap:12px;justify-content:center"></div>
+    <div class="msg" style="min-height:22px;margin-top:10px;color:#ffd0a0;font-size:15px"></div></div>`;
+  const row = el.querySelector('.ch'), msg = el.querySelector('.msg');
+  [...INK_Q.have].sort(() => Math.random() - 0.5).forEach(ch => { const b = document.createElement('button'); b.textContent = ch;
+    b.style.cssText = 'font:bold 30px "Microsoft JhengHei",serif;width:64px;height:64px;border-radius:14px;border:2px solid #ffb070;background:#3a2a1a;color:#ffe0b8;cursor:pointer';
+    b.onclick = () => { if (ch === ans) { el.remove(); next(); } else { msg.textContent = `「${ch}」放上去，詩碑沒有反應……念念看整句，再想一想！`; b.disabled = true; b.style.opacity = 0.35; } };
+    row.appendChild(b); });
+  const x = document.createElement('button'); x.textContent = '先不要'; x.style.cssText = 'margin-top:8px;font:14px inherit;border:none;border-radius:10px;padding:5px 14px;background:#555;color:#fff;cursor:pointer';
+  x.onclick = () => el.remove(); el.firstElementChild.appendChild(x);
+  document.body.appendChild(el);
+  const keep = setInterval(() => { if (!el.isConnected) clearInterval(keep); else window.__safeT = 2; }, 200);   // 選字時魔物不會靠近
+}
 EXTRA.push({ x: REST.x, z: REST.z, r: 4, txt: '💧 喝泉水', ok: () => true, act: () => { healFull(); toast('💧 好清涼！HP 全部回滿了'); } });
 EXTRA.push({ x: SAVE.x, z: SAVE.z, r: 3, txt: '✨ 存檔石', ok: () => true, act: () => { saveForest(); healFull(); flash('✨ 存檔石亮起來了！進度已記住，HP 也回滿了', '#9af4ff'); } });
 
@@ -786,7 +805,7 @@ const PATH = { stones: [], chest: null };   // 霧生第二段的小路
     const p = FQ.path;
     if (p.s === 'none') { p.s = 'on'; pathApply(); saveForest(); toast('📜 接下任務：霧中小路'); return ['等等，勇者！燈光把霧照開以後……你看那邊。', '霧裡露出了一條<b>發光石頭的小路</b>！我迷路那晚，<b>旅行背包</b>就是掉在那個方向。', '沿著<b>藍色發光的石頭</b>走，應該就能找到。裡面有我從遠方帶回來的寶貝，找到就送你！']; }
     if (p.s === 'on') return ['沿著<b>藍色發光的石頭</b>走，背包就在小路的盡頭。'];
-    if (p.s === 'ready') { p.s = 'done'; FQ_REWARD(100); saveForest(); toast('🎉 任務完成：霧中小路'); return ['你找到我的背包了！裡面的東西都送你吧。', '還有這個，<b>💰 100</b>。謝謝你，勇者。', '我要沿著燈光回<b>星落鎮</b>了。到<b>星眠旅店</b>的話，記得來找我說說冒險的故事！']; }
+    if (p.s === 'ready') { p.s = 'done'; FQ_REWARD(100); saveForest(); toast('🎉 任務完成：霧中小路'); return ['你找到我的背包了！裡面的東西都送你吧。', '還有這個，<b>💰 100</b>。謝謝你，勇者。', '我要沿著燈光回<b>星落鎮</b>了。我會在<b>星眠旅店</b>好好睡一覺，你也幫我跟星眠說聲謝謝喔！']; }
     return ['謝謝你，勇者。我休息一下，就沿著燈光回星落鎮。'];
   }, -Math.PI * 0.4, 0x4a4a6a);
   FQ_NPC_WU = n;
@@ -867,10 +886,7 @@ function wheat2Kill(type) {
 { const W = FQ_NPC_WU;
   // 小路：沿著林道往西走到分岔口，再往裂晶石林方向，背包掉在路邊的小空地（離開大路鏡頭會被樹冠擋住，所以不走進樹林深處）
   const ROUTE = [[W.x, W.z], [14, -20], [0, -10], [-14, -15]];
-  let cx = -18, cz = -11, best = -1e9;
-  for (let a = 0; a < 6.28; a += 0.2) for (const r of [4, 5.5, 7]) { const x = -20 + Math.cos(a) * r, z = -18 + Math.sin(a) * r;
-    if (!freeSpot(x, z, 1)) continue; const sc = -CIRCS.filter(c => Math.hypot(x - c.x, z - c.z) < 7).length * 10 - r;
-    if (sc > best) { best = sc; cx = x; cz = z; } }
+  const cx = -17.8, cz = -14.6;   // 固定在路邊空地（freeSpot 已把這裡留空，不會長樹，鏡頭不會被樹冠擋住）
   ROUTE.push([cx, cz]);
   const segs = []; let tot = 0; for (let k = 1; k < ROUTE.length; k++) { const d = Math.hypot(ROUTE[k][0] - ROUTE[k - 1][0], ROUTE[k][1] - ROUTE[k - 1][1]); segs.push(d); tot += d; }
   for (let i = 1; i <= 14; i++) {   // 一路 14 顆發光石
@@ -1365,7 +1381,7 @@ tick();
 window.__near = () => findNear()?.txt; window.__act = doAct; window.__R = renderer; window.__S = scene; window.__C = camera; window.__P = P; window.__MONS = MONS; window.__Q = Q; window.__H = H; window.__HERO = HERO; window.__battle = () => battle; window.__end = endBattle; window.__CHESTS = CHESTS;
 
 // 冒險手冊（魔物圖鑑＋任務日誌）：按鈕放在左上金幣列下面，按 B 也能打開
-import('../資料/冒險手冊.js').then(m => { m.mountButton(() => document.getElementById('gold')); m.mountTracker(() => window.__FQ?.FQ); }).catch(() => {});   // ＋任務追蹤小卡（含星落鎮交代的森林任務）
+import('../資料/冒險手冊.js').then(m => { m.mountButton(() => document.getElementById('gold')); m.mountTracker(() => ({ fq: window.__FQ?.FQ, q: window.__Q })); }).catch(() => {});   // ＋任務追蹤小卡（含星落鎮交代的森林任務）
 
 // 地圖切換過場：從星落鎮走過來的話，黑幕淡出＋地名；5 秒後先偷偷載入星落鎮
 import('../資料/過場.js').then(m => { m.arrive('forest'); setTimeout(() => m.prefetch('../星落鎮格局/?from=west'), 5000); }).catch(() => {});

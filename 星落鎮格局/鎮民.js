@@ -51,7 +51,7 @@ const STORY = {
     '去打首領之前，記得帶幾瓶藥水。戰鬥中按「🧪」就能喝，不會浪費題目喔。',
   ],
   '旅店老闆・星眠': () => [
-    ...(FP().fq?.lamp?.s === 'done' ? ['霧生平安！？太好了……我一直幫他留著房間呢。謝謝你，勇者。'] : []),
+    ...(FP().fq?.path?.s === 'done' ? ['霧生回來了！還背著那個破破的旅行背包，哈哈。', '他說你沿著發光石頭幫他找回來的……現在在樓上睡得好熟呢。謝謝你，勇者。'] : FP().fq?.lamp?.s === 'done' ? ['霧生平安！？太好了……我一直幫他留著房間呢。謝謝你，勇者。'] : []),
     '歡迎來到星眠旅店，累了就進來休息吧。',
     '以前這裡每天都住滿旅人。深淵惡魔醒來以後，大家都不敢出遠門了……',
     '你們這些勇者，是旅店最重要的客人。住一晚，HP 就會全部回滿喔。',
@@ -137,11 +137,20 @@ const talkers = new Set();
 let nearNpc = null, tk = 0;
 TICKS.push(() => {
   if (T && Math.hypot(T.npc.x - P.x, T.npc.z - P.z) > 5) end();
+  // 有商店的村民：按鈕文字每一格都更新（走到面前立刻變成「❗ 任務／⭐ 回報」，不會慢一拍）
+  for (const q of talkers) if (q.__shopAct && Math.abs(q.x - P.x) < 6 && Math.abs(q.z - P.z) < 6) {
+    const qp = (T && T.npc === q) || window.__TQ?.pending(q.name);
+    const rdy = qp && Object.entries(window.__TQ?.Q || {}).some(([id, x]) => x.npc === q.name && window.__TQ.S[id]?.s === 'ready');
+    q.btn = T && T.npc === q ? '▶ 繼續' : rdy ? '⭐ 回報' : qp ? '❗ 任務' : q.__shopBtn; q.__qp = qp; }
   if (++tk % 6) return;
   nearNpc = null; let best = 3.6;
   for (const q of talkers) { const d = Math.hypot(q.x - P.x, q.z - P.z); if (d < best) { best = d; nearNpc = q; } }
-  for (const q of talkers) if (q.__shopAct) { const qp = (T && T.npc === q) || window.__TQ?.pending(q.name); q.btn = T && T.npc === q ? '▶ 繼續' : qp ? '❗ 任務' : q.__shopBtn; q.__qp = qp; }
-  btn.style.display = nearNpc && nearNpc.__shopAct && !T ? 'block' : 'none';
+  const pick = document.getElementById('craftPick'), pickOpen = pick && getComputedStyle(pick).display !== 'none';
+  btn.style.display = nearNpc && nearNpc.__shopAct && !T && !pickOpen ? 'block' : 'none';
+  if (btn.style.display === 'block') {   // 排在主按鈕（E）的左邊，不會疊在一起
+    const ar = document.getElementById('act')?.getBoundingClientRect();
+    if (ar && ar.width) { btn.style.right = Math.round(innerWidth - ar.left + 10) + 'px'; btn.style.bottom = Math.round(innerHeight - ar.bottom + (ar.height - btn.offsetHeight) / 2) + 'px'; }
+  }
   if (nearNpc) btn.textContent = nearNpc.__qp ? nearNpc.__shopBtn.replace(/（.*）/, '') + '（T）' : '💬 聊天（T）';
 });
 const side = () => nearNpc && (nearNpc.__qp && !T ? nearNpc.__shopAct() : talk(nearNpc));   // 有任務時，側邊按鈕改成開店

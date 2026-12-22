@@ -100,16 +100,17 @@ export function openBoard(addGold, onChange) {
   if (!panel) {
     const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
     panel = document.createElement('div'); panel.id = 'daily'; document.body.appendChild(panel);
-    panel.addEventListener('click', e => { if (e.target === panel) close(); });
+    panel.addEventListener('click', e => { if (e.target === panel) panel.__close?.(); });
+    addEventListener('keydown', e => { if (e.code === 'Escape' && panel.style.display === 'flex') panel.__close?.(); });   // Esc 關閉（跟其他商店一樣）
   }
-  const close = () => { panel.style.display = 'none'; onChange?.(); };
+  const close = () => { panel.style.display = 'none'; onChange?.(); }; panel.__close = close;
   const draw = () => {
     const T = tasks(), s = load(), all = T.every(x => x.claimed);
     panel.innerHTML = `<div class="box"><h2>📋 每日委託</h2><div class="sub">每天都會換新的委託・完成後回到告示板領獎</div>
       ${T.map(x => `<div class="t"><span class="ic">${x.icon}</span><div class="m"><b>${x.text}</b><div class="bar"><i style="width:${x.got / x.n * 100}%"></i></div><div class="g">${x.got} / ${x.n}　・　獎勵 💰 ${x.gold}</div></div>
         ${x.claimed ? '<button class="done">✔ 已領</button>' : x.got >= x.n ? `<button class="get" data-id="${x.id}">🎁 領獎</button>` : '<button class="wait">進行中</button>'}</div>`).join('')}
       <div class="bonus">🌟 三個都完成：${BONUS.text}<br>${s.b ? '✔ 今天的大獎已經領了，明天再來！' : all ? '<button class="get" data-bonus>🎁 領大獎</button>' : `還差 ${T.filter(x => !x.claimed).length} 個`}</div>
-      <button class="close">離開</button></div>`;
+      <button class="close">離開（Esc）</button></div>`;
     panel.querySelector('.close').onclick = close;
     panel.querySelectorAll('[data-id]').forEach(b => b.onclick = () => { if (claim(b.dataset.id, addGold)) note(`🎁 領到 💰 ${POOL.find(p => p.id === b.dataset.id).gold}！`); draw(); });
     panel.querySelector('[data-bonus]')?.addEventListener('click', () => { if (claimBonus(addGold)) note(`🌟 大獎：${BONUS.text}！`); draw(); });

@@ -124,7 +124,7 @@ export function mountButton(anchorFn, side = 'below') {
 }
 
 // ── 森林、草原用的任務追蹤小卡（星落鎮有自己的，在 任務.js）：放在手冊按鈕下面，列出進行中／可回報的任務 ──
-// live()：回傳森林記憶體裡最新的 FQ（還沒存檔也看得到進度）
+// live()：回傳 { fq：森林村民任務, q：松鼠奶奶任務 }（記憶體裡最新的，還沒存檔也看得到進度）
 export function mountTracker(live) {
   const box = document.createElement('div'); box.id = 'qtrackF';
   box.style.cssText = 'position:fixed;left:12px;top:160px;z-index:40;max-width:300px;padding:6px 12px;border-radius:12px;background:#16204ad0;border:2px solid #c9a22799;color:#fff;font:14px/1.6 "Microsoft JhengHei",sans-serif;pointer-events:none;display:none';
@@ -133,10 +133,11 @@ export function mountTracker(live) {
   const draw = () => {
     const bt = document.getElementById('battle'), btn = document.getElementById('bookBtn');
     if ((bt && getComputedStyle(bt).display !== 'none') || isOpen()) { box.style.display = 'none'; return; }
-    const T = rd('stardust3d-townquest-v1'), F = rd('stardust3d-forest-v1'), fq = live?.() || F.fq || {}, rows = [];
+    const T = rd('stardust3d-townquest-v1'), F = rd('stardust3d-forest-v1'), Lv = live?.() || {}, fq = Lv.fq || F.fq || {}, q = Lv.q || {}, rows = [];
     const add = (s, txt, back) => { if (s === 'on') rows.push(`❔ ${txt}`); else if (s === 'ready') rows.push(`<span class="r">⭐ ${back}</span>`); };
     add(T.wheat2?.s, `🌾 打史萊姆搶金麥穗 ${Math.min(3, T.wheat2?.n | 0)}/3`, '🌾 金麥穗拿到了！回星落鎮找小麥');
     if (T.iron2?.s === 'on') rows.push('❔ ⚒️ 收集強化石 ×2、霧嶺鐵砂 ×2（回鎮找鐵叔）');
+    if (q.hen === 'on') rows.push((q.chick | 0) >= 3 ? '<span class="r">⭐ 🐿️ 小松鼠都找到了！回去找松鼠奶奶</span>' : `❔ 🐿️ 找回小松鼠 ${q.chick | 0}/3`);
     add(fq.hunt?.s, `🎯 史萊姆練習 ${Math.min(3, fq.hunt?.n | 0)}/3`, '🎯 回去找小獵人阿竹');
     add(fq.lamp?.s, `🏮 點亮霧燈 ${(fq.lamp?.lit || []).length}/3`, '🏮 回去找旅人霧生');
     add(fq.path?.s, '🎒 沿著發光石頭找霧生的背包', '🎒 把背包交給霧生');
