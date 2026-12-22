@@ -1593,6 +1593,10 @@ addEventListener('keydown', e => { if (e.code === 'KeyF' && !e.repeat) isFS() ? 
   function want() { if (!started || document.hidden) return; const on = !muted;
     if (field.ready) fade(field, on && !inBattle ? 0.42 : 0); if (fight.ready) { if (inBattle && on) fight.currentTime = fight.currentTime || 0; fade(fight, on && inBattle ? 0.5 : 0); } }
   window.__BGM_FIELD = () => want(); window.__BGM_BATTLE = on => { inBattle = on; if (on) fight.currentTime = 0; want(); };
+  // 勝利音樂（2026-12-22，ElevenLabs 生成）：打贏時戰鬥音樂淡出、播一段勝利號角；回到野外時自然接回野外音樂
+  const winM = new Audio('../音樂/戰鬥_勝利.mp3'); winM.volume = 0.6;
+  window.__BGM_WIN = () => { if (muted || !started) return; if (fight.ready) fade(fight, 0); winM.currentTime = 0; winM.play().catch(() => {});
+    clearTimeout(winM.t); winM.t = setTimeout(() => { const f = setInterval(() => { winM.volume = Math.max(0, winM.volume - 0.05); if (!winM.volume) { clearInterval(f); winM.pause(); winM.volume = 0.6; } }, 60); }, 9000); };
   const sync = () => bt.textContent = muted ? '🔇' : '🔊';
   const toggle = () => { muted = !muted; localStorage.setItem(KEY, muted ? '1' : '0'); sync(); want(); };
   const first = () => { started = true; want(); };

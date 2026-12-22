@@ -230,7 +230,8 @@ async function makeHero() {
   if (act.slash) { act.slash.setLoop(THREE.LoopOnce); act.slash.clampWhenFinished = true; act.slash.timeScale = 1.7; }
   if (act.run) act.run.timeScale = 1.4;
   let hip = null; gl.scene.traverse(o => { if (!hip && o.isBone && /hip|pelvis/i.test(o.name)) hip = o; });   // 動畫自帶根位移（Hip），每幀釘回原地
-  heroAnim = { mixer, act, cur: null, hip, peak: act.slash ? attackPeak(gl.scene, act.slash) : null }; play('idle', 0);
+  const peak = act.slash ? attackPeak(gl.scene, act.slash) : null;
+  heroAnim = { mixer, act, cur: null, hip, peak, raise: act.slash ? attackRaise(gl.scene, act.slash, peak) : null }; play('idle', 0);
   if (!LOOK.id || LOOK.id === 'sword') holdSword(gl.scene);   // 只有星落勇者要另外掛劍，其他勇者模型自帶武器
   return g;
 }
@@ -282,8 +283,16 @@ function attackPeak(root, action) {   // 找出攻擊動作裡右手移動最快
       if (prev && v.distanceTo(prev) < best * 0.3) { bt = t; break; } prev = (prev || new THREE.Vector3()).copy(v); } }
   action.stop(); return bt;
 }
-function play(n, fade = 0.15) { const A = heroAnim; if (!A || !A.act[n]) return; if (A.cur === n && n !== 'slash') return;
-  const a = A.act[n].reset(); if (n === 'slash' && A.peak != null) { a.time = Math.max(0, A.peak - WIND); a.timeScale = SWING_TS; }
+function attackRaise(root, action, peak) {   // 出手前「武器舉最高」的那一格：勝利姿勢用（每位勇者自動量）
+  let hand = null; root.traverse(o => { if (!hand && o.isBone && /^R_?Hand$/i.test(o.name)) hand = o; });
+  if (!hand || peak == null) return peak; const mixer = action.getMixer(), v = new THREE.Vector3(); let best = -1e9, bt = peak;
+  action.reset().play(); action.setEffectiveWeight(1);
+  for (let t = 0; t <= peak; t += 1 / 30) { action.time = t; mixer.update(0); root.updateMatrixWorld(true); hand.getWorldPosition(v); if (v.y > best) { best = v.y; bt = t; } }
+  action.stop(); return bt;
+}
+// lead：出手前要先播多久（秒）——跳躍斬用：起跳就開始舉劍，落地那一刻剛好砍下去
+function play(n, fade = 0.15, lead = 0) { const A = heroAnim; if (!A || !A.act[n]) return; if (A.cur === n && n !== 'slash') return;
+  const a = A.act[n].reset(); if (n === 'slash' && A.peak != null) { a.time = Math.max(0, A.peak - (lead ? lead * SWING_TS : WIND)); a.timeScale = SWING_TS; }
   a.fadeIn(fade).play(); if (A.cur && A.cur !== n && A.act[A.cur]) A.act[A.cur].fadeOut(fade); A.cur = n; }
 
 async function makeMon(type) {
@@ -446,7 +455,7 @@ function loop() {
   const base = cam.userData.base || new THREE.Vector3(0, 2.6, 13.5);
   camX += (camAim - camX) * Math.min(1, dt * 7); camHold += (camHoldT - camHold) * Math.min(1, dt * 2.2);
   cam.position.set(base.x + camX + Math.sin(t * 0.3) * 0.4 + (Math.random() - 0.5) * shake, base.y - camHold * 0.12 + (Math.random() - 0.5) * shake, base.z - camPush - camHold);
-  cam.lookAt(camX * 0.8, 1.9, 0);
+  cam.lookAt(camX * 0.8, 1.9 + camHold * 0.1, 0);
   if (camOv) { camOv.k = Math.min(1, (camOv.k || 0) + dt * camOv.spd); const e = camOv.k * camOv.k * (3 - 2 * camOv.k);   // 首領對峙等特寫鏡頭
     cam.position.lerp(camOv.pos, e); cam.position.x += (Math.random() - 0.5) * shake; cam.position.y += (Math.random() - 0.5) * shake; cam.lookAt(camOv.look); }
   { const f = dt * 60; shake *= Math.pow(0.86, f); camPush *= Math.pow(0.96, f); }   // 依時間衰減：60Hz、120Hz、慢機器的鏡頭回彈速度都一樣
@@ -500,18 +509,17 @@ const STAGE = {
       await wait(380); play('idle', 0.2); hero.userData.busy = false; return;
     }
     const h = hero, A = heroAnim?.act, toX = monFront() - 1.5;   // 停在魔物身體最前緣前方一步，不穿進身體
-    h.userData.busy = true; if (A?.run) A.run.timeScale = 1.9;
-    // ① 蓄力：壓低重心往後一縮
-    sfx('拔劍'); play('run', 0.06); await tween(0.13, k => { h.rotation.z = 0.12 * k; h.position.x = HX - 0.3 * k; h.position.y = -0.08 * k; });
-    // ② 爆衝：越跑越快、身體前傾、速度線＋揚塵＋殘影，鏡頭跟過去
-    camAim = 0.9; camPush = 1.6; spark(new THREE.Vector3(h.position.x, 0.2, 0), 0xd9c9a0, 14, 4, 0.6, 0.4);
-    let acc = 0; const x0 = h.position.x; const steps = sfx('跑步', 1, 1.25);
-    // 起步就在跑、越跑越快；跑五步
-    await tween(0.62, k => { const e = 0.3 * k + 0.7 * k * k; h.position.x = x0 + (toX - x0) * e; h.position.y = 0; if (A?.run) A.run.timeScale = 1.3 + 1.7 * k;   // 腳步跟著速度加快（不再另外上下彈，避免跟跑步動作打架）
-      h.rotation.z = -0.18 * Math.min(1, k * 2.5); if (++acc % 2 === 0) dashFX(h, 1); });
-    // ③ 斬擊：急停、揮劍、命中停格
-    sfxStop(steps); h.rotation.z = -0.1; h.position.y = 0; play('slash', 0.03); h.position.x = toX;
-    await wait(SWING_MS - 90); sfx('揮劍'); await wait(90);
+    h.userData.busy = true;
+    // ① 蓄力：壓低重心、拔劍（2026-12-22 yi：距離近，用跑的不適合 → 改成一躍跳到魔物面前）
+    sfx('拔劍'); const sy = h.userData.sy ??= h.scale.y, sx = h.userData.sx ??= h.scale.x;
+    await tween(0.14, k => { h.scale.set(sx * (1 + 0.1 * k), sy * (1 - 0.16 * k), sx * (1 + 0.1 * k)); h.position.x = HX - 0.25 * k; });
+    // ② 躍起：一個弧線飛到魔物面前，空中就舉劍；殘影＋起跳揚塵，鏡頭跟過去
+    camAim = 0.9; camPush = 1.6; spark(new THREE.Vector3(h.position.x, 0.2, 0), 0xd9c9a0, 16, 4, 0.6, 0.4); sfx('揮劍', 0.55, 0.7);
+    const JUMP = 0.46, x0 = h.position.x; let acc = 0; play('slash', 0.05, JUMP); h.scale.set(sx, sy, sx);
+    await tween(JUMP, k => { const e = 1 - (1 - k) ** 2; h.position.x = x0 + (toX - x0) * e; h.position.y = Math.sin(k * Math.PI) * 1.7;
+      h.rotation.z = -0.35 * Math.sin(k * Math.PI); if (++acc % 2 === 0) dashFX(h, 1); if (k > 0.8 && !h.userData.sw) { h.userData.sw = 1; sfx('揮劍'); } });
+    // ③ 落地斬：落地揚塵、一刀劈下、命中停格
+    h.userData.sw = 0; h.rotation.z = -0.1; h.position.set(toX, 0, 0); spark(new THREE.Vector3(toX, 0.15, 0), 0xd9c9a0, 18, 4, 0.5, 0.45); shake = 0.35;
     const cuts = tier >= 3 ? [0.6, -0.6, 0] : tier === 2 ? [0.6, -0.6] : [0];   // 每一刀在畫面上的斜角
     for (let i = 0; i < cuts.length; i++) { const big = i === 2, col = big ? 0xffd040 : 0xfff2b0;
       if (i) { play('slash', 0.03); await wait(SWING_MS - 90); sfx('揮劍', 1, 1.1); await wait(90); }
@@ -520,7 +528,7 @@ const STAGE = {
       spark(center(mon), big ? 0xffd040 : 0xffe27a, big ? 34 : 20, big ? 12 : 9, 0.4); flashRing(center(mon), big ? 0xffd040 : 0xffe27a, big ? 3.6 : 2.2); hurt(mon, 1); onHit?.(); shake = big ? 0.85 : 0.55; hitStop(big ? 150 : 90); }
     await wait(320);
     // ④ 後空翻跳回原位
-    if (A?.run) A.run.timeScale = 1.4; play('idle', 0.1); camAim = 0;
+    play('idle', 0.1); camAim = 0;
     const bx = h.position.x; await tween(0.36, k => { const e = 1 - (1 - k) ** 2; h.position.x = bx + (HX - bx) * e; h.position.y = Math.sin(k * Math.PI) * 1.1; h.rotation.z = Math.sin(k * Math.PI) * 0.25; });
     h.position.set(HX, 0, 0); h.rotation.z = 0; spark(new THREE.Vector3(HX, 0.15, 0), 0xd9c9a0, 8, 2.5, 0.5, 0.35); h.userData.busy = false;
   },
@@ -705,7 +713,17 @@ const STAGE = {
     FX.push({ o: null, life: 0.55, max: 0.55, upd: k => { mon.scale.setScalar(Math.max(0.001, 1 - k)); mon.position.y = k * 1.2; } });
     for (let i = 0; i < 7; i++) setTimeout(() => { if (!running || !hero) return; const a = p.clone().add(new V((Math.random() - 0.5) * 1.6, Math.random() * 1.6, (Math.random() - 0.5) * 1.2));
       fly(glowBall(i % 2 ? 0xffe27a : 0x9ae8ff, 0.55), a, center(hero, 1.3), 0.42, () => spark(center(hero, 1.3), 0xffe27a, 6, 3, 0.3, 0.35), 0.8); }, 300 + i * 70);
-    await wait(500); camAim = -0.6; camHoldT = 4.5; play('slash', 0.05); await wait(800); play('idle', 0.2);   // 勝利特寫：鏡頭推近勇者，勇者在畫面左三分之一（結算卡在中間）
+    await wait(500); camAim = -0.6; camHoldT = 3.2; camPush = 0; window.__BGM_WIN?.();   // 勝利音樂（戰鬥音樂淡出）
+    // 勝利動作（2026-12-22 重做）：原地躍起轉一圈 → 落地 → 高舉武器定格，腳下金色光環＋光柱
+    const h = hero, A = heroAnim, ry = h.rotation.y, sy = h.userData.sy ??= h.scale.y, sx = h.userData.sx ??= h.scale.x;
+    await tween(0.12, k => h.scale.set(sx * (1 + 0.08 * k), sy * (1 - 0.12 * k), sx * (1 + 0.08 * k))); h.scale.set(sx, sy, sx);
+    await tween(0.6, k => { h.position.y = Math.sin(k * Math.PI) * 1.4; h.rotation.y = ry + Math.PI * 2 * (1 - (1 - k) ** 2); if (k > 0.3 && Math.random() < 0.5) spark(center(h, 1.2), 0xffe27a, 2, 2, 0.4, 0.3); });
+    h.rotation.y = ry; h.position.y = 0;
+    if (A?.act.slash && A.raise != null) { const a = A.act.slash.reset(); a.time = A.raise; a.timeScale = 0; a.fadeIn(0.12).play(); if (A.cur && A.cur !== 'slash') A.act[A.cur]?.fadeOut(0.12); A.cur = 'slash'; }
+    const foot = new THREE.Vector3(h.position.x, 0.1, 0); flashRing(foot, 0xffe27a, 2.6); spark(center(h, 1.6), 0xffe27a, 26, 5, 0.6, 0.9); spark(foot, 0xd9c9a0, 12, 3, 0.4, 0.4); shake = 0.25;
+    const pil = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.55, 6, 24, 1, true), new THREE.MeshBasicMaterial({ color: 0xffe27a, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+    pil.position.set(h.position.x, 3, 0); scene.add(pil); FX.push({ o: pil, life: 1.6, max: 1.6, upd: k => { pil.material.opacity = 0.22 * Math.sin(k * Math.PI); pil.scale.set(1 + k * 0.4, 1, 1 + k * 0.4); } });
+    for (let i = 0; i < 6; i++) setTimeout(() => running && hero && spark(center(hero, 2.2), i % 2 ? 0xffe27a : 0xffffff, 5, 2.5, 0.5, 0.6), 250 + i * 180);   // 勝利特寫：鏡頭推近勇者，勇者在畫面左三分之一（結算卡在中間）
   },
   async heroDown() { FX.push({ o: null, life: 0.6, max: 0.6, upd: k => { hero.rotation.z = -k * 0.4; } }); await wait(700); hero.rotation.z = 0; }
 };

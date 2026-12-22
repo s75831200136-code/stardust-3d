@@ -46,7 +46,7 @@ export function battleMods(id = curHero().id) {
     crit: 0.12 * r('crit'),                        // 爆擊率（100 → 12%）
     dodge: 0.08 * r('dodge'),                      // 閃避率（100 → 8%）
     comboCap: 0.32 * r('combo'),                   // 連對加成上限（100 → +32%）
-    energy: 34 * r('wis'),                         // 答對一題加多少必殺能量（100 → 3 題集滿）
+    energy: 34 * r('wis'),                         // 答對一題加多少必殺能量（100 → 3 題集滿；2026-12-22 yi 確認維持 3 題）
     regen: r('regen'),                             // 回血倍率
     luck: 0.15 * r('luck'),                        // 勝利時金幣多一份的機率（100 → 15%）
   };
