@@ -978,6 +978,57 @@ try {
 } catch {}
 goldHud();
 const ACTS = [], TICKS = [], MINIS = [];   // 外掛模組（碎片.js 等）用的互動點、每幀更新、小地圖圖層
+
+// ════════ 生活小細節（2026-12-23）：住宅高台的曬衣繩、市集木桶上可以摸的貓 ════════
+{ let sd = 7717; const rr = () => ((sd = (sd * 16807) % 2147483647) - 1) / 2147483646;
+  // ① 曬衣繩：兩根木樁之間一條微微下垂的繩子，衣服隨風擺
+  const LA = new THREE.Vector3(-52, 0, -64.5), LB = new THREE.Vector3(-52, 0, -58); /* 住宅 1、2 之間的空地（避開 (-52,-50) 的大樹） */ LA.y = ground(LA.x, LA.z); LB.y = ground(LB.x, LB.z);
+  const postM = M(0x7a5232);
+  for (const p of [LA, LB]) { const po = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.11, 2.5, 8), postM); po.position.set(p.x, p.y + 1.25, p.z); po.castShadow = true; scene.add(po);
+    const cap = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.08, 0.1), postM); cap.position.set(p.x, p.y + 2.45, p.z); cap.rotation.y = Math.PI / 2; scene.add(cap); solidCirc(p.x, p.z, 0.3); }
+  const sag = u => 2.38 - Math.sin(Math.PI * u) * 0.35;
+  const pts = []; for (let i = 0; i <= 16; i++) { const u = i / 16; pts.push(new THREE.Vector3(LA.x, LA.y + sag(u), LA.z + (LB.z - LA.z) * u)); }
+  scene.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, 0.018, 4), M(0xe8e0d0)));
+  const CLOTH = [], cols = [0xe85a5a, 0xf0f0f0, 0x5a9ae8, 0xf0c84a, 0x8ad08a, 0xd88ac8];
+  [[0.14, 0.7, 0.9], [0.3, 0.9, 0.6], [0.47, 0.55, 0.75], [0.62, 1.0, 0.95], [0.8, 0.6, 0.55]].forEach(([u, w, h], i) => {
+    const pivot = new THREE.Group(); pivot.position.set(LA.x, LA.y + sag(u), LA.z + (LB.z - LA.z) * u); pivot.rotation.y = Math.PI / 2;
+    const cm = new THREE.MeshLambertMaterial({ color: cols[i], side: THREE.DoubleSide });
+    const c = new THREE.Mesh(new THREE.PlaneGeometry(w, h, 2, 3), cm); c.position.y = -h / 2; c.castShadow = true; pivot.add(c);
+    for (const sx of [-w / 2 + 0.08, w / 2 - 0.08]) { const pin = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.12, 0.05), M(0xa07040)); pin.position.set(sx, 0, 0); pivot.add(pin); }
+    scene.add(pivot); CLOTH.push({ pivot, ph: rr() * 6 }); });
+  // ② 貓：蜷在市集（西南攤位）木桶上，靠近可以摸
+  const STX = -12, STZ = 11, L = Math.hypot(STX, STZ), tx = -STZ / L, tz = STX / L, cx = STX + tx * 3.3 + (STX / L) * 0.5, cz = STZ + tz * 3.3 + (STZ / L) * 0.5, rot = Math.atan2(tx, tz) + 0.3;
+  const bx = cx + -1.0 * Math.cos(rot) + 0.3 * Math.sin(rot), bz = cz - -1.0 * Math.sin(rot) + 0.3 * Math.cos(rot);
+  const cat = new THREE.Group(); cat.position.set(bx, 1.17, bz); cat.rotation.y = Math.atan2(-bx, -bz) + 0.6; cat.scale.setScalar(1.3); scene.add(cat);
+  const furM = M(0xe8963a), lightM = M(0xfad8a8), darkM = M(0x2a1a10), pinkM = M(0xf0a0a0);
+  const cBody = new THREE.Mesh(new THREE.SphereGeometry(0.26, 12, 10), furM); cBody.scale.set(0.95, 0.72, 1.25); cBody.position.y = 0.17; cBody.castShadow = true; cat.add(cBody);
+  for (const k of [-0.12, 0.02, 0.16]) { const st = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.025, 4, 10, Math.PI), M(0xb86a20)); st.position.set(0, 0.2, k); st.rotation.y = Math.PI / 2; st.scale.set(1.15, 0.85, 1); cat.add(st); }
+  const cHead = new THREE.Group(); cHead.position.set(0, 0.32, 0.26); cat.add(cHead);
+  { const hd = new THREE.Mesh(new THREE.SphereGeometry(0.15, 12, 10), furM); hd.scale.set(1.1, 0.95, 1); cHead.add(hd);
+    const muz = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 6), lightM); muz.scale.set(1.2, 0.8, 0.8); muz.position.set(0, -0.04, 0.12); cHead.add(muz);
+    const nose = new THREE.Mesh(new THREE.SphereGeometry(0.018, 6, 5), pinkM); nose.position.set(0, -0.01, 0.17); cHead.add(nose);
+    for (const s2 of [-1, 1]) { const ear = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.11, 4), furM); ear.position.set(s2 * 0.08, 0.13, 0); ear.rotation.z = -s2 * 0.25; cHead.add(ear);
+      const eye = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.012, 0.01), darkM); eye.position.set(s2 * 0.06, 0.02, 0.145); eye.rotation.z = s2 * 0.15; cHead.add(eye); } }
+  const tail = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.04, 6, 14, Math.PI * 1.1), furM); tail.position.set(0.05, 0.07, -0.05); tail.rotation.x = Math.PI / 2; cat.add(tail);
+  // 愛心（摸的時候往上飄）
+  const heartTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); g.font = '52px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('💗', 32, 36); return new THREE.CanvasTexture(c); })();
+  const HEARTS = [];
+  let purr = 0, pets = +(localStorage.getItem('stardust3d-cat') || 0);
+  const lines = ['🐱 呼嚕呼嚕～貓咪瞇起眼睛', '🐱 喵～（翻身露出肚子）', '🐱 貓咪用頭蹭了蹭你的手', '🐱 呼嚕呼嚕……貓咪睡著了'];
+  ACTS.push({ x: bx, z: bz, r: 2.6, btn: '🐱 摸摸貓咪', act: () => { purr = 2.2; pets++; localStorage.setItem('stardust3d-cat', pets);
+    for (let i = 0; i < 3; i++) { const h = new THREE.Sprite(new THREE.SpriteMaterial({ map: heartTex, transparent: true, depthWrite: false })); h.scale.setScalar(0.35); h.position.set(bx + (rr() - 0.5) * 0.4, 1.7, bz + (rr() - 0.5) * 0.4); scene.add(h); HEARTS.push({ h, t: -i * 0.25 }); }
+    if (pets === 5) { window.__G?.addGold?.(5); toast('🐱 貓咪很喜歡你，從桶子後面叼來 5 枚金幣！'); } else toast(lines[(pets - 1) % lines.length]); } });
+  TICKS.push((t, dt) => {
+    CLOTH.forEach(c => { c.pivot.rotation.x = Math.sin(t * 1.6 + c.ph) * 0.18 + Math.sin(t * 3.7 + c.ph * 2) * 0.05 + 0.08; });
+    const d = Math.hypot(P.x - bx, P.z - bz);
+    if (purr > 0) { purr -= dt; cBody.scale.y = 0.72 + Math.sin(t * 22) * 0.02; tail.rotation.z = Math.sin(t * 6) * 0.3; }
+    else { cBody.scale.y = 0.72 + Math.sin(t * 1.5) * 0.025; tail.rotation.z = Math.sin(t * 0.9) * 0.15; }   // 睡覺的呼吸
+    const want = d < 5 ? Math.atan2(P.x - bx, P.z - bz) - cat.rotation.y : 0; cHead.rotation.y += (Math.max(-0.8, Math.min(0.8, ((want + Math.PI * 3) % (Math.PI * 2)) - Math.PI)) - cHead.rotation.y) * Math.min(1, dt * 3);
+    for (let i = HEARTS.length - 1; i >= 0; i--) { const o = HEARTS[i]; o.t += dt; if (o.t < 0) { o.h.visible = false; continue; } o.h.visible = true; o.h.position.y += dt * 0.6; o.h.material.opacity = Math.max(0, 1 - o.t / 1.3);
+      if (o.t > 1.3) { scene.remove(o.h); o.h.material.dispose(); HEARTS.splice(i, 1); } }
+  });
+  window.__CAT = { x: bx, z: bz };
+}
 actBtn.onclick = () => doAct();
 function doAct() {
   if (dlg.style.display === 'block') { dlg.style.display = 'none'; return; }
