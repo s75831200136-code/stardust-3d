@@ -519,7 +519,7 @@ for (let i = 0; i < SPARK_N; i++) {
   sparkSeed.push({ cx: atTower ? 0 : 0, cz: atTower ? -52 : 0, a, r, base: atTower ? 4 : 0.5, sp: 0.6 + Math.random() * 1.2, h: Math.random() * 16 });
 }
 const sparkGeo = new THREE.BufferGeometry(); sparkGeo.setAttribute('position', new THREE.BufferAttribute(sparkPos, 3));
-const SPARKS = new THREE.Points(sparkGeo, new THREE.PointsMaterial({ color: 0xffe9a0, size: 0.32, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false }));
+const SPARKS = new THREE.Points(sparkGeo, new THREE.PointsMaterial({ map: (() => { const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d'), r = g.createRadialGradient(16, 16, 0, 16, 16, 16); r.addColorStop(0, '#fff'); r.addColorStop(0.35, 'rgba(255,255,255,.85)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 32, 32); return new THREE.CanvasTexture(c); })(), color: 0xffe9a0, size: 0.32, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false }));
 scene.add(SPARKS);
 function animHero(t, dt) {
   GRASS_T.value = t;
@@ -918,7 +918,7 @@ function placeInstanced(kind, gl, list) {
   if (!list.length) return;
   const { root, norm } = instancesFor(kind, gl), meshes = [];
   root.traverse(o => { if (o.isMesh) meshes.push(o); });
-  if (kind === '大樹' || kind === '市集攤位') meshes.forEach(o => nearFade(o.material));   // 樹、攤位貼近鏡頭或擋住勇者時溶掉
+  if (kind === '大樹' || kind === '市集攤位' || kind === '路燈') meshes.forEach(o => nearFade(o.material));   // 樹、攤位、路燈貼近鏡頭或擋住勇者時溶掉
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
   meshes.forEach(src => {
     const im = new THREE.InstancedMesh(src.geometry, src.material, list.length);
