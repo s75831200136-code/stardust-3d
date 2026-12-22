@@ -305,6 +305,7 @@ function loop() {
 }
 
 // ── 對外 API ──
+let introSkip = null;   // 首領出場：點畫面跳過
 const STAGE = {
   async open(type, opt = {}) {
     if (!R) init(); R.setPixelRatio(Math.min(window.__AQ?.pr ?? 1.25, 1.25)); size(); FX.length = 0; camX = camAim = 0;   // 跟草原的自動畫質同步
@@ -378,20 +379,25 @@ const STAGE = {
     await wait(300); play('idle');
   },
   // ── 首領：對峙登場（鏡頭特寫→踏步→咆哮衝擊波→標題）──
+  skipIntro() { introSkip?.(); },
   async intro(name, sub) {
+    let skipped = false; const skipP = new Promise(r => { introSkip = () => { skipped = true; r(); }; });
+    const S = p => Promise.race([p, skipP]);   // 每一步都可以被「跳過」打斷
+    const done = () => { if (skipped) { FX.forEach(f => f.o && f.o.parent?.remove(f.o)); FX.length = 0; }   // 跳過：剩下的出場動作（走位、咆哮）一起停掉
+      introSkip = null; camOv = null; mon.userData.busy = false; mon.scale.setScalar(1); mon.position.x = MXc; document.querySelectorAll('.boss-card').forEach(c => c.remove()); };
     mon.userData.busy = true; mon.position.x = MXc + 6;
     camOv = { pos: new THREE.Vector3(MXc - 3.2, 1.6, 6.5), look: new THREE.Vector3(MXc, 2.6, 0), spd: 0.9 };
-    await moveX(mon, MXc, 1.4);
-    for (let i = 0; i < 2; i++) { shake = 0.35; spark(new THREE.Vector3(MXc - 0.8, 0.2, 0.6), 0xd9a070, 14, 3, 0.7, 0.5); await wait(260); }
+    await S(moveX(mon, MXc, 1.4)); if (skipped) return done();
+    for (let i = 0; i < 2; i++) { shake = 0.35; spark(new THREE.Vector3(MXc - 0.8, 0.2, 0.6), 0xd9a070, 14, 3, 0.7, 0.5); await S(wait(260)); if (skipped) return done(); }
     // 咆哮：身體鼓起＋三圈衝擊波＋大震動
     const roar = tween(0.9, k => { const e = Math.sin(Math.min(1, k * 1.4) * Math.PI); mon.scale.setScalar(1 + e * 0.12); });
     for (let i = 0; i < 3; i++) setTimeout(() => { const r = new THREE.Mesh(new THREE.RingGeometry(0.6, 1.0, 64), new THREE.MeshBasicMaterial({ color: 0xffa040, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
       r.position.copy(center(mon, 2.4)); r.lookAt(cam.position); scene.add(r); FX.push({ o: r, life: 0.7, max: 0.7, grow: 2.6 }); shake = 0.9; }, i * 220);
     spark(center(mon, 2.4), 0xffb050, 40, 8, 0.8, 0.9);
     const card = document.createElement('div'); card.className = 'boss-card'; card.innerHTML = `<small>首領</small><b>${name}</b><span>${sub}</span>`; document.body.appendChild(card);
-    await roar; await wait(1100); card.classList.add('out'); setTimeout(() => card.remove(), 600);
+    await S(roar); if (skipped) return done(); await S(wait(1100)); if (skipped) return done(); card.classList.add('out'); setTimeout(() => card.remove(), 600);
     camOv.k = 0; camOv.pos = (cam.userData.base || new THREE.Vector3(0, 2.6, 13.5)).clone(); camOv.look = new THREE.Vector3(0, 1.9, 0); camOv.spd = 1.6;
-    await wait(650); camOv = null; mon.userData.busy = false; mon.scale.setScalar(1);
+    await S(wait(650)); done();
   },
   // ── 首領進入下一階段：火焰氣場、身體發紅、場地變亮 ──
   async phase(n) {
