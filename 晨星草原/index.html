@@ -155,6 +155,7 @@ const TEX = (() => {
     step: flag(['#b8b0a2', '#a8a092', '#c4bcae'], '#6a6258', 4),
     wall: brick(['#8e90a6', '#9a9cb2', '#84869c', '#a2a4b8'], '#4c4e62', 8),
     cliff: rock('#857a68', 'rgba(184,170,148,A)', 'rgba(62,52,42,A)', 'rgba(92,140,70,A)'),
+    ruin: rock('#aaa596', 'rgba(222,216,200,A)', 'rgba(78,74,68,A)', 'rgba(104,146,84,A)'),   // 古代石環：淺灰風化石
     pebbles
   };
 })();
@@ -436,13 +437,27 @@ const MILL = new THREE.Group();
 }
 
 // ════════ 古代石環 ════════
+// 石柱用風化岩石紋（不是城鎮的磚），柱頂長青苔、缺角，柱腳散落碎石，外側爬藤
+const RUIN_MAT = worldMat(TEX.ruin, 2.2), RUIN_MOSS = new THREE.MeshStandardMaterial({ color: 0x5e8a3e, roughness: 1, flatShading: true }),
+  RUIN_IVY = new THREE.MeshStandardMaterial({ color: 0x3f6e2e, roughness: 1, side: THREE.DoubleSide }), RUIN_ROCK = new THREE.DodecahedronGeometry(1, 0);
+function ruinDeco(px, py, pz, w, h, d, rotY, top = true) {   // py＝柱子底部高度
+  const g = new THREE.Group(); g.position.set(px, py, pz); g.rotation.y = rotY; scene.add(g);
+  if (top) { const cap = new THREE.Mesh(new THREE.BoxGeometry(w * 0.7, 0.5, d * 0.8), RUIN_MAT); cap.position.set((rnd() - 0.5) * 0.3, h + 0.15, 0); cap.rotation.set((rnd() - 0.5) * 0.3, rnd() * 0.5, (rnd() - 0.5) * 0.35); cap.castShadow = true; g.add(cap);   // 歪掉的殘塊
+    for (let k = 0; k < 3; k++) { const mo = new THREE.Mesh(new THREE.SphereGeometry(0.35 + rnd() * 0.25, 7, 5), RUIN_MOSS); mo.scale.y = 0.35; mo.position.set((rnd() - 0.5) * w * 0.8, h - 0.02, (rnd() - 0.5) * d * 0.7); g.add(mo); } }
+  for (let k = 0; k < 4; k++) { const r = new THREE.Mesh(RUIN_ROCK, RUIN_MAT), sc = 0.18 + rnd() * 0.22; r.scale.set(sc, sc * 0.7, sc); const a = rnd() * 6.28, rr = Math.max(w, d) * 0.6 + rnd() * 0.7;
+    r.position.set(Math.cos(a) * rr, 0.35, Math.sin(a) * rr); r.rotation.set(rnd() * 3, rnd() * 3, 0); r.castShadow = true; g.add(r); }
+  for (let k = 0; k < 3; k++) { const ih = h * (0.35 + rnd() * 0.45), iv = new THREE.Mesh(new THREE.PlaneGeometry(0.22, ih), RUIN_IVY); iv.position.set(w / 2 + 0.02, 0.3 + ih / 2, (k - 1) * d * 0.3); iv.rotation.set((rnd() - 0.5) * 0.15, Math.PI / 2, 0); g.add(iv);
+    for (let j = 0; j < 4; j++) { const lf = new THREE.Mesh(new THREE.CircleGeometry(0.16, 5), RUIN_IVY); lf.position.set(w / 2 + 0.04, 0.4 + rnd() * ih, iv.position.z + (rnd() - 0.5) * 0.35); lf.rotation.y = Math.PI / 2; g.add(lf); } }
+  return g; }
 const RUNE = new THREE.Mesh(new THREE.RingGeometry(3.2, 4.2, 48), new THREE.MeshBasicMaterial({ color: 0x7ce8ff, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
 { const { x, z } = RUINS, y = H(x, z);
   RUNE.rotation.x = -Math.PI / 2; RUNE.position.set(x, y + 0.12, z); scene.add(RUNE);
-  const c = box(3, 1, 3, MAT.stone, x, y + 0.5, z); solidBox(x, z, 3, 3);
+  const c = box(3, 1, 3, RUIN_MAT, x, y + 0.5, z); solidBox(x, z, 3, 3);
   for (let i = 0; i < 11; i++) { const a = i / 11 * Math.PI * 2, r = 9, sx = x + Math.cos(a) * r, sz = z + Math.sin(a) * r;
-    if (i === 4 || i === 8) { const f = box(1.6, 1.4, 4.6, MAT.stone, sx, H(sx, sz) + 0.6, sz); f.rotation.y = a + 0.4; solidCirc(sx, sz, 1.6); continue; }   // 倒下的石柱
-    const h = 4.5 + (i % 3) * 1.2, m = box(1.6, h, 1.1, MAT.stone, sx, H(sx, sz) + h / 2 - 0.3, sz); m.rotation.y = -a; m.rotation.z = (rnd() - 0.5) * 0.12; solidCirc(sx, sz, 0.95);
+    if (i === 4 || i === 8) { const f = box(1.6, 1.4, 4.6, RUIN_MAT, sx, H(sx, sz) + 0.6, sz); f.rotation.y = a + 0.4; solidCirc(sx, sz, 1.6); ruinDeco(sx, H(sx, sz) - 0.1, sz, 1.6, 1.4, 4.6, a + 0.4, false);
+      for (let k = 0; k < 3; k++) { const mo = new THREE.Mesh(new THREE.SphereGeometry(0.4, 7, 5), RUIN_MOSS); mo.scale.y = 0.3; mo.position.set(0, 0.7, (k - 1) * 1.3); f.add(mo); } continue; }   // 倒下的石柱
+    const h = 4.5 + (i % 3) * 1.2, m = box(1.6, h, 1.1, RUIN_MAT, sx, H(sx, sz) + h / 2 - 0.3, sz); m.rotation.y = -a; m.rotation.z = (rnd() - 0.5) * 0.12; solidCirc(sx, sz, 0.95);
+    const dg = ruinDeco(0, -h / 2, 0, 1.6, h, 1.1, 0, i % 2 === 0); scene.remove(dg); m.add(dg);   // 跟著石柱一起歪；爬藤長在外側
     const glow = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.6), new THREE.MeshBasicMaterial({ color: 0x7ce8ff, transparent: true, opacity: 0.8 }));
     glow.position.set(sx - Math.cos(a) * 0.57, H(sx, sz) + h * 0.6, sz - Math.sin(a) * 0.57); glow.lookAt(x, glow.position.y, z); scene.add(glow); }
   label('古代石環', x, y + 9, z, '#bfefff', 0.9);
