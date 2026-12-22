@@ -900,6 +900,7 @@ const GRASS_T = { value: 0 };
     for (const s of STAIRS) if (x > s.x0 - 1 && x < s.x1 + 1 && z > s.z0 - 1 && z < s.z1 + 1) return true;
     for (const b of BOXES) if (x > b.x0 - 0.6 && x < b.x1 + 0.6 && z > b.z0 - 0.6 && z < b.z1 + 0.6) return true;
     for (const p of PLATS) { const e = Math.min(x - p.x0, p.x1 - x, z - p.z0, p.z1 - z); if (e > -1.2 && e < 0.8) return true; }
+    if (Math.hypot(x + 11, z - 31) < 1.9 || Math.hypot(x + 14.2, z - 28.8) < 1.3) return true;   // 野餐墊、空心木頭（2026-12-23）
     return false;
   };
   const N = 5200, im = new THREE.InstancedMesh(geo, mat, N), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), col = new THREE.Color();
@@ -1505,6 +1506,78 @@ for (const [x, z] of [[8.5, 31], [8.5, 25]]) {
   DUMMIES.push({ g, x, z, wob: 0 });
 }
 label('練習靶', 8.5, 3.6, 28, '#ffe27a', 0.8);
+// ════════ 南路旁的野餐墊（2026-12-23）：格子野餐墊、野餐籃（裡面有謎語紙條）、倒下的空心木頭裡住著一隻松鼠 ════════
+{ const PX = -11, PZ = 31, py = ground(PX, PZ);
+  const PK = new THREE.Group(); PK.position.set(PX, py, PZ); PK.rotation.y = 0.35; scene.add(PK);
+  const ck = document.createElement('canvas'); ck.width = ck.height = 128; { const g = ck.getContext('2d'); g.fillStyle = '#fff6ea'; g.fillRect(0, 0, 128, 128); g.fillStyle = 'rgba(214,58,58,.78)';
+    for (let i = 0; i < 8; i++) { g.fillRect(i * 16, 0, 8, 128); g.fillRect(0, i * 16, 128, 8); } g.fillStyle = 'rgba(170,30,30,.5)'; for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) g.fillRect(i * 16, j * 16, 8, 8); }
+  const ct = new THREE.CanvasTexture(ck); ct.colorSpace = THREE.SRGBColorSpace; ct.wrapS = ct.wrapT = THREE.RepeatWrapping; ct.repeat.set(2, 1.6);
+  const mat = new THREE.Mesh(new THREE.PlaneGeometry(2.8, 2.2), new THREE.MeshLambertMaterial({ map: ct })); mat.rotation.x = -Math.PI / 2; mat.position.y = 0.04; PK.add(mat);
+  const wick = new THREE.MeshLambertMaterial({ color: 0xb07a3a }), wickD = new THREE.MeshLambertMaterial({ color: 0x8a5a28 });
+  const bk = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.42, 0.48), wick); bk.position.set(-0.75, 0.25, -0.5); PK.add(bk);
+  for (const sx of [-1, 1]) { const lid = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.05, 0.5), wickD); lid.position.set(-0.75 + sx * 0.18, 0.48, -0.5); lid.rotation.z = sx * 0.08; PK.add(lid); }
+  const hd = new THREE.Mesh(new THREE.TorusGeometry(0.26, 0.025, 5, 12, Math.PI), wickD); hd.position.set(-0.75, 0.5, -0.5); PK.add(hd);
+  const note = new THREE.Mesh(new THREE.PlaneGeometry(0.22, 0.16), new THREE.MeshLambertMaterial({ color: 0xfff8d8, emissive: 0x332a10, side: THREE.DoubleSide })); note.position.set(-0.62, 0.53, -0.36); note.rotation.set(-1.1, 0, 0.3); PK.add(note);
+  // 盤子＋水果
+  const plate = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.24, 0.04, 14), new THREE.MeshLambertMaterial({ color: 0xf4f0e8 })); plate.position.set(0.45, 0.07, 0.2); PK.add(plate);
+  const apple = (x, z, c) => { const m = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 6), new THREE.MeshLambertMaterial({ color: c })); m.position.set(x, 0.17, z); PK.add(m); };
+  apple(0.38, 0.12, 0xd8322a); apple(0.55, 0.26, 0x8ac83a); apple(0.4, 0.32, 0xd8322a);
+  const cookies = []; for (let i = 0; i < 3; i++) { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.025, 10), new THREE.MeshLambertMaterial({ color: 0xc88a48 })); c.position.set(0.95 + i * 0.05, 0.065 + i * 0.026, -0.35); PK.add(c); cookies.push(c); }
+  const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.06, 0.14, 10), new THREE.MeshLambertMaterial({ color: 0x5a8ad8 })); cup.position.set(0.9, 0.11, 0.55); PK.add(cup);
+  // 空心木頭（松鼠的家）
+  const LX = PX - 3.2, LZ = PZ - 2.2, ly = ground(LX, LZ);
+  const logG = new THREE.Group(); logG.position.set(LX, ly + 0.38, LZ); logG.rotation.y = 0.9; scene.add(logG);
+  const bark = new THREE.MeshLambertMaterial({ color: 0x6a4a2e }), ringM = new THREE.MeshLambertMaterial({ color: 0xc8a070, side: THREE.DoubleSide }), holeM = new THREE.MeshBasicMaterial({ color: 0x1a120a });
+  const lg = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.44, 2.2, 10, 1, true), bark); lg.rotation.z = Math.PI / 2; logG.add(lg);
+  for (const sx of [-1, 1]) { const rim = new THREE.Mesh(new THREE.RingGeometry(0.26, 0.42, 12), ringM); rim.rotation.y = Math.PI / 2; rim.position.x = sx * 1.1; logG.add(rim);
+    const hole = new THREE.Mesh(new THREE.CircleGeometry(0.27, 12), holeM); hole.rotation.y = Math.PI / 2; hole.position.x = sx * 1.05; logG.add(hole); }
+  const moss = new THREE.Mesh(new THREE.SphereGeometry(0.3, 7, 5), new THREE.MeshLambertMaterial({ color: 0x5a8a3a })); moss.scale.set(1.6, 0.35, 1); moss.position.set(0.2, 0.36, 0); logG.add(moss);
+  solidCirc(LX, LZ, 1.0);
+  bakeStatic([PK, logG]);
+  const cookieLeft = cookies[2]; cookieLeft.visible = true;   // 合併後原本的不會畫；松鼠拿的那塊另外做一塊會動的
+  const myCookie = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.025, 10), new THREE.MeshLambertMaterial({ color: 0xc88a48 })); scene.add(myCookie);
+  const ckHome = new THREE.Vector3(); PK.localToWorld(ckHome.set(1.05, 0.14, -0.35)); myCookie.position.copy(ckHome);
+  // 松鼠：棕色身體＋大尾巴
+  const sq = new THREE.Group(); scene.add(sq); const fur = new THREE.MeshLambertMaterial({ color: 0xa8602a }), furL = new THREE.MeshLambertMaterial({ color: 0xe8c8a0 });
+  const sb = new THREE.Mesh(new THREE.SphereGeometry(0.13, 8, 6), fur); sb.scale.set(1, 0.9, 1.4); sb.position.y = 0.13; sq.add(sb);
+  const belly = new THREE.Mesh(new THREE.SphereGeometry(0.09, 7, 5), furL); belly.position.set(0, 0.1, 0.07); sq.add(belly);
+  const sh = new THREE.Mesh(new THREE.SphereGeometry(0.085, 8, 6), fur); sh.position.set(0, 0.24, 0.16); sq.add(sh);
+  for (const sx of [-1, 1]) { const e = new THREE.Mesh(new THREE.ConeGeometry(0.03, 0.07, 5), fur); e.position.set(sx * 0.045, 0.33, 0.14); sq.add(e);
+    const ey = new THREE.Mesh(new THREE.SphereGeometry(0.014, 5, 4), new THREE.MeshBasicMaterial({ color: 0x111111 })); ey.position.set(sx * 0.045, 0.26, 0.235); sq.add(ey); }
+  const tail = new THREE.Group(); tail.position.set(0, 0.14, -0.15); sq.add(tail);
+  for (let i = 0; i < 4; i++) { const tb = new THREE.Mesh(new THREE.SphereGeometry(0.09 + i * 0.012, 7, 5), fur); tb.position.set(0, 0.06 + i * 0.1, -0.05 - Math.sin(i * 0.9) * 0.08); tail.add(tb); }
+  sq.visible = false;
+  const holeW = new THREE.Vector3(); logG.localToWorld(holeW.set(1.15, -0.3, 0)); holeW.y = ground(holeW.x, holeW.z);
+  const dst = ckHome.clone(); dst.y = py;
+  let ph = 0, pt = 0, cd = 4, stolen = false;
+  const RIDDLES = [
+    ['什麼東西越洗越髒？', '水！'],
+    ['煮 1 顆蛋要 5 分鐘，3 顆蛋一起放進鍋子煮，要幾分鐘？', '還是 5 分鐘（一起煮）！'],
+    ['小明的媽媽有三個孩子：老大叫一一、老二叫二二，老三叫什麼？', '叫「小明」！'],
+    ['1 公斤的鐵和 1 公斤的棉花，哪一個比較重？', '一樣重，都是 1 公斤！'],
+    ['一條繩子拉直，剪 3 刀，會變成幾段？', '4 段！（切 n 刀變 n+1 段）'],
+    ['籃子裡有 5 顆蘋果，5 個人每人拿 1 顆，籃子裡卻還有 1 顆，怎麼辦到的？', '最後一個人連籃子一起拿走了！'],
+    ['什麼數字，乘上任何數，答案都是它自己？', '0！'],
+    ['一隻蝸牛爬 10 公尺高的牆，白天爬 3 公尺、晚上滑下 2 公尺，第幾天爬到頂？', '第 8 天！（第 7 天晚上在 7 公尺，第 8 天白天爬 3 公尺就到頂）'],
+  ];
+  let ri = +(localStorage.getItem('stardust3d-riddle') || 0) % RIDDLES.length, showAns = false;
+  const ACT = { x: PX, z: PZ, r: 2.6, btn: '🧺 打開野餐籃', act: () => {
+      if (!showAns) { toast('📜 紙條上寫著：「' + RIDDLES[ri][0] + '」（再按一次看答案）'); showAns = true; ACT.btn = '💡 看謎語答案'; FIND('picnic'); }
+      else { toast('💡 答案：' + RIDDLES[ri][1]); showAns = false; ACT.btn = '🧺 再拿一張紙條';
+        if (!localStorage.getItem('stardust3d-picnic')) { localStorage.setItem('stardust3d-picnic', '1'); setTimeout(() => { toast('🪙 紙條背面黏著一枚金幣！（+2 金幣）'); try { window.__G.addGold(2); } catch (e) {} }, 1600); }
+        ri = (ri + 1) % RIDDLES.length; localStorage.setItem('stardust3d-riddle', ri); } } };
+  ACTS.push(ACT);
+  TICKS.push((t, dt) => { const d = Math.hypot(P.x - PX, P.z - PZ); if (d > 30) return; cd -= dt;
+    if (ph === 0) { if (cd <= 0 && d < 9 && d > 2.2) { ph = 1; pt = 0; sq.visible = true; } return; }
+    pt += dt; const run = (a, b, k) => { sq.position.lerpVectors(a, b, k); sq.position.y = ground(sq.position.x, sq.position.z) + Math.abs(Math.sin(k * 18)) * 0.08; sq.rotation.y = Math.atan2(b.x - a.x, b.z - a.z); };
+    if (ph === 1) { const k = Math.min(1, pt / 1.6); run(holeW, dst, k); tail.rotation.x = Math.sin(t * 14) * 0.25; if (k >= 1) { ph = 2; pt = 0; } }
+    else if (ph === 2) { sq.position.y = py + 0.02 + Math.abs(Math.sin(pt * 6)) * 0.03; sq.rotation.y += dt * 0.6 * Math.sin(pt * 3);
+      if (d < 2.4 && pt > 0.3 || pt > 1.4) { ph = 3; pt = 0; stolen = true; if (d < 9) toast('🐿️ 松鼠偷了一塊餅乾，咻地跑回木頭裡了！'); } }
+    else if (ph === 3) { const k = Math.min(1, pt / 1.2); run(dst, holeW, k); myCookie.position.set(sq.position.x, sq.position.y + 0.22, sq.position.z); myCookie.rotation.set(1.3, sq.rotation.y, 0); tail.rotation.x = Math.sin(t * 16) * 0.3;
+      if (k >= 1) { ph = 4; pt = 0; sq.visible = false; myCookie.visible = false; } }
+    else if (ph === 4) { if (pt > 14) { myCookie.visible = true; myCookie.position.copy(ckHome); myCookie.rotation.set(0, 0, 0); ph = 0; cd = 20; stolen = false; } }   // 過一陣子，盤子上又會多一塊餅乾
+  });
+}
 // ════════ 小溪岸邊的睡蓮（2026-12-23）：貼著岸邊幾叢圓葉，偶爾開一朵粉紅花，跟著水輕輕晃 ════════
 { let sd = 9133; const rr = () => ((sd = (sd * 16807) % 2147483647) - 1) / 2147483646;
   const WY = -0.64, padG = new THREE.CircleGeometry(0.42, 14, 0.35, Math.PI * 2 - 0.5); padG.rotateX(-Math.PI / 2);
