@@ -40,7 +40,7 @@ window.__showErr=show;})();</script>
   #dlg{left:50%;bottom:120px;transform:translateX(-50%);width:min(620px,88vw);background:#1a3a5cee;border:2px solid #c9a227;border-radius:14px;color:#fff;padding:14px 18px;font-size:17px;display:none;pointer-events:auto}
   #dlg b{color:#ffe27a;font-size:19px}
   #dlg .x{float:right;color:#ccc;font-size:14px}
-  #toast{top:40%;left:50%;transform:translate(-50%,-50%);color:#ffe27a;font-size:28px;font-weight:bold;text-shadow:0 2px 8px #000;opacity:0;transition:opacity .4s}
+  #toast{top:40%;left:50%;transform:translate(-50%,-50%);color:#ffe27a;font-size:28px;font-weight:bold;text-shadow:0 2px 8px #000;opacity:0;transition:opacity .4s;background:#0b1a33b8;padding:10px 20px;border-radius:16px;max-width:min(86vw,720px);width:max-content;text-align:center;line-height:1.45;pointer-events:none}
 </style>
 </head>
 <body>
@@ -1374,7 +1374,7 @@ function doAct() {
     dlg.innerHTML = `<span class="x">（再按一次關閉）</span><b>${near.name}</b><br>${near.line}`; dlg.style.display = 'block';
   }
 }
-function toast(t) { toastEl.textContent = t; toastEl.style.opacity = 1; clearTimeout(toast.h); toast.h = setTimeout(() => toastEl.style.opacity = 0, 1600); }
+function toast(t) { t = String(t); toastEl.textContent = t; toastEl.style.fontSize = t.length > 26 ? '22px' : ''; toastEl.style.opacity = 1; clearTimeout(toast.h); toast.h = setTimeout(() => toastEl.style.opacity = 0, Math.min(8000, Math.max(1600, t.length * 110))); }   // 2026-12-23：長句（小知識）停留久一點、有底板好讀
 
 // 小地圖（2026-12-22 精細版）：高解析底圖、建築有影子、樹和路燈；平常放大看附近 80 公尺，點一下看全鎮；上方固定指北針
 const mini = document.getElementById('mini'), mg = mini.getContext('2d');
