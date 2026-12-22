@@ -1527,7 +1527,7 @@ label('練習靶', 8.5, 3.6, 28, '#ffe27a', 0.8);
       const tip = new THREE.Mesh(new THREE.CylinderGeometry(0.255, 0.255, 0.06, 3), woodM); tip.rotation.x = Math.PI / 2; tip.rotation.y = 0; tip.position.x = 0.8; tip.rotation.z = -Math.PI / 2; g.add(tip);
       const m = board(txt); for (const side of [1, -1]) { const f = new THREE.Mesh(new THREE.PlaneGeometry(1.48, 0.33), m); f.position.z = 0.032 * side; if (side < 0) f.rotation.y = Math.PI; g.add(f); } });
     solidCirc(x, z, 0.4); }
-  RG.traverse(o => { if (o.isMesh) { o.castShadow = true; } });
+  bakeStatic([RG]);   // 柱子、木牌合併（每塊字牌各自一個材質，兩面共用）
 }
 // ════════ 飄落的樹葉（2026-12-23）：勇者附近的大樹，偶爾飄下一片葉子，左右搖擺、打轉、落地後慢慢淡掉 ════════
 { const leafT = (() => { const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d'); g.fillStyle = '#fff';
