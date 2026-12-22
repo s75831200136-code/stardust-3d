@@ -2719,6 +2719,14 @@ function tick() {
   autoRes(dt);
   requestAnimationFrame(tick);
 }
+// 太小的東西不投影子（2026-12-23）：半徑 < 0.2 m 的小零件（眼睛、鈕扣、小裝飾）影子柔化後根本看不到，卻每個都要多畫一次陰影圖
+{ const trim = () => { const v = new THREE.Vector3(); let n = 0;
+    scene.traverse(o => { if (!o.isMesh || !o.castShadow || o.isInstancedMesh || o.isSkinnedMesh) return;
+      for (let q = o; q; q = q.parent) if (q === hero) return;
+      if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
+      o.getWorldScale(v); if (o.geometry.boundingSphere.radius * Math.max(v.x, v.y, v.z) < 0.2) { o.castShadow = false; n++; } });
+    return n; };
+  setTimeout(trim, 6000); setTimeout(() => console.log('小零件不投影', trim()), 20000); }   // 模型陸續載入，跑兩次
 // ════════ 武器街的磨刀石（2026-12-23）：木架＋水槽＋會轉的石輪；按鈕磨一把劍，火花四濺，順便講為什麼會有火花 ════════
 { const GX = -34.5, GZ = 49, gy = ground(GX, GZ);
   const wood = new THREE.MeshLambertMaterial({ color: 0x7a5232 }), dark = new THREE.MeshLambertMaterial({ color: 0x4e331d }), iron = new THREE.MeshLambertMaterial({ color: 0x45454c });
