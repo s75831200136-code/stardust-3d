@@ -932,7 +932,7 @@ const GRASS_T = { value: 0 };
     if (Math.hypot(x + 11, z - 31) < 1.9 || Math.hypot(x + 14.2, z - 28.8) < 1.3) return true;   // 野餐墊、空心木頭（2026-12-23）
     if (x > BRIDGE.x0 - 0.4 && x < BRIDGE.x1 + 0.4 && z > BRIDGE.z0 - 0.4 && z < BRIDGE.z1 + 0.4) return true;   // 石橋上不長草（2026-12-23）
     if (((x - 16.5) / 5.4) ** 2 + ((z - 29) / 10.6) ** 2 < 1) return true;   // 靶場泥土地（2026-12-23）
-    for (const [cx, cz, r] of [[17, -24, 1.85], [-38, 24.5, 1.5], [46.6, 42.2, 0.95], [44, -50.5, 0.85]]) if (Math.hypot(x - cx, z - cz) < r) return true;   // 日晷、老水井、狗窩、蜂窩
+    for (const [cx, cz, r] of [[17, -24, 1.85], [-38, 24.5, 1.5], [46.6, 42.2, 0.95], [44, -50.5, 0.85], [31.75, -19.2, 1.55]]) if (Math.hypot(x - cx, z - cz) < r) return true;   // 日晷、老水井、狗窩、蜂窩
     return false;
   };
   const N = 5200, im = new THREE.InstancedMesh(geo, mat, N), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), col = new THREE.Color();
@@ -1538,6 +1538,48 @@ for (const [x, z] of [[8.5, 31], [8.5, 25]]) {
   DUMMIES.push({ g, x, z, wob: 0 });
 }
 label('練習靶', 8.5, 3.6, 28, '#ffe27a', 0.8);
+// ════════ 小溪西岸的木水車（2026-12-23）：被溪水推著慢慢轉，葉片帶起水滴 ════════
+{ const WX = 34.75, WZ = -19.2, WY = 0.45, R = 1.5;
+  const wood = new THREE.MeshLambertMaterial({ color: 0x7a5434 }), dark = new THREE.MeshLambertMaterial({ color: 0x4e3622 }), stone = new THREE.MeshLambertMaterial({ color: 0x8a8478 });
+  const wheel = new THREE.Group(); wheel.position.set(WX, WY, WZ); scene.add(wheel);
+  for (const dx of [-0.3, 0.3]) { const rim = new THREE.Mesh(new THREE.TorusGeometry(R, 0.07, 6, 28), dark); rim.rotation.y = Math.PI / 2; rim.position.x = dx; wheel.add(rim);
+    const rim2 = new THREE.Mesh(new THREE.TorusGeometry(R * 0.45, 0.05, 6, 16), dark); rim2.rotation.y = Math.PI / 2; rim2.position.x = dx; wheel.add(rim2); }
+  for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2;
+    const pad = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.42, 0.06), wood); pad.position.set(0, Math.sin(a) * (R - 0.12), Math.cos(a) * (R - 0.12)); pad.rotation.x = -a; wheel.add(pad);
+    if (i % 2 === 0) for (const dx of [-0.3, 0.3]) { const sp = new THREE.Mesh(new THREE.BoxGeometry(0.07, R * 2, 0.07), wood); sp.position.x = dx; sp.rotation.x = a; wheel.add(sp); } }
+  const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.8, 10), dark); hub.rotation.z = Math.PI / 2; wheel.add(hub);
+  const g0 = scene.children.length;
+  const axle = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 2.1, 8), dark); axle.rotation.z = Math.PI / 2; axle.position.set(WX - 1.0, WY, WZ); scene.add(axle);
+  // 岸邊的小磨坊（木屋＋斜屋頂；水車的軸插進東牆）
+  const HX = 31.75, wallM = new THREE.MeshLambertMaterial({ color: 0xa07a50 }), roofM = new THREE.MeshLambertMaterial({ color: 0x8a3a2a });
+  const add = (geo, m, x, y, z, rx = 0, rz = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.rotation.x = rx; o.rotation.z = rz; o.castShadow = o.receiveShadow = true; scene.add(o); return o; };
+  add(new THREE.BoxGeometry(2.0, 0.3, 2.0), stone, HX, 0.15, WZ);                                   // 石基
+  add(new THREE.BoxGeometry(1.8, 1.7, 1.8), wallM, HX, 1.15, WZ);                                  // 木牆
+  for (const dz of [-0.92, 0.92]) for (const dx of [-0.92, 0.92]) add(new THREE.BoxGeometry(0.14, 1.7, 0.14), dark, HX + dx, 1.15, WZ + dz);   // 四根角柱
+  add(new THREE.BoxGeometry(1.84, 0.12, 1.84), dark, HX, 2.03, WZ);
+  for (const s of [-1, 1]) add(new THREE.BoxGeometry(2.3, 0.1, 1.35), roofM, HX, 2.48, WZ + s * 0.55, s * 0.72);   // 斜屋頂兩片（屋脊沿 x）
+  { const gab = new THREE.Shape([new THREE.Vector2(-0.9, 0), new THREE.Vector2(0.9, 0), new THREE.Vector2(0, 0.82)]);
+    for (const dx of [-0.9, 0.9]) { const gm = add(new THREE.ShapeGeometry(gab), wallM, HX + dx, 2.06, WZ); gm.rotation.y = Math.PI / 2; gm.material = wallM; } }
+  wallM.side = THREE.DoubleSide;
+  add(new THREE.BoxGeometry(0.06, 1.1, 0.7), dark, HX - 0.92, 0.85, WZ);                           // 西側的門
+  add(new THREE.BoxGeometry(0.06, 0.45, 0.5), new THREE.MeshLambertMaterial({ color: 0xffd890, emissive: 0x7a5010 }), HX - 0.2, 1.4, WZ + 0.92);   // 南側小窗（暖光）
+  for (const [x, z] of [[HX - 1.3, WZ + 0.7], [HX - 1.35, WZ - 0.6]]) add(new THREE.CylinderGeometry(0.22, 0.26, 0.55, 10), wood, x, 0.28, z);   // 門口兩個麵粉桶
+  bakeStatic(scene.children.slice(g0).filter(o => o.isMesh));
+  wheel.traverse(o => { if (o.isMesh) o.castShadow = true; });
+  queueMicrotask(() => solidCirc(HX, WZ, 1.35));
+  // 水滴：從轉上來的葉片落回水面
+  const dc = document.createElement('canvas'); dc.width = dc.height = 16; { const g = dc.getContext('2d'), r = g.createRadialGradient(8, 8, 0, 8, 8, 8); r.addColorStop(0, 'rgba(235,250,255,1)'); r.addColorStop(1, 'rgba(235,250,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 16, 16); }
+  const dm = new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(dc), transparent: true, depthWrite: false, opacity: 0.85 });
+  const DR = []; for (let i = 0; i < 14; i++) { const sp = new THREE.Sprite(dm); sp.scale.setScalar(0.12); sp.visible = false; scene.add(sp); DR.push({ sp, vy: 0, on: false }); }
+  let nextDrop = 0, last = 0;
+  TICKS.push((t, dt) => { if (Math.abs(P.x - WX) > 45 || Math.abs(P.z - WZ) > 45) return;
+    wheel.rotation.x -= dt * 0.55;   // 溪水往南流（+z）→ 下緣被推向 +z（繞 x 軸負方向轉）
+    nextDrop -= dt;
+    if (nextDrop <= 0) { nextDrop = 0.07; const d = DR.find(q => !q.on); if (d) { const a = Math.PI * (0.15 + Math.random() * 0.5); d.on = true; d.sp.visible = true; d.vy = 0;
+        d.sp.position.set(WX + (Math.random() - 0.5) * 0.6, WY + Math.sin(a) * R, WZ + Math.cos(a) * R * 1.0); } }
+    for (const d of DR) if (d.on) { d.vy -= 9.8 * dt; d.sp.position.y += d.vy * dt; if (d.sp.position.y < -0.66) { d.on = false; d.sp.visible = false; } }
+  });
+}
 // ════════ 泥土路上的腳印（2026-12-23）：勇者走在泥土路／靶場泥地上會留下左右交錯的小腳印，約 9 秒慢慢淡掉 ════════
 { const N = 48, c = document.createElement('canvas'); c.width = 32; c.height = 64;
   { const g = c.getContext('2d'); g.fillStyle = '#fff'; g.beginPath(); g.ellipse(16, 22, 10, 17, 0, 0, Math.PI * 2); g.fill(); g.beginPath(); g.ellipse(16, 51, 8, 10, 0, 0, Math.PI * 2); g.fill(); }
