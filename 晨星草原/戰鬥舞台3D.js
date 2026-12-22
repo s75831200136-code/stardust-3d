@@ -263,7 +263,7 @@ function loop() {
   const base = cam.userData.base || new THREE.Vector3(0, 2.6, 13.5);
   camX += (camAim - camX) * Math.min(1, dt * 7);
   cam.position.set(base.x + camX + Math.sin(t * 0.3) * 0.4 + (Math.random() - 0.5) * shake, base.y + (Math.random() - 0.5) * shake, base.z - camPush);
-  cam.lookAt(camX * 0.8, 1.9, 0); shake *= 0.86; camPush *= 0.96;
+  cam.lookAt(camX * 0.8, 1.9, 0); { const f = dt * 60; shake *= Math.pow(0.86, f); camPush *= Math.pow(0.96, f); }   // 依時間衰減
   R.render(scene, cam);
 }
 

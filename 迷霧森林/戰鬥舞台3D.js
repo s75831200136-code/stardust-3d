@@ -373,7 +373,7 @@ function loop() {
   cam.lookAt(camX * 0.8, 1.9, 0);
   if (camOv) { camOv.k = Math.min(1, (camOv.k || 0) + dt * camOv.spd); const e = camOv.k * camOv.k * (3 - 2 * camOv.k);   // 首領對峙等特寫鏡頭
     cam.position.lerp(camOv.pos, e); cam.position.x += (Math.random() - 0.5) * shake; cam.position.y += (Math.random() - 0.5) * shake; cam.lookAt(camOv.look); }
-  shake *= 0.86; camPush *= 0.96;
+  { const f = dt * 60; shake *= Math.pow(0.86, f); camPush *= Math.pow(0.96, f); }   // 依時間衰減：60Hz、120Hz、慢機器的鏡頭回彈速度都一樣
   R.render(scene, cam);
 }
 
