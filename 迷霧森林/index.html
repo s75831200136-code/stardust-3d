@@ -752,6 +752,9 @@ loadGLB('大樹').then(gl => placeInstanced('大樹', gl, PROPS.大樹)).catch((
   const walls = [];
   for (const [ox, oz, tx, tz] of [[-(W - 12), 0, 0, 1], [W - 12, 0, 0, 1], [0, -(W - 12), 1, 0], [0, W - 12, 1, 0]])
     walls.push({ ox, oz, tx, tz, dx: Math.sign(ox), dz: Math.sign(oz), s0: 0, s1: 4, len: W - 14, skip: (x, z) => ox > 0 && Math.abs(z - ENT.z) < 16 });
+  // 西南高台的懸崖（北面 z≈20～23、東面 x≈7～10），兩條坡道留空
+  walls.push({ ox: -45, oz: 20, tx: 1, tz: 0, dx: 0, dz: 1, s0: 0, s1: 3, len: 51, skip: x => x > RAMP_A.x0 - 3 && x < RAMP_A.x1 + 3 || x > 4 });
+  walls.push({ ox: 10, oz: 61, tx: 0, tz: 1, dx: -1, dz: 0, s0: 0, s1: 3, len: 36, skip: (x, z) => z > RAMP_B.z0 - 3 && z < RAMP_B.z1 + 3 || z < 26 });
   let k = 0;
   for (const w of walls) for (let u = -w.len; u < w.len; u += 1.2 + r3() * 2.2) {
     if (r3() < 0.2) continue; const bx = w.ox + w.tx * u, bz = w.oz + w.tz * u; if (w.skip(bx, bz)) continue;
