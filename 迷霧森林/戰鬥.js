@@ -223,6 +223,33 @@ css.textContent = `
 #battle.danger::after{opacity:1;animation:btheart 1.1s ease-in-out infinite}
 @keyframes btheart{0%,40%,100%{opacity:.55}15%{opacity:1}55%{opacity:.9}}
 @media (max-height:520px){.bt-boss .bt-weak{display:none}.bt-next{font-size:11px;padding:1px 16px;margin-top:2px}#battle::after{box-shadow:inset 0 0 70px 16px #d0101099}}
+/* ── 遭遇轉場：畫面暗下→金色劍光斜劈→「遭遇！」→ 畫面沿劍痕裂開露出戰場 ── */
+.bt-enc{position:fixed;inset:0;z-index:900;pointer-events:none;overflow:hidden;font-family:'Microsoft JhengHei',sans-serif}
+.bt-enc .hf{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 50%,#1a2350 0%,#05071a 75%);animation:encIn .16s ease-out both;transition:transform .5s cubic-bezier(.6,0,.4,1),opacity .5s}
+.bt-enc .hf.a{clip-path:polygon(0 0,100% 0,100% 38%,0 62%)}.bt-enc .hf.b{clip-path:polygon(0 62%,100% 38%,100% 100%,0 100%)}
+.bt-enc.open .hf.a{transform:translate(-6%,-70%) rotate(-4deg);opacity:.6}.bt-enc.open .hf.b{transform:translate(6%,70%) rotate(-4deg);opacity:.6}
+@keyframes encIn{from{opacity:0}to{opacity:1}}
+.bt-enc .bl{position:absolute;left:50%;top:50%;width:140%;height:6px;transform:translate(-50%,-50%) rotate(var(--ang)) scaleX(0);background:linear-gradient(90deg,#fff0 0%,#fff 40%,#ffe27a 70%,#fff0 100%);box-shadow:0 0 18px #ffd34a,0 0 40px #ffb43a;animation:encBl .3s .16s cubic-bezier(.3,0,.2,1) forwards}
+@keyframes encBl{to{transform:translate(-50%,-50%) rotate(var(--ang)) scaleX(1)}}
+.bt-enc.open .bl{opacity:0;transition:opacity .25s}
+.bt-enc .tx{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;color:#fff;opacity:0;animation:encTx .45s .3s cubic-bezier(.2,1.6,.4,1) forwards}
+.bt-enc .tx b{display:block;font-size:min(13vmin,92px);font-weight:900;letter-spacing:.12em;background:linear-gradient(#fffbe8,#ffe27a 45%,#d9961a);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 4px 0 #5a3400) drop-shadow(0 0 18px #ffb43a)}
+.bt-enc .tx span{display:inline-block;margin-top:4px;font-size:min(4.6vmin,26px);font-weight:bold;letter-spacing:.2em;padding:3px 22px;background:linear-gradient(90deg,#0000,#000a 20%,#000a 80%,#0000);text-shadow:0 0 10px #7cb8ff}
+@keyframes encTx{0%{opacity:0;transform:translateY(-50%) scale(2.2)}100%{opacity:1;transform:translateY(-50%) scale(1)}}
+.bt-enc.open .tx{opacity:0!important;transform:translateY(-50%) scale(1.4)!important;transition:all .3s;animation:none}
+/* ── 連擊計數器：勇者血條下方的大數字（2 連起出現；5 連轉橘火、8 連金光）── */
+.bt-cmb{position:absolute;left:22px;top:150px;z-index:31;pointer-events:none;font-family:'Microsoft JhengHei',sans-serif;text-align:center;opacity:0;transform:scale(.6);transition:opacity .25s,transform .25s}
+.bt-cmb.on{opacity:1;transform:none}
+.bt-cmb b{display:block;font:italic 900 54px/1 'Arial Black','Microsoft JhengHei',sans-serif;color:#eaf6ff;-webkit-text-stroke:2px #1a3a6a;text-shadow:0 0 14px #7cc8ff}
+.bt-cmb span{display:block;font-size:17px;font-weight:900;color:#fff;letter-spacing:4px;text-shadow:0 2px 4px #000}
+.bt-cmb small{display:block;font-size:12.5px;color:#ffe27a;font-weight:bold;text-shadow:0 1px 3px #000}
+.bt-cmb.t2 b{color:#ffd07a;-webkit-text-stroke-color:#7a2a00;text-shadow:0 0 16px #ff7a2a,0 0 30px #ff5a00}
+.bt-cmb.t3 b{background:linear-gradient(#fff,#ffe27a 40%,#ff9a3a 70%,#ff4aa0);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-stroke:0;filter:drop-shadow(0 2px 0 #6a2a00) drop-shadow(0 0 14px #ffd34a)}
+.bt-cmb.bump b{animation:cmbB .4s cubic-bezier(.2,1.8,.4,1)}
+@keyframes cmbB{0%{transform:scale(1.8)}100%{transform:scale(1)}}
+.bt-cmb.brk{opacity:0;transform:translateY(30px) rotate(-12deg) scale(.8);transition:all .6s ease-in}
+.bt-cmb .brkt{position:absolute;left:0;right:0;top:20px;font-size:16px;font-weight:900;color:#ff8a8a;white-space:nowrap;text-shadow:0 2px 4px #000}
+@media (max-height:520px){.bt-cmb{left:12px;top:92px}.bt-cmb b{font-size:34px}.bt-cmb span{font-size:12px;letter-spacing:2px}.bt-cmb small{font-size:10px}}
 `;
 document.head.appendChild(css);
 
@@ -326,12 +353,23 @@ async function drawQuestions(type, n, lv = 1, boss = false) {
 }
 
 const KIND_TXT = { pounce: '🦁 烈焰飛撲', roar: '📢 咆哮衝擊波', meteor: '☄️ 星焰流星雨' };   // 首領下一招預告
+// 遭遇轉場（一般魔物；首領有自己的登場）：蓋住載入時間，至少播 0.9 秒才裂開
+function encounter(type, lv) {
+  const el = document.createElement('div'); el.className = 'bt-enc';
+  el.innerHTML = `<div class="hf a"></div><div class="hf b"></div><div class="bl"></div><div class="tx"><b>遭遇！</b><span>Lv${lv} ${type}</span></div>`;
+  el.style.setProperty('--ang', -Math.atan(0.24 * innerHeight / innerWidth) + 'rad');   // 劍光角度＝裂縫角度（裂縫：左 62% → 右 38%）
+  document.body.appendChild(el); const t0 = performance.now();
+  return { async done() { const left = 900 - (performance.now() - t0); if (left > 0) await new Promise(r => setTimeout(r, left));
+    el.classList.add('open'); setTimeout(() => el.remove(), 550); } };
+}
 async function run({ type, lv, boss = false, first = false, why = '', reward = '' }) {   // reward：勝利畫面上先預告這場拿到什麼
   import('../資料/冒險手冊.js').then(m => m.dexSeen(type)).catch(() => {});   // 圖鑑：見過
   inBattle = true;
   const H = HERO(); if (H.hp == null) H.hp = maxHp() * hpFrac(); H.hp = Math.max(H.hp, maxHp() * 0.3);   // 至少帶 30% 血開打
   const N = boss ? 14 : 8;
+  const encP = boss ? null : encounter(type, lv);
   const [qs] = await Promise.all([drawQuestions(type, N, lv, boss), STAGE.open(boss ? '星焰獅王' : type, { boss })]);
+  if (encP) await encP.done();
   BTL.classList.toggle('bossfight', boss);
   const lvGap = Math.max(-3, Math.min(6, lv - H.lv));
   const monMax = Math.round(baseAtk() * (boss ? 9 : 4.6) * (1 + lvGap * 0.08));   // 用基礎攻擊算，換勇者不會讓魔物變硬
@@ -387,6 +425,20 @@ async function run({ type, lv, boss = false, first = false, why = '', reward = '
   function danger() {   // 勇者血量低：畫面四周紅色危機框＋心跳
     const lo = H.hp > 0 && H.hp / maxHp() <= 0.3; BTL.classList.toggle('danger', lo);
   }
+  // ── 連擊計數器（BTL 上，不跟著血條重畫） ──
+  var cmbEl, cmbLast;   // var：第一次畫血條時就會用到
+  function cmbRender() {
+    if (!cmbEl) { cmbEl = document.createElement('div'); cmbEl.className = 'bt-cmb'; BTL.appendChild(cmbEl); }
+    const c = B.combo, hb = bars.querySelector('.bt-hero');
+    if (hb) { const r = hb.getBoundingClientRect(), R0 = BTL.getBoundingClientRect(); cmbEl.style.top = (r.bottom - R0.top + 8) + 'px'; cmbEl.style.left = (r.left - R0.left + 6) + 'px'; }   // 貼在勇者血條正下方
+    if (c >= 2) { const pct = Math.round(Math.min(MD.comboCap, (c - 1) * 0.08) * 100);
+      cmbEl.className = 'bt-cmb on ' + (c >= 8 ? 't3' : c >= 5 ? 't2' : 't1');
+      cmbEl.innerHTML = `<b>${c}</b><span>連擊！</span><small>傷害 +${pct}%</small>`;
+      if (c !== cmbLast) { void cmbEl.offsetWidth; cmbEl.classList.add('bump'); } }
+    else if (cmbLast >= 2 && c === 0) { cmbEl.innerHTML += '<div class="brkt">💔 連擊中斷</div>'; cmbEl.className = 'bt-cmb on'; void cmbEl.offsetWidth; cmbEl.classList.add('brk'); }
+    else if (c < 2 && cmbLast < 2) cmbEl.className = 'bt-cmb';
+    cmbLast = c;
+  }
   // ── 戰鬥要素：⭐挑戰題、🎯弱點科目、⚡神速作答、💢魔物蓄力 ──
   function weakS() { return WEAK[name] || WEAK[type] || []; }
   function grpS(s) { return s === 'poetry' ? 'chinese' : s; }
@@ -435,7 +487,7 @@ async function run({ type, lv, boss = false, first = false, why = '', reward = '
     const hb = bars.querySelector('.bt-hero'), mb = bars.querySelector('.bt-mon') || bars.querySelector('.bt-boss');
     const hc = chips(B.st.h, 'h', 0), mc = chips(B.st.m, 'm', B.burn) + (B.charge ? '<span class="st-chip bad chg" style="--c:#ff5a2a" title="蓄力中：答錯會受到 1.8 倍傷害；答對可以打斷">💢<em>!</em></span>' : '') + (weakS().length ? `<span class="bt-weak">🎯 弱點：${weakS().map(k => SUBJ[k]).join('、')}</span>` : '');
     if (hb && hc) hb.insertAdjacentHTML('beforeend', `<div class="bt-st">${hc}</div>`);
-    danger();
+    danger(); cmbRender();
     if (boss && mb && B.hp > 0) { const k = nextKind(), a = BOSS_AIL[k], d = ST[a[0]]; mb.insertAdjacentHTML('beforeend', `<div class="bt-next${B.charge ? ' chg' : ''}">下一招：<b>${KIND_TXT[k]}</b>　答錯可能${d.i}${d.n}${B.charge ? '　<em>💢 蓄力中 ×1.8</em>' : ''}</div>`); }
     if (mb && mc) mb.insertAdjacentHTML('beforeend', `<div class="bt-st">${mc}</div>`);
     const more = hb?.querySelector('.bh-more'); if (more) for (const [k, n] of Object.entries(B.st.h)) if (ST[k]) more.insertAdjacentHTML('beforeend', `<span style="grid-column:1/-1">${ST[k].i} ${ST[k].n}：${ST[k].d}（還剩 ${n} 回合）</span>`);
@@ -584,7 +636,7 @@ async function run({ type, lv, boss = false, first = false, why = '', reward = '
   rbox.style.display = 'flex'; countUp(rbox);
   await new Promise(r => rbox.querySelector('button').onclick = r);
   PANEL.removeEventListener('click', onPot); setHpFrac(HERO().hp / maxHp());
-  rbox.style.display = 'none'; BTL.classList.remove('danger'); bars.innerHTML = ''; PANEL.innerHTML = ''; STAGE.close(); BTL.classList.remove('bossfight');
+  rbox.style.display = 'none'; BTL.classList.remove('danger'); cmbEl?.remove(); bars.innerHTML = ''; PANEL.innerHTML = ''; STAGE.close(); BTL.classList.remove('bossfight');
   if (result === 'lose') H.hp = maxHp() * 0.5;
   inBattle = false;
   return result;
