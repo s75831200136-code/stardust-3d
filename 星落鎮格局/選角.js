@@ -102,7 +102,12 @@ function gainExp(n) {
 }
 // 形態工具
 const tierOf = h => S.armor[h.id] || 0;   // 防具階級（3D 版防具上線後由商店設定；目前都是 0）
-const isOpen = (h, fm) => prog(h.id).lv >= fm.lv || (fm.armor && tierOf(h) >= fm.armor);
+// 進化試煉（進化試煉.js）：S.evo[勇者] = 已通過到第幾個形態；等級到了只是「可以挑戰」，不會自動變身
+S.evo ||= {};
+for (const h of HEROES) if (S.evo[h.id] == null) { const lv = prog(h.id).lv; let k = 0; FORMS[h.id].forEach((fm, i) => { if (i && fm.f && lv >= fm.lv) k = i; }); S.evo[h.id] = k; }   // 舊存檔：原本已解鎖的保留
+const evoN = h => S.evo[h.id] | 0;
+const isOpen = (h, fm) => FORMS[h.id].indexOf(fm) <= evoN(h) || (fm.armor && tierOf(h) >= fm.armor);
+const canTry = (h, i) => i === evoN(h) + 1 && !!FORMS[h.id][i]?.f;   // 下一個形態、模型已做好 → 可以去試煉
 const openForms = h => FORMS[h.id].map((fm, i) => ({ fm, i })).filter(o => o.fm.f && isOpen(h, o.fm)).map(o => o.i);
 function formIdx(h) {   // 目前穿的形態；存的值無效就用已解鎖的最高形態
   const ok = openForms(h), v = S.form[h.id];
@@ -120,13 +125,13 @@ function evolve(h, lv0) {
   const lv = prog(h.id).lv, crossed = FORMS[h.id].map((fm, i) => ({ fm, i })).filter(o => o.fm.lv > lv0 && o.fm.lv <= lv);
   if (!crossed.length) return;
   const ready = crossed.filter(o => o.fm.f).pop();
-  if (ready) { S.form[h.id] = ready.i; save(); wearForm(h); evoFx(`✨ 形態進化！`, `${h.name} → ${ready.fm.name}`); }
+  if (ready) toast(`🌟 ${h.name} 達到 Lv ${ready.fm.lv}！到勇者殿堂（H）的形態欄挑戰「${ready.fm.name}」進化試煉`);
   else { const o = crossed.pop(); toast(`🌟 ${h.name} 達到「${o.fm.name}」等級！（新外觀製作中）`); }
 }
 // Q 鍵／🛡 鈕：在已解鎖的形態間切換
 function cycleForm() {
   const h = byId(S.cur), ok = openForms(h);
-  if (ok.length < 2) { const nx = FORMS[h.id].find(fm => !isOpen(h, fm)); toast(nx ? `下一個形態「${nx.name}」在 Lv ${nx.lv} 解鎖` : '這位勇者目前只有一套外觀'); return; }
+  if (ok.length < 2) { const nx = FORMS[h.id].find(fm => !isOpen(h, fm)); toast(nx ? (prog(h.id).lv >= nx.lv ? `到勇者殿堂（H）挑戰「${nx.name}」的進化試煉` : `下一個形態「${nx.name}」：Lv ${nx.lv} 後挑戰進化試煉`) : '這位勇者目前只有一套外觀'); return; }
   const i = ok[(ok.indexOf(formIdx(h)) + 1) % ok.length]; S.form[h.id] = i; save();
   wearForm(h, `🛡 換上「${FORMS[h.id][i].name}」`);
 }
@@ -225,6 +230,8 @@ css.textContent = `
 #evoFx span{margin-top:6px;font-size:24px;font-weight:bold;color:#fff;text-shadow:0 0 12px #ffcf4a,0 2px 4px #000}
 @keyframes evo{0%{opacity:0;transform:scale(.6)}15%{opacity:1;transform:scale(1.08)}25%{transform:scale(1)}80%{opacity:1}100%{opacity:0}}
 #hall .forms{display:flex;gap:6px;flex-wrap:wrap}
+#hall .fm .evo{margin-top:3px;font:bold 12.5px 'Microsoft JhengHei',sans-serif;padding:3px 8px;border-radius:8px;border:1.5px solid #ffe27a;background:linear-gradient(#ffd34a,#c98a10);color:#2a1800;cursor:pointer;animation:evoB 1.4s ease-in-out infinite}
+@keyframes evoB{50%{box-shadow:0 0 12px #ffe27a}}
 #hall .abil div{display:flex;gap:10px;align-items:baseline;font-size:14.5px;line-height:1.6;color:#e2e7f6;padding:5px 0;border-bottom:1px dashed #ffffff18}
 #hall .abil i{flex:0 0 82px;font-style:normal;font-weight:bold;color:#ffe27a;font-size:13.5px}
 #hall .abil small{display:block;margin-top:5px;font-size:12px;color:#8f9cc8}
@@ -413,7 +420,7 @@ function giveSword(s) {
   // Tripo 生成的耍劍動作（只取動畫，不用那個檔的網格：它自帶一把劍）→ 殿堂裡循環播放
   const mx = s.mixer;
   (flourishSrc ||= new Promise(ok => loader.load(`../模型/角色/${encodeURIComponent('勇者_耍劍')}.glb`, gl => ok(gl.animations[0] || null), undefined, () => ok(null)))).then(clip => {
-    if (!clip || s.mixer !== mx) return;
+    if (!clip || s.mixer !== mx || s.file !== '勇者_動作') return;   // 耍劍動作是照初始衣服的骨架做的，套到其他形態會扭成倒地 → 其他形態用自己的待機
     s.act.flourish = mx.clipAction(clip); s.act.flourish.setLoop(THREE.LoopRepeat);
     play(s, 'flourish', 0.3);
   });
@@ -469,7 +476,7 @@ function render() {
     <h4>能力</h4><div class="stats">${STATS.map(([k, n, ic, c, tip]) => `<div class="row" title="${tip}"><span>${ic} ${n}</span><div class="bar"><i style="width:${Math.min(100, stat(h, k) / 1.8)}%;background:${c}"></i></div><em>${stat(h, k)}</em></div>`).join('')}</div>
     <div class="stip">點一下能力，看它在戰鬥中的用途</div>
     <h4>形態</h4><div class="forms">${FORMS[h.id].map((fm, i) => { const ok = fm.f && isOpen(h, fm), now = ok && i === formIdx(h);
-      return `<div class="fm ${ok ? 'ok' : ''} ${now ? 'now' : ''} ${fm.main ? '' : 'sub'}"><b>${now ? '★ ' : ok ? '✔ ' : !fm.f ? '🛠 ' : '🔒 '}${fm.main || fm.name}</b>${fm.main ? fm.name + '<br>' : ''}${!fm.f ? '製作中' : ok ? (now ? '穿著中' : '已解鎖') : 'Lv ' + fm.lv}</div>`; }).join('')}</div>
+      return `<div class="fm ${ok ? 'ok' : ''} ${now ? 'now' : ''} ${fm.main ? '' : 'sub'}"><b>${now ? '★ ' : ok ? '✔ ' : !fm.f ? '🛠 ' : '🔒 '}${fm.main || fm.name}</b>${fm.main ? fm.name + '<br>' : ''}${!fm.f ? '製作中' : ok ? (now ? '穿著中' : '已解鎖') : canTry(h, i) ? (p.lv >= fm.lv ? `<button class="evo" data-f="${i}">⚔ 進化試煉</button>` : `Lv ${fm.lv} 可挑戰`) : `Lv ${fm.lv}＋試煉`}</div>`; }).join('')}</div>
     <h4>勇者能力</h4><div class="abil">
       <div><i>⚔ 答題戰鬥</i>${h.battle}</div><div><i>🧭 探索</i>${h.explore}</div><div><i>💥 必殺技</i>${h.ult}</div>
       <small>※ 答題、探索、必殺能力在戰鬥系統上線後生效</small></div>
@@ -478,6 +485,9 @@ function render() {
     <div class="note">遊戲進度會自動存檔・金幣共用、等級各自分開</div>`;
   $('.tabs').innerHTML = slots.map((s, i) => `<button class="tab ${i === sel ? 'on' : ''}" data-i="${i}" style="--c:${s.h.color}">${s.h.icon} ${s.h.name}<small>Lv ${prog(s.h.id).lv}${S.cur === s.h.id ? '・上次使用' : ''}</small></button>`).join('');
   $('.go').onclick = enter;
+  $('.forms').onclick = e => { const b = e.target.closest('.evo'); if (!b) return; const i = +b.dataset.f, fm = FORMS[h.id][i];
+    import('./進化試煉.js').then(m => m.openTrial({ hero: h, form: fm, k: i, lv: prog(h.id).lv, needLv: fm.lv, onFail: render,
+      onPass: () => { S.evo[h.id] = i; S.form[h.id] = i; save(); if (h.id === S.cur && inGame) wearForm(h); const sl = slots.find(x => x.h === h); if (sl) loadSlot(sl); render(); evoFx('✨ 形態進化！', `${h.name} → ${fm.name}`); } })); };
   $('.stats').onclick = e => { const r = e.target.closest('.row'); if (!r) return; $('.stats').querySelectorAll('.row').forEach(x => x.classList.toggle('pk', x === r));
     $('.stip').innerHTML = `<b style="color:#ffe27a">${r.querySelector('span').textContent}</b>：${r.title}`; };
 }
