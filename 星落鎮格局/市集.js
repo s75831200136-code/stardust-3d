@@ -22,6 +22,7 @@ css.textContent = `
 .pshop .mat{display:flex;align-items:center;gap:8px;background:#ffffff12;border:1px solid #ffffff2a;border-radius:12px;padding:8px 10px}
 .pshop .mat .mi{width:34px;height:34px;flex:none;margin-right:-2px}.pshop .mat .mi svg{width:100%;height:100%;filter:drop-shadow(0 2px 3px #0006)}
 .pshop .mat .n{flex:1;font-size:15.5px}.pshop .mat .n small{display:block;color:#ffe9b0;font-size:13px}
+.pshop .mat{flex-wrap:wrap}.pshop .mat button[data-sellall]{background:linear-gradient(#bff0a0,#5cb030);color:#1a3a00}
 .pshop .mat button{padding:6px 12px;border:none;border-radius:16px;font-weight:bold;font-size:14.5px;cursor:pointer;background:linear-gradient(#ffe27a,#f0a020);color:#4a2a00}
 .pshop .mat.keep{opacity:.6}.pshop .mat.keep button{background:#556;color:#aab;cursor:default}
 .pshop h3{margin:14px 0 4px;color:#ffe27a;font-size:18px}
@@ -44,7 +45,7 @@ function render(msg) {
     <h3>💰 賣材料</h3>
     ${mats.length ? `<div class="grid">${mats.map(([n, q]) => BOSS_ONLY.has(n)
       ? `<div class="mat keep"><div class="mi">${itemIcon(n, 40)}</div><div class="n">${n} ×${q}<small>首領的寶物，不收購</small></div><button disabled>留著</button></div>`
-      : `<div class="mat"><div class="mi">${itemIcon(n, 40)}</div><div class="n">${n} ×${q}<small>一個 💰 ${priceOf(n)}</small></div><button data-sell="${n}">賣 1 個</button></div>`).join('')}</div>`
+      : `<div class="mat"><div class="mi">${itemIcon(n, 40)}</div><div class="n">${n} ×${q}<small>一個 💰 ${priceOf(n)}</small></div><button data-sell="${n}">賣 1 個</button>${q > 1 ? `<button data-sellall="${n}">全部賣（💰 ${priceOf(n) * q}）</button>` : ''}</div>`).join('')}</div>`
       : '<div class="empty">背包裡還沒有材料。去草原、森林打魔物，就會掉材料喔！</div>'}
     <button class="close">離開（Esc）</button></div>`;
 }
@@ -54,6 +55,12 @@ el.addEventListener('click', e => {
   if (b.dataset.buy === 'cookie') {
     const c = POTIONS.find(p => p.id === 'cookie'); if (G.getGold() < c.price) return render('金幣不夠喔……賣一點材料就有了！');
     G.addGold(-c.price); const n = addPotion('cookie', 1); toast(`🍪 買了一片星星餅乾（共 ${n} 片）`); render('熱呼呼的，趁熱帶走吧！');
+  }
+  const all = b.dataset.sellall;   // 2026-12-23：一次賣掉同一種材料
+  if (all) {
+    const S = readBag(), q = S.bag?.[all] || 0; if (!(q > 0) || BOSS_ONLY.has(all)) return;
+    delete S.bag[all]; writeBag(S); G.addGold(priceOf(all) * q);
+    toast(`💰 賣出${all} ×${q}，+${priceOf(all) * q} 金幣`); return render(`${q} 個${all}全部收下了，謝謝你！`);
   }
   const n = b.dataset.sell;
   if (n) {

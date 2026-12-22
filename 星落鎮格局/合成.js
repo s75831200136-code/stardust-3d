@@ -147,7 +147,7 @@ function chooser() {
 }
 pick.addEventListener('click', e => {
   const p = e.target.closest('button')?.dataset.p; if (!p) return; pick.style.display = 'none';
-  if (p === 'armor') armorOpen?.(); if (p === 'craft') openCraft();
+  if (p === 'armor') (window.__ARMOR?.open || armorOpen)?.(); if (p === 'craft') openCraft();   // 2026-12-23：直接開防具鋪（以前 armorOpen 會被鎮民.js 的包裝換掉，按了只會再跳出這個選單）
 });
 (function hook(n = 0) {
   iwa = NPCS.find(q => q.name === '鍛造師傅・岩爺');
@@ -155,7 +155,7 @@ pick.addEventListener('click', e => {
   sign = G.label(`合成・Lv${OPEN_LV} 開放`, iwa.x, G.ground(iwa.x, iwa.z) + 4.4, iwa.z, '#ffd77a', 0.55);
   TICKS.push(() => {
     // 防具.js 晚一點才掛上自己的 act：把它收下來，換成選單
-    if (iwa.act !== chooser) { if (iwa.act) armorOpen = iwa.act; iwa.act = chooser; iwa.btn = '🔨 找岩爺'; }
+    if (iwa.act !== chooser && iwa.__shopAct !== chooser) { if (iwa.act) armorOpen = iwa.act; iwa.act = chooser; iwa.btn = '🔨 找岩爺'; }   // 鎮民.js 已經包好（有任務先講任務、講完才開選單）就不要再換掉
     if (++tk % 30) return;
     sign.visible = !isOpenShop();
     const far = Math.hypot(iwa.x - P.x, iwa.z - P.z) > 6;
