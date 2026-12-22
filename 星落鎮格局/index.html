@@ -766,7 +766,7 @@ TREES.forEach(([x, z], i) => tree(x, z, 0.8 + (i * 37 % 10) / 20));
 // 大樹換成 Tripo 模型（高 7.6）後：樹幹半徑約 1.09s、偏離模型中心 (0.335s, 0.045s)，原本 0.9 的圈放在中心，勇者會半個身子卡進樹幹
 PROPS.大樹.forEach(p => { const a = p.rot - Math.PI / 2, ox = 0.335 * p.s, oz = 0.045 * p.s;
   TRUNKS.push({ x: p.x + ox * Math.cos(a) + oz * Math.sin(a), z: p.z - ox * Math.sin(a) + oz * Math.cos(a), r: 1.09 * p.s }); });
-for (let i = 0; i < 26; i++) { const a = i * 2.39, r = 26 + (i * 13 % 30); const x = Math.cos(a) * r, z = Math.sin(a) * r; if (Math.abs(x) < 6 || Math.abs(z) < 5 || (x > 30 && x < 44)) continue; const b = new THREE.Mesh(new THREE.IcosahedronGeometry(1.1, 0), MAT.leaf2); b.position.set(x, ground(x, z) + 0.8, z); b.castShadow = true; scene.add(b); rec('灌木', x, z, { s: 0.8 + (i % 5) * 0.12, rot: i * 1.7 }, b); }
+for (let i = 0; i < 26; i++) { const a = i * 2.39, r = 26 + (i * 13 % 30); const x = Math.cos(a) * r, z = Math.sin(a) * r; if (Math.abs(x) < 6 || Math.abs(z) < 5 || (x > 30 && x < 44)) continue; if (ROADS.some(R => x > R.x0 - 1.4 && x < R.x1 + 1.4 && z > R.z0 - 1.4 && z < R.z1 + 1.4)) continue;   /* 2026-12-23：不要長在路中間 */ const b = new THREE.Mesh(new THREE.IcosahedronGeometry(1.1, 0), MAT.leaf2); b.position.set(x, ground(x, z) + 0.8, z); b.castShadow = true; scene.add(b); rec('灌木', x, z, { s: 0.8 + (i % 5) * 0.12, rot: i * 1.7 }, b); }
 [[-30, 8], [26, -8], [-18, 30], [44, 18], [-36, -10]].forEach(([x, z]) => { const r = new THREE.Mesh(new THREE.DodecahedronGeometry(1.6, 0), MAT.stone); r.position.set(x, 0.9, z); r.castShadow = true; scene.add(r); solidCirc(x, z, 1.5); rec('岩石', x, z, { rot: x * 0.37 }, r); });
 function lamp(x, z) {
   const y = ground(x, z);
@@ -775,7 +775,7 @@ function lamp(x, z) {
   solidCirc(x, z, 0.4);
   rec('路燈', x, z, { rot: (x + z) * 0.5 }, po, s);
 }
-[[6, 26], [-6, 40], [6, 54], [-6, 64], [-22, 5], [-40, -5], [22, 5], [48, 5], [6, -20], [6, -44], [-6, -60], [57, 24], [57, -24]].forEach(([x, z]) => lamp(x, z));
+[[6, 26], [-6, 46.5], [6, 54], [-6, 64], [-22, 5], [-40, -5], [22, 5], [48, 5], [6, -20], [6, -44], [-6, -60], [57, 24], [57, -24]].forEach(([x, z]) => lamp(x, z));
 const FENCES = [];
 function fence(x0, z0, x1, z1) {
   const L = Math.hypot(x1 - x0, z1 - z0), n = Math.ceil(L / 3), ang = Math.atan2(z1 - z0, x1 - x0);
@@ -786,7 +786,7 @@ function fence(x0, z0, x1, z1) {
 }
 fence(46, -30, 68, -30); fence(-30, 36, -30, 58);
 STALL_TMP.forEach(t => rec('市集攤位', t.x, t.z, { rot: t.rot }, t.g));
-[[-16, 18], [16, 18], [-19, -15], [19, -13], [-9, 30], [9, 36], [-50, 8], [50, -10], [44, -31.5], [63, -40], [60, -31.5], [-36, 40], [-56, 40], [46, 44], [62, 44], [-26, -8],
+[[-16, 18], [16, 18], [-19, -15], [19, -13], [-9, 30], [9, 36], [-50, 8], [46.5, -10], [44, -31.5], [63, -40], [60, -31.5], [-36, 46.5], [-56, 40], [46, 44], [62, 44], [-26, -8],
  [-9, 48], [9, 62], [-24, 14], [24, -6], [-48, -30], [-58, -50], [12, -48], [-12, -56]].forEach(([x, z], i) => rec('花叢', x, z, { s: 0.8 + (i % 4) * 0.15, rot: i * 2.1 }));
 
 // ════════ 立體草叢：交叉面片＋隨風擺動 ════════
