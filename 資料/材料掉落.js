@@ -44,6 +44,8 @@ export function addToBag(list) {
   let S; try { S = JSON.parse(localStorage.getItem(CRAFT_SAVE_KEY)) || {}; } catch { S = {}; }
   S.bag ||= {};
   for (const [n, q] of list) S.bag[n] = (S.bag[n] | 0) + q;
+  const got = list.reduce((a, [, q]) => a + Math.max(0, q), 0);
+  if (got) import('./每日委託.js').then(m => m.bump('mat', { n: got })).catch(() => {});   // 每日委託：材料進度
   try { localStorage.setItem(CRAFT_SAVE_KEY, JSON.stringify(S)); } catch {}
   return S.bag;
 }

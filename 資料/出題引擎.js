@@ -116,6 +116,7 @@ function record(q, ok, ms = 0, src = '') {
   D.log.push([now, q.id, q.unit, q.subj, ok ? 1 : 0, Math.round(ms), src]);
   if (D.log.length > LOG_MAX) D.log.splice(0, D.log.length - LOG_MAX);
   save();
+  import('./每日委託.js').then(m => m.onAnswer(q, ok)).catch(() => {});   // 每日委託：答題進度
 }
 // 家長頁統計
 function report(now = Date.now()) {

@@ -747,7 +747,7 @@ function forestTick(dt, t) {
 
 // ════════ 森林村民小任務（第二批）：小獵人阿竹、迷路的旅人霧生、採菇少女小苔 ════════
 // 狀態存在 FQ（_forest2.js 的 saveForest 一起存進 stardust3d-forest-v1 的 fq）
-const FQ = { hunt: { s: 'none', n: 0 }, lamp: { s: 'none', lit: [] }, mush: { s: 'none', got: [] } };   // s：none／on／ready／done
+const FQ = { hunt: { s: 'none', n: 0 }, lamp: { s: 'none', lit: [] }, mush: { s: 'none', got: [] }, path: { s: 'none' } };   // s：none／on／ready／done
 function fqSpot(x, z) {   // 從指定位置往外找一塊空地（不在路中間、不在懸崖、不撞樹）
   for (let r = 0; r < 16; r += 1.5) for (let a = 0; a < 6.28; a += 0.6) { const px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r;
     if (freeSpot(px, pz, 1.2) && H(px, pz) < BASE + 5) return [px, pz]; }
@@ -766,6 +766,7 @@ const FQ_REWARD = (gold, pot) => { HERO.gold += gold; if (pot) addPot(...pot); h
   }, Math.PI * 0.7, 0x4a6a2a);
   n.need = () => FQ.hunt.s === 'none' || FQ.hunt.s === 'ready'; }
 function fqKill(type) {
+  wheat2Kill(type);
   const q = FQ.hunt; if (q.s !== 'on' || type !== '草露史萊姆') return;
   q.n++; toast(`🎯 史萊姆練習 ${q.n} / 3`);
   if (q.n >= 3) { q.s = 'ready'; setTimeout(() => toast('✔ 練習完成！回去找小獵人阿竹吧'), 1800); }
@@ -774,15 +775,22 @@ function fqKill(type) {
 
 // ② 迷路的旅人・霧生（霧之林道）：點亮 3 盞霧燈，讓他找到回星落鎮的路
 const LAMPS = [];
+let FQ_NPC_WU = null;
+const PATH = { stones: [], chest: null };   // 霧生第二段的小路
 { const [x, z] = fqSpot(30, -34);
   const n = npc(x, z, 0x7a7a9a, '迷路的旅人・霧生', () => {
     const q = FQ.lamp;
     if (q.s === 'none') { q.s = 'on'; saveForest(); toast('📜 接下任務：點亮霧燈 0/3'); return ['你……你是星落鎮來的勇者嗎？', '我是住在<b>星眠旅店</b>的旅人。深淵惡魔醒來那晚，我在森林裡迷路了，一直走不出去……', '林道上有 <b>3 盞霧燈</b>，以前是給旅人指路用的，現在全熄了。', '可以幫我把它們點亮嗎？有了燈光，我就能自己走回去了。']; }
     if (q.s === 'on') return [`霧燈點亮 ${q.lit.length} / 3 盞了……剩下的在林道的霧裡。`];
     if (q.s === 'ready') { q.s = 'done'; FQ_REWARD(60); saveForest(); toast('🎉 任務完成：點亮霧燈'); return ['看！燈光把霧照開了，我看到路了！', '這是我身上僅剩的 <b>💰 60</b>，請收下。', '回到星落鎮的話，幫我跟<b>星眠</b>說一聲：「霧生平安，馬上回去。」']; }
-    return ['謝謝你，勇者。等我休息一下，就沿著燈光回星落鎮。'];
+    const p = FQ.path;
+    if (p.s === 'none') { p.s = 'on'; pathApply(); saveForest(); toast('📜 接下任務：霧中小路'); return ['等等，勇者！燈光把霧照開以後……你看那邊。', '霧裡露出了一條<b>發光石頭的小路</b>！我迷路那晚，<b>旅行背包</b>就是掉在那個方向。', '沿著<b>藍色發光的石頭</b>走，應該就能找到。裡面有我從遠方帶回來的寶貝，找到就送你！']; }
+    if (p.s === 'on') return ['沿著<b>藍色發光的石頭</b>走，背包就在小路的盡頭。'];
+    if (p.s === 'ready') { p.s = 'done'; FQ_REWARD(100); saveForest(); toast('🎉 任務完成：霧中小路'); return ['你找到我的背包了！裡面的東西都送你吧。', '還有這個，<b>💰 100</b>。謝謝你，勇者。', '我要沿著燈光回<b>星落鎮</b>了。到<b>星眠旅店</b>的話，記得來找我說說冒險的故事！']; }
+    return ['謝謝你，勇者。我休息一下，就沿著燈光回星落鎮。'];
   }, -Math.PI * 0.4, 0x4a4a6a);
-  n.need = () => FQ.lamp.s === 'none' || FQ.lamp.s === 'ready';
+  FQ_NPC_WU = n;
+  n.need = () => FQ.lamp.s === 'none' || FQ.lamp.s === 'ready' || (FQ.lamp.s === 'done' && FQ.path.s !== 'done' && FQ.path.s !== 'on');
   [[12, -50], [40, -18], [54, -48]].forEach(([lx, lz], i) => {
     const [px, pz] = fqSpot(lx, lz), y = H(px, pz), g = new THREE.Group(); g.position.set(px, y, pz);
     const post = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.16, 2.6, 8), M(0x4a3a2a)); post.position.y = 1.3; post.castShadow = true; g.add(post);
@@ -828,11 +836,67 @@ const MUSH = [];
   });
 }
 function fqApply() {   // 讀檔後、狀態改變後：更新場景
+  if (PATH.chest) pathApply();
   LAMPS.forEach(L => { if (FQ.lamp.lit.includes(L.i)) lampOn(L); });
   MUSH.forEach(m => { if (FQ.mush.got.includes(m.i)) m.g.visible = false; m.lb.visible = FQ.mush.s === 'on' && m.g.visible; });
 }
 setInterval(() => MUSH.forEach(m => m.lb.visible = FQ.mush.s === 'on' && m.g.visible), 1000);   // 接任務後才顯示菇上的數字
-window.__FQ = { FQ, LAMPS, MUSH, NPCS };   // 測試用
+window.__FQ = { FQ, LAMPS, MUSH, NPCS, PATH };   // 測試用
+
+// ════════ 每日委託告示板（存檔石旁）＋連鎖任務：小麥的金麥穗、霧生的霧中小路 ════════
+import('../資料/每日委託.js').then(DAILY => {
+  const [bx, bz] = fqSpot(REST.x + 7, REST.z - 5), B = DAILY.makeBoard(THREE);
+  B.position.set(bx, H(bx, bz), bz); B.rotation.y = Math.atan2(REST.x - bx, REST.z - bz); scene.add(B); solidCirc(bx, bz, 1.3);
+  label('📋 每日委託', bx, H(bx, bz) + 4.1, bz, '#ffe27a', 0.75);
+  EXTRA.push({ x: bx, z: bz, r: 3.2, txt: '📋 每日委託', ok: () => true, act: () => DAILY.openBoard(g => { HERO.gold += g; hud(); }) });
+  (function spin() { B.userData.tick(performance.now() / 1000); requestAnimationFrame(spin); })();
+  window.__DAILY = DAILY;   // 測試用
+}).catch(() => {});
+
+// 小麥第二段（星落鎮接的任務，進度存在 stardust3d-townquest-v1 的 wheat2）：打倒草露史萊姆搶回金麥穗
+function wheat2Kill(type) {
+  if (type !== '草露史萊姆') return;
+  let T; try { T = JSON.parse(localStorage.getItem('stardust3d-townquest-v1')) || {}; } catch { T = {}; }
+  const w = T.wheat2; if (!w || w.s !== 'on') return;
+  w.n = (w.n | 0) + 1; toast(`🌾 從史萊姆身上搶回金麥穗！（${w.n} / 3）`);
+  if (w.n >= 3) { w.s = 'ready'; setTimeout(() => toast('✔ 金麥穗都拿回來了！回星落鎮找小麥吧'), 2200); }
+  localStorage.setItem('stardust3d-townquest-v1', JSON.stringify(T));
+}
+
+// 霧生第二段：霧燈點亮後，霧裡露出一條發光石頭的小路，盡頭有他掉的旅行背包（新寶箱）
+{ const W = FQ_NPC_WU;
+  // 小路：沿著林道往西走到分岔口，再往裂晶石林方向，背包掉在路邊的小空地（離開大路鏡頭會被樹冠擋住，所以不走進樹林深處）
+  const ROUTE = [[W.x, W.z], [14, -20], [0, -10], [-14, -15]];
+  let cx = -18, cz = -11, best = -1e9;
+  for (let a = 0; a < 6.28; a += 0.2) for (const r of [4, 5.5, 7]) { const x = -20 + Math.cos(a) * r, z = -18 + Math.sin(a) * r;
+    if (!freeSpot(x, z, 1)) continue; const sc = -CIRCS.filter(c => Math.hypot(x - c.x, z - c.z) < 7).length * 10 - r;
+    if (sc > best) { best = sc; cx = x; cz = z; } }
+  ROUTE.push([cx, cz]);
+  const segs = []; let tot = 0; for (let k = 1; k < ROUTE.length; k++) { const d = Math.hypot(ROUTE[k][0] - ROUTE[k - 1][0], ROUTE[k][1] - ROUTE[k - 1][1]); segs.push(d); tot += d; }
+  for (let i = 1; i <= 14; i++) {   // 一路 14 顆發光石
+    let t = tot * i / 15, k = 0; while (k < segs.length - 1 && t > segs[k]) { t -= segs[k]; k++; }
+    const [ax, az] = ROUTE[k], [bx2, bz2] = ROUTE[k + 1], u = t / segs[k], x = ax + (bx2 - ax) * u, z = az + (bz2 - az) * u;
+    const s = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.55, 0.16, 10), new THREE.MeshStandardMaterial({ color: 0xbfe8ff, emissive: 0x58c8ff, emissiveIntensity: 1.4 }));
+    s.position.set(x, H(x, z) + 0.1, z); s.visible = false; scene.add(s); PATH.stones.push(s);
+  }
+  const y = H(cx, cz);
+  const g = new THREE.Group(); g.position.set(cx, y, cz);
+  const bagM = new THREE.Mesh(new THREE.BoxGeometry(1.2, 1, 0.8), M(0x8a5a2a)); bagM.position.y = 0.5; bagM.castShadow = true; g.add(bagM);
+  const flap = new THREE.Mesh(new THREE.BoxGeometry(1.24, 0.3, 0.84), M(0x5a3a1a)); flap.position.y = 1.05; g.add(flap);
+  const roll = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 1.3, 10), M(0xd8c8a0)); roll.rotation.z = Math.PI / 2; roll.position.y = 1.35; g.add(roll);
+  const lt = new THREE.PointLight(0x9ad8ff, 8, 8); lt.position.y = 2; g.add(lt);
+  g.visible = false; scene.add(g); solidCirc(cx, cz, 0.9);
+  PATH.chest = { g, x: cx, z: cz };
+  EXTRA.push({ x: cx, z: cz, r: 3, txt: '🎒 打開霧生的旅行背包', ok: () => FQ.path.s === 'on', act: () => {
+    FQ.path.s = 'ready'; addPot('ult', 1); import('../資料/材料掉落.js').then(D => D.addToBag([['蒼穹星砂', 1]])).catch(() => {});
+    pathApply(); saveForest(); flash('🎒 找到霧生的背包！獲得 🌠 流星碎晶 ×1、蒼穹星砂 ×1', '#9ad8ff');
+    setTimeout(() => toast('✔ 把背包的事告訴霧生吧'), 2600); } });
+}
+function pathApply() {
+  const on = FQ.path.s === 'on';
+  PATH.stones.forEach(s => s.visible = on); PATH.chest.g.visible = on;
+}
+setTimeout(pathApply, 0);
 
 // ════════ 勇者狀態（3D 版新存檔：Lv1 起；目前只在記憶體，存檔下一步接 stardust3d-save-v1） ════════
 const HERO = { lv: 1, exp: 0, gold: 0, beaten: 0, items: [], frag: 0, opened: 0 };

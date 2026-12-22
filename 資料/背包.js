@@ -47,4 +47,5 @@ export const libEarn = g => { const b = read(BK); const l = b.lib && b.lib.d ===
 
 // 野外寶箱拿到的寶物（目前：迷霧森林 stardust3d-forest-v1 的 items），帶在身上就有效
 export const relics = () => read('stardust3d-forest-v1').items || [];
-export const relicAtk = () => relics().includes('裂晶護符') ? 1.05 : 1;   // 攻擊 +5%
+export const relicAtk = () => (relics().includes('裂晶護符') ? 1.05 : 1) * (read(BK).forge ? 1.05 : 1);   // 裂晶護符、星鐵劍刃各 +5%
+export const setForge = () => { const b = read(BK); b.forge = 1; write(BK, b); };
