@@ -993,6 +993,7 @@ const GRASS_T = { value: 0 }, GUST = { value: 0 }, GUSTX = { value: -999 };   //
     for (const p of PLATS) { const e = Math.min(x - p.x0, p.x1 - x, z - p.z0, p.z1 - z); if (e > -1.2 && e < 0.8) return true; }
     if (Math.hypot(x + 11, z - 31) < 1.9 || Math.hypot(x + 14.2, z - 28.8) < 1.3) return true;   // 野餐墊、空心木頭（2026-12-23）
     if (Math.hypot(x - 63.5, z - 17) < 1.25) return true;   // 東岸蝸牛石（2026-12-23）
+    if (Math.hypot(x - 21.5, z + 21) < 0.7) return true;   // 風向雞（2026-12-23）
     if (x > BRIDGE.x0 - 0.4 && x < BRIDGE.x1 + 0.4 && z > BRIDGE.z0 - 0.4 && z < BRIDGE.z1 + 0.4) return true;   // 石橋上不長草（2026-12-23）
     if (((x - 16.5) / 5.4) ** 2 + ((z - 29) / 10.6) ** 2 < 1) return true;   // 靶場泥土地（2026-12-23）
     for (const [cx, cz, r] of [[17, -24, 1.85], [-38, 24.5, 1.5], [46.6, 42.2, 0.95], [44, -50.5, 0.85], [31.75, -19.2, 1.55]]) if (Math.hypot(x - cx, z - cz) < r) return true;   // 日晷、老水井、狗窩、蜂窩
@@ -2761,6 +2762,53 @@ function tick() {
     body.scale.z = 0.75 * (1 + Math.sin(t * 1.6) * 0.06);
     const k = retract <= 0 ? 1 : retract > 0.5 ? 0.15 : 0.15 + (0.5 - retract) / 0.5 * 0.85;   // 被看的時候眼睛觸角縮起來，最後 0.5 秒慢慢伸回去
     stalks.scale.set(1, k, 1);
+  });
+}
+// ════════ 日晷旁的風向雞（2026-12-23）：鐵桿＋東南西北十字＋公雞剪影；陣風來時轉向西（風從西邊吹來），平常跟著微風慢慢晃 ════════
+{ const VX = 21.5, VZ = -21, vy = ground(VX, VZ);
+  const ironM = new THREE.MeshLambertMaterial({ color: 0x33333a }), stoneM = new THREE.MeshLambertMaterial({ color: 0x9a948a });
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.4, 0.28, 10), stoneM); base.position.set(VX, vy + 0.14, VZ); base.castShadow = true; scene.add(base);
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.045, 2.6, 8), ironM); pole.position.set(VX, vy + 1.55, VZ); pole.castShadow = true; scene.add(pole);
+  const armY = vy + 2.35;
+  for (const rot of [0, Math.PI / 2]) { const bar = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.035, 0.035), ironM); bar.position.set(VX, armY, VZ); bar.rotation.y = rot; scene.add(bar); }
+  const letter = (ch) => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
+    g.fillStyle = 'rgba(30,34,52,0.85)'; g.beginPath(); g.arc(32, 32, 29, 0, Math.PI * 2); g.fill(); g.strokeStyle = '#d8b048'; g.lineWidth = 3; g.stroke();
+    g.fillStyle = '#ffe08a'; g.font = 'bold 36px "Microsoft JhengHei", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(ch, 32, 34);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t })); sp.scale.setScalar(0.3); return sp; };
+  for (const [ch, dx, dz] of [['北', 0, -1], ['南', 0, 1], ['東', 1, 0], ['西', -1, 0]]) { const sp = letter(ch); sp.position.set(VX + dx * 0.68, armY, VZ + dz * 0.68); scene.add(sp); }
+  const roo = (() => { const c = document.createElement('canvas'); c.width = 256; c.height = 220; const g = c.getContext('2d'); g.fillStyle = '#2a2a31'; g.strokeStyle = '#2a2a31';
+    g.beginPath(); g.ellipse(150, 140, 58, 36, 0, 0, Math.PI * 2); g.fill();                                   // 身體
+    g.beginPath(); g.ellipse(192, 112, 17, 30, -0.5, 0, Math.PI * 2); g.fill();                                // 脖子
+    g.beginPath(); g.arc(207, 88, 21, 0, Math.PI * 2); g.fill();                                               // 頭
+    for (const [x, y] of [[196, 66], [208, 62], [220, 68]]) { g.beginPath(); g.arc(x, y, 8, 0, Math.PI * 2); g.fill(); }   // 雞冠
+    g.beginPath(); g.moveTo(225, 84); g.lineTo(248, 92); g.lineTo(225, 99); g.fill();                         // 嘴
+    g.beginPath(); g.arc(221, 109, 7, 0, Math.PI * 2); g.fill();                                               // 肉垂
+    g.beginPath(); g.moveTo(104, 128); g.quadraticCurveTo(40, 120, 38, 40); g.quadraticCurveTo(70, 70, 78, 58); g.quadraticCurveTo(88, 90, 96, 72); g.quadraticCurveTo(108, 100, 120, 112); g.fill();   // 尾巴
+    g.lineWidth = 7; g.beginPath(); g.moveTo(138, 170); g.lineTo(136, 206); g.moveTo(162, 170); g.lineTo(166, 206); g.stroke();   // 腳
+    g.clearRect(198, 82, 6, 6); return new THREE.CanvasTexture(c); })();                                       // 眼睛（挖空）
+  const V = new THREE.Group(); V.position.set(VX, vy + 2.85, VZ); scene.add(V);
+  const spin = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.3, 6), ironM); spin.position.y = -0.12; V.add(spin);
+  const arrow = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.03, 0.03), ironM); V.add(arrow);
+  const tip = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.18, 4), ironM); tip.rotation.z = -Math.PI / 2; tip.position.x = 0.68; V.add(tip);
+  const fin = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.2, 0.012), ironM); fin.position.x = -0.6; V.add(fin);
+  const bird = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 0.69), new THREE.MeshLambertMaterial({ map: roo, alphaTest: 0.5, side: THREE.DoubleSide })); bird.position.y = 0.43; bird.scale.setScalar(1.3); V.add(bird);
+  V.traverse(o => { if (o.isMesh) o.castShadow = true; });
+  queueMicrotask(() => solidCirc(VX, VZ, 0.45));
+  let ang = Math.PI * 0.9, w = 0, fi = 0;   // ang：雞頭指的方向（從 +x 逆時針、俯視），風從那邊吹來
+  const NAMES = ['東', '東北', '北', '西北', '西', '西南', '南', '東南'];   // 0°=東（+x），90°=北（-z）
+  const FACTS = ['東南西北：面向北方站好，右手邊是東、左手邊是西、背後就是南。',
+    '風向雞的頭指向「風吹來的方向」，所以頭朝西就叫「西風」。',
+    '臺灣冬天常吹東北季風、夏天常吹西南季風，所以冬天北部常下毛毛雨。',
+    '風就是流動的空氣：太陽把地面曬熱，熱空氣往上升，旁邊的冷空氣流過來補位，就變成風。'];
+  ACTS.push({ x: VX, z: VZ, r: 2.4, btn: '🐓 看風向', act: () => { const k = ((Math.round(ang / (Math.PI / 4)) % 8) + 8) % 8;
+      toast(`🐓 風向雞的頭指著「${NAMES[k]}」→ 現在吹的是${NAMES[k]}風。${FACTS[fi]}`); fi = (fi + 1) % FACTS.length; } });
+  TICKS.push((t, dt) => {
+    if (Math.hypot(P.x - VX, P.z - VZ) > 45) return;
+    const gust = GUST.value > 0.15;
+    const target = gust ? Math.PI : Math.PI * 1.1 + Math.sin(t * 0.07) * 0.6 + Math.sin(t * 0.23) * 0.25;   // 陣風：正西；平常：西南西附近慢慢飄
+    let d = target - ang; d = Math.atan2(Math.sin(d), Math.cos(d));
+    w += (d * (gust ? 9 : 2.5) - w * (gust ? 3 : 1.6)) * dt; ang += w * dt;   // 像彈簧一樣：轉過頭一點再回來
+    V.rotation.y = ang;   // 本地 +x（雞頭）→ 俯視逆時針 ang
   });
 }
 // 太小的東西不投影子（2026-12-23）：半徑 < 0.2 m 的小零件（眼睛、鈕扣、小裝飾）影子柔化後根本看不到，卻每個都要多畫一次陰影圖
