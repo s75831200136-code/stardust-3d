@@ -1538,6 +1538,26 @@ for (const [x, z] of [[8.5, 31], [8.5, 25]]) {
   DUMMIES.push({ g, x, z, wob: 0 });
 }
 label('練習靶', 8.5, 3.6, 28, '#ffe27a', 0.8);
+// ════════ 溪上的蜻蜓（2026-12-23）：停在半空 → 突然橫衝一段 → 又停住；翅膀快速拍動、身體會閃藍綠光 ════════
+{ const DF = [], body = new THREE.MeshLambertMaterial({ color: 0x2a8ab0, emissive: 0x0a4a60 }), wingM = new THREE.MeshBasicMaterial({ color: 0xf4fbff, transparent: true, opacity: 0.75, side: THREE.DoubleSide, depthWrite: false });
+  const wg = new THREE.PlaneGeometry(0.34, 0.085); wg.translate(0.17, 0, 0); wg.rotateX(-Math.PI / 2);
+  const COLS = [0x2a8ab0, 0xc84a2a, 0x3aa060, 0x2a8ab0];
+  for (let i = 0; i < 4; i++) { const g = new THREE.Group(), m = i ? body.clone() : body; m.color.setHex(COLS[i]); m.emissive.setHex(COLS[i]).multiplyScalar(0.35);
+    const b = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.012, 0.42, 5), m); b.rotation.x = Math.PI / 2; b.position.z = -0.08; g.add(b);
+    const h = new THREE.Mesh(new THREE.SphereGeometry(0.04, 6, 5), m); h.position.z = 0.15; g.add(h);
+    const W = []; for (const [sx, zz] of [[1, 0.07], [-1, 0.07], [1, 0.0], [-1, 0.0]]) { const w = new THREE.Mesh(wg, wingM); w.position.z = zz; w.scale.x = sx; g.add(w); W.push(w); }
+    const zc = [-40, -8, 14, 44][i]; g.position.set(37, 0.2, zc); g.scale.setScalar(1.4); scene.add(g);
+    DF.push({ g, W, home: zc, tx: 37, ty: 0.2, tz: zc, wait: Math.random() * 2, ph: Math.random() * 6 }); }
+  const Vt = new THREE.Vector3();
+  TICKS.push((t, dt) => { for (const d of DF) { const g = d.g; if (Math.abs(P.z - d.home) > 40 || Math.abs(P.x - 37) > 40) { g.visible = false; continue; } g.visible = true;
+      for (let k = 0; k < 4; k++) d.W[k].rotation.z = d.W[k].scale.x * Math.sin(t * 70 + k) * 0.5;
+      d.wait -= dt;
+      if (d.wait <= 0) { d.wait = 0.6 + Math.random() * 2.2; d.tx = CREEK.x0 + 0.8 + Math.random() * (CREEK.x1 - CREEK.x0 - 1.6); d.ty = -0.2 + Math.random() * 0.9; d.tz = d.home + (Math.random() - 0.5) * 9;
+        if (Math.hypot(P.x - g.position.x, P.z - g.position.z) < 2.2) { d.tx = g.position.x + (g.position.x - P.x) * 1.5; d.tz = g.position.z + (g.position.z - P.z) * 1.5; d.ty = 1.4; d.tx = Math.max(CREEK.x0 - 2, Math.min(CREEK.x1 + 2, d.tx)); } }
+      Vt.set(d.tx, d.ty, d.tz); const dist = g.position.distanceTo(Vt);
+      if (dist > 0.03) { const k = Math.min(1, dt * 6); const ox = g.position.x, oz = g.position.z; g.position.lerp(Vt, k); const yaw = Math.atan2(g.position.x - ox, g.position.z - oz); if (dist > 0.2) g.rotation.y += (((yaw - g.rotation.y + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI) * Math.min(1, dt * 10); }
+      else g.position.y = d.ty + Math.sin(t * 3 + d.ph) * 0.03; } });
+}
 // ════════ 小溪西岸的木水車（2026-12-23）：被溪水推著慢慢轉，葉片帶起水滴 ════════
 { const WX = 34.75, WZ = -19.2, WY = 0.45, R = 1.5;
   const wood = new THREE.MeshLambertMaterial({ color: 0x7a5434 }), dark = new THREE.MeshLambertMaterial({ color: 0x4e3622 }), stone = new THREE.MeshLambertMaterial({ color: 0x8a8478 });
