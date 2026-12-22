@@ -83,7 +83,12 @@ function size() { if (!R) return; const w = box.clientWidth, h = box.clientHeigh
   cam.userData.base = new THREE.Vector3(0, 2.6, w / h < 1 ? 21 : 13.5); }
 
 function fit(gl, height, rotY) {
-  const m = gl.scene; m.scale.setScalar(1); m.position.set(0, 0, 0); m.rotation.set(0, rotY, 0); m.updateMatrixWorld(true);
+  const m = gl.scene;
+  // 模型每場戰鬥重複使用：先把骨架還原成第一次載入的姿勢、清掉蒙皮包圍盒，再量尺寸（上一場的逃跑／衝刺姿勢會讓整隻偏掉、身體被裁掉只剩劍）
+  m.traverse(o => { if (o.isBone) { const r = o.userData.rest ||= { p: o.position.clone(), q: o.quaternion.clone(), s: o.scale.clone() }; o.position.copy(r.p); o.quaternion.copy(r.q); o.scale.copy(r.s); }
+    if (o.isSkinnedMesh) { o.boundingBox = null; o.boundingSphere = null; } });
+  m.removeFromParent();   // 還掛在上一場的群組上的話，量出來的包圍盒是世界座標，會整隻偏到上一場的位置
+  m.scale.setScalar(1); m.position.set(0, 0, 0); m.rotation.set(0, rotY, 0); m.updateMatrixWorld(true);
   let bb = new THREE.Box3().setFromObject(m); m.scale.setScalar(height / bb.getSize(new THREE.Vector3()).y); m.updateMatrixWorld(true);
   bb = new THREE.Box3().setFromObject(m); const c = bb.getCenter(new THREE.Vector3()); m.position.set(-c.x, -bb.min.y, -c.z);
   m.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
@@ -94,6 +99,7 @@ const loadChar = f => charCache[f] ||= new Promise((ok, no) => loader.load(`../�
 const clone = gl => gl;   // 同一時間只有一場戰鬥，直接重複使用同一份模型
 
 async function makeHero() {
+  heroAnim?.mixer.stopAllAction();   // 上一場的動作停掉（模型是同一份）
   const files = ['勇者_動作', '勇者_晨星騎士鎧_動作'];
   let L = {}; try { L = JSON.parse(localStorage.getItem('stardust3d-look')) || {}; } catch {}   // 星落鎮選的勇者
   const f = L.f || files[+(localStorage.getItem('stardust3d-outfit') || 0) % files.length]; LOOK = L;
