@@ -352,7 +352,12 @@ const TSFX = (() => { let A = null, noise = null, creekG = null;
     croak: () => { try { for (let i = 0; i < 2; i++) osc(i * 0.22, 0.16, 140, 95, 'square', 0.07); } catch (e) {} },
     meow: () => { try { osc(0, 0.45, 620, 880, 'sine', 0.08); osc(0.18, 0.35, 880, 520, 'sine', 0.07); } catch (e) {} },
     purr: () => { try { for (let i = 0; i < 10; i++) nz(i * 0.11, 0.09, 180, 2, 0.16, 'lowpass'); } catch (e) {} },
-    giggle: () => { try { [880, 990, 880, 1050].forEach((f, i) => osc(i * 0.09, 0.08, f, f * 1.1, 'triangle', 0.05)); } catch (e) {} }
+    giggle: () => { try { [880, 990, 880, 1050].forEach((f, i) => osc(i * 0.09, 0.08, f, f * 1.1, 'triangle', 0.05)); } catch (e) {} },
+    // 鳥叫（2026-12-23）：3 種叫法，v = 音量比例（看離樹多近）
+    chirp: v => { try { if (!A) return; const k = (Math.random() * 3) | 0, b = 2600 + Math.random() * 900, vol = 0.035 * v;
+        if (k === 0) for (let i = 0; i < 3; i++) osc(i * 0.12, 0.07, b, b * 1.35, 'sine', vol);                       // 啾啾啾
+        else if (k === 1) { osc(0, 0.16, b * 1.2, b * 0.75, 'sine', vol); osc(0.22, 0.16, b * 1.2, b * 0.75, 'sine', vol); }   // 咻—咻—
+        else { for (let i = 0; i < 6; i++) osc(i * 0.045, 0.04, b + (i % 2) * 500, b + (i % 2) * 500 + 300, 'sine', vol * 0.8); } } catch (e) {} }
   };
 })();
 
@@ -1520,6 +1525,12 @@ for (const [x, z] of [[8.5, 31], [8.5, 25]]) {
   DUMMIES.push({ g, x, z, wob: 0 });
 }
 label('練習靶', 8.5, 3.6, 28, '#ffe27a', 0.8);
+// ════════ 樹上的鳥叫聲（2026-12-23）：勇者在大樹附近時，偶爾從樹上傳來幾聲鳥叫（WebAudio 現場合成） ════════
+{ let cd = 3;
+  TICKS.push((t, dt) => { cd -= dt; if (cd > 0) return; cd = 3.5 + Math.random() * 5;
+    let best = 99; for (const tr of (window.__TREES || [])) { const d = Math.hypot(tr.x - P.x, tr.z - P.z); if (d < best) best = d; }
+    if (best < 16) try { TSFX.chirp(Math.max(0.25, 1 - best / 16)); } catch (e) {} });
+}
 // ════════ 草地的深淺色塊（2026-12-23）：大片草地原本是同一個綠，加上柔邊的深綠／黃綠／枯草色塊，看起來比較自然 ════════
 { let sd = 5519; const rr = () => ((sd = (sd * 16807) % 2147483647) - 1) / 2147483646;
   const c = document.createElement('canvas'); c.width = c.height = 128; { const g = c.getContext('2d');
