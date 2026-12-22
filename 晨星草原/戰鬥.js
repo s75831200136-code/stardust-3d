@@ -149,6 +149,7 @@ async function drawQuestions(type, n) {
 }
 
 async function run({ type, lv, boss = false, first = false, why = '' }) {
+  import('../資料/冒險手冊.js').then(m => m.dexSeen(type)).catch(() => {});   // 圖鑑：見過
   inBattle = true;
   const H = HERO(); if (H.hp == null) H.hp = maxHp() * hpFrac(); H.hp = Math.max(H.hp, maxHp() * 0.3);   // 至少帶 30% 血開打
   const N = boss ? 14 : 8;
@@ -291,7 +292,7 @@ async function run({ type, lv, boss = false, first = false, why = '' }) {
   }
 
   // 結算畫面
-  if (result === 'win') { import('../資料/每日委託.js').then(m => m.bump('kill', { type })).catch(() => {}); SFX.win(); await STAGE.defeat(); }   // 每日委託：打怪進度
+  if (result === 'win') { import('../資料/每日委託.js').then(m => m.bump('kill', { type })).catch(() => {}); import('../資料/冒險手冊.js').then(m => m.dexKill(type)).catch(() => {}); SFX.win(); await STAGE.defeat(); }   // 每日委託：打怪進度
   if (result === 'lose') await STAGE.heroDown();
   const title = { win: '🏆 勝利！', lose: '💫 勇者力竭…', run: '🏃 成功逃跑', flee: `💨 ${name} 逃走了` }[result];
   let lucky = 0;

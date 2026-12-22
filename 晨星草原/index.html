@@ -1239,6 +1239,9 @@ P.y = ground(P.x, P.z); camYaw = 0; camera.position.set(P.x, 8, P.z + 11); hud()
 tick();
 window.__near = () => findNear()?.txt; window.__act = doAct; window.__R = renderer; window.__S = scene; window.__C = camera; window.__P = P; window.__MONS = MONS; window.__Q = Q; window.__H = H; window.__HERO = HERO; window.__battle = () => battle; window.__end = endBattle; window.__CHESTS = CHESTS;
 
+// 冒險手冊（魔物圖鑑＋任務日誌）：按鈕放在左上金幣列下面，按 B 也能打開
+import('../資料/冒險手冊.js').then(m => m.mountButton(() => document.getElementById('gold'))).catch(() => {});
+
 </script>
 <script type="module" src="戰鬥.js"></script>
 <button id="fsBtn" title="全螢幕（F 鍵）" style="position:fixed;right:14px;bottom:170px;z-index:50;width:52px;height:52px;border:2px solid #c9a227;border-radius:50%;background:#16204aD9;color:#ffe27a;font:bold 24px sans-serif;cursor:pointer">⛶</button>

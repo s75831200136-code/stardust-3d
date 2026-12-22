@@ -1,0 +1,123 @@
+// ════════ 冒險手冊：魔物圖鑑＋任務日誌（星落鎮、迷霧森林、晨星草原共用；按 B 或左上「📖 冒險手冊」打開） ════════
+// 圖鑑存檔 stardust3d-dex-v1：{ seen:{魔物:1}, kill:{魔物:次數} }；戰鬥.js 開打時 seen、勝利時 kill
+// 任務日誌讀 stardust3d-townquest-v1（星落鎮）、stardust3d-forest-v1（迷霧森林）
+import { DROP_TABLE } from './材料掉落.js';
+
+const DK = 'stardust3d-dex-v1';
+const rd = k => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch { return {}; } };
+export function dexSeen(type) { const d = rd(DK); d.seen = { ...(d.seen || {}), [type]: 1 }; localStorage.setItem(DK, JSON.stringify(d)); }
+export function dexKill(type) { const d = rd(DK); d.seen = { ...(d.seen || {}), [type]: 1 }; d.kill = d.kill || {}; d.kill[type] = (d.kill[type] | 0) + 1; localStorage.setItem(DK, JSON.stringify(d)); }
+
+const IMG = n => `../模型/晨星草原/怪物/${encodeURIComponent(n)}_待機.webp`;
+export const DEX = [
+  { n: '草露史萊姆', where: '晨星草原・迷霧森林入口', subj: '什麼題目都有', lore: '清晨的露水和草葉黏在一起變成的小傢伙。最喜歡在草地上曬太陽，偶爾會偷吃小麥的金麥穗。', tip: '動作慢，偷偷從背後靠近就能先攻！' },
+  { n: '裂影狼', where: '霧之林道・晨星草原西邊', subj: '什麼題目都有', lore: '深淵惡魔醒來後，影子裂成一匹匹的狼。跑得很快，眼睛在霧裡會發出紫光。', tip: '看得很遠，要從側邊繞過去。' },
+  { n: '岩甲龜', where: '森林入口草地・晨星草原', subj: '什麼題目都有', lore: '背上的岩石殼會慢慢長出礦石，鐵叔最想要牠身上的強化石和霧嶺鐵砂。', tip: '打倒牠有機會掉強化石、霧嶺鐵砂。' },
+  { n: '疾風翼獸', where: '霧之林道・晨星草原北邊', subj: '什麼題目都有', lore: '翅膀一拍就颳起一陣風。早上把小麥的金麥穗吹散的，好像就是牠。', tip: '會飛，答錯時要小心牠的俯衝。' },
+  { n: '裂晶算獸', where: '裂晶石林・晨星草原東北', subj: '數學題特別多', lore: '星核碎片掉進石林後長出的晶石怪。身上的數字一直在跳，最討厭算錯的人。', tip: '先練好加減乘除再來挑戰！' },
+  { n: '墨焰詩魄', where: '墨色詩碑林・晨星草原南邊', subj: '國語、古詩題特別多', lore: '古代詩人留下的墨跡燃起了火。會一邊飄一邊唸詩，答對就能讓它安靜下來。', tip: '多背幾首古詩，打它就輕鬆了。' },
+  { n: '幻音翼龍', where: '迷霧深處・懸崖', subj: '英文題特別多', lore: '在懸崖上空盤旋的翼龍，叫聲聽起來像在說英文單字。森林裡最強的魔物之一。', tip: '等級很高，先把勇者練強一點。' },
+  { n: '星焰獅王', where: '迷霧森林・獅王巢穴', subj: '首領：各科都有', lore: '守護森林星紋碎片的首領。鬃毛燒著星焰，一聲咆哮就能讓整片森林安靜下來。', tip: '打倒 4 隻魔物後牠才會注意到你。', boss: true, icon: '🦁' },
+];
+
+// ── 任務日誌 ──
+const TOWN = [
+  ['wheat', '🌾 金麥穗', '星落鎮・市集小麥', '撿回被風吹散的 3 束金麥穗'],
+  ['herb', '🌿 月光草', '星落鎮・藥水店薄荷', '晚上去找 3 株會發藍光的月光草'],
+  ['soup', '🍲 熱湯', '星落鎮・旅店星眠', '把熱湯送去北門給守衛隊長葛隆'],
+  ['iron', '⭐ 星鐵', '星落鎮・武器商鐵叔', '找回掉在觀測塔附近的星鐵'],
+  ['wheat2', '🌾 森林的金麥穗', '星落鎮・市集小麥', '到迷霧森林打草露史萊姆，搶回 3 束金麥穗', 'wheat'],
+  ['iron2', '⚒️ 星鐵劍刃', '星落鎮・武器商鐵叔', '帶回強化石 ×2、霧嶺鐵砂 ×2', 'iron'],
+];
+function questRows() {
+  const T = rd('stardust3d-townquest-v1'), F = rd('stardust3d-forest-v1'), fq = F.fq || {};
+  const rows = TOWN.map(([id, name, who, what, after]) => ({ name, who, what, s: after && (T[after]?.s !== 'done') ? 'lock' : (T[id]?.s || 'none') }));
+  const fs = (name, who, what, s) => rows.push({ name, who, what, s });
+  fs('🐿️ 松鼠奶奶的小松鼠', '迷霧森林・松鼠奶奶', '把 3 隻走失的小松鼠抱回來', F.hen === 'done' ? 'done' : 'none');
+  fs('💎 數字水晶', '迷霧森林・裂晶石林', '照 2→4→6→8→10 的順序敲亮數字水晶，打開上鎖的寶箱', F.crys ? 'done' : 'none');
+  fs('🖋️ 墨字詩碑', '迷霧森林・墨色詩碑林', '撿回散落的發光墨字，補完大詩碑上的〈靜夜思〉', F.ink ? 'done' : 'none');
+  fs('🎯 史萊姆練習', '迷霧森林・小獵人阿竹', '打倒 3 隻草露史萊姆', fq.hunt?.s || 'none');
+  fs('🏮 點亮霧燈', '迷霧森林・旅人霧生', '點亮林道上的 3 盞霧燈', fq.lamp?.s || 'none');
+  fs('🎒 霧中小路', '迷霧森林・旅人霧生', '沿著發光石頭找到霧生的旅行背包', fq.lamp?.s !== 'done' ? 'lock' : (fq.path?.s || 'none'));
+  fs('🍄 星光菇', '迷霧森林・採菇少女小苔', '只採「3 的倍數」的星光菇', fq.mush?.s || 'none');
+  fs('🦁 打倒星焰獅王', '迷霧森林・獅王巢穴', '找回森林的星紋碎片', F.boss ? 'done' : 'none');
+  return rows;
+}
+
+const CSS = `
+#book{position:fixed;inset:0;z-index:85;display:none;align-items:center;justify-content:center;background:#0009;font-family:"Microsoft JhengHei","PingFang TC",sans-serif}
+#book .box{width:min(860px,96vw);height:min(640px,92vh);display:flex;flex-direction:column;background:linear-gradient(#f6ead0,#e9d8b2);border:4px solid #6a3a10;border-radius:18px;color:#3a2410;box-shadow:0 10px 40px #000a;overflow:hidden}
+#book .hd{display:flex;align-items:center;gap:8px;padding:10px 14px;background:#6a3a10;color:#ffe9b8}
+#book .hd b{font-size:22px;flex:1}
+#book .tab{font:bold 16px inherit;border:none;border-radius:14px;padding:7px 14px;cursor:pointer;background:#8a5a2a;color:#ffe9b8}
+#book .tab.on{background:#ffe27a;color:#4a2a00}
+#book .x{font:bold 16px inherit;border:none;border-radius:14px;padding:7px 14px;cursor:pointer;background:#1a3a5c;color:#fff}
+#book .bd{flex:1;overflow:auto;padding:12px 14px}
+#book .sum{font-size:15px;margin-bottom:8px;color:#6a4a20}
+#book .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+#book .card{background:#fffaf0;border:2px solid #c9a227;border-radius:14px;padding:8px;text-align:center;cursor:pointer;transition:transform .15s}
+#book .card:hover{transform:translateY(-3px)}
+#book .pic{height:96px;background-size:600% 300%;background-position:0 0;background-repeat:no-repeat;margin:0 auto;aspect-ratio:.8}
+#book .pic.unk{filter:brightness(0) opacity(.45)}
+#book .pic.ico{font-size:66px;line-height:96px;background:none}
+#book .card b{display:block;font-size:15.5px;margin-top:4px}
+#book .st{color:#e0a020;font-size:15px;letter-spacing:2px}
+#book .det{display:flex;gap:14px;align-items:flex-start}
+#book .det .pic{height:180px;flex:none}#book .det .pic.ico{font-size:120px;line-height:180px}
+#book .det h3{margin:0 0 6px;font-size:22px}
+#book .det p{margin:5px 0;font-size:15.5px;line-height:1.6}
+#book .back{font:bold 15px inherit;border:none;border-radius:14px;padding:6px 14px;cursor:pointer;background:#c9a227;color:#3a2410;margin-bottom:8px}
+#book .q{display:flex;align-items:center;gap:10px;background:#fffaf0;border:2px solid #d8c090;border-radius:12px;padding:8px 12px;margin:6px 0}
+#book .q .n{flex:1;min-width:0}#book .q .n b{font-size:16px}#book .q .n small{display:block;font-size:13.5px;color:#7a5a30}
+#book .tag{flex:none;font-size:13.5px;font-weight:bold;padding:4px 10px;border-radius:10px}
+#book .t-done{background:#5ad48a;color:#0a3a1a}#book .t-on{background:#ffd25a;color:#4a2a00}#book .t-ready{background:#ff9a4a;color:#3a1400}#book .t-none{background:#d8d0c0;color:#5a4a30}#book .t-lock{background:#bbb;color:#555}
+@media (max-width:720px){#book .grid{grid-template-columns:repeat(2,1fr)}}
+@media (max-height:520px){#book .box{height:96vh}#book .hd{padding:5px 10px}#book .hd b{font-size:17px}#book .tab,#book .x{font-size:14px;padding:5px 10px}#book .bd{padding:6px 10px}#book .grid{grid-template-columns:repeat(4,1fr);gap:6px}#book .pic{height:66px}#book .pic.ico{font-size:46px;line-height:66px}#book .det .pic.ico{font-size:90px;line-height:120px}#book .card{padding:4px}#book .card b{font-size:13.5px}#book .det .pic{height:120px}#book .det p{font-size:14px;margin:3px 0}#book .q{padding:5px 10px;margin:4px 0}}
+`;
+let el = null, tab = 'dex';
+const stars = k => k >= 10 ? '★★★' : k >= 5 ? '★★☆' : k >= 1 ? '★☆☆' : '☆☆☆';
+function draw(detail) {
+  const d = rd(DK), seen = d.seen || {}, kill = d.kill || {};
+  let body = '';
+  if (tab === 'dex' && detail) {
+    const m = DEX.find(x => x.n === detail), k = kill[m.n] | 0, drops = (DROP_TABLE[m.n] || []).map(x => x[0]).join('、') || '星焰鬃毛、蒼穹星砂、獅王焰心';
+    body = `<button class="back">◀ 回圖鑑</button><div class="det">${m.icon ? `<div class="pic ico">${m.icon}</div>` : `<div class="pic" style="background-image:url('${IMG(m.n)}')"></div>`}
+      <div><h3>${m.n} <span class="st">${stars(k)}</span></h3>
+      <p>📍 出沒：${m.where}</p><p>📝 題目：${m.subj}</p><p>⚔️ 打倒：${k} 次${k < 10 ? `（再 ${k < 1 ? 1 : k < 5 ? 5 - k : 10 - k} 次升一顆星）` : '（全星達成！）'}</p>
+      <p>🎒 掉落：${drops}</p><p>📖 ${m.lore}</p><p>💡 ${m.tip}</p></div></div>`;
+  } else if (tab === 'dex') {
+    const got = DEX.filter(m => seen[m.n]).length;
+    body = `<div class="sum">已發現 <b>${got} / ${DEX.length}</b> 種魔物・打倒 1／5／10 次會升星，點卡片看詳細資料</div><div class="grid">${DEX.map(m => {
+      const s = seen[m.n]; return `<div class="card" data-m="${s ? m.n : ''}">${m.icon ? `<div class="pic ico" style="${s ? '' : 'filter:brightness(0) opacity(.45)'}">${m.icon}</div>` : `<div class="pic ${s ? '' : 'unk'}" style="background-image:url('${IMG(m.n)}')"></div>`}
+        <b>${s ? m.n : '？？？'}</b><span class="st">${s ? stars(kill[m.n] | 0) : ''}</span></div>`; }).join('')}</div>`;
+  } else {
+    const R = questRows(), done = R.filter(r => r.s === 'done').length;
+    const tg = { done: ['t-done', '✔ 完成'], on: ['t-on', '進行中'], ready: ['t-ready', '⭐ 可回報'], none: ['t-none', '還沒開始'], lock: ['t-lock', '🔒 之後開放'] };
+    const order = { ready: 0, on: 1, none: 2, lock: 3, done: 4 };
+    body = `<div class="sum">完成 <b>${done} / ${R.length}</b> 個任務</div>${R.slice().sort((a, b) => order[a.s] - order[b.s]).map(r => { const [c, t] = tg[r.s] || tg.none;
+      return `<div class="q"><div class="n"><b>${r.s === 'lock' ? '？？？' : r.name}</b><small>${r.s === 'lock' ? '完成前一段任務後出現' : `${r.who}・${r.what}`}</small></div><span class="tag ${c}">${t}</span></div>`; }).join('')}`;
+  }
+  el.innerHTML = `<div class="box"><div class="hd"><b>📖 冒險手冊</b><button class="tab ${tab === 'dex' ? 'on' : ''}" data-t="dex">🐾 魔物圖鑑</button><button class="tab ${tab === 'quest' ? 'on' : ''}" data-t="quest">📜 任務日誌</button><button class="x">✕</button></div><div class="bd">${body}</div></div>`;
+  el.querySelector('.x').onclick = closeBook;
+  el.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { tab = b.dataset.t; draw(); });
+  el.querySelectorAll('[data-m]').forEach(c => c.onclick = () => { if (c.dataset.m) draw(c.dataset.m); });
+  el.querySelector('.back')?.addEventListener('click', () => draw());
+}
+export function openBook(t) {
+  if (!el) { const s = document.createElement('style'); s.textContent = CSS; document.head.appendChild(s); el = document.createElement('div'); el.id = 'book'; document.body.appendChild(el); el.addEventListener('click', e => { if (e.target === el) closeBook(); }); }
+  if (t) tab = t; draw(); el.style.display = 'flex';
+}
+export function closeBook() { if (el) el.style.display = 'none'; }
+export const isOpen = () => el && el.style.display === 'flex';
+
+// ── 打開手冊的按鈕：放在指定元素下面（左上角狀態列），找不到就放左上 ──
+export function mountButton(anchorFn, side = 'below') {
+  const b = document.createElement('button'); b.id = 'bookBtn'; b.textContent = '📖 冒險手冊（B）';
+  b.style.cssText = 'position:fixed;left:12px;top:120px;z-index:41;padding:5px 12px;border-radius:14px;border:2px solid #c9a227;background:#16204ad9;color:#ffe27a;font:bold 14px "Microsoft JhengHei",sans-serif;cursor:pointer';
+  b.onclick = e => { e.stopPropagation(); openBook(); };
+  document.body.appendChild(b);
+  const place = () => { const a = anchorFn?.(); if (a) { const r = a.getBoundingClientRect(); if (r.height) { if (side === 'right') { b.style.top = (r.top + (r.height - b.offsetHeight) / 2) + 'px'; b.style.left = (r.right + 8) + 'px'; } else { b.style.top = (r.bottom + 6) + 'px'; b.style.left = r.left + 'px'; } } } };
+  setInterval(place, 800); place();
+  addEventListener('keydown', e => { if (e.code === 'KeyB' && !e.repeat && !/INPUT|TEXTAREA/.test(document.activeElement?.tagName)) isOpen() ? closeBook() : openBook(); if (e.code === 'Escape') closeBook(); });
+  return b;
+}
