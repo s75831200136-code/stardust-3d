@@ -61,7 +61,7 @@ const FRONT_YAW = { S: 0, E: Math.PI / 2, N: Math.PI, W: -Math.PI / 2 };
 const FORM_LV = { base: 1, adv: 30, god: 60 };
 const FORMS = {
   sword: [
-    { lv: 1, f: '勇者_動作', name: '旅行布衣', main: '初始' },
+    { lv: 1, f: '勇者_動作', name: '星夜披風', main: '初始' },
     { lv: 15, f: '勇者_霧嶺皮甲_動作', name: '霧嶺皮甲' },
     { lv: 30, f: '勇者_晨星騎士鎧_動作', name: '晨星騎士鎧', main: '進階' },
     { lv: 45, f: '勇者_星君星冠鎧_動作', name: '星君星冠鎧' },

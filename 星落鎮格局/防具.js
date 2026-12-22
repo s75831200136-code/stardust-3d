@@ -44,7 +44,7 @@ function wear(id, quiet) {
   syncForm(h, a);
   saveA(); saveHeroes(); H.apply(h);
   if (quiet) return;
-  if (!a) toast('🧥 脫下防具，換回旅行布衣');
+  if (!a) toast('🧥 脫下防具，換回初始裝束');
   else toast(hasLook() ? `🛡 換上「${a.id}」！防禦 +${a.def}%` : `🛡 穿上「${a.id}」，防禦 +${a.def}%，換上星光外觀`);
   renderChip();
 }
@@ -81,7 +81,7 @@ css.textContent = `
 document.head.appendChild(css);
 const box = document.createElement('div'); box.id = 'armory'; document.body.appendChild(box);
 const chipEl = document.createElement('div'); chipEl.id = 'armorChip'; document.body.appendChild(chipEl);
-function renderChip() { const a = worn(); chipEl.innerHTML = `🛡 防具：<b>${a ? a.id : (hasLook() ? '旅行布衣' : '未穿戴')}</b>${a ? `　防禦 +${a.def}%` : ''}`; }
+function renderChip() { const a = worn(); chipEl.innerHTML = `🛡 防具：<b>${a ? a.id : (hasLook() ? '初始裝束' : '未穿戴')}</b>${a ? `　防禦 +${a.def}%` : ''}`; }
 chipEl.onclick = () => { const a = worn(); if (!a && !A.owned.length) toast('去鍛造坊找岩爺買防具吧！'); else cycle(); };
 
 let yan = null, isOpen = false;
