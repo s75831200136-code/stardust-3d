@@ -132,7 +132,8 @@ export function mountTracker(live) {
   const st = document.createElement('style'); st.textContent = '#qtrackF b{color:#ffe27a}#qtrackF .r{color:#ffb070}@media (max-height:520px){#qtrackF{font-size:12.5px!important;line-height:1.45!important;max-width:240px!important;padding:3px 8px!important}}'; document.head.appendChild(st);
   const draw = () => {
     const bt = document.getElementById('battle'), btn = document.getElementById('bookBtn');
-    if ((bt && getComputedStyle(bt).display !== 'none') || isOpen()) { box.style.display = 'none'; return; }
+    const dl = document.getElementById('dlg'), talking = dl && getComputedStyle(dl).display !== 'none' && innerHeight < 620;   // 矮螢幕：對話框出現時先藏起來，免得蓋到對話
+    if ((bt && getComputedStyle(bt).display !== 'none') || isOpen() || talking || document.querySelector('[data-inkpick]')) { box.style.display = 'none'; return; }
     const T = rd('stardust3d-townquest-v1'), F = rd('stardust3d-forest-v1'), Lv = live?.() || {}, fq = Lv.fq || F.fq || {}, q = Lv.q || {}, rows = [];
     const add = (s, txt, back) => { if (s === 'on') rows.push(`❔ ${txt}`); else if (s === 'ready') rows.push(`<span class="r">⭐ ${back}</span>`); };
     add(T.wheat2?.s, `🌾 打史萊姆搶金麥穗 ${Math.min(3, T.wheat2?.n | 0)}/3`, '🌾 金麥穗拿到了！回星落鎮找小麥');

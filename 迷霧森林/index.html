@@ -723,7 +723,7 @@ EXTRA.push({ x: BIG.x, z: BIG.z + 1.6, r: 3.6, txt: '📜 補上詩碑的字', o
   inkPick('床前明<b>＿</b>光，疑是地上＿。', '月', () => inkPick('床前明月光，疑是地上<b>＿</b>。', '霜', () => {
     INK_Q.done = true; INK_CHEST.locked = false; flash('📜 「床前明月光，疑是地上霜。」詩碑完整了！寶箱打開了', '#ffc8a0'); saveForest?.(); })); } });
 function inkPick(line, ans, next) {
-  const el = document.createElement('div');
+  const el = document.createElement('div'); el.dataset.inkpick = 1;
   el.style.cssText = 'position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:#0008;font-family:"Microsoft JhengHei",sans-serif';
   el.innerHTML = `<div style="background:linear-gradient(#2a2030,#16121c);border:3px solid #ffb070;border-radius:18px;padding:18px 24px;color:#fff;text-align:center;max-width:92vw">
     <div style="color:#ffc8a0;font-weight:bold;margin-bottom:6px">📜 大詩碑・〈靜夜思〉</div>
@@ -1388,6 +1388,7 @@ import('../資料/過場.js').then(m => { m.arrive('forest'); setTimeout(() => m
 
 </script>
 <script type="module" src="戰鬥.js"></script>
+<style>/* 戰鬥時藏起全螢幕／音樂鈕，免得蓋到魔物 */body:has(#battle[style*="flex"]) #fsBtn,body:has(#battle[style*="flex"]) #bgmBtn{display:none!important}</style>
 <button id="fsBtn" title="全螢幕（F 鍵）" style="position:fixed;right:14px;bottom:170px;z-index:50;width:52px;height:52px;border:2px solid #c9a227;border-radius:50%;background:#16204aD9;color:#ffe27a;font:bold 24px sans-serif;cursor:pointer">⛶</button>
 <button id="bgmBtn" title="背景音樂（M 鍵）" style="position:fixed;right:14px;bottom:232px;z-index:50;width:52px;height:52px;border:2px solid #c9a227;border-radius:50%;background:#16204aD9;color:#ffe27a;font:bold 22px sans-serif;cursor:pointer">🔊</button>
 <script>
