@@ -330,7 +330,7 @@ for (let z = -66; z <= 66; z += 6) { if (Math.abs(z) < 6) continue; box(1, 1.6, 
 // ════════ 小發現的音效（2026-12-23）：全部用 WebAudio 現場合成，不用音檔、不花點數 ════════
 // 小發現紀錄（2026-12-23）：冒險手冊「✨ 小發現」分頁用
 // 2026-12-23：每找到一個新的，畫面上方跳出金色小牌「✨ 新的小發現！（5 / 16）」；16 個全部找到 → 稱號＋10 金幣
-const ALL_FINDS = ['frog', 'jump', 'pigeon', 'kids', 'cat', 'hens', 'well', 'mush', 'dog', 'scope', 'picnic', 'sundial', 'meteor', 'bees', 'hop', 'fishing', 'rainbow', 'swing', 'grind', 'snail'];
+const ALL_FINDS = ['frog', 'jump', 'pigeon', 'kids', 'cat', 'hens', 'well', 'mush', 'dog', 'scope', 'picnic', 'sundial', 'meteor', 'bees', 'hop', 'fishing', 'rainbow', 'swing', 'grind', 'snail', 'ants'];
 function findPill(txt, ms = 2600, big = false) { let el = document.getElementById('findPill');
   if (!el) { el = document.createElement('div'); el.id = 'findPill'; el.style.cssText = 'position:fixed;left:50%;top:30%;transform:translateX(-50%) scale(.8);z-index:75;max-width:88vw;text-align:center;line-height:1.45;pointer-events:none;opacity:0;transition:opacity .25s,transform .25s cubic-bezier(.3,1.6,.5,1);background:linear-gradient(180deg,#fff4c8,#f2c94c);color:#5a3a00;font:bold 18px "Microsoft JhengHei",sans-serif;padding:8px 20px;border-radius:999px;border:2px solid #c9a227;box-shadow:0 4px 14px rgba(0,0,0,.35)'; document.body.appendChild(el); }
   el.textContent = txt; el.style.fontSize = big ? '21px' : '18px'; el.style.opacity = 1; el.style.transform = 'translateX(-50%) scale(1)'; clearTimeout(findPill.h);
@@ -994,6 +994,7 @@ const GRASS_T = { value: 0 }, GUST = { value: 0 }, GUSTX = { value: -999 };   //
     if (Math.hypot(x + 11, z - 31) < 1.9 || Math.hypot(x + 14.2, z - 28.8) < 1.3) return true;   // 野餐墊、空心木頭（2026-12-23）
     if (Math.hypot(x - 63.5, z - 17) < 1.25) return true;   // 東岸蝸牛石（2026-12-23）
     if (Math.hypot(x - 21.5, z + 21) < 0.7) return true;   // 風向雞（2026-12-23）
+    if (Math.hypot(x + 7.4, z - 33.6) < 0.75) return true;   // 螞蟻窩（2026-12-23）
     if (x > BRIDGE.x0 - 0.4 && x < BRIDGE.x1 + 0.4 && z > BRIDGE.z0 - 0.4 && z < BRIDGE.z1 + 0.4) return true;   // 石橋上不長草（2026-12-23）
     if (((x - 16.5) / 5.4) ** 2 + ((z - 29) / 10.6) ** 2 < 1) return true;   // 靶場泥土地（2026-12-23）
     for (const [cx, cz, r] of [[17, -24, 1.85], [-38, 24.5, 1.5], [46.6, 42.2, 0.95], [44, -50.5, 0.85], [31.75, -19.2, 1.55]]) if (Math.hypot(x - cx, z - cz) < r) return true;   // 日晷、老水井、狗窩、蜂窩
@@ -2823,6 +2824,46 @@ function tick() {
     let d = target - ang; d = Math.atan2(Math.sin(d), Math.cos(d));
     w += (d * (gust ? 9 : 2.5) - w * (gust ? 3 : 1.6)) * dt; ang += w * dt;   // 像彈簧一樣：轉過頭一點再回來
     V.rotation.y = ang;   // 本地 +x（雞頭）→ 俯視逆時針 ang
+  });
+}
+// ════════ 野餐墊旁的螞蟻搬家（2026-12-23）：一排螞蟻從野餐墊把餅乾屑搬回土堆螞蟻窩，空手的走另一線回去再搬 ════════
+{ const HX = -7.4, HZ = 33.6, hy = ground(HX, HZ);
+  const soil = new THREE.MeshLambertMaterial({ color: 0x8a6440, flatShading: true });
+  const hill = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.6, 0.32, 12, 2), soil); { const p = hill.geometry.attributes.position; for (let i = 0; i < p.count; i++) { const k = Math.abs(Math.sin(i * 7.31) * 9.7 % 1); if (p.getY(i) > -0.15) p.setY(i, p.getY(i) + k * 0.05); } hill.geometry.computeVertexNormals(); }
+  hill.position.set(HX, hy + 0.14, HZ); hill.receiveShadow = hill.castShadow = true; scene.add(hill);
+  const hole = new THREE.Mesh(new THREE.CircleGeometry(0.075, 10), new THREE.MeshBasicMaterial({ color: 0x1a0f08 })); hole.rotation.x = -Math.PI / 2; hole.position.set(HX, hy + 0.31, HZ); scene.add(hole);
+  const grains = new THREE.InstancedMesh(new THREE.SphereGeometry(0.035, 5, 4), soil, 14); const mm = new THREE.Matrix4();
+  for (let i = 0; i < 14; i++) { const a = i * 2.4, r = 0.62 + (i % 3) * 0.08; mm.makeTranslation(HX + Math.cos(a) * r, hy + 0.02, HZ + Math.sin(a) * r); grains.setMatrixAt(i, mm); } scene.add(grains);   // 搬出來的小土粒
+  // 路線：野餐墊右後角 → 彎一下 → 螞蟻窩洞口
+  const P0 = new THREE.Vector3(-9.55, 0, 31.9), P1 = new THREE.Vector3(-8.0, 0, 31.9), P2 = new THREE.Vector3(HX - 0.1, 0, HZ - 0.15);
+  const at = (u, out) => { const a = (1 - u) * (1 - u), b = 2 * (1 - u) * u, c = u * u; return out.set(a * P0.x + b * P1.x + c * P2.x, 0, a * P0.z + b * P1.z + c * P2.z); };
+  const N = 16, antM = new THREE.MeshLambertMaterial({ color: 0x24140c });
+  const abd = new THREE.InstancedMesh(new THREE.SphereGeometry(0.05, 6, 5), antM, N), tho = new THREE.InstancedMesh(new THREE.SphereGeometry(0.03, 6, 4), antM, N), head = new THREE.InstancedMesh(new THREE.SphereGeometry(0.034, 6, 5), antM, N);
+  const crumb = new THREE.InstancedMesh(new THREE.BoxGeometry(0.06, 0.04, 0.05), new THREE.MeshLambertMaterial({ color: 0xe8c47a }), N);
+  for (const m of [abd, tho, head, crumb]) { m.frustumCulled = false; scene.add(m); }
+  const pa = new THREE.Vector3(), pb = new THREE.Vector3(), q = new THREE.Quaternion(), sc = new THREE.Vector3(1, 0.75, 1.35), sc1 = new THREE.Vector3(1, 1, 1), sc0 = new THREE.Vector3(0, 0, 0), Y = new THREE.Vector3(0, 1, 0), off = new THREE.Vector3();
+  let stop = 0, fi = 0;
+  const FACTS = ['🐜 螞蟻可以舉起比自己重 10～50 倍的東西！如果人有這種力氣，就能舉起一台小汽車。',
+    '🐜 螞蟻排成一條線，是因為前面的螞蟻在地上留下「氣味路線」（費洛蒙），後面的聞著味道就跟上了。',
+    '🐜 螞蟻窩裡有螞蟻皇后，負責生寶寶；工蟻全都是女生，負責搬食物、照顧寶寶、蓋房子。',
+    '🐜 兩隻螞蟻碰面時會用觸角互相碰一碰，就像在問：「你從哪裡來？那邊有吃的嗎？」'];
+  ACTS.push({ x: -8.4, z: 32.8, r: 2.0, btn: '🐜 看螞蟻搬家', act: () => { stop = 1.2; toast(FACTS[fi]); fi = (fi + 1) % FACTS.length; FIND('ants'); } });
+  let T = 0;
+  TICKS.push((t, dt) => {
+    if (Math.hypot(P.x - HX, P.z - HZ) > 28) return;
+    if (stop > 0) stop -= dt; else T += dt;   // 被看的時候大家愣一下
+    for (let i = 0; i < N; i++) { const home = i % 2 === 0;   // 偶數：扛著餅乾屑回家；奇數：空手出門
+      let u = ((i / N) + (i % 4) * 0.013 + T * 0.045) % 1; if (!home) u = 1 - u;
+      at(u, pa); at(Math.min(1, Math.max(0, u + (home ? 0.01 : -0.01))), pb); const dx = pb.x - pa.x, dz = pb.z - pa.z, L = Math.hypot(dx, dz) || 1;
+      const side = 0.09, wig = Math.sin(t * 9 + i * 2.1) * 0.012; pa.x += (-dz / L) * (side + wig); pa.z += (dx / L) * (side + wig);
+      const fade = Math.min(1, u * 12, (1 - u) * 12);   // 兩端（進洞、在墊子邊）縮小消失
+      pa.y = ground(pa.x, pa.z) + (u > 0.9 ? (u - 0.9) * 2.6 : 0) + 0.035; q.setFromAxisAngle(Y, Math.atan2(dx, dz));
+      const S = fade > 0.05 ? sc : sc0;
+      off.set(0, 0, -0.06).applyQuaternion(q); mm.compose(pb.copy(pa).add(off), q, S); abd.setMatrixAt(i, mm);
+      mm.compose(pa, q, fade > 0.05 ? sc1 : sc0); tho.setMatrixAt(i, mm);
+      off.set(0, 0.005, 0.05).applyQuaternion(q); mm.compose(pb.copy(pa).add(off), q, fade > 0.05 ? sc1 : sc0); head.setMatrixAt(i, mm);
+      off.set(0, 0.045, 0.09).applyQuaternion(q); mm.compose(pb.copy(pa).add(off), q, home && fade > 0.05 ? sc1 : sc0); crumb.setMatrixAt(i, mm); }
+    for (const m of [abd, tho, head, crumb]) m.instanceMatrix.needsUpdate = true;
   });
 }
 // 太小的東西不投影子（2026-12-23）：半徑 < 0.2 m 的小零件（眼睛、鈕扣、小裝飾）影子柔化後根本看不到，卻每個都要多畫一次陰影圖
