@@ -1520,6 +1520,22 @@ for (const [x, z] of [[8.5, 31], [8.5, 25]]) {
   DUMMIES.push({ g, x, z, wob: 0 });
 }
 label('練習靶', 8.5, 3.6, 28, '#ffe27a', 0.8);
+// ════════ 草地的深淺色塊（2026-12-23）：大片草地原本是同一個綠，加上柔邊的深綠／黃綠／枯草色塊，看起來比較自然 ════════
+{ let sd = 5519; const rr = () => ((sd = (sd * 16807) % 2147483647) - 1) / 2147483646;
+  const c = document.createElement('canvas'); c.width = c.height = 128; { const g = c.getContext('2d');
+    for (let i = 0; i < 7; i++) { const x = 34 + rr() * 60, y = 34 + rr() * 60, r = 26 + rr() * 30, gr = g.createRadialGradient(x, y, 0, x, y, r);
+      gr.addColorStop(0, 'rgba(255,255,255,0.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); } }
+  const tex = new THREE.CanvasTexture(c);
+  const geo = new THREE.PlaneGeometry(1, 1); geo.rotateX(-Math.PI / 2);
+  const mat = new THREE.MeshLambertMaterial({ map: tex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1 });
+  const COLS = [0x2f6a24, 0x2f6a24, 0x8aae3a, 0xa8a050, 0x3a7a30];
+  const flat = (x, z, r) => { for (const [dx, dz] of [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]]) { const y = ground(x + dx, z + dz); if (Math.abs(y) > 0.05) return false; } return Math.abs(x - 37) > r + 4; };
+  const L = []; for (let gx = -64; gx <= 64; gx += 11) for (let gz = -64; gz <= 64; gz += 11) { const x = gx + (rr() - 0.5) * 8, z = gz + (rr() - 0.5) * 8, r = 3.5 + rr() * 4.5;
+    if (Math.hypot(x, z) < 20 || !flat(x, z, r)) continue; L.push({ x, z, r, a: rr() * 6.28, c: COLS[(rr() * COLS.length) | 0], s: 0.7 + rr() * 0.6 }); }
+  const IM = new THREE.InstancedMesh(geo, mat, L.length), M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), col = new THREE.Color();
+  L.forEach((p, i) => { M4.compose(new THREE.Vector3(p.x, 0.012, p.z), Q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), p.a), new THREE.Vector3(p.r * 2, 1, p.r * 2 * p.s)); IM.setMatrixAt(i, M4); IM.setColorAt(i, col.set(p.c)); });
+  IM.receiveShadow = true; IM.renderOrder = -1; scene.add(IM); window.__PATCH = L.length;
+}
 // ════════ 住宅高台的粉筆跳房子（2026-12-23）：路上用粉筆畫的 1～10 格；一格一格跳（要「跳」著落地）跳到 10 就完成 ════════
 { const HX = -46, HZ0 = -28.6, RW = 1.1, gy = ground(HX, HZ0 - 4);
   const ROWS = [[1], [2], [3], [4, 5], [6], [7, 8], [9], [10]];
