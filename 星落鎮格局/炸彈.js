@@ -16,18 +16,22 @@ const FUSE = 2.0, RADIUS = 3.6;
 const SAVE_KEY = 'stardust3d-rocks-v1';
 const broken = new Set((() => { try { return JSON.parse(localStorage.getItem(SAVE_KEY)) || []; } catch { return []; } })());
 const saveRocks = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify([...broken])); } catch {} };
-const rockMat = new THREE.MeshLambertMaterial({ color: 0x6b6258, flatShading: true });
-const crackMat = new THREE.MeshBasicMaterial({ color: 0xffa040 });
+// 2026-12-23：裂縫改成「畫在石頭表面」的鋸齒發光紋路（原本是 5 根直直的橘色小棍，看起來像插在石頭上的木樁）
+const crackTex = (() => { const W = 512, H = 256, c = document.createElement('canvas'), e = document.createElement('canvas'); c.width = e.width = W; c.height = e.height = H;
+  const g = c.getContext('2d'), ge = e.getContext('2d'); g.fillStyle = '#8a8070'; g.fillRect(0, 0, W, H); ge.fillStyle = '#000'; ge.fillRect(0, 0, W, H);
+  for (let i = 0; i < 900; i++) { const v = 100 + Math.random() * 50 | 0; g.fillStyle = `rgba(${v},${v - 8},${v - 20},0.35)`; g.fillRect(Math.random() * W, Math.random() * H, 3 + Math.random() * 6, 3 + Math.random() * 6); }
+  let sd = 77; const rr = () => ((sd = (sd * 16807) % 2147483647) - 1) / 2147483646;
+  for (let k = 0; k < 12; k++) { const pts = []; let x = (k + rr() * 0.6) / 12 * W, y = H * (0.2 + rr() * 0.6), a = (rr() - 0.5) * 2.5;
+    for (let i = 0; i < 11; i++) { pts.push([x, y]); a += (rr() - 0.5) * 1.6; x += Math.cos(a) * 20; y += Math.sin(a) * 20; }
+    for (const [ctx, col, w] of [[g, '#2a2018', 9], [ge, '#a04a10', 9], [g, '#ff9a40', 3.5], [ge, '#ffd080', 3.5]]) { ctx.strokeStyle = col; ctx.lineWidth = w; ctx.lineJoin = 'round'; ctx.beginPath(); pts.forEach(([px, py], i) => i ? ctx.lineTo(px, py) : ctx.moveTo(px, py)); ctx.stroke();
+      if (w > 5) { const [bx, by] = pts[4]; ctx.lineWidth = w * 0.6; ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(bx + (rr() - 0.5) * 60, by + (rr() - 0.5) * 60); ctx.stroke(); } } }   // 中間分岔一小條
+  const t1 = new THREE.CanvasTexture(c), t2 = new THREE.CanvasTexture(e); t1.colorSpace = t2.colorSpace = THREE.SRGBColorSpace; return [t1, t2]; })();
+const rockMat = new THREE.MeshLambertMaterial({ color: 0xb8ac9c, map: crackTex[0], emissive: 0xffffff, emissiveMap: crackTex[1], emissiveIntensity: 1, flatShading: true });
 const ROCKS = [];
 [['西牆裂岩', -55, 10], ['東牆裂岩', 52, 12], ['東南裂岩', 45, 48]].forEach(([id, x, z]) => {
   if (broken.has(id)) return;
   const g = new THREE.Group(); const y = ground(x, z); g.position.set(x, y, z);
   const body = new THREE.Mesh(new THREE.DodecahedronGeometry(1.6, 1), rockMat); body.scale.set(1.15, 0.85, 1); body.position.y = 1.1; body.castShadow = true; g.add(body);
-  for (let i = 0; i < 5; i++) {   // 發光的裂縫
-    const c = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.9 + Math.random() * 0.6, 0.06), crackMat);
-    const a = i / 5 * Math.PI * 2 + 0.3; c.position.set(Math.sin(a) * 1.72, 1.1 + (Math.random() - 0.5) * 0.4, Math.cos(a) * 1.6);
-    c.rotation.set((Math.random() - 0.5) * 0.8, a, (Math.random() - 0.5) * 0.9); g.add(c);
-  }
   const glow = new THREE.PointLight(0xff9a40, 3, 4); glow.position.y = 1.2; g.add(glow);
   scene.add(g);
   const circ = { x, z, r: 1.9 }; CIRCS.push(circ);
@@ -139,6 +143,7 @@ TICKS.push((t, dt) => {
   if (pushT > 0) { pushT -= dt; P.x += push.x * dt * 4; P.z += push.z * dt * 4; }
   // 裂縫光呼吸
   for (const R of ROCKS) if (!broken.has(R.id)) R.glow.intensity = 2 + Math.sin(t * 3 + R.x) * 1.2;
+  rockMat.emissiveIntensity = 0.75 + Math.sin(t * 3) * 0.35;   // 裂縫一明一暗地呼吸
 });
 
 // ── 接管 J 鍵與攻擊鈕 ──
