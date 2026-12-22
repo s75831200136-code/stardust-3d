@@ -1349,23 +1349,45 @@ function drawBattle(dt) {
 // ════════ 區域名稱、小地圖 ════════
 const areaEl = document.getElementById('area'); let curArea = '';
 function areaAt(x, z) { return forestArea(x, z); }
-const mini = document.getElementById('mini'), mgx = mini.getContext('2d'), MS = 340, ms = MS / (2 * W), MT = v => (v + W) * ms;
-const mapBase = document.createElement('canvas'); mapBase.width = mapBase.height = MS;
-{ const g = mapBase.getContext('2d'), id = g.createImageData(MS, MS);
-  for (let j = 0; j < MS; j++) for (let i = 0; i < MS; i++) { const x = i / ms - W, z = j / ms - W, h = H(x, z), k = (j * MS + i) * 4;
-    let c = h < WATER ? [74, 168, 232] : h < 0.2 ? [214, 192, 138] : slope(x, z) > 1.2 ? [130, 120, 108] : [50 + h * 3, 110 + h * 3, 64];
-    if (maskAt(x, z) > 0.35 && h > WATER) c = [217, 192, 140];
-    id.data[k] = c[0]; id.data[k + 1] = c[1]; id.data[k + 2] = c[2]; id.data[k + 3] = 255; }
-  g.putImageData(id, 0, 0);
-  g.fillStyle = '#fff'; g.font = 'bold 22px sans-serif'; g.textAlign = 'center'; g.fillText('北', MS / 2, 24);
-  g.fillStyle = '#ff9a4a'; g.beginPath(); g.arc(MT(ALTAR.x), MT(ALTAR.z), 7, 0, 7); g.fill(); }
+// ════════ 小地圖（2026-12-22 精細版）：高解析底圖＋地形陰影＋樹和石頭；平常放大看勇者附近 80 公尺，點一下看全圖；上方固定指北針 ════════
+const mini = document.getElementById('mini'), mgx = mini.getContext('2d'), MS = 340;
+mini.style.pointerEvents = 'auto'; mini.style.cursor = 'pointer'; mini.title = '點一下切換：附近／全圖';
+let miniFull = false; mini.addEventListener('pointerdown', e => { e.stopPropagation(); miniFull = !miniFull; });
+const BS = 768, bs = BS / (2 * W);   // 底圖：每公尺約 3.4 格
+const mapBase = document.createElement('canvas'); mapBase.width = mapBase.height = BS;
+{ const g = mapBase.getContext('2d'), id = g.createImageData(BS, BS), hs = new Float32Array(BS * BS); let row = 0;
+  const color = (x, z, h, sl) => { let c = h < WATER ? [74, 168, 232] : h < 0.2 ? [214, 192, 138] : sl > 1.2 ? [130, 120, 108] : [50 + h * 3, 110 + h * 3, 64];
+    if (maskAt(x, z) > 0.35 && h > WATER) c = [217, 192, 140]; return c; };
+  const step = () => { const end = Math.min(BS, row + 48);   // 分批算，不會卡住畫面
+    for (let j = row; j < end; j++) for (let i = 0; i < BS; i++) hs[j * BS + i] = H(i / bs - W, j / bs - W);
+    for (let j = Math.max(1, row - 1); j < end - 1; j++) for (let i = 1; i < BS - 1; i++) { const x = i / bs - W, z = j / bs - W, h = hs[j * BS + i], k = (j * BS + i) * 4;
+      const c = color(x, z, h, Math.hypot(hs[j * BS + i + 1] - hs[j * BS + i - 1], hs[(j + 1) * BS + i] - hs[(j - 1) * BS + i]) * bs / 2), sh = h < WATER ? 1 : Math.max(0.55, Math.min(1.35, 1 + (hs[(j - 1) * BS + i - 1] - hs[(j + 1) * BS + i + 1]) * 0.55));   // 西北方打光的地形陰影
+      id.data[k] = c[0] * sh; id.data[k + 1] = c[1] * sh; id.data[k + 2] = c[2] * sh; id.data[k + 3] = 255; }
+    row = end;
+    if (row < BS) { g.putImageData(id, 0, 0); requestAnimationFrame(step); return; }
+    g.putImageData(id, 0, 0);
+    const dot = (list, col, rim, r) => (list || []).forEach(p => { const px = (p.x + W) * bs, pz = (p.z + W) * bs, rr = r * (p.s || 1);
+      g.fillStyle = rim; g.beginPath(); g.arc(px + 1, pz + 1.2, rr, 0, 7); g.fill(); g.fillStyle = col; g.beginPath(); g.arc(px, pz, rr, 0, 7); g.fill(); });
+    dot(PROPS.岩石, '#a8a098', '#00000055', 3.2); dot(PROPS.灌木, '#4f8a3a', '#00000033', 2.4); dot(PROPS.大樹, '#2f6a2a', '#00000066', 5.2);
+    g.fillStyle = '#ffffff22'; (PROPS.大樹 || []).forEach(p => { g.beginPath(); g.arc((p.x + W) * bs - 1.5, (p.z + W) * bs - 1.5, 2 * (p.s || 1), 0, 7); g.fill(); });
+    g.fillStyle = '#ff9a4a'; g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.arc((ALTAR.x + W) * bs, (ALTAR.z + W) * bs, 9, 0, 7); g.fill(); g.stroke(); };
+  step(); }
 function drawMini() {
-  mgx.drawImage(mapBase, 0, 0);
-  mgx.fillStyle = '#ffe27a'; NPCS.forEach(n => { mgx.beginPath(); mgx.arc(MT(n.x), MT(n.z), 4.5, 0, 7); mgx.fill(); });
-  mgx.fillStyle = '#c9a227'; CHESTS.forEach(c => { if (!c.open && c.kind === 'open') mgx.fillRect(MT(c.x) - 4, MT(c.z) - 4, 8, 8); });
-  mgx.fillStyle = '#ff3a3a'; MONS.forEach(m => { if (!m.dead && Math.hypot(m.x - P.x, m.z - P.z) < 40) { mgx.beginPath(); mgx.arc(MT(m.x), MT(m.z), 3.5, 0, 7); mgx.fill(); } });
-  mgx.save(); mgx.translate(MT(P.x), MT(P.z)); mgx.rotate(-P.yaw + Math.PI);
-  mgx.fillStyle = '#ffffff'; mgx.beginPath(); mgx.moveTo(0, -11); mgx.lineTo(8, 8); mgx.lineTo(-8, 8); mgx.closePath(); mgx.fill(); mgx.restore();
+  const V = miniFull ? 2 * W : 80, cx = miniFull ? 0 : Math.max(-W + V / 2, Math.min(W - V / 2, P.x)), cz = miniFull ? 0 : Math.max(-W + V / 2, Math.min(W - V / 2, P.z));
+  const k = MS / V, MX2 = x => (x - cx + V / 2) * k, MZ2 = z => (z - cz + V / 2) * k, sc = miniFull ? 0.7 : 1.15;
+  mgx.imageSmoothingEnabled = true; mgx.drawImage(mapBase, (cx - V / 2 + W) * bs, (cz - V / 2 + W) * bs, V * bs, V * bs, 0, 0, MS, MS);
+  const pin = (x, z, r, fill) => { mgx.beginPath(); mgx.arc(MX2(x), MZ2(z), r * sc, 0, 7); mgx.fillStyle = '#000a'; mgx.lineWidth = 3; mgx.strokeStyle = '#0008'; mgx.stroke(); mgx.fillStyle = fill; mgx.fill(); };
+  NPCS.forEach(n => pin(n.x, n.z, 6, '#ffe27a'));
+  CHESTS.forEach(c => { if (!c.open && c.kind === 'open') { const s = 6 * sc; mgx.fillStyle = '#5a3a10'; mgx.fillRect(MX2(c.x) - s - 1, MZ2(c.z) - s - 1, 2 * s + 2, 2 * s + 2); mgx.fillStyle = '#e8b830'; mgx.fillRect(MX2(c.x) - s, MZ2(c.z) - s, 2 * s, 2 * s); } });
+  MONS.forEach(m => { if (!m.dead && Math.hypot(m.x - P.x, m.z - P.z) < 40) pin(m.x, m.z, 4.5, '#ff3a3a'); });
+  mgx.save(); mgx.translate(MX2(P.x), MZ2(P.z)); mgx.rotate(-P.yaw + Math.PI); mgx.scale(sc * 1.15, sc * 1.15);
+  mgx.fillStyle = '#ffffff'; mgx.strokeStyle = '#1a3a5c'; mgx.lineWidth = 3; mgx.beginPath(); mgx.moveTo(0, -12); mgx.lineTo(9, 9); mgx.lineTo(0, 4); mgx.lineTo(-9, 9); mgx.closePath(); mgx.stroke(); mgx.fill(); mgx.restore();
+  // 指北針（固定在上方正中間）
+  mgx.save(); mgx.translate(MS / 2, 34);
+  mgx.fillStyle = '#0b1a33cc'; mgx.strokeStyle = '#ffffffcc'; mgx.lineWidth = 2.5; mgx.beginPath(); mgx.arc(0, 0, 29, 0, 7); mgx.fill(); mgx.stroke();
+  mgx.fillStyle = '#ff4a3a'; mgx.beginPath(); mgx.moveTo(0, -25); mgx.lineTo(9, -9); mgx.lineTo(-9, -9); mgx.closePath(); mgx.fill();
+  mgx.fillStyle = '#fff'; mgx.font = 'bold 26px "Microsoft JhengHei",sans-serif'; mgx.textAlign = 'center'; mgx.textBaseline = 'middle'; mgx.fillText('北', 0, 7); mgx.restore();
+  mgx.fillStyle = '#ffffffcc'; mgx.font = 'bold 15px sans-serif'; mgx.textAlign = 'right'; mgx.textBaseline = 'alphabetic'; mgx.fillText(miniFull ? '全圖' : '附近', MS - 10, MS - 10);
 }
 
 // ════════ 主迴圈 ════════

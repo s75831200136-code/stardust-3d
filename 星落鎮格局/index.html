@@ -800,27 +800,47 @@ function doAct() {
 }
 function toast(t) { toastEl.textContent = t; toastEl.style.opacity = 1; clearTimeout(toast.h); toast.h = setTimeout(() => toastEl.style.opacity = 0, 1600); }
 
+// 小地圖（2026-12-22 精細版）：高解析底圖、建築有影子、樹和路燈；平常放大看附近 80 公尺，點一下看全鎮；上方固定指北針
 const mini = document.getElementById('mini'), mg = mini.getContext('2d');
-const mapBase = document.createElement('canvas'); mapBase.width = mapBase.height = 340;
-{
-  const g = mapBase.getContext('2d'), s = 340 / 150, T = v => (v + 75) * s;
-  g.fillStyle = '#5fa050'; g.fillRect(0, 0, 340, 340);
+mini.style.pointerEvents = 'auto'; mini.style.cursor = 'pointer'; mini.title = '點一下切換：附近／全鎮';
+let miniFull = false; mini.addEventListener('pointerdown', e => { e.stopPropagation(); miniFull = !miniFull; });
+const MB = 680, mbS = MB / 150;
+const mapBase = document.createElement('canvas'); mapBase.width = mapBase.height = MB;
+function buildMapBase() {
+  const g = mapBase.getContext('2d'), s = mbS, T = v => (v + 75) * s;
+  g.fillStyle = '#5fa050'; g.fillRect(0, 0, MB, MB);
+  for (let k = 0; k < 900; k++) { g.fillStyle = k % 2 ? '#ffffff0d' : '#0000000d'; g.beginPath(); g.arc(Math.random() * MB, Math.random() * MB, 3 + Math.random() * 7, 0, 7); g.fill(); }   // 草地斑紋
   g.fillStyle = '#7fb868'; PLATS.forEach(p => g.fillRect(T(p.x0), T(p.z0), (p.x1 - p.x0) * s, (p.z1 - p.z0) * s));
-  g.fillStyle = '#4aa8e8'; g.fillRect(T(CREEK.x0), 0, (CREEK.x1 - CREEK.x0) * s, 340);
-  g.fillStyle = '#d9c08c'; g.beginPath(); g.arc(T(0), T(0), 20 * s, 0, 7); g.fill();
-  g.fillStyle = '#a89a80'; BOXES.forEach(b => g.fillRect(T(b.x0), T(b.z0), (b.x1 - b.x0) * s, (b.z1 - b.z0) * s));
-  CIRCS.forEach(c => { if (c.r > 2) { g.beginPath(); g.arc(T(c.x), T(c.z), c.r * s, 0, 7); g.fill(); } });
-  g.fillStyle = '#9ae8ff'; g.beginPath(); g.arc(T(0), T(-52), 6, 0, 7); g.fill();
-  g.fillStyle = '#fff'; g.font = 'bold 22px sans-serif'; g.textAlign = 'center'; g.fillText('北', 170, 26);
+  g.fillStyle = '#4aa8e8'; g.fillRect(T(CREEK.x0), 0, (CREEK.x1 - CREEK.x0) * s, MB);
+  g.fillStyle = '#ffffff33'; g.fillRect(T(CREEK.x0), 0, 2, MB); g.fillRect(T(CREEK.x1) - 2, 0, 2, MB);
+  g.fillStyle = '#d9c08c'; g.beginPath(); g.arc(T(0), T(0), 20 * s, 0, 7); g.fill(); g.strokeStyle = '#b89a62'; g.lineWidth = 3; g.stroke();
+  const dots = (list, col, r) => (list || []).forEach(p => { const rr = r * (p.s || 1); g.fillStyle = '#00000055'; g.beginPath(); g.arc(T(p.x) + 2, T(p.z) + 2.5, rr, 0, 7); g.fill(); g.fillStyle = col; g.beginPath(); g.arc(T(p.x), T(p.z), rr, 0, 7); g.fill(); });
+  dots(PROPS.灌木, '#4f8a3a', 4); dots(PROPS.花叢, '#e88aa8', 3);
+  g.fillStyle = '#00000044'; BOXES.forEach(b => g.fillRect(T(b.x0) + 3, T(b.z0) + 4, (b.x1 - b.x0) * s, (b.z1 - b.z0) * s));   // 建築影子
+  g.fillStyle = '#b3a486'; g.strokeStyle = '#6e6250'; g.lineWidth = 2;
+  BOXES.forEach(b => { g.fillRect(T(b.x0), T(b.z0), (b.x1 - b.x0) * s, (b.z1 - b.z0) * s); g.strokeRect(T(b.x0), T(b.z0), (b.x1 - b.x0) * s, (b.z1 - b.z0) * s); });
+  CIRCS.forEach(c => { if (c.r > 2) { g.fillStyle = '#b3a486'; g.beginPath(); g.arc(T(c.x), T(c.z), c.r * s, 0, 7); g.fill(); g.stroke(); } });
+  const TR = [...(PROPS.大樹 || []), ...TREES.map(([x, z]) => ({ x, z, s: 0.9 }))]; dots(TR, '#2f6a2a', 9); g.fillStyle = '#ffffff22'; TR.forEach(p => { g.beginPath(); g.arc(T(p.x) - 3, T(p.z) - 3, 4 * (p.s || 1), 0, 7); g.fill(); });
+  (PROPS.路燈 || []).forEach(p => { g.fillStyle = '#ffe9a0'; g.beginPath(); g.arc(T(p.x), T(p.z), 3, 0, 7); g.fill(); });
+  g.fillStyle = '#9ae8ff'; g.strokeStyle = '#fff'; g.beginPath(); g.arc(T(0), T(-52), 11, 0, 7); g.fill(); g.stroke();
 }
+buildMapBase(); setTimeout(buildMapBase, 4000);   // 擺設載完再畫一次（樹、路燈）
 function drawMini() {
-  const s = 340 / 150, T = v => (v + 75) * s;
-  mg.drawImage(mapBase, 0, 0);
-  mg.fillStyle = '#ffe27a'; NPCS.forEach(n => { mg.beginPath(); mg.arc(T(n.x), T(n.z), 4, 0, 7); mg.fill(); });
-  mg.fillStyle = '#c9a227'; CHESTS.forEach(c => { if (!c.open) mg.fillRect(T(c.x) - 4, T(c.z) - 4, 8, 8); });
-  MINIS.forEach(f => f(mg, T));
-  mg.save(); mg.translate(T(P.x), T(P.z)); mg.rotate(-P.yaw + Math.PI);
-  mg.fillStyle = '#ff4a4a'; mg.beginPath(); mg.moveTo(0, -11); mg.lineTo(8, 8); mg.lineTo(-8, 8); mg.closePath(); mg.fill(); mg.restore();
+  const V = miniFull ? 150 : 80, cx = miniFull ? 0 : Math.max(-75 + V / 2, Math.min(75 - V / 2, P.x)), cz = miniFull ? 0 : Math.max(-75 + V / 2, Math.min(75 - V / 2, P.z));
+  const k = 340 / V, TX = x => (x - cx + V / 2) * k, TZ = z => (z - cz + V / 2) * k, sc = miniFull ? 0.8 : 1.2;
+  mg.imageSmoothingEnabled = true; mg.drawImage(mapBase, (cx - V / 2 + 75) * mbS, (cz - V / 2 + 75) * mbS, V * mbS, V * mbS, 0, 0, 340, 340);
+  const pin = (x, z, r, fill) => { mg.beginPath(); mg.arc(TX(x), TZ(z), r * sc, 0, 7); mg.lineWidth = 3; mg.strokeStyle = '#0008'; mg.stroke(); mg.fillStyle = fill; mg.fill(); };
+  NPCS.forEach(n => pin(n.x, n.z, 5.5, '#ffe27a'));
+  CHESTS.forEach(c => { if (!c.open) { const q = 5.5 * sc; mg.fillStyle = '#5a3a10'; mg.fillRect(TX(c.x) - q - 1, TZ(c.z) - q - 1, 2 * q + 2, 2 * q + 2); mg.fillStyle = '#e8b830'; mg.fillRect(TX(c.x) - q, TZ(c.z) - q, 2 * q, 2 * q); } });
+  { const s0 = 340 / 150, T0 = v => (v + 75) * s0;   // 外掛圖層（任務、碎片、引導）沿用舊座標，用畫布變換對到放大後的位置
+    MINIS.forEach(f => { mg.save(); mg.translate((-75 - cx + V / 2) * k, (-75 - cz + V / 2) * k); mg.scale(k / s0, k / s0); f(mg, T0); mg.restore(); }); }
+  mg.save(); mg.translate(TX(P.x), TZ(P.z)); mg.rotate(-P.yaw + Math.PI); mg.scale(sc * 1.15, sc * 1.15);
+  mg.fillStyle = '#ff4a4a'; mg.strokeStyle = '#fff'; mg.lineWidth = 3; mg.beginPath(); mg.moveTo(0, -12); mg.lineTo(9, 9); mg.lineTo(0, 4); mg.lineTo(-9, 9); mg.closePath(); mg.stroke(); mg.fill(); mg.restore();
+  mg.save(); mg.translate(170, 34);
+  mg.fillStyle = '#0b1a33cc'; mg.strokeStyle = '#ffffffcc'; mg.lineWidth = 2.5; mg.beginPath(); mg.arc(0, 0, 29, 0, 7); mg.fill(); mg.stroke();
+  mg.fillStyle = '#ff4a3a'; mg.beginPath(); mg.moveTo(0, -25); mg.lineTo(9, -9); mg.lineTo(-9, -9); mg.closePath(); mg.fill();
+  mg.fillStyle = '#fff'; mg.font = 'bold 26px "Microsoft JhengHei",sans-serif'; mg.textAlign = 'center'; mg.textBaseline = 'middle'; mg.fillText('北', 0, 7); mg.restore();
+  mg.fillStyle = '#ffffffcc'; mg.font = 'bold 15px sans-serif'; mg.textAlign = 'right'; mg.textBaseline = 'alphabetic'; mg.fillText(miniFull ? '全鎮' : '附近', 330, 330);
 }
 
 // ════════ Tripo 地標模型（減面版，取代方塊） ════════
