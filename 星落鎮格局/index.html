@@ -1477,6 +1477,39 @@ for (const [x, z] of [[8.5, 31], [8.5, 25]]) {
   DUMMIES.push({ g, x, z, wob: 0 });
 }
 label('練習靶', 8.5, 3.6, 28, '#ffe27a', 0.8);
+// ════════ 西區老水井（2026-12-23）：石砌井、小木屋頂、轆轤和水桶；按「搖井繩打水」→ 水桶降下去、噗通、再搖上來 ════════
+{ const WX = -38, WZ = 24.5, wy = ground(WX, WZ);
+  const stoneM = new THREE.MeshLambertMaterial({ color: 0x8a8a96 }), woodM = new THREE.MeshLambertMaterial({ color: 0x6b4a2a }), roofM = new THREE.MeshLambertMaterial({ color: 0x8a3a2a });
+  const well = new THREE.Group(); well.position.set(WX, wy, WZ); scene.add(well);
+  const ring = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.25, 1.0, 16, 1, true), stoneM); ring.position.y = 0.5; ring.material.side = THREE.DoubleSide; well.add(ring);
+  const lip = new THREE.Mesh(new THREE.TorusGeometry(1.15, 0.14, 6, 18), stoneM); lip.rotation.x = Math.PI / 2; lip.position.y = 1.0; well.add(lip);
+  for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; const st = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.26, 0.2), new THREE.MeshLambertMaterial({ color: [0x7a7a86, 0x9696a2, 0x84848f][i % 3] }));
+    st.position.set(Math.cos(a) * 1.27, 0.25 + (i % 2) * 0.4, Math.sin(a) * 1.27); st.rotation.y = -a + Math.PI / 2; well.add(st); }
+  const water = new THREE.Mesh(new THREE.CircleGeometry(1.05, 18), new THREE.MeshLambertMaterial({ color: 0x1a4a6a, emissive: 0x08223a })); water.rotation.x = -Math.PI / 2; water.position.y = 0.35; well.add(water);
+  for (const sx of [-1.05, 1.05]) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.16, 2.4, 0.16), woodM); p.position.set(sx, 1.2, 0); well.add(p); }
+  const roof = new THREE.Mesh(new THREE.ConeGeometry(1.65, 0.9, 4), roofM); roof.position.y = 2.75; roof.rotation.y = Math.PI / 4; roof.scale.z = 0.7; well.add(roof);
+  const axle = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 2.3, 8), woodM); axle.rotation.z = Math.PI / 2; axle.position.y = 1.95; well.add(axle);
+  const crank = new THREE.Group(); crank.position.set(1.2, 1.95, 0); well.add(crank);
+  { const arm = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.45, 0.06), woodM); arm.position.y = -0.2; crank.add(arm); const h = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.25, 6), woodM); h.rotation.z = Math.PI / 2; h.position.set(0.12, -0.42, 0); crank.add(h); }
+  const rope = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 1, 5), new THREE.MeshLambertMaterial({ color: 0xc8b088 })); well.add(rope);
+  const bucket = new THREE.Group(); well.add(bucket);
+  { const b = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.17, 0.32, 10), woodM); bucket.add(b); const band = new THREE.Mesh(new THREE.TorusGeometry(0.21, 0.02, 4, 12), new THREE.MeshLambertMaterial({ color: 0x3a3a40 })); band.rotation.x = Math.PI / 2; band.position.y = 0.08; bucket.add(band); }
+  let by = 1.35;   // 水桶底的高度（井口上 1.35；最低 0.45 碰到水面）
+  const place = () => { bucket.position.set(0, by, 0); const top = 1.9, len = top - (by + 0.16); rope.scale.y = Math.max(0.05, len); rope.position.set(0, by + 0.16 + len / 2, 0); };
+  place(); solidCirc(WX, WZ, 1.5);
+  const LINES = ['💧 清涼的井水！喝一口，精神百倍！', '🐸 桶子裡有一隻小青蛙……把牠放回去吧。', '🌟 水面映著星星，一閃一閃的。', '💧 好冰！手指都凍紅了。', '🍂 撈上來一片落葉，還有一點點水。'];
+  let st = 0, phase = 0, n = 0;   // phase：0 停 1 降 2 升
+  ACTS.push({ x: WX, z: WZ, r: 2.9, btn: '🪣 搖井繩打水', act: () => { if (phase) return; phase = 1; st = 0; } });
+  TICKS.push((t, dt) => {
+    if (!phase) return; st += dt;
+    if (phase === 1) { by = 1.35 - Math.min(1, st / 1.2) * 0.9; crank.rotation.x -= dt * 7; if (st >= 1.2) { phase = 2; st = 0; try { TSFX.splash(); } catch (e) {} } }
+    else { by = 0.45 + Math.min(1, st / 1.6) * 0.9; crank.rotation.x += dt * 5.5; bucket.rotation.z = Math.sin(st * 6) * 0.08 * (1 - st / 1.6);
+      if (st >= 1.6) { phase = 0; bucket.rotation.z = 0; n++;
+        if (!localStorage.getItem('stardust3d-well')) { localStorage.setItem('stardust3d-well', '1'); toast('🪙 桶底卡著一枚亮晶晶的金幣！（+2 金幣）'); try { window.__G.addGold(2); } catch (e) {} }
+        else toast(LINES[(n - 1) % LINES.length]); } }
+    place();
+  });
+}
 // ════════ 西南角的蘑菇圈（2026-12-23）：大樹下一圈會發光的小蘑菇；走進圈圈中間 → 蘑菇一個個亮起來、彈跳、星光往上飄 ════════
 { const CX = -58, CZ = 58.5, R = 2.1, cy = ground(CX, CZ); let sd = 6143; const rr = () => ((sd = (sd * 16807) % 2147483647) - 1) / 2147483646;
   const stemM = new THREE.MeshLambertMaterial({ color: 0xf2ead8 }), stemG = new THREE.CylinderGeometry(0.07, 0.1, 1, 7), capG = new THREE.SphereGeometry(1, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2);
@@ -1515,11 +1548,12 @@ label('練習靶', 8.5, 3.6, 28, '#ffe27a', 0.8);
 // ════════ 星靶練習場的場地（2026-12-23）：踩實的泥土地、射擊白線、靶後面的稻草堆、裝箭的木桶 ════════
 { let sd = 4417; const rr = () => ((sd = (sd * 16807) % 2147483647) - 1) / 2147483646;
   const dirt = (() => { const c = document.createElement('canvas'); c.width = 128; c.height = 256; const g = c.getContext('2d');
-    const gr = g.createRadialGradient(64, 128, 20, 64, 128, 128); gr.addColorStop(0, 'rgba(150,118,78,0.95)'); gr.addColorStop(0.7, 'rgba(140,110,72,0.75)'); gr.addColorStop(1, 'rgba(140,110,72,0)');
-    g.fillStyle = gr; g.fillRect(0, 0, 128, 256);
+    g.save(); g.translate(64, 128); g.scale(1, 2);   // 橢圓形淡出，邊緣不會是硬直線
+    const gr = g.createRadialGradient(0, 0, 10, 0, 0, 64); gr.addColorStop(0, 'rgba(150,118,78,0.95)'); gr.addColorStop(0.65, 'rgba(140,110,72,0.8)'); gr.addColorStop(1, 'rgba(140,110,72,0)');
+    g.fillStyle = gr; g.fillRect(-64, -64, 128, 128); g.restore();
     for (let i = 0; i < 260; i++) { g.fillStyle = `rgba(${90 + rr() * 60},${70 + rr() * 40},${45 + rr() * 30},${0.2 + rr() * 0.3})`; const x = 64 + (rr() - 0.5) * 100, y = 128 + (rr() - 0.5) * 220; g.fillRect(x, y, 1 + rr() * 3, 1 + rr() * 3); }
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
-  const patch = new THREE.Mesh(new THREE.PlaneGeometry(10, 20), new THREE.MeshLambertMaterial({ map: dirt, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
+  const patch = new THREE.Mesh(new THREE.PlaneGeometry(12, 23), new THREE.MeshLambertMaterial({ map: dirt, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
   patch.rotation.x = -Math.PI / 2; patch.position.set(16.5, ground(16.5, 29) + 0.03, 29); patch.receiveShadow = true; scene.add(patch);
   // 射擊白線（勇者站在這條線後面射）
   const line = new THREE.Mesh(new THREE.PlaneGeometry(0.18, 16), new THREE.MeshBasicMaterial({ color: 0xf4efe2, transparent: true, opacity: 0.75, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 }));
