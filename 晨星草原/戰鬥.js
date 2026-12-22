@@ -153,6 +153,37 @@ css.textContent = `
 .rw-chip{display:inline-flex;align-items:center;gap:6px;padding:7px 16px;border-radius:22px;background:linear-gradient(#3a4a8a,#22306a);border:2px solid #ffd84a;font-size:20px;font-weight:900;color:#ffe27a;animation:btchip .4s cubic-bezier(.2,1.6,.4,1) both}
 @keyframes btchip{from{transform:translateY(14px) scale(.6);opacity:0}to{transform:none;opacity:1}}
 @media (max-height:520px){.rs-stars i{font-size:30px}.rw-chip{font-size:16px;padding:4px 12px}.rs-praise{font-size:15px!important;margin:0 0 4px!important}#bt-result>div{padding:12px 22px}#bt-result h2{font-size:24px;margin:0 0 4px}#bt-result p{font-size:14px;margin:3px 0}}
+/* ── 答題面板美化：漸層底＋金邊、題號進度點、科目徽章、選項號碼圓圈與按壓手感 ── */
+#battle .panel{background:linear-gradient(180deg,#1d3060f0,#0f1a3cf5);border-top:2px solid #e8c45a;box-shadow:0 -8px 26px #0009,inset 0 1px 0 #ffffff26;border-radius:18px 18px 0 0}
+.bt-meta{align-items:center}
+.bt-mi{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap}
+.bt-prog{display:inline-flex;gap:4px;align-items:center}
+.bt-prog i{width:9px;height:9px;border-radius:50%;background:#ffffff30;transition:.3s}
+.bt-prog i.ok{background:#5ae89a;box-shadow:0 0 6px #5ae89a}.bt-prog i.no{background:#ff6a7a;box-shadow:0 0 6px #ff6a7a}
+.bt-prog i.cur{background:#ffe27a;box-shadow:0 0 8px #ffe27a;transform:scale(1.35)}
+.bt-subj{padding:1px 10px;border-radius:10px;font-weight:bold;color:#fff;font-size:13px;background:#5a6a9a}
+.bt-subj.s-math{background:#3a7bd5}.bt-subj.s-chinese{background:#d0504a}.bt-subj.s-english{background:#2ea86a}.bt-subj.s-poetry{background:#8a5ad0}
+.bt-unit{color:#bcd;font-size:13px}
+#battle .bt-q{border-left:4px solid #e8c45a;padding-left:12px}
+#battle .bt-opts button{display:flex;align-items:center;gap:10px;background:linear-gradient(180deg,#26366e,#172352);border:2px solid #c9a22799;box-shadow:0 3px 0 #0a1230,inset 0 1px 0 #ffffff22;transition:transform .12s,box-shadow .12s,border-color .12s,background .2s}
+#battle .bt-opts button:not(:disabled):hover{transform:translateY(-2px);border-color:#ffe27a;box-shadow:0 5px 0 #0a1230,0 0 14px #ffe27a55,inset 0 1px 0 #ffffff33}
+#battle .bt-opts button:not(:disabled):active{transform:translateY(2px);box-shadow:0 1px 0 #0a1230}
+#battle .bt-opts button .on{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(#ffe9a0,#d9a520);color:#2a1a00;font:900 15px/1 sans-serif;font-style:normal;box-shadow:0 2px 0 #7a5a10}
+#battle .bt-opts button.sel{background:linear-gradient(180deg,#2f60b8,#1d3d85);border-color:#7ce8ff;animation:btsel 1.2s ease-in-out infinite}
+#battle .bt-opts button.sel .on{background:linear-gradient(#e0fbff,#7ce8ff);box-shadow:0 2px 0 #2a6a8a}
+@keyframes btsel{50%{box-shadow:0 3px 0 #0a1230,0 0 18px #7ce8ffaa}}
+#battle .bt-opts button.ok{background:linear-gradient(180deg,#30a865,#1a6a3e);border-color:#7cffb0;box-shadow:0 0 16px #5ae89a88;opacity:1}
+#battle .bt-opts button.ok::after{content:"✔";margin-left:auto;font-size:20px;color:#fff}
+#battle .bt-opts button.ok .on{background:#fff;color:#1a6a3e;box-shadow:none}
+#battle .bt-opts button.no{background:linear-gradient(180deg,#8a2a3a,#5b1a24);border-color:#ff7a8a;animation:btno .4s;opacity:1}
+#battle .bt-opts button.no::after{content:"✘";margin-left:auto;font-size:20px;color:#ffd0d6}
+#battle .bt-opts button.no .on{background:#ffd0d6;color:#8a2a3a;box-shadow:none}
+@keyframes btno{20%{transform:translateX(-7px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(2px)}}
+#battle .bt-opts button:disabled:not(.ok):not(.no){opacity:.45}
+/* 輸掉／逃跑的結算卡換顏色 */
+#bt-result>div.lose{border-color:#8aa0d8;background:linear-gradient(#2a3256,#161c38)}#bt-result>div.lose h2{color:#c8d8ff}
+#bt-result>div.run,#bt-result>div.flee{border-color:#7cc8b0;background:linear-gradient(#1e3a44,#122430)}#bt-result>div.run h2,#bt-result>div.flee h2{color:#b0ffe0}
+@media (max-height:520px){.bt-prog i{width:7px;height:7px}.bt-subj,.bt-unit{font-size:11px}#battle .bt-opts button{gap:6px}#battle .bt-opts button .on{width:20px;height:20px;font-size:12px}#battle .bt-opts button.ok::after,#battle .bt-opts button.no::after{font-size:15px}#battle .bt-q{padding-left:8px;border-left-width:3px}}
 `;
 document.head.appendChild(css);
 
@@ -360,7 +391,7 @@ async function run({ type, lv, boss = false, first = false, why = '', reward = '
   // 一題：回傳 true＝答對
   function ask(q) {
     return new Promise(async res => {
-      const meta = `<div class="bt-meta"><span>第 ${B.i + 1} / ${qs.length} 題・${SUBJ[q.subj] || q.subj}・${esc((q.tag || "").split("・")[1] || q.unit)}</span><span>${B.combo >= 2 ? `🔥 連對 ${B.combo}（傷害 +${Math.round(Math.min(MD.comboCap, (B.combo - 1) * 0.08) * 100)}%）` : ''}</span></div>`;
+      const meta = `<div class="bt-meta"><span class="bt-mi"><span class="bt-prog" title="第 ${B.i + 1} / ${qs.length} 題">${qs.map((_, k) => `<i class="${k < B.i ? ((B.hist || [])[k] ? 'ok' : 'no') : k === B.i ? 'cur' : ''}"></i>`).join('')}</span><span class="bt-subj s-${q.subj}">${SUBJ[q.subj] || q.subj}</span><span class="bt-unit">${esc((q.tag || "").split("・")[1] || q.unit)}・第 ${B.i + 1}/${qs.length} 題</span></span><span>${B.combo >= 2 ? `🔥 連對 ${B.combo}（傷害 +${Math.round(Math.min(MD.comboCap, (B.combo - 1) * 0.08) * 100)}%）` : ''}</span></div>`;
       const pass = q.passage ? `<details class="bt-pass"><summary>📖 閱讀文章（點開）</summary>${esc(await passage(q.passage))}</details>` : '';
       const t0 = performance.now();
       if (q.words) {   // 排句題：依序點單字
@@ -382,7 +413,7 @@ async function run({ type, lv, boss = false, first = false, why = '', reward = '
       const opts = [...q.options].sort(() => Math.random() - 0.5);
       let sel = -1; B.curOpts = opts; B.curAns = q.answer; B.ultRes = () => res({ ult: true });
       PANEL.innerHTML = meta + pass + `<div class="bt-q">${esc(q.q)}</div>
-        <div class="bt-opts${B.st.h.fog ? ' fog' : ''}">${opts.map((o, i) => `<button data-o="${i}">${OPT[i]} ${esc(o)}</button>`).join('')}</div>
+        <div class="bt-opts${B.st.h.fog ? ' fog' : ''}">${opts.map((o, i) => `<button data-o="${i}"><i class="on">${i + 1}</i>${esc(o)}</button>`).join('')}</div>
         <div class="bt-row">${potBtns()}${B.energy >= 100 && !B.ultUsed ? '<button class="bt-ult" data-ult>✨ 必殺技</button>' : ''}<button class="bt-run" data-run>🏃 逃跑</button><button class="bt-go" data-go disabled>✔ 確定</button></div>`;
       PANEL.querySelectorAll('[data-o]').forEach(b => b.onclick = () => { if (sel === +b.dataset.o) { PANEL.querySelector('[data-go]')?.click(); return; } sel = +b.dataset.o; PANEL.querySelectorAll('[data-o]').forEach(x => x.classList.toggle('sel', x === b)); PANEL.querySelector('[data-go]').disabled = false; });
       PANEL.querySelector('[data-run]').onclick = () => res({ run: true });
@@ -427,12 +458,12 @@ async function run({ type, lv, boss = false, first = false, why = '', reward = '
     if (r.ult) { await ult(); continue; }
     B.i++;
     if (r.ok) {
-      const comeback = B.wrongStreak > 0; B.right++; if (B.st.h.para) pop('hero', '⚡ 麻痺：連擊停住', '#ffe24a'); else B.combo++; B.wrongStreak = 0; B.energy = Math.min(100, B.energy + MD.energy);   // 智慧能力 SFX.ok();
+      const comeback = B.wrongStreak > 0; B.right++; (B.hist ||= []).push(true); if (B.st.h.para) pop('hero', '⚡ 麻痺：連擊停住', '#ffe24a'); else B.combo++; B.wrongStreak = 0; B.energy = Math.min(100, B.energy + MD.energy);   // 智慧能力 SFX.ok();
       let mult = 1 + Math.min(MD.comboCap, (B.combo - 1) * 0.08);   // 連擊能力：加成上限
       if (first && B.i === 1) { mult *= 1.5; pop('hero', '先攻！', '#ffe27a'); }
       await wait(350); await heroHit(mult); gainBuffs(comeback);
     } else {
-      B.wrong++; B.combo = 0; SFX.no();
+      B.wrong++; (B.hist ||= []).push(false); B.combo = 0; SFX.no();
       await monHit();
       if (H.hp > 0) await showExp(q);
     }
@@ -447,7 +478,7 @@ async function run({ type, lv, boss = false, first = false, why = '', reward = '
   if (result === 'win') { H.hp = Math.min(maxHp(), H.hp + maxHp() * 0.1 * MD.regen);   // 回復能力：勝利後回血
     if (Math.random() < MD.luck) { lucky = 5 + lv * 6; H.gold = (H.gold || 0) + lucky; } }   // 幸運能力：多一份金幣
   const note = { win: lucky ? `🍀 幸運！多撿到 ${lucky} 金幣` : '', lose: '回到附近休息一下，HP 恢復一半。不會掉金幣和經驗。', run: '', flee: '題目答完還沒打倒，魔物跑掉了（不扣東西）。' }[result];
-  rbox.innerHTML = `<div class="${result === 'win' ? 'win' : ''}"><h2>${title}</h2>${result === 'win' ? winExtra(reward, B.right, B.wrong) : ''}<p>答對 ${B.right} 題・答錯 ${B.wrong} 題</p>${B.wrong ? '<p style="color:#9ae8ff">答錯的題目已記進錯題本，之後會更常出現喔！</p>' : ''}<p>${note}</p>
+  rbox.innerHTML = `<div class="${result === 'win' ? 'win' : result}"><h2>${title}</h2>${result === 'win' ? winExtra(reward, B.right, B.wrong) : ''}<p>答對 ${B.right} 題・答錯 ${B.wrong} 題</p>${B.wrong ? '<p style="color:#9ae8ff">答錯的題目已記進錯題本，之後會更常出現喔！</p>' : ''}<p>${note}</p>
     <div class="bt-row"><button class="bt-go">回到草原 ▶</button></div></div>`;
   rbox.style.display = 'flex'; countUp(rbox);
   await new Promise(r => rbox.querySelector('button').onclick = r);
