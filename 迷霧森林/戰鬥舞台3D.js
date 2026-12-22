@@ -534,11 +534,37 @@ const STAGE = {
   },
   // 必殺技：0＝裂天斬（巨大劍氣）、1＝千刃嵐（五把光刃連擊）、2＝龍息破（蒼焰洪流＋灼燒）
   async skill(i, onHit) {
-    camPush = 2.2; play('slash', 0.05);
-    const aura = new THREE.Mesh(new THREE.RingGeometry(0.4, 1.4, 48), new THREE.MeshBasicMaterial({ color: [0xffe27a, 0xb0f0ff, 0x4aa8ff][i], transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
-    aura.rotation.x = -Math.PI / 2; aura.position.set(hero.position.x, 0.05, 0); scene.add(aura); FX.push({ o: aura, life: 1.0, max: 1.0, upd: k => { aura.scale.setScalar(1 + k * 2); aura.material.opacity = 1 - k; aura.rotation.z += 0.1; } });
-    spark(center(hero, 1.2), [0xffe27a, 0xb0f0ff, 0x4aa8ff][i], 30, 3, 0.6, 0.8);
-    await wait(420); sfx('必殺');
+    // ── 施法蓄力（2026-12-22 yi：「招式要有一段施法時間」）：約 1.3 秒 ──
+    // 畫面變暗 → 腳下魔法陣展開旋轉 → 武器高舉、身體浮起 → 四周光點被吸進勇者 → 鏡頭慢慢推近 → 慢動作一閃 → 揮出爆發
+    const col = [0xffe27a, 0xb0f0ff, 0x4aa8ff][i], h = hero, A = heroAnim, V = THREE.Vector3;
+    const dim = document.createElement('div'); dim.style.cssText = 'position:fixed;pointer-events:none;opacity:0;transition:opacity .3s;background:radial-gradient(ellipse at 30% 55%,transparent 25%,rgba(4,6,24,.72) 75%)';
+    { const r = cv.getBoundingClientRect(); Object.assign(dim.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' }); }
+    cv.after(dim); requestAnimationFrame(() => dim.style.opacity = '1');
+    if (A?.act.slash && A.raise != null) { const a = A.act.slash.reset(); a.time = A.raise; a.timeScale = 0; a.fadeIn(0.15).play(); if (A.cur && A.cur !== 'slash') A.act[A.cur]?.fadeOut(0.15); A.cur = 'slash'; }
+    // 魔法陣：外圈、內圈、六芒星、12 顆符文點
+    const mc = new THREE.Group(), mm = () => new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, side: THREE.DoubleSide });   // depthTest 關掉：法陣才不會被草蓋住
+    mc.add(new THREE.Mesh(new THREE.RingGeometry(1.95, 2.08, 64), mm()), new THREE.Mesh(new THREE.RingGeometry(1.32, 1.4, 64), mm()));
+    for (const off of [0, Math.PI]) { const pts = [0, 1, 2, 3].map(k => new V(Math.cos(off + k * 2 * Math.PI / 3) * 1.36, Math.sin(off + k * 2 * Math.PI / 3) * 1.36, 0));
+      mc.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: col, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false }))); }
+    for (let k = 0; k < 12; k++) { const d = new THREE.Mesh(new THREE.CircleGeometry(0.07, 10), mm()), a = k / 12 * Math.PI * 2; d.position.set(Math.cos(a) * 1.68, Math.sin(a) * 1.68, 0); mc.add(d); }
+    mc.rotation.x = -Math.PI / 2; mc.position.set(h.position.x, 0.1, 0); mc.scale.setScalar(0.01); mc.renderOrder = 5; mc.traverse(o => o.renderOrder = 5); scene.add(mc);
+    const mcMats = []; mc.traverse(o => o.material && mcMats.push(o.material));
+    const col2 = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 1.2, 5, 24, 1, true), mm()); col2.material.opacity = 0; col2.material.depthTest = true; col2.position.set(h.position.x, 2.5, 0); scene.add(col2);
+    sfx('魔法', 0.9, 0.55); camAim = -0.5; let n = 0;
+    await tween(1.1, k => {
+      mc.scale.setScalar(0.95 * Math.min(1, k * 3.5) * (1 + 0.04 * Math.sin(k * 40))); mc.rotation.z = k * 4;
+      mcMats.forEach(m => m.opacity = 0.55 + 0.4 * Math.sin(k * 30)); col2.material.opacity = 0.18 * Math.min(1, k * 2);
+      h.position.y = 0.35 * Math.min(1, k * 2) + Math.sin(k * 60) * 0.015; camPush = 2.6 * k;
+      if (++n % 2 === 0 && k < 0.85) { const a = Math.random() * Math.PI * 2, r = 2.6 + Math.random() * 1.4;
+        fly(glowBall(col, 0.35 + Math.random() * 0.3), center(h, 1.4).add(new V(Math.cos(a) * r, (Math.random() - 0.3) * 2.2, Math.sin(a) * r)), center(h, 1.4), 0.32); }
+      if (n === 30) sfx('魔法', 0.7, 0.8);
+    });
+    // 一閃：慢動作、白光、法陣炸開 → 揮出
+    flashRing(center(h, 1.4), 0xffffff, 3.2); spark(center(h, 1.4), col, 40, 7, 0.6, 0.7); slow = 0.3; shake = 0.4; await wait(260); slow = 1;
+    FX.push({ o: mc, life: 0.35, max: 0.35, upd: k => { mc.scale.setScalar(0.95 * (1 + k * 1.2)); mcMats.forEach(m => m.opacity = 0.9 * (1 - k)); } });
+    FX.push({ o: col2, life: 0.35, max: 0.35, upd: k => { col2.material.opacity = 0.3 * (1 - k); col2.scale.set(1 + k * 2, 1, 1 + k * 2); } });
+    dim.style.opacity = '0'; setTimeout(() => dim.remove(), 400);
+    h.position.y = 0; camAim = 0.6; camPush = 1.8; play('slash', 0.05); await wait(SWING_MS); sfx('必殺');
     const from = center(hero, 1.5), to = center(mon);
     if (i === 0) {
       await fly(crescent(0xffe27a, 2.4), from, to, 0.45, () => { spark(to, 0xffe27a, 50, 10, 0.8); flashRing(to, 0xffffff, 5); hurt(mon, 1); onHit?.(0); shake = 0.7; });
@@ -552,7 +578,7 @@ const STAGE = {
       for (let k = 0; k < 26; k++) ps.push(wait(k * 35).then(() => fly(glowBall(k % 3 ? 0x4aa8ff : 0xb0e8ff, 1.0 + Math.random()), from, to.clone().add(new THREE.Vector3(0, (Math.random() - 0.5) * 1.2, (Math.random() - 0.5))), 0.4, k === 12 ? () => { hurt(mon, 1); onHit?.(0); flashRing(to, 0x4aa8ff, 5); } : () => spark(to, 0x4aa8ff, 3, 4), 0.6)));
       await Promise.all(ps); STAGE.burn();
     }
-    await wait(300); play('idle');
+    await wait(300); play('idle'); camAim = 0;
   },
   // ── 首領：對峙登場（鏡頭特寫→踏步→咆哮衝擊波→標題）──
   skipIntro() { introSkip?.(); },
