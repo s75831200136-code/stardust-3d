@@ -1089,6 +1089,37 @@ const ACTS = [], TICKS = [], MINIS = [];   // 外掛模組（碎片.js 等）用
   window.__CAT = { x: bx, z: bz };
 }
 
+// ════════ 勇者之泉：流下來的水珠＋下層水池的漣漪（2026-12-23） ════════
+{ let sd = 2207; const rr = () => ((sd = (sd * 16807) % 2147483647) - 1) / 2147483646;
+  const N = 150, pos = new Float32Array(N * 3), D = [];
+  const R0 = 2.9, Y0 = 5.0, R1 = 3.65, Y1 = 1.8;     // 從中層水盆邊緣 → 落進下層水池（用射線量過模型高度）
+  const STREAMS = [14, 57, 138, 177, 234, 279].map(d => d * Math.PI / 180);   // 模型上 6 道水柱的方向（射線量出來的）
+  const reset = i => { D[i] = { a: rr() < 0.8 ? STREAMS[(rr() * 6) | 0] + (rr() - 0.5) * 0.09 : rr() * Math.PI * 2, t: rr(), sp: 1.1 + rr() * 0.5, j: (rr() - 0.5) * 0.25 }; };
+  for (let i = 0; i < N; i++) reset(i);
+  const tex = (() => { const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d'), r = g.createRadialGradient(16, 16, 0, 16, 16, 16);
+    r.addColorStop(0, 'rgba(235,255,255,1)'); r.addColorStop(0.4, 'rgba(150,230,255,0.6)'); r.addColorStop(1, 'rgba(120,210,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 32, 32); return new THREE.CanvasTexture(c); })();
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const drops = new THREE.Points(geo, new THREE.PointsMaterial({ map: tex, size: 0.27, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); drops.frustumCulled = false; scene.add(drops);
+  // 下層水池的水面（模型裡池底是乾的深色石頭；池底高 1.55、內緣半徑約 3.9）
+  const wt = (() => { const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'); g.fillStyle = '#3a96d8'; g.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 70; i++) { g.strokeStyle = `rgba(200,240,255,${0.15 + rr() * 0.3})`; g.lineWidth = 1.5 + rr() * 2; g.beginPath(); g.arc(rr() * 256, rr() * 256, 8 + rr() * 30, rr() * 6, rr() * 6 + 1.2); g.stroke(); }
+    const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(2, 2); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+  const pool = new THREE.Mesh(new THREE.RingGeometry(1.2, 3.95, 48), new THREE.MeshLambertMaterial({ map: wt, transparent: true, opacity: 0.78, emissive: 0x0a3050, depthWrite: false }));
+  pool.rotation.x = -Math.PI / 2; pool.position.y = 1.78; pool.renderOrder = 1; scene.add(pool);
+  const ringM = [], RINGS = [];
+  for (let i = 0; i < 10; i++) { const m = new THREE.MeshBasicMaterial({ color: 0xd8f6ff, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide });
+    const r = new THREE.Mesh(new THREE.RingGeometry(0.12, 0.18, 18), m); r.rotation.x = -Math.PI / 2; scene.add(r); RINGS.push({ r, t: 1 + rr() }); }
+  let ri = 0, ringCd = 0;
+  TICKS.push((t, dt) => {
+    if (Math.hypot(P.x, P.z) > 45) { drops.visible = false; return; } drops.visible = true;
+    for (let i = 0; i < N; i++) { const d = D[i]; d.t += dt * d.sp * 0.9; if (d.t >= 1) { reset(i); D[i].t = 0; }
+      const k = d.t, r = R0 + (R1 - R0) * k + d.j, y = Y0 + (Y1 - Y0) * Math.pow(k, 1.7) + 0.25 * k * (1 - k);
+      pos[i * 3] = Math.cos(d.a) * r; pos[i * 3 + 1] = y; pos[i * 3 + 2] = Math.sin(d.a) * r; }
+    geo.attributes.position.needsUpdate = true; wt.offset.set(Math.sin(t * 0.2) * 0.05, (t * 0.02) % 1); pool.rotation.z = t * 0.03;
+    ringCd -= dt; if (ringCd <= 0) { ringCd = 0.12 + rr() * 0.15; const R = RINGS[ri++ % RINGS.length], a = STREAMS[(rr() * 6) | 0] + (rr() - 0.5) * 0.15, rad = R1 + (rr() - 0.5) * 0.4; R.r.position.set(Math.cos(a) * rad, Y1 + 0.02, Math.sin(a) * rad); R.t = 0; }
+    for (const R of RINGS) { if (R.t > 1) continue; R.t += dt / 0.9; R.r.scale.setScalar(1 + R.t * 3.5); R.r.material.opacity = 0.55 * (1 - R.t); }
+  });
+}
 // ════════ 蝴蝶＋螢火蟲（2026-12-23）：黃昏的小生命 ════════
 { let sd = 6113; const rr = () => ((sd = (sd * 16807) % 2147483647) - 1) / 2147483646;
   // 蝴蝶：藥草園花圃、廣場花盆附近，繞著一個點忽高忽低地飛，翅膀拍動
