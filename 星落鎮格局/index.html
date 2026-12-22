@@ -1510,6 +1510,49 @@ for (const [x, z] of [[8.5, 31], [8.5, 25]]) {
   DUMMIES.push({ g, x, z, wob: 0 });
 }
 label('練習靶', 8.5, 3.6, 28, '#ffe27a', 0.8);
+// ════════ 藥草園的蜂窩和蜜蜂（2026-12-23）：草編蜂窩放在木架上，蜜蜂在花圃之間飛來飛去採蜜 ════════
+{ const HX = 44, HZ = -50.5, hy = ground(HX, HZ);
+  const HV = new THREE.Group(); HV.position.set(HX, hy, HZ); HV.rotation.y = 0.5; scene.add(HV);
+  const woodM = new THREE.MeshLambertMaterial({ color: 0x7a5232 }), strawM = new THREE.MeshLambertMaterial({ color: 0xd8b060 }), strawD = new THREE.MeshLambertMaterial({ color: 0xc09848 });
+  for (const [x, z] of [[-0.45, -0.45], [0.45, -0.45], [-0.45, 0.45], [0.45, 0.45]]) { const lg = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.8, 0.12), woodM); lg.position.set(x, 0.4, z); HV.add(lg); }
+  const tb = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.12, 1.25), woodM); tb.position.y = 0.86; HV.add(tb);
+  for (let i = 0; i < 7; i++) { const k = i / 7, r = 0.58 * Math.sqrt(1 - k * k) + 0.06, y = 0.98 + k * 0.78;   // 一圈一圈的草繩疊成圓頂
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(r, 0.075, 6, 18), i % 2 ? strawD : strawM); ring.rotation.x = Math.PI / 2; ring.position.y = y; ring.scale.z = 1.4; HV.add(ring);
+    const fill = new THREE.Mesh(new THREE.CylinderGeometry(r, r + 0.02, 0.13, 16), strawM); fill.position.y = y; HV.add(fill); }
+  const knob = new THREE.Mesh(new THREE.SphereGeometry(0.1, 8, 6), strawD); knob.position.y = 1.85; HV.add(knob);
+  const door = new THREE.Mesh(new THREE.CircleGeometry(0.1, 10), new THREE.MeshBasicMaterial({ color: 0x1a1008 })); door.position.set(0, 1.02, 0.62); HV.add(door);
+  solidCirc(HX, HZ, 0.9); bakeStatic([HV]);
+  const DOOR = new THREE.Vector3(HX + Math.sin(0.5) * 0.7, hy + 1.03, HZ + Math.cos(0.5) * 0.7);
+  // 花圃裡的花（跟上面花圃同一套座標）
+  const FLW = []; for (let i = 0; i < 6; i++) { const bx = i % 2 ? 58.6 : 45.4, bz = -36 - Math.floor(i / 2) * 4; for (let k = 0; k < 4; k++) FLW.push(new THREE.Vector3(bx - 1.8 + k * 1.2, 0.75, bz - 0.7 + (k % 3) * 0.7)); }
+  // 蜜蜂：黃身體＋黑條紋（canvas）＋兩片半透明翅膀
+  const bc = document.createElement('canvas'); bc.width = 8; bc.height = 32; { const g = bc.getContext('2d'); g.fillStyle = '#f4c020'; g.fillRect(0, 0, 8, 32); g.fillStyle = '#231a10'; for (const y of [3, 10, 17, 24]) g.fillRect(0, y, 8, 4); }   // 球的兩極在身體前後 → 橫條＝一圈一圈的環紋
+  const bt = new THREE.CanvasTexture(bc); bt.colorSpace = THREE.SRGBColorSpace;
+  const bodyG = new THREE.SphereGeometry(0.075, 8, 6); bodyG.rotateZ(Math.PI / 2); bodyG.scale(1.5, 1, 1);
+  const bodyM = new THREE.MeshLambertMaterial({ map: bt, emissive: 0x302000 }), wingM = new THREE.MeshBasicMaterial({ color: 0xeaf6ff, transparent: true, opacity: 0.6, side: THREE.DoubleSide, depthWrite: false });
+  const wingG = new THREE.PlaneGeometry(0.11, 0.07); wingG.translate(0, 0.035, 0);
+  const BEES = []; for (let i = 0; i < 7; i++) { const g = new THREE.Group(); const b = new THREE.Mesh(bodyG, bodyM); g.add(b);
+    const w1 = new THREE.Mesh(wingG, wingM), w2 = new THREE.Mesh(wingG, wingM); w1.position.set(0, 0.05, 0.03); w2.position.set(0, 0.05, -0.03); g.add(w1, w2); scene.add(g);
+    BEES.push({ g, w1, w2, from: DOOR.clone(), to: FLW[(i * 5) % FLW.length].clone(), t: Math.random(), dur: 2, hover: 0, ph: i * 1.7 }); }
+  const pick = b => { b.from.copy(b.g.position); b.to.copy(Math.random() < 0.25 ? DOOR : FLW[(Math.random() * FLW.length) | 0]); b.dur = b.from.distanceTo(b.to) / 2.6 + 0.4; b.t = 0; };
+  BEES.forEach(b => { b.g.position.lerpVectors(b.from, b.to, b.t); pick(b); });
+  const V = new THREE.Vector3();
+  TICKS.push((t, dt) => { if (Math.hypot(P.x - 51, P.z - 42) > 38) return;
+    for (const b of BEES) { b.w1.rotation.x = Math.sin(t * 90 + b.ph) * 0.9; b.w2.rotation.x = -b.w1.rotation.x;
+      if (b.hover > 0) { b.hover -= dt; b.g.position.set(b.to.x + Math.sin(t * 7 + b.ph) * 0.06, b.to.y + Math.sin(t * 9 + b.ph) * 0.05, b.to.z + Math.cos(t * 6 + b.ph) * 0.06); if (b.hover <= 0) pick(b); continue; }
+      b.t += dt / b.dur; const k = Math.min(1, b.t), e = k * k * (3 - 2 * k);
+      V.lerpVectors(b.from, b.to, e); V.y += Math.sin(Math.PI * k) * 1.2 + Math.sin(t * 11 + b.ph) * 0.08; V.x += Math.sin(t * 5 + b.ph) * 0.15 * Math.sin(Math.PI * k); V.z += Math.cos(t * 4 + b.ph) * 0.15 * Math.sin(Math.PI * k);
+      b.g.lookAt(V.x * 2 - b.g.position.x, b.g.position.y, V.z * 2 - b.g.position.z); b.g.rotateY(Math.PI / 2); b.g.position.copy(V);
+      if (k >= 1) b.hover = 0.8 + Math.random() * 1.8; } });
+  const FACTS = ['🐝 蜜蜂會跳「8 字舞」：舞蹈的角度，就是花和太陽的夾角，告訴同伴要往哪裡飛。',
+    '🐝 蜂巢的格子是六角形：用最少的蜂蠟，圍出最大的空間，而且一格一格剛好拼滿、沒有縫。',
+    '🐝 一隻工蜂一輩子，只能釀出大約 1/12 茶匙的蜂蜜。一罐蜂蜜是好幾百隻蜜蜂的心血！',
+    '🐝 蜜蜂的翅膀每秒拍大約 200 次，所以才會「嗡嗡嗡」響。',
+    '🐝 蜜蜂看得到紫外線：花瓣上有人眼看不到的「指路花紋」，帶牠們找到花蜜。'];
+  let fi = 0;
+  ACTS.push({ x: HX, z: HZ, r: 2.6, btn: '🐝 看看蜂窩', act: () => { toast(FACTS[fi]); fi = (fi + 1) % FACTS.length; FIND('bees');
+      if (!localStorage.getItem('stardust3d-honey')) { localStorage.setItem('stardust3d-honey', '1'); setTimeout(() => { toast('🍯 蜂窩旁邊放著一小罐蜂蜜，上面寫「給勇者」！（+2 金幣）'); try { window.__G.addGold(2); } catch (e) {} }, 2200); } } });
+}
 // ════════ 飛過小鎮的鳥群（2026-12-23）：每隔一陣子，一群 V 字形的鳥從小鎮上空飛過，翅膀一拍一拍 ════════
 { const birdM = new THREE.MeshLambertMaterial({ color: 0x2c2a3a, side: THREE.DoubleSide });
   const wingG = new THREE.BufferGeometry(); wingG.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0.18, 0, 0, -0.16, 0.62, 0, -0.05], 3)); wingG.computeVertexNormals();
