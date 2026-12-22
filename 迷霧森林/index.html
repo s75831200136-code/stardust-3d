@@ -1166,6 +1166,18 @@ loadChar('星焰獅王_動作').then(gl => {
   const mx = new THREE.AnimationMixer(gl.scene); if (gl.animations[0]) mx.clipAction(gl.animations[0]).play(); ANIM_MIXERS.push(mx);
   BOSS.lb = label(`首領・星焰獅王 Lv${BOSS.lv}`, ALTAR.x, ALTAR_Y + 6, ALTAR.z, '#ffb27a', 0.75);
 }).catch(e => console.warn('獅王載入失敗', e));
+// 森林村民：Tripo 3D 模型＋待機／打招呼動作（資料/村民.js，勇者走近才下載；載入失敗就維持程式村民）
+// [檔名, 身高]
+const NPC_FILES = {
+  '路標・獵人阿杉': ['村民_獵人阿杉', 2.55],
+  '松鼠奶奶': ['村民_松鼠奶奶', 1.95],
+  '水晶學者・算爺': ['村民_水晶算爺', 2.3],
+  '吟遊詩人・墨白': ['村民_詩人墨白', 2.5],
+  '小獵人・阿竹': ['村民_小獵人阿竹', 1.75],
+  '迷路的旅人・霧生': ['村民_旅人霧生', 2.5],
+  '採菇少女・小苔': ['村民_採菇小苔', 1.85],
+};
+for (const [nm, [f, h]] of Object.entries(NPC_FILES)) lazyNpcModel(NPCS.find(q => q.name === nm), f, { h, load: loadChar, fade: nearFade });
 
 
 // ════════ 輸入：鍵盤／滑鼠／觸控 ════════

@@ -85,7 +85,7 @@ const NPC3D = [], PEND = [];
 export const NPC_MODELS = NPC3D;
 const R_LOAD = 48;
 export function lazyNpcModel(n, file, opt) { if (n) PEND.push({ n, file, opt }); }
-function wear(n, gl, { h = 2.5, rot = 0, fade } = {}) {
+function wear(n, gl, { h = 2.5, rot = -Math.PI / 2, fade } = {}) {   // Tripo 匯出的模型正面朝 +X → 轉成朝 +Z
   const m = gl.scene; m.rotation.y = rot; m.updateMatrixWorld(true);
   let bb = new THREE.Box3().setFromObject(m); m.scale.multiplyScalar(h / bb.getSize(new THREE.Vector3()).y); m.updateMatrixWorld(true);
   bb = new THREE.Box3().setFromObject(m); const c = bb.getCenter(new THREE.Vector3()); m.position.set(-c.x, -bb.min.y, -c.z);

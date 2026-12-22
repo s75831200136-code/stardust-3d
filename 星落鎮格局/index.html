@@ -1131,8 +1131,16 @@ loadChar('武器店老闆_動作').then(gl => {
 // [檔名, 身高, 模型轉向]
 const NPC_FILES = {
   '鎮長・星語婆婆': ['村民_鎮長', 2.3],
+  '鍛造師傅・岩爺': ['村民_鍛造岩爺', 2.35],
+  '市集・小麥': ['村民_市集小麥', 2.35],
+  '藥水店・薄荷': ['村民_藥水薄荷', 2.45],
+  '稀有商人・夜鴉': ['村民_稀有夜鴉', 2.55],
+  '旅店老闆・星眠': ['村民_旅店星眠', 2.45],
+  '秘笈書庫・墨老': ['村民_書庫墨老', 2.4],
+  '守衛隊長・葛隆': ['村民_守衛葛隆', 2.9],
+  '西門衛兵・阿松': ['村民_衛兵阿松', 2.6],
 };
-for (const [nm, [f, h, rot = 0]] of Object.entries(NPC_FILES)) lazyNpcModel(NPCS.find(q => q.name === nm), f, { h, rot, load: loadChar, fade: nearFade });
+for (const [nm, [f, h, rot]] of Object.entries(NPC_FILES)) lazyNpcModel(NPCS.find(q => q.name === nm), f, { h, rot, load: loadChar, fade: nearFade });
 
 // ════════ 主迴圈 ════════
 function resize() { renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }

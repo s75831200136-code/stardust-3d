@@ -1,5 +1,5 @@
 // ════════ 防具：鍛造坊・岩爺的防具鋪 ＝ 買防具、穿上就自動換勇者外觀 ════════
-// 星焰劍士有 5 套外觀（布衣＋4 件防具），穿哪一件就換成那一套；其他勇者先只加防禦（專屬外觀之後再做）
+// 星焰劍士有 5 套外觀（布衣＋4 件防具），穿哪一件就換成那一套；其他勇者＝原模型改材質＋光效（檔尾）
 // 存檔：stardust3d-armor-v1（自己的 key）；穿著的階級同步寫進選角存檔的 S.armor，讓形態系統認得
 // 依賴：window.__G（NPCS、P、getGold、addGold、toast、TICKS）、window.__HEROSEL（S、FORMS、apply、HEROES）
 import * as THREE from 'three';
@@ -35,7 +35,7 @@ function wear(id, quiet) {
   saveA(); saveHeroes(); H.apply(h);
   if (quiet) return;
   if (!a) toast('🧥 脫下防具，換回旅行布衣');
-  else toast(hasLook() ? `🛡 換上「${a.id}」！防禦 +${a.def}%` : `🛡 穿上「${a.id}」，防禦 +${a.def}%（這位勇者的專屬外觀製作中）`);
+  else toast(hasLook() ? `🛡 換上「${a.id}」！防禦 +${a.def}%` : `🛡 穿上「${a.id}」，防禦 +${a.def}%，換上星光外觀`);
   renderChip();
 }
 
@@ -87,7 +87,7 @@ function render(msg) {
         : `<button class="${on ? 'on' : 'eq'}" data-eq="${a.id}">${on ? '✔ 穿著中' : '穿上'}</button>`;
       return `<div class="row${on ? ' worn' : ''}" data-row="${a.id}" style="--rc:${RANK_COLOR[a.rank]}"><img src="../模型/角色/${encodeURIComponent(a.img)}" alt=""><div class="t"><b>🛡 ${a.id}</b><span class="rank">${a.rank}</span><span class="stars">${'★'.repeat(a.stars)}</span><div class="lore">「${a.lore}」</div><div class="desc">${a.desc}</div></div>${btn}</div>`;
     }).join('')}
-    <div class="note">${who.icon} 目前勇者：${who.name}${hasLook() ? '　穿上防具，外觀會跟著改變' : '　（這位勇者穿防具只加防禦，專屬外觀製作中）'}　・點「穿著中」可以脫下</div>
+    <div class="note">${who.icon} 目前勇者：${who.name}${hasLook() ? '　穿上防具，外觀會跟著改變' : '　穿上防具會換上對應的星光外觀'}　・點「穿著中」可以脫下</div>
     <button class="close">離開（Esc）</button></div>`;
 }
 box.addEventListener('click', e => {
@@ -225,4 +225,70 @@ window.__ARMOR = { ARMORS, A, wear, open, cycle, get worn() { return worn(); } }
     }
   });
   window.__ARMOR_STANDS = STANDS;
+}
+
+// ════════ 其他勇者的防具外觀：改材質＋光效（星落勇者・晨有整套換穿模型，不套這個）════════
+// 1 霧嶺皮甲＝藍色微光＋腳下光環；2 晨星騎士鎧＝紫色金屬光澤＋胸口星芒；3 星君星冠鎧＝金色＋3 顆繞肩星球＋頭頂星冠；
+// 4 天璇星神鎧＝青色＋頭頂星環＋繞身星屑（專屬 Tripo 模型做好、FORMS 有那一階的 f 之後，自動改用模型，只留淡淡光環）
+{
+  const TIER_FX = [null,
+    { col: 0x5ad0ff, em: 0x0f2a40, ei: 0.35, metal: 0 },
+    { col: 0xc07cff, em: 0x2a1048, ei: 0.45, metal: 0.25 },
+    { col: 0xffc040, em: 0x4a3000, ei: 0.5, metal: 0.35 },
+    { col: 0x7cf0ff, em: 0x0a3a48, ei: 0.6, metal: 0.4 }];
+  const dot = (() => { const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d');
+    const gr = g.createRadialGradient(16, 16, 0, 16, 16, 16); gr.addColorStop(0, '#fff'); gr.addColorStop(0.3, 'rgba(255,255,255,.8)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, 32, 32); return new THREE.CanvasTexture(c); })();
+  const star = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); g.translate(32, 32);
+    const gr = g.createRadialGradient(0, 0, 0, 0, 0, 30); gr.addColorStop(0, '#fff'); gr.addColorStop(0.25, 'rgba(255,255,255,.7)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = gr; g.beginPath(); for (let i = 0; i < 8; i++) { const r = i % 2 ? 7 : 30, a = i * Math.PI / 4; g.lineTo(Math.sin(a) * r, -Math.cos(a) * r); } g.fill();
+    return new THREE.CanvasTexture(c); })();
+  const addM = (color, map, opacity = 1) => new THREE.MeshBasicMaterial({ color, map, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+  const spr = (color, s) => { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: dot, color, blending: THREE.AdditiveBlending, depthWrite: false })); m.scale.setScalar(s); return m; };
+  let fx = null;   // { g, tier, parts... }
+  const HH = 2.6;   // 勇者身高（index.html fitChar 2.6）
+  function clearFx() { if (fx) { fx.g.parent?.remove(fx.g); fx = null; } }
+  function decorate() {
+    clearFx();
+    const h = cur(), a = worn(); if (h === 'sword' || !a) return;
+    const hasModel = (H.FORMS[h] || []).some(fm => fm.armor === a.tier && fm.f);
+    const T = TIER_FX[a.tier], hero = G.hero, model = hero.children.filter(o => o.visible).at(-1);
+    if (model && !hasModel) model.traverse(o => {   // 材質：加自發光與金屬感（每次換裝都是新模型，不用還原）
+      if (!o.isMesh) return;
+      o.material = (Array.isArray(o.material) ? o.material : [o.material]).map(m => { m = m.clone();
+        if (m.emissive) { m.emissive.setHex(T.em); m.emissiveIntensity = T.ei; }
+        if ('metalness' in m) { m.metalness = Math.min(1, (m.metalness || 0) + T.metal); m.roughness = Math.max(0.25, (m.roughness ?? 1) - T.metal * 0.6); }
+        return m; });
+      if (o.material.length === 1) o.material = o.material[0];
+    });
+    const g = new THREE.Group(); hero.add(g);
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.55, 0.75, 40), addM(T.col, null, hasModel ? 0.25 : 0.45)); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.04; g.add(ring);
+    fx = { g, tier: a.tier, ring, orbs: [], sparks: [], halo: null, chest: null };
+    if (!hasModel) {
+      for (let k = 0; k < 4 + a.tier * 3; k++) { const s = spr(T.col, 0.12 + Math.random() * 0.08); s.userData = { a: Math.random() * 6.28, r: 0.4 + Math.random() * 0.3, y: Math.random() * HH, v: 0.4 + Math.random() * 0.5 }; g.add(s); fx.sparks.push(s); }
+      if (a.tier >= 2) { const c = new THREE.Sprite(new THREE.SpriteMaterial({ map: star, color: T.col, blending: THREE.AdditiveBlending, depthWrite: false })); c.scale.setScalar(0.45); c.position.set(0, HH * 0.62, 0.32); g.add(c); fx.chest = c; }
+      if (a.tier >= 3) for (let k = 0; k < 3; k++) { const o = spr(0xfff0b0, 0.32); g.add(o); fx.orbs.push(o); }
+      if (a.tier >= 3) {   // 頭頂星冠（3 階）／星環（4 階）
+        const halo = new THREE.Group(); halo.position.y = HH + 0.22;
+        halo.add(new THREE.Mesh(new THREE.TorusGeometry(a.tier === 4 ? 0.42 : 0.3, 0.025, 8, 40), addM(T.col, null, 0.9)));
+        halo.children[0].rotation.x = Math.PI / 2;
+        for (let k = 0; k < (a.tier === 4 ? 8 : 5); k++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: star, color: T.col, blending: THREE.AdditiveBlending, depthWrite: false }));
+          const an = k / (a.tier === 4 ? 8 : 5) * Math.PI * 2, r = a.tier === 4 ? 0.42 : 0.3; s.position.set(Math.cos(an) * r, 0, Math.sin(an) * r); s.scale.setScalar(0.18); halo.add(s); }
+        g.add(halo); fx.halo = halo;
+      }
+    }
+  }
+  TICKS.push((t, dt) => {
+    if (!fx) return;
+    fx.ring.rotation.z += dt * 0.8; fx.ring.material.opacity = (fx.sparks.length ? 0.35 : 0.18) + 0.15 * Math.sin(t * 2.4);
+    for (const s of fx.sparks) { const u = s.userData; u.y += dt * u.v; if (u.y > HH) u.y = 0.1; const an = u.a + t * 1.2; s.position.set(Math.cos(an) * u.r, u.y, Math.sin(an) * u.r); s.material.opacity = Math.sin(u.y / HH * Math.PI); }
+    if (fx.chest) { const p = 0.85 + 0.25 * Math.sin(t * 3); fx.chest.scale.setScalar(0.45 * p); fx.chest.material.rotation = t * 0.5; }
+    fx.orbs.forEach((o, k) => { const an = t * 1.8 + k * Math.PI * 2 / 3; o.position.set(Math.cos(an) * 0.7, HH * 0.72 + Math.sin(t * 2 + k) * 0.12, Math.sin(an) * 0.7); });
+    if (fx.halo) { fx.halo.rotation.y += dt * 0.9; fx.halo.position.y = HH + 0.22 + Math.sin(t * 1.6) * 0.05; }
+  });
+  // 每次換外觀（選角.js 透過 G.wearOutfit）之後重新套光效
+  const wo = G.wearOutfit;
+  G.wearOutfit = (...args) => Promise.resolve(wo(...args)).then(r => { decorate(); return r; });
+  setTimeout(decorate, 3500);
+  window.__ARMOR_FX = { decorate, get fx() { return fx; } };
 }
