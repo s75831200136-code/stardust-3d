@@ -638,9 +638,10 @@ async function run({ type, lv, boss = false, first = false, why = '', reward = '
       let sel = -1; B.curOpts = opts; B.curAns = q.answer; B.ultRes = () => res({ ult: true });
       PANEL.innerHTML = meta + tags + pass + `<div class="bt-q">${esc(q.q)}</div>
         <div class="bt-opts${B.st.h.fog ? ' fog' : ''}">${opts.map((o, i) => `<button data-o="${i}"><i class="on">${i + 1}</i>${esc(o)}</button>`).join('')}</div>
-        <div class="bt-row">${potBtns()}${B.energy >= 100 && !B.ultUsed ? '<button class="bt-ult" data-ult>✨ 必殺技</button>' : ''}<button class="bt-run" data-run>🏃 逃跑</button><button class="bt-go" data-go disabled>✔ 確定</button></div>`;
-      PANEL.querySelectorAll('[data-o]').forEach(b => b.onclick = () => { sel = +b.dataset.o;   // 點答案只是「選」，一定要按 ✔ 確定 才送出（養成檢查再送出的習慣）
-        PANEL.querySelectorAll('[data-o]').forEach(x => x.classList.toggle('sel', x === b)); const go = PANEL.querySelector('[data-go]'); go.disabled = false; go.classList.remove('ready'); void go.offsetWidth; go.classList.add('ready'); });
+        <div class="bt-row">${potBtns()}${B.energy >= 100 && !B.ultUsed ? '<button class="bt-ult" data-ult>✨ 必殺技</button>' : ''}<button class="bt-run" data-run>🏃 逃跑</button><button class="bt-go" data-go disabled style="display:none">✔ 確定</button></div>`;
+      // 2026-12-22 yi 要求：按下選項就直接送出答案，不再另外按「確定」（確定鈕藏起來，送出流程沿用）
+      PANEL.querySelectorAll('[data-o]').forEach(b => b.onclick = () => { if (b.disabled) return; sel = +b.dataset.o;
+        PANEL.querySelectorAll('[data-o]').forEach(x => x.classList.toggle('sel', x === b)); const go = PANEL.querySelector('[data-go]'); go.disabled = false; go.click(); });
       PANEL.querySelector('[data-run]').onclick = () => res({ run: true });
       PANEL.querySelector('[data-ult]')?.addEventListener('click', () => res({ ult: true }));
       PANEL.querySelector('[data-go]').onclick = () => {

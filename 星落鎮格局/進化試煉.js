@@ -115,7 +115,7 @@ export function openTrial(o) {
       el.innerHTML = `<div class="box"><div class="gates">${GATES.map((g, i) => `<div class="gate ${i === gi ? 'cur' : i < gi ? (right[i] >= Math.ceil(sets[i].length / 2) ? 'done' : 'bad') : ''}"><b>${g.ic} ${g.n}</b>${i < gi ? `答對 ${right[i]}/${sets[i].length}` : i === gi ? `第 ${qi + 1}/${sets[i].length} 題・對 ${right[i]}` : `${sets[i].length} 題`}</div>`).join('')}</div>
         <div class="tm"><i></i></div><div class="q">${esc(q.q)}</div>
         <div class="opts">${opts.map((x, i) => `<button data-i="${i}"><i>${i + 1}</i>${esc(x)}</button>`).join('')}</div>
-        <div class="row cf"><button class="go" disabled>✔ 確定</button></div>
+        <div class="row cf" style="display:none"><button class="go" disabled>✔ 確定</button></div>
         <div class="score">總共答對 ${total} 題・過關要 ${R.pass}/${R.n}</div></div>`;
       const bar = el.querySelector('.tm i');
       const tick = () => { if (over) return; const k = 1 - (performance.now() - t0) / 1000 / LIMIT; bar.style.transform = `scaleX(${Math.max(0, k)})`; if (k <= 0) pickIt(cur); else requestAnimationFrame(tick); };   // 時間到：送出已選的答案（沒選就算錯）
@@ -128,7 +128,7 @@ export function openTrial(o) {
         else { await wait(700); res(true); }
       };
       const go = el.querySelector('.cf .go');   // 點答案只是「選」，按 ✔ 確定 才送出
-      el.querySelectorAll('.opts button').forEach(b => b.onclick = () => { if (over) return; cur = +b.dataset.i; el.querySelectorAll('.opts button').forEach(x => x.classList.toggle('sel', x === b)); go.disabled = false; });
+      el.querySelectorAll('.opts button').forEach(b => b.onclick = () => { if (over) return; cur = +b.dataset.i; el.querySelectorAll('.opts button').forEach(x => x.classList.toggle('sel', x === b)); go.disabled = false; pickIt(cur); });   // 2026-12-22 yi 要求：按下選項就直接送出
       go.onclick = () => { if (cur >= 0) pickIt(cur); };
       requestAnimationFrame(tick);
     });
