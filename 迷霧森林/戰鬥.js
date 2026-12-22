@@ -163,6 +163,24 @@ css.textContent = `
 @keyframes btpop2{0%{transform:translate(0,0) scale(.3);opacity:0}12%{transform:translate(0,-16px) scale(1.3);opacity:1}28%{transform:translate(calc(var(--dx) * .3),-22px) scale(1)}75%{opacity:1}100%{transform:translate(var(--dx),-85px) scale(.9);opacity:0}}
 @keyframes btcrit{0%{transform:scale(.2) rotate(-8deg);opacity:0}10%{transform:scale(1.5) rotate(4deg);opacity:1}16%{transform:translateX(-6px) scale(1.15)}22%{transform:translateX(6px) scale(1.15)}30%{transform:translate(0,-12px) scale(1.1)}80%{opacity:1}100%{transform:translate(var(--dx),-95px) scale(1);opacity:0}}
 @media (max-height:520px){.bt-pop{font-size:32px}.bt-pop.onhero{font-size:28px}.bt-pop.crit{font-size:44px}}
+/* ── 開場標題幾秒後淡出；勝利結算：星等、獎勵徽章數字跳動、旋轉光芒 ── */
+#battle .top{animation:bttop 3.4s ease forwards;pointer-events:none}
+@keyframes bttop{0%{opacity:0;transform:translateY(-18px) scale(1.35)}10%{opacity:1;transform:none}78%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-12px)}}
+#bt-result>div{animation:btcard .5s cubic-bezier(.2,1.4,.4,1) both;position:relative}
+@keyframes btcard{from{transform:scale(.5);opacity:0}to{transform:none;opacity:1}}
+#bt-result>div.win{border-color:#ffd84a;box-shadow:0 0 36px #ffd84a66}
+#bt-result>div.win::before{content:"";position:absolute;left:50%;top:50%;width:560px;height:560px;margin:-280px 0 0 -280px;z-index:-1;pointer-events:none;border-radius:50%;
+  background:repeating-conic-gradient(from 0deg,#ffe27a33 0 9deg,transparent 9deg 22deg);-webkit-mask:radial-gradient(circle,#000 25%,transparent 70%);mask:radial-gradient(circle,#000 25%,transparent 70%);animation:btrays 14s linear infinite}
+@keyframes btrays{to{transform:rotate(360deg)}}
+.rs-stars{display:flex;justify-content:center;gap:10px;margin:2px 0 4px}
+.rs-stars i{font-style:normal;font-size:44px;line-height:1;filter:grayscale(1) brightness(.85);opacity:.35;transform:scale(.75)}
+.rs-stars i.on{animation:btstar .45s cubic-bezier(.2,1.8,.4,1) forwards;filter:none;opacity:0}
+@keyframes btstar{0%{transform:scale(2.2) rotate(-30deg);opacity:0}100%{transform:scale(1) rotate(0);opacity:1;filter:drop-shadow(0 0 10px #ffd84a)}}
+.rs-praise{font-size:18px!important;font-weight:900;color:#fff3c0;letter-spacing:2px;margin:0 0 8px!important}
+.rw-chips{display:flex;justify-content:center;flex-wrap:wrap;gap:10px;margin:8px 0}
+.rw-chip{display:inline-flex;align-items:center;gap:6px;padding:7px 16px;border-radius:22px;background:linear-gradient(#3a4a8a,#22306a);border:2px solid #ffd84a;font-size:20px;font-weight:900;color:#ffe27a;animation:btchip .4s cubic-bezier(.2,1.6,.4,1) both}
+@keyframes btchip{from{transform:translateY(14px) scale(.6);opacity:0}to{transform:none;opacity:1}}
+@media (max-height:520px){.rs-stars i{font-size:30px}.rw-chip{font-size:16px;padding:4px 12px}.rs-praise{font-size:15px!important;margin:0 0 4px!important}#bt-result>div{padding:12px 22px}#bt-result h2{font-size:24px;margin:0 0 4px}#bt-result p{font-size:14px;margin:3px 0}}
 `;
 document.head.appendChild(css);
 
@@ -202,6 +220,15 @@ function animBars(root, heroFrac, reset) {
   });
   root.querySelector('.bt-hero')?.classList.toggle('low', heroFrac > 0 && heroFrac <= 0.3);
 }
+// 勝利結算：星等（全對 3 顆、七成以上 2 顆、其他 1 顆）＋獎勵徽章（數字從 0 跳上去）
+function winExtra(reward, right, wrong) {
+  const acc = right / Math.max(1, right + wrong), n = wrong === 0 ? 3 : acc >= 0.7 ? 2 : 1;
+  const stars = [0, 1, 2].map(i => `<i class="${i < n ? 'on' : ''}" style="animation-delay:${0.35 + i * 0.25}s">⭐</i>`).join('');
+  const chips = (reward || '').split(/　+/).filter(Boolean).map((c, i) => `<span class="rw-chip" style="animation-delay:${1.1 + i * 0.15}s">${c.replace(/\+(\d+)/, '<b data-n="$1">+0</b>')}</span>`).join('');
+  return `<div class="rs-stars">${stars}</div><p class="rs-praise">${['', '過關！再接再厲', '很棒！差一點就全對', '全部答對！完美！'][n]}</p>${chips ? `<div class="rw-chips">${chips}</div>` : ''}`;
+}
+function countUp(root) { root.querySelectorAll('.rw-chip b[data-n]').forEach((b, i) => { const to = +b.dataset.n, t0 = performance.now() + 1100 + i * 150;
+  const f = now => { const k = Math.min(1, Math.max(0, (now - t0) / 700)); b.textContent = '+' + Math.round(to * (1 - (1 - k) ** 3)); if (k < 1) requestAnimationFrame(f); }; requestAnimationFrame(f); }); }
 function pop(who, text, color) {   // who：'hero' | 'mon'（位置跟著 3D 角色）
   const r = STAGE.screen(who), p = document.createElement('div'); p.className = 'bt-pop' + (/爆擊/.test(text) ? ' crit' : '') + (who === 'hero' ? ' onhero' : ''); p.textContent = text; p.style.color = color; p.style.setProperty('--dx', (Math.random() * 50 - 25) + 'px');
   p.style.left = (r.x - 40 + Math.random() * 30) + 'px'; p.style.top = (r.y - 30) + 'px';
@@ -437,9 +464,9 @@ async function run({ type, lv, boss = false, first = false, why = '', reward = '
   if (result === 'win') { H.hp = Math.min(maxHp(), H.hp + maxHp() * 0.1 * MD.regen);   // 回復能力：勝利後回血
     if (Math.random() < MD.luck) { lucky = 5 + lv * 6; H.gold = (H.gold || 0) + lucky; } }   // 幸運能力：多一份金幣
   const note = { win: lucky ? `🍀 幸運！多撿到 ${lucky} 金幣` : '', lose: '回到附近休息一下，HP 恢復一半。不會掉金幣和經驗。', run: '', flee: '題目答完還沒打倒，魔物跑掉了（不扣東西）。' }[result];
-  rbox.innerHTML = `<div class="${boss && result === 'win' ? 'bosswin' : ''}"><h2>${title}</h2>${boss && result === 'win' ? '<p class="bw-sub">「……你的光，比星焰還亮。」守護者讓出了森林深處的路</p>' : ''}${result === 'win' && reward ? `<p style="font-size:20px;font-weight:bold;color:#ffe27a;margin:6px 0">${reward}</p>` : ''}<p>答對 ${B.right} 題・答錯 ${B.wrong} 題</p>${B.wrong ? '<p style="color:#9ae8ff">答錯的題目已記進錯題本，之後會更常出現喔！</p>' : ''}<p>${note}</p>
+  rbox.innerHTML = `<div class="${result === 'win' ? (boss ? 'bosswin win' : 'win') : ''}"><h2>${title}</h2>${boss && result === 'win' ? '<p class="bw-sub">「……你的光，比星焰還亮。」守護者讓出了森林深處的路</p>' : ''}${result === 'win' ? winExtra(reward, B.right, B.wrong) : ''}<p>答對 ${B.right} 題・答錯 ${B.wrong} 題</p>${B.wrong ? '<p style="color:#9ae8ff">答錯的題目已記進錯題本，之後會更常出現喔！</p>' : ''}<p>${note}</p>
     <div class="bt-row"><button class="bt-go">回到森林 ▶</button></div></div>`;
-  rbox.style.display = 'flex';
+  rbox.style.display = 'flex'; countUp(rbox);
   await new Promise(r => rbox.querySelector('button').onclick = r);
   PANEL.removeEventListener('click', onPot); setHpFrac(HERO().hp / maxHp());
   rbox.style.display = 'none'; bars.innerHTML = ''; PANEL.innerHTML = ''; STAGE.close(); BTL.classList.remove('bossfight');
