@@ -556,6 +556,87 @@ let FOUNT, BLK_FOUNT; const STALL_TMP = [];
   });
 }
 
+// ════════ 廣場生活感（2026-12-23）：鴿子、攤位旁的木箱木桶、路口花盆、繞著噴泉追逐的小朋友 ════════
+const PLAZA_FX = (() => { let sd = 9137; const rr = () => ((sd = (sd * 16807) % 2147483647) - 1) / 2147483646;
+  const STALLS = [[11, -11], [-11, -11], [-12, 11], [12, 11]];
+  // ① 攤位旁：疊兩層的木箱（上面那箱裝蘋果或麵包）＋木桶＋麻布袋
+  const crateM = M(0xa06a3a), slatM = M(0x6a4422), barrelM = M(0x8a5a2e), hoopM = M(0x4a4a50), sackM = M(0xd8c49a);
+  const goods = [0xd83a2a, 0xe8b04a, 0x7ac040, 0xf08a3a];
+  STALLS.forEach(([x, z], i) => { const L = Math.hypot(x, z), tx = -z / L, tz = x / L, ox = x / L, oz = z / L;
+    const cx = x + tx * 3.3 + ox * 0.5, cz = z + tz * 3.3 + oz * 0.5, g = new THREE.Group(); g.position.set(cx, 0, cz); g.rotation.y = Math.atan2(tx, tz) + 0.3;
+    const crate = (px, py, pz, s, r) => { const c = new THREE.Group(); c.position.set(px, py, pz); c.rotation.y = r;
+      const b = new THREE.Mesh(new THREE.BoxGeometry(s, s, s), crateM); b.position.y = s / 2; b.castShadow = b.receiveShadow = true; c.add(b);
+      for (const yy of [0.12, s - 0.12]) for (const sd2 of [-1, 1]) { const sl = new THREE.Mesh(new THREE.BoxGeometry(s + 0.04, 0.1, 0.06), slatM); sl.position.set(0, yy, sd2 * (s / 2 + 0.01)); c.add(sl);
+        const sl2 = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.1, s + 0.04), slatM); sl2.position.set(sd2 * (s / 2 + 0.01), yy, 0); c.add(sl2); }
+      g.add(c); return c; };
+    crate(0, 0, 0, 1, 0.1); crate(1.05, 0, 0.15, 0.9, -0.2);
+    const top = crate(0.1, 1, 0.05, 0.8, 0.5);
+    { const k = goods[i], gm = M(k); for (let j = 0; j < 7; j++) { const a = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 6), gm); a.position.set((rr() - 0.5) * 0.5, 0.82, (rr() - 0.5) * 0.5); top.add(a); } }
+    const bar = new THREE.Group(); bar.position.set(-1.0, 0, 0.3); g.add(bar);
+    { const b = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 1.15, 14), barrelM); b.position.y = 0.58; b.castShadow = true; bar.add(b);
+      const belly = new THREE.Mesh(new THREE.CylinderGeometry(0.47, 0.47, 0.5, 14), barrelM); belly.position.y = 0.58; bar.add(belly);
+      for (const yy of [0.18, 0.98]) { const h = new THREE.Mesh(new THREE.TorusGeometry(0.44, 0.03, 5, 16), hoopM); h.rotation.x = Math.PI / 2; h.position.y = yy; bar.add(h); } }
+    const sack = new THREE.Mesh(new THREE.SphereGeometry(0.4, 10, 8), sackM); sack.scale.set(1, 0.8, 0.85); sack.position.set(0.4, 0.3, 0.95); sack.castShadow = true; g.add(sack);
+    scene.add(g); solidCirc(cx, cz, 1.4);
+  });
+  // ② 路口花盆：四條路進廣場的兩側
+  const potM = M(0xb8643a), soilM = M(0x4a3020), leafM = M(0x4a8a3a), petals = [0xff6a8a, 0xffd23a, 0xb08aff, 0xffffff, 0xff8a3a];
+  [[-5.6, 18.6], [5.6, 18.6], [-8.5, -16.8], [8.5, -16.8], [18.6, -5.2], [18.6, 5.2], [-18.6, -5.2], [-18.6, 5.2]].forEach(([x, z], i) => {
+    const g = new THREE.Group(); g.position.set(x, 0.04, z);
+    const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.4, 0.7, 14), potM); pot.position.y = 0.35; pot.castShadow = true; g.add(pot);
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.06, 6, 16), potM); rim.rotation.x = Math.PI / 2; rim.position.y = 0.7; g.add(rim);
+    const soil = new THREE.Mesh(new THREE.CircleGeometry(0.5, 14), soilM); soil.rotation.x = -Math.PI / 2; soil.position.y = 0.68; g.add(soil);
+    const bush = new THREE.Mesh(new THREE.SphereGeometry(0.5, 10, 8), leafM); bush.scale.set(1, 0.7, 1); bush.position.y = 0.95; g.add(bush);
+    const pm = M(petals[i % petals.length]);
+    for (let j = 0; j < 9; j++) { const a = rr() * 6.28, r = 0.15 + rr() * 0.35, f = new THREE.Mesh(new THREE.SphereGeometry(0.09 + rr() * 0.04, 6, 5), pm); f.position.set(Math.cos(a) * r, 1.05 + rr() * 0.25, Math.sin(a) * r); g.add(f); }
+    scene.add(g); solidCirc(x, z, 0.7);
+  });
+  // ③ 鴿子：在石板上啄食；勇者靠近就一起拍翅飛走，飛到廣場另一頭再降落
+  const bodyM = M(0x8e96a4), neckM = new THREE.MeshLambertMaterial({ color: 0x4a7a7a, emissive: 0x1a2a3a }), headM = M(0x9aa2b0), beakM = M(0xe0a040), wingM = M(0x7a828e);
+  const freeSpot = (avoidX, avoidZ) => { for (let k = 0; k < 40; k++) { const a = rr() * 6.28, r = 9.5 + rr() * 8, x = Math.cos(a) * r, z = Math.sin(a) * r;
+      if (STALLS.some(([sx, sz]) => Math.hypot(x - sx, z - sz) < 4.5)) continue; if (Math.hypot(x - avoidX, z - avoidZ) < 9) continue; if (Math.hypot(x - 5, z - 12) < 2 || Math.hypot(x + 7, z - 12.5) < 2) continue; return [x, z]; } return [0, 15]; };
+  const BIRDS = [];
+  for (const [fx, fz] of [[-4, -13], [14.5, 2]]) for (let j = 0; j < 4; j++) {
+    const g = new THREE.Group(), body = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 8), bodyM); body.scale.set(0.85, 0.8, 1.35); body.position.y = 0.22; body.castShadow = true; g.add(body);
+    const head = new THREE.Group(); head.position.set(0, 0.36, 0.22); g.add(head);
+    const neck = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 6), neckM); neck.position.set(0, -0.06, -0.02); head.add(neck);
+    const hd = new THREE.Mesh(new THREE.SphereGeometry(0.1, 8, 6), headM); hd.position.set(0, 0.04, 0.05); head.add(hd);
+    const bk = new THREE.Mesh(new THREE.ConeGeometry(0.03, 0.09, 5), beakM); bk.rotation.x = Math.PI / 2; bk.position.set(0, 0.03, 0.17); head.add(bk);
+    const tail = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.03, 0.2), wingM); tail.position.set(0, 0.24, -0.3); tail.rotation.x = 0.25; g.add(tail);
+    const wings = [-1, 1].map(sg => { const w = new THREE.Group(); w.position.set(sg * 0.14, 0.3, 0); const m = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.03, 0.26), wingM); m.position.x = sg * 0.2; w.add(m); w.rotation.z = sg * -1.2; g.add(w); return w; });
+    const x = fx + (rr() - 0.5) * 3, z = fz + (rr() - 0.5) * 3; g.position.set(x, 0.04, z); g.rotation.y = rr() * 6.28; g.scale.setScalar(1.35); scene.add(g);
+    BIRDS.push({ g, head, wings, st: 'peck', ph: rr() * 6, t: 0, from: null, to: null, dur: 2.4, wait: 0, walkT: 1 + rr() * 3 });
+  }
+  let scared = false;
+  // ④ 兩個小朋友繞著噴泉追著跑（勇者擋在前面會停下來）
+  const KIDS = [[0xe07a5a, 0], [0x5ab0e0, -0.8]].map(([c, a0]) => { const g = new THREE.Group(); const v = villager({ color: c, name: '小孩' }); v.scale.setScalar(0.62); g.add(v);
+    g.traverse(o => { if (o.isMesh) nearFade(o.material); }); scene.add(g); return { g, a: a0 }; });
+  let kidSpeed = 0.42, kidTalk = false;
+  return (t, dt) => {
+    // 鴿子
+    for (const b of BIRDS) { const g = b.g, d = Math.hypot(P.x - g.position.x, P.z - g.position.z);
+      if (b.st === 'peck') { b.head.rotation.x = Math.max(0, Math.sin(t * 5 + b.ph)) ** 3 * 1.1; b.wings.forEach((w, i) => w.rotation.z = (i ? 1 : -1) * -1.2);
+        b.walkT -= dt; if (b.walkT < 0) { b.walkT = 1.5 + rr() * 3; g.rotation.y += (rr() - 0.5) * 2; }
+        if (b.walkT > 1.2 && b.walkT < 1.5) { g.position.x += Math.sin(g.rotation.y) * dt * 0.5; g.position.z += Math.cos(g.rotation.y) * dt * 0.5; }
+        if (d < 3.8) { b.st = 'fly'; b.t = 0; b.from = g.position.clone(); const [tx, tz] = freeSpot(P.x, P.z); b.to = new THREE.Vector3(tx + (rr() - 0.5) * 2.5, 0.04, tz + (rr() - 0.5) * 2.5); b.dur = 2.2 + rr() * 0.8;
+          g.rotation.y = Math.atan2(b.to.x - b.from.x, b.to.z - b.from.z);
+          if (!scared) { scared = true; toast('🕊️ 鴿子被你嚇得飛起來了！'); }
+          BIRDS.forEach(o => { if (o !== b && o.st === 'peck' && o.g.position.distanceTo(g.position) < 5) o.wait = 0.05 + rr() * 0.35; }); } }
+      if (b.wait > 0 && b.st === 'peck') { b.wait -= dt; if (b.wait <= 0) { b.wait = 0; b.st = 'fly'; b.t = 0; b.from = g.position.clone(); const [tx, tz] = freeSpot(P.x, P.z); b.to = new THREE.Vector3(tx + (rr() - 0.5) * 2.5, 0.04, tz + (rr() - 0.5) * 2.5); b.dur = 2.2 + rr() * 0.8; g.rotation.y = Math.atan2(b.to.x - b.from.x, b.to.z - b.from.z); } }
+      if (b.st === 'fly') { b.t += dt / b.dur; const k = Math.min(1, b.t); g.position.lerpVectors(b.from, b.to, k); g.position.y = 0.04 + Math.sin(k * Math.PI) * 5.5;
+        const flap = Math.sin(t * 38) * 0.9; b.wings.forEach((w, i) => w.rotation.z = (i ? 1 : -1) * (k > 0.85 ? -0.3 + flap * 0.5 : flap)); b.head.rotation.x = -0.2;
+        if (k >= 1) { b.st = 'peck'; b.walkT = 2 + rr() * 3; } }
+    }
+    // 小朋友
+    const R = 9.8; let block = false;
+    for (const k of KIDS) { const nx = Math.cos(k.a + 0.25) * R, nz = Math.sin(k.a + 0.25) * R; if (Math.hypot(P.x - nx, P.z - nz) < 1.8) block = true; }
+    kidSpeed += ((block ? 0 : 0.42) - kidSpeed) * Math.min(1, dt * 5);
+    for (const k of KIDS) { k.a += kidSpeed * dt; const x = Math.cos(k.a) * R, z = Math.sin(k.a) * R;
+      k.g.position.set(x, Math.abs(Math.sin(t * 9 + k.a * 3)) * 0.12 * (kidSpeed / 0.42), z); k.g.rotation.y = Math.atan2(-Math.sin(k.a), Math.cos(k.a)); }
+    if (!kidTalk && KIDS.some(k => Math.hypot(P.x - k.g.position.x, P.z - k.g.position.z) < 3)) { kidTalk = true; toast('🧒 小朋友：「勇者～來追我們呀！」'); }
+  };
+})();
+
 // ════════ 英雄風：紋章旗幟、觀測塔光柱、星光粒子 ════════
 const BANNER_TEX = (() => {
   const c = document.createElement('canvas'); c.width = 128; c.height = 256; const g = c.getContext('2d');
@@ -1318,7 +1399,7 @@ function tick() {
   STAR.rotation.y += dt * 0.8; STAR.position.y = 39 + Math.sin(t * 1.5) * 0.6;
   FOUNT.rotation.y -= dt * 2.5; FOUNT.position.y = 11.6 + Math.sin(t * 2) * 0.15;
   forge.intensity = 26 + Math.sin(t * 13) * 6 + Math.sin(t * 7) * 4;
-  water.position.y = -0.7 + Math.sin(t) * 0.04; CREEK_FX(t, dt);
+  water.position.y = -0.7 + Math.sin(t) * 0.04; CREEK_FX(t, dt); PLAZA_FX(t, dt);
   CHESTS.forEach(c => { if (c.open && c.lid.rotation.x > -1.9) c.lid.rotation.x -= dt * 4; });
   WALKERS.forEach(w => {
     const [x, z] = w.path[w.i], n = w.n, dx = x - n.g.position.x, dz = z - n.g.position.z, d = Math.hypot(dx, dz);
