@@ -68,8 +68,9 @@ function weight(q, now = Date.now()) {
 // 依權重抽 n 題、不重複（Efraimidis–Spirakis 加權抽樣）
 // 科目比例：家長有設定時，先照比例決定每一題是哪一科，再在該科裡依錯題權重挑題（比例精準照設定）
 // 保底：候選裡有新題時，至少 newMin% 是新題（不會整場都在複習，保持新鮮感）
-function wpick(list, now) {
-  const keyed = list.map(q => { const w = weight(q, now); return { q, k: w > 0 ? Math.pow(Math.random(), 1 / w) : -1 }; });
+const DFIT = [1, 0.7, 0.35, 0.15, 0.1];   // 難度偏好：和目標難度差幾級 → 權重倍率（戰鬥依魔物等級給目標難度）
+function wpick(list, now, diff) {
+  const keyed = list.map(q => { const w = weight(q, now) * (diff ? DFIT[Math.min(4, Math.abs((q.diff ?? 3) - diff))] : 1); return { q, k: w > 0 ? Math.pow(Math.random(), 1 / w) : -1 }; });
   let best = null; for (const x of keyed) if (x.k >= 0 && (!best || x.k > best.k)) best = x;
   return best && best.q;
 }
@@ -85,7 +86,7 @@ function pick(pool, n = 1, opt = {}) {
       for (const k of have) { r -= set[k]; if (r <= 0) { sub = k; break; } }
       cand = left.filter(q => grp(q.subj) === sub);
     }
-    const q = wpick(cand, now); if (!q) break;
+    const q = wpick(cand, now, opt.diff); if (!q) break;
     out.push(q); left.splice(left.indexOf(q), 1);
   }
   // 新題保底：用同科目的新題換掉已經比較熟的題

@@ -19,6 +19,11 @@ export const MON_AIL = {
   裂晶算獸: ['freeze', 3], 墨焰詩魄: ['burn', 2], 幻音翼龍: ['para', 2],
 };
 export const BOSS_AIL = { pounce: ['brk', 2], roar: ['weak', 2], meteor: ['burn', 2] };   // 星焰獅王依招式
+// 魔物的弱點科目（答對這科的題目傷害 ×1.4；古詩算國語）
+export const WEAK = {
+  草露史萊姆: ['english'], 裂影狼: ['math'], 岩甲龜: ['chinese'], 疾風翼獸: ['math'],
+  裂晶算獸: ['chinese'], 墨焰詩魄: ['math'], 幻音翼龍: ['chinese'], 星焰獅王: ['english'],
+};
 export const AIL_RATE = { mon: 0.45, boss: 0.6 };
 
 const css = document.createElement('style');
@@ -35,6 +40,15 @@ css.textContent = `
 #battle .bt-opts.fog button:hover,#battle .bt-opts.fog button.sel{filter:blur(.6px)}
 @keyframes stfog{0%,100%{transform:translateX(0)}50%{transform:translateX(5px)}}
 .bt-opts.fog::before{content:"☁️ 迷霧中：選項變模糊了，看仔細！";display:block;grid-column:1/-1;font-size:14px;color:#c8d4e8;margin-bottom:2px}
+#battle .panel.chal{box-shadow:0 -8px 26px #0009,0 0 0 2px #ffd34a inset,0 0 26px #ffd34a66;animation:chalglow 1.6s ease-in-out infinite}
+@keyframes chalglow{50%{box-shadow:0 -8px 26px #0009,0 0 0 2px #fff0a0 inset,0 0 40px #ffd34aaa}}
+.bt-tags{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 6px}
+.qt{font-size:13.5px;font-weight:bold;padding:2px 10px;border-radius:10px;color:#fff}
+.qt.chal{background:linear-gradient(#ffcf3a,#c98a10);color:#2a1800}.qt.weak{background:#c0561e}.qt.chg{background:#a02a1a;animation:chgb .8s ease-in-out infinite}
+@keyframes chgb{50%{background:#e0442a}}
+.st-chip.chg{animation:chgb2 .7s ease-in-out infinite}@keyframes chgb2{50%{transform:scale(1.15)}}
+.bt-weak{align-self:center;font-size:12.5px;color:#ffd0a0;background:#0008;border-radius:8px;padding:2px 8px}
+@media (max-height:520px){.qt{font-size:11px;padding:1px 7px}.bt-tags{margin:0 0 3px;gap:4px}.bt-weak{font-size:10.5px;padding:1px 6px}}
 @media (max-height:520px){.st-chip{width:23px;height:23px;font-size:13px;border-width:1.5px}.st-chip em{font-size:9px;line-height:12px;min-width:12px}.bt-st{margin-top:3px;gap:4px}}
 `;
 document.head.appendChild(css);

@@ -2,8 +2,9 @@
 // 對外：window.BATTLE.run({ type, lv, boss, first, why }) → Promise<'win' | 'lose' | 'run' | 'flee'>
 //   win＝打倒、lose＝勇者力竭、run＝勇者逃跑、flee＝題目用完魔物逃走
 import QE from '../資料/出題引擎.js';
+import GEN from '../資料/題目產生器.js';   // 數學題無限產生（挑戰題、補題）
 import STAGE from './戰鬥舞台3D.js';
-import { ST, MON_AIL, BOSS_AIL, AIL_RATE } from '../資料/戰鬥狀態.js';   // 10 種戰鬥狀態
+import { ST, MON_AIL, BOSS_AIL, AIL_RATE, WEAK } from '../資料/戰鬥狀態.js';   // 10 種戰鬥狀態
 import { wornArmor } from '../資料/防具資料.js';
 import { battleMods, curHero } from '../資料/勇者能力.js';
 import { POTIONS, potions, addPotion, hpFrac, setHpFrac, applyBooks, relicAtk } from '../資料/背包.js';   // 藥水、跨地圖血量   // 勇者 10 項能力
@@ -299,13 +300,20 @@ setInterval(() => { const H = HERO(); if (H.hp == null) H.hp = maxHp() * hpFrac(
 let PASSAGES = null;
 async function passage(id) { PASSAGES ||= (await import('../資料/題庫/閱讀文章.js')).default; return PASSAGES[id] || ''; }
 
-async function drawQuestions(type, n) {
-  const theme = THEME[type];
+// 出題：① 難度跟著魔物等級（Lv1~2→2、Lv3~4→3…首領 4）② 魔物主題科目占一半 ③ 題庫不夠用產生器補 ④ 每場埋 ⭐ 挑戰題（難度 +1）
+async function drawQuestions(type, n, lv = 1, boss = false) {
+  const theme = THEME[type], diff = boss ? 4 : Math.min(5, 1 + Math.ceil(lv / 2));
   let qs = [];
-  if (theme) qs = await QE.draw(Math.ceil(n / 2), { subj: theme });
-  const rest = await QE.draw(n * 2, {});
+  if (theme) qs = await QE.draw(Math.ceil(n / 2), { subj: theme, diff });
+  const rest = await QE.draw(n * 2, { diff });
   for (const q of rest) { if (qs.length >= n) break; if (!qs.some(x => x.id === q.id)) qs.push(q); }
-  return qs.sort(() => Math.random() - 0.5);
+  while (qs.length < n) qs.push(GEN.make(diff));
+  qs.sort(() => Math.random() - 0.5);
+  const nc = boss ? 3 : lv >= 4 ? 2 : 1, cd = Math.min(5, diff + 1);
+  const hard = (await QE.draw(6, { diff: 5 })).filter(q => (q.diff ?? 3) >= cd && !q.words && !qs.some(x => x.id === q.id));
+  const slots = [...Array(n).keys()].slice(2).sort(() => Math.random() - 0.5).slice(0, nc);   // 前兩題不放挑戰題
+  for (const k of slots) qs[k] = { ...(Math.random() < 0.6 || !hard.length ? GEN.make(cd) : hard.shift()), challenge: true };
+  return qs;
 }
 
 async function run({ type, lv, boss = false, first = false, why = '', reward = '' }) {   // reward：勝利畫面上先預告這場拿到什麼
@@ -313,7 +321,7 @@ async function run({ type, lv, boss = false, first = false, why = '', reward = '
   inBattle = true;
   const H = HERO(); if (H.hp == null) H.hp = maxHp() * hpFrac(); H.hp = Math.max(H.hp, maxHp() * 0.3);   // 至少帶 30% 血開打
   const N = boss ? 14 : 8;
-  const [qs] = await Promise.all([drawQuestions(type, N), STAGE.open(boss ? '星焰獅王' : type, { boss })]);
+  const [qs] = await Promise.all([drawQuestions(type, N, lv, boss), STAGE.open(boss ? '星焰獅王' : type, { boss })]);
   BTL.classList.toggle('bossfight', boss);
   const lvGap = Math.max(-3, Math.min(6, lv - H.lv));
   const monMax = Math.round(baseAtk() * (boss ? 9 : 4.6) * (1 + lvGap * 0.08));   // 用基礎攻擊算，換勇者不會讓魔物變硬
@@ -364,12 +372,32 @@ async function run({ type, lv, boss = false, first = false, why = '', reward = '
   }
   bars.__animed = false; drawBars();   // 每場新戰鬥：血條從滿的開始，不接上一場
 
+  // ── 戰鬥要素：⭐挑戰題、🎯弱點科目、⚡神速作答、💢魔物蓄力 ──
+  function weakS() { return WEAK[name] || WEAK[type] || []; }
+  function grpS(s) { return s === 'poetry' ? 'chinese' : s; }
+  function qTags(q) {
+    PANEL.classList.toggle('chal', !!q.challenge);
+    const t = [];
+    if (q.challenge) t.push('<span class="qt chal">⭐ 挑戰題：答對傷害 ×2，答錯只受一半傷害</span>');
+    if (weakS().includes(grpS(q.subj))) t.push('<span class="qt weak">🎯 弱點科目：答對 ×1.4</span>');
+    if (B.charge) t.push('<span class="qt chg">💢 魔物蓄力中：答對可打斷，答錯傷害 ×1.8</span>');
+    return t.length ? `<div class="bt-tags">${t.join('')}</div>` : '';
+  }
+  function bonus(q, r) {
+    let m = 1;
+    if (q.challenge) { m *= 2; B.energy = Math.min(100, B.energy + 25); B.chal = (B.chal || 0) + 1; pop('hero', '⭐ 挑戰成功！', '#ffe27a'); }
+    if (weakS().includes(grpS(q.subj))) { m *= 1.4; pop('mon', '🎯 弱點擊破！', '#ff9a4a'); }
+    const lim = Math.min(15000, 5000 + 90 * String(q.q || '').length);   // 題目越長給越多時間
+    if (r.ms && r.ms < lim) { m *= 1.2; B.energy = Math.min(100, B.energy + 5); B.fast = (B.fast || 0) + 1; pop('hero', '⚡ 神速！', '#7ce8ff'); }
+    if (B.charge) { B.charge = false; m *= 1.3; pop('mon', '💥 打斷蓄力！', '#ffd04a'); STAGE.aura?.('mon', 0xffd04a); }
+    return m;
+  }
   // ── 戰鬥狀態（資料／戰鬥狀態.js）：B.st.h＝勇者身上、B.st.m＝魔物身上；值＝剩幾回合 ──
   var stNew = new Set(), stShown = new Set();   // var：drawBars 第一次畫血條時就會用到
   function addSt(side, id, turns) { const S = B.st[side], d = ST[id], had = !!S[id]; S[id] = Math.max(S[id] || 0, turns); (stNew ||= new Set()).add(side + id);
     pop(side === 'h' ? 'hero' : 'mon', `${d.i} ${d.n}${had ? '延長' : '！'}`, d.col); STAGE.aura?.(side === 'h' ? 'hero' : 'mon', parseInt(d.col.slice(1), 16)); drawBars(); }
   function stOut() { const h = B.st.h, m = B.st.m; return (h.weak ? 0.7 : 1) * (h.power ? 1.3 : 1) * (h.freeze ? 0.5 : 1) * (h.burn ? 0.85 : 1) * (m.brk ? 1.4 : 1); }   // 勇者打出去的傷害
-  function stIn() { const h = B.st.h, m = B.st.m; return (h.brk ? 1.4 : 1) * (m.freeze ? 0.5 : 1); }   // 勇者受到的傷害
+  function stIn() { const h = B.st.h, m = B.st.m; return (h.brk ? 1.4 : 1) * (m.freeze ? 0.5 : 1) * (B.charge ? 1.8 : 1) * (B.curQ?.challenge ? 0.5 : 1); }   // 勇者受到的傷害
   async function tickSt() {   // 一題結束：中毒／灼傷扣血、再生回血，所有狀態回合 -1
     if (B.hp <= 0 || H.hp <= 0) return;
     const h = B.st.h, mx = maxHp(); let any = false;
@@ -390,7 +418,7 @@ async function run({ type, lv, boss = false, first = false, why = '', reward = '
     const chips = (S, side, burnN) => { const L = Object.entries(S).filter(([k]) => ST[k]); if (burnN > 0 && !S.burn) L.push(['burn', burnN]);
       return L.map(([k, n]) => { now.add(side + k); return `<span class="st-chip ${ST[k].bad ? 'bad' : 'good'}${stShown.has(side + k) ? '' : ' new'}" style="--c:${ST[k].col}" title="${ST[k].n}：${ST[k].d}（還剩 ${n} 回合）">${ST[k].i}<em>${n}</em></span>`; }).join(''); };
     const hb = bars.querySelector('.bt-hero'), mb = bars.querySelector('.bt-mon') || bars.querySelector('.bt-boss');
-    const hc = chips(B.st.h, 'h', 0), mc = chips(B.st.m, 'm', B.burn);
+    const hc = chips(B.st.h, 'h', 0), mc = chips(B.st.m, 'm', B.burn) + (B.charge ? '<span class="st-chip bad chg" style="--c:#ff5a2a" title="蓄力中：答錯會受到 1.8 倍傷害；答對可以打斷">💢<em>!</em></span>' : '') + (weakS().length ? `<span class="bt-weak">🎯 弱點：${weakS().map(k => SUBJ[k]).join('、')}</span>` : '');
     if (hb && hc) hb.insertAdjacentHTML('beforeend', `<div class="bt-st">${hc}</div>`);
     if (mb && mc) mb.insertAdjacentHTML('beforeend', `<div class="bt-st">${mc}</div>`);
     const more = hb?.querySelector('.bh-more'); if (more) for (const [k, n] of Object.entries(B.st.h)) if (ST[k]) more.insertAdjacentHTML('beforeend', `<span style="grid-column:1/-1">${ST[k].i} ${ST[k].n}：${ST[k].d}（還剩 ${n} 回合）</span>`);
@@ -429,12 +457,13 @@ async function run({ type, lv, boss = false, first = false, why = '', reward = '
   function ask(q) {
     return new Promise(async res => {
       const meta = `<div class="bt-meta"><span class="bt-mi"><span class="bt-prog" title="第 ${B.i + 1} / ${qs.length} 題">${qs.map((_, k) => `<i class="${k < B.i ? ((B.hist || [])[k] ? 'ok' : 'no') : k === B.i ? 'cur' : ''}"></i>`).join('')}</span><span class="bt-subj s-${q.subj}">${SUBJ[q.subj] || q.subj}</span><span class="bt-unit">${esc((q.tag || "").split("・")[1] || q.unit)}・第 ${B.i + 1}/${qs.length} 題</span></span><span>${B.combo >= 2 ? `🔥 連對 ${B.combo}（傷害 +${Math.round(Math.min(MD.comboCap, (B.combo - 1) * 0.08) * 100)}%）` : ''}</span></div>`;
+      const tags = qTags(q);
       const pass = q.passage ? `<details class="bt-pass"><summary>📖 閱讀文章（點開）</summary>${esc(await passage(q.passage))}</details>` : '';
       const t0 = performance.now(); window.__BQ = q;   // 除錯／錄影用
       if (q.words) {   // 排句題：依序點單字
         const picked = [];
         const render = () => {
-          PANEL.innerHTML = meta + pass + `<div class="bt-q">${esc(q.q)}</div><div class="bt-ans">${picked.map(i => esc(q.words[i])).join(' ') || '　'}</div>
+          PANEL.innerHTML = meta + tags + pass + `<div class="bt-q">${esc(q.q)}</div><div class="bt-ans">${picked.map(i => esc(q.words[i])).join(' ') || '　'}</div>
             <div class="bt-words">${q.words.map((w, i) => `<button data-i="${i}" ${picked.includes(i) ? 'disabled' : ''}>${esc(w)}</button>`).join('')}</div>
             <div class="bt-row"><button class="bt-run" data-clr>↺ 重排</button><button class="bt-go" data-go ${picked.length ? '' : 'disabled'}>✔ 確定</button></div>`;
           PANEL.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { picked.push(+b.dataset.i); render(); });
@@ -442,14 +471,14 @@ async function run({ type, lv, boss = false, first = false, why = '', reward = '
           PANEL.querySelector('[data-go]').onclick = () => {
             const ans = picked.map(i => q.words[i]).join(' ').replace(/\s+/g, ' ').trim();
             const ok = ans === String(q.answer).replace(/\s+/g, ' ').trim();
-            QE.record(q, ok, performance.now() - t0, `迷霧森林・${name}`); PANEL.insertAdjacentHTML('beforeend', ok ? '<div class="bt-judge ok">⭕ 答對了！</div>' : '<div class="bt-judge no">❌ 再想想</div>'); PANEL.querySelectorAll('button').forEach(b => b.disabled = true); res({ ok, shown: q.answer });
+            QE.record(q, ok, performance.now() - t0, `迷霧森林・${name}`); PANEL.insertAdjacentHTML('beforeend', ok ? '<div class="bt-judge ok">⭕ 答對了！</div>' : '<div class="bt-judge no">❌ 再想想</div>'); PANEL.querySelectorAll('button').forEach(b => b.disabled = true); res({ ok, shown: q.answer, ms: performance.now() - t0 });
           };
         };
         render(); return;
       }
       const opts = [...q.options].sort(() => Math.random() - 0.5);
       let sel = -1; B.curOpts = opts; B.curAns = q.answer; B.ultRes = () => res({ ult: true });
-      PANEL.innerHTML = meta + pass + `<div class="bt-q">${esc(q.q)}</div>
+      PANEL.innerHTML = meta + tags + pass + `<div class="bt-q">${esc(q.q)}</div>
         <div class="bt-opts${B.st.h.fog ? ' fog' : ''}">${opts.map((o, i) => `<button data-o="${i}"><i class="on">${i + 1}</i>${esc(o)}</button>`).join('')}</div>
         <div class="bt-row">${potBtns()}${B.energy >= 100 && !B.ultUsed ? '<button class="bt-ult" data-ult>✨ 必殺技</button>' : ''}<button class="bt-run" data-run>🏃 逃跑</button><button class="bt-go" data-go disabled>✔ 確定</button></div>`;
       PANEL.querySelectorAll('[data-o]').forEach(b => b.onclick = () => { if (sel === +b.dataset.o) { PANEL.querySelector('[data-go]')?.click(); return; } sel = +b.dataset.o; PANEL.querySelectorAll('[data-o]').forEach(x => x.classList.toggle('sel', x === b)); PANEL.querySelector('[data-go]').disabled = false; });
@@ -460,7 +489,7 @@ async function run({ type, lv, boss = false, first = false, why = '', reward = '
         PANEL.querySelectorAll('[data-o]').forEach((b, i) => { b.disabled = true; if (opts[i] === q.answer) b.classList.add('ok'); else if (i === sel) b.classList.add('no'); });
         PANEL.querySelectorAll('.bt-row button').forEach(b => b.disabled = true);
         PANEL.insertAdjacentHTML('beforeend', ok ? '<div class="bt-judge ok">⭕ 答對了！</div>' : '<div class="bt-judge no">❌ 再想想</div>');
-        QE.record(q, ok, performance.now() - t0, `迷霧森林・${name}`); res({ ok, shown: q.answer });
+        QE.record(q, ok, performance.now() - t0, `迷霧森林・${name}`); res({ ok, shown: q.answer, ms: performance.now() - t0 });
       };
     });
   }
@@ -505,7 +534,8 @@ async function run({ type, lv, boss = false, first = false, why = '', reward = '
     if (B.hp <= 0) { result = 'win'; break; }
     if (H.hp <= 0) { result = 'lose'; break; }
     if (B.i >= qs.length) { result = 'flee'; break; }
-    const q = qs[B.i];
+    const q = qs[B.i]; B.curQ = q;
+    if (!B.charge && B.i % 4 === 3) { B.charge = true; pop('mon', '💢 蓄力中！', '#ff7a3a'); STAGE.aura?.('mon', 0xff5a2a); drawBars(); await wait(450); }   // 魔物蓄力：答對打斷、答錯重擊
     const r = await ask(q);
     if (r.run) { result = 'run'; break; }
     if (r.ult) { await ult(); continue; }
@@ -513,11 +543,12 @@ async function run({ type, lv, boss = false, first = false, why = '', reward = '
     if (r.ok) {
       const comeback = B.wrongStreak > 0; B.right++; (B.hist ||= []).push(true); if (B.st.h.para) pop('hero', '⚡ 麻痺：連擊停住', '#ffe24a'); else B.combo++; B.wrongStreak = 0; B.energy = Math.min(100, B.energy + MD.energy);   // 智慧能力 SFX.ok();
       let mult = 1 + Math.min(MD.comboCap, (B.combo - 1) * 0.08);   // 連擊能力：加成上限
+      mult *= bonus(q, r);   // 挑戰題、弱點、神速、打斷蓄力
       if (first && B.i === 1) { mult *= 1.5; pop('hero', '先攻！', '#ffe27a'); }
       await wait(350); await heroHit(mult); gainBuffs(comeback); await checkPhase();
     } else {
       B.wrong++; (B.hist ||= []).push(false); B.combo = 0; SFX.no();
-      await monHit();
+      await monHit(); B.charge = false;
       if (H.hp > 0) await showExp(q);
     }
     await tickBurn(); await tickSt();
@@ -530,7 +561,7 @@ async function run({ type, lv, boss = false, first = false, why = '', reward = '
   let lucky = 0;
   if (result === 'win') { H.hp = Math.min(maxHp(), H.hp + maxHp() * 0.1 * MD.regen);   // 回復能力：勝利後回血
     if (Math.random() < MD.luck) { lucky = 5 + lv * 6; H.gold = (H.gold || 0) + lucky; } }   // 幸運能力：多一份金幣
-  const note = { win: lucky ? `🍀 幸運！多撿到 ${lucky} 金幣` : '', lose: '回到附近休息一下，HP 恢復一半。不會掉金幣和經驗。', run: '', flee: '題目答完還沒打倒，魔物跑掉了（不扣東西）。' }[result];
+  const note = { win: [lucky ? `🍀 幸運！多撿到 ${lucky} 金幣` : '', B.chal ? `⭐ 挑戰題答對 ${B.chal} 題` : '', B.fast ? `⚡ 神速作答 ${B.fast} 次` : ''].filter(Boolean).join('　'), lose: '回到附近休息一下，HP 恢復一半。不會掉金幣和經驗。', run: '', flee: '題目答完還沒打倒，魔物跑掉了（不扣東西）。' }[result];
   rbox.innerHTML = `<div class="${result === 'win' ? (boss ? 'bosswin win' : 'win') : result}"><h2>${title}</h2>${boss && result === 'win' ? '<p class="bw-sub">「……你的光，比星焰還亮。」守護者讓出了森林深處的路</p>' : ''}${result === 'win' ? winExtra(reward, B.right, B.wrong) : ''}<p>答對 ${B.right} 題・答錯 ${B.wrong} 題</p>${B.wrong ? '<p style="color:#9ae8ff">答錯的題目已記進錯題本，之後會更常出現喔！</p>' : ''}<p>${note}</p>
     <div class="bt-row"><button class="bt-go">回到森林 ▶</button></div></div>`;
   rbox.style.display = 'flex'; countUp(rbox);
