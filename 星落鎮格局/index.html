@@ -2035,7 +2035,7 @@ label('練習靶', 8.5, 3.6, 28, '#ffe27a', 0.8);
   ACTS.push({ x: TX, z: TZ, r: 2.3, btn: '🔭 看望遠鏡', act: open });
 }
 // ════════ 小溪釣魚台（2026-12-23）：東岸小木棧板＋釣竿；按「釣魚」→ 等浮標往下沉 → 趕快按「拉起來」；4 種魚收集 ════════
-{ const DK = new THREE.Group(); DK.add(DK); const DZ = 24, WY = -0.7, bx = 36.0;   // 浮標位置
+{ const DK = new THREE.Group(); scene.add(DK); const DZ = 24, WY = -0.7, bx = 36.0;   // 浮標位置
   const plankM = new THREE.MeshLambertMaterial({ color: 0x8a6440 }), darkM = new THREE.MeshLambertMaterial({ color: 0x5a3e26 });
   for (let i = 0; i < 6; i++) { const pl = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.08, 2.1), i % 2 ? plankM : darkM); pl.position.set(40.6 - i * 0.47, 0.06, DZ + (i % 2 ? 0.03 : -0.03)); pl.receiveShadow = true; DK.add(pl); }
   for (const [x, z] of [[38.4, DZ - 0.95], [38.4, DZ + 0.95]]) { const po = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 1.6, 6), darkM); po.position.set(x, -0.6, z); DK.add(po); }
