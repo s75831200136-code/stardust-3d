@@ -216,7 +216,8 @@ function label(text, x, y, z, color = '#ffffff', size = 1) {
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false }));
   s.scale.set(w / 72 * 1.1 * size, 1.1 * size, 1); s.position.set(x, y, z); s.renderOrder = 10; scene.add(s); if (size < 0.75) FADE_LB.push(s); return s;
 }
-function fadeLabels() { for (const s of FADE_LB) { const d = Math.hypot(s.position.x - P.x, s.position.z - P.z); s.material.opacity = d < 20 ? 1 : Math.max(0, 1 - (d - 20) / 12); } }
+function fadeLabels() { for (const s of FADE_LB) { const d = Math.hypot(s.position.x - P.x, s.position.z - P.z), dc = s.position.distanceTo(camera.position);   // 太靠近鏡頭的名牌也淡出（不然會變超大字擋住畫面）
+  s.material.opacity = (d < 20 ? 1 : Math.max(0, 1 - (d - 20) / 12)) * Math.min(1, Math.max(0, (dc - 4) / 4)); } }
 
 
 // ════════════════════════════════════════════════════════════════
