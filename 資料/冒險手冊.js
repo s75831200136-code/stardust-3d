@@ -83,6 +83,19 @@ const CSS = `
 @media (max-height:520px){#book .box{height:96vh}#book .hd{padding:5px 10px}#book .hd b{font-size:17px}#book .tab,#book .x{font-size:14px;padding:5px 10px}#book .bd{padding:6px 10px}#book .grid{grid-template-columns:repeat(4,1fr);gap:6px}#book .pic{height:66px}#book .pic.ico{font-size:46px;line-height:66px}#book .det .pic.ico{font-size:90px;line-height:120px}#book .card{padding:4px}#book .card b{font-size:13.5px}#book .det .pic{height:120px}#book .det p{font-size:14px;margin:3px 0}#book .q{padding:5px 10px;margin:4px 0}}
 `;
 let el = null, tab = 'dex';
+// ── ✨ 小發現（2026-12-23）：星落鎮各角落的小驚喜；還沒找到的只給提示 ──
+const FINDS = [
+  ['frog', '🐸', '溪邊的青蛙', '小溪邊好像有東西在「呱、呱」叫……', '靠太近牠會跳進水裡，等一下又會爬回岸上。'],
+  ['jump', '🐟', '跳出水面的魚', '在小溪旁邊多站一會兒，看看水面。', '溪裡的魚會突然跳出水面，濺起小水花。'],
+  ['pigeon', '🕊️', '廣場的鴿子', '噴泉廣場上有一群在地上啄東西的小鳥。', '走過去會「啪啪啪」整群飛起來，過一會兒又飛回來。'],
+  ['kids', '🧒', '繞著噴泉跑的小朋友', '廣場上好像有小朋友在玩追逐遊戲。', '他們繞著勇者之泉跑，擋在前面會停下來等你。'],
+  ['cat', '🐱', '攤位上的貓咪', '市集攤位的木桶上，有誰在睡午覺？', '摸摸牠會呼嚕呼嚕叫，摸滿 5 次有小禮物。'],
+  ['hens', '🐔', '高台的雞群', '住宅高台那邊，好像傳來「咕咕咕」的聲音。', '雞舍旁邊有 5 隻雞在啄米，靠近會拍翅膀亂跑。'],
+  ['well', '🪣', '西區老水井', '西區的草地上，有一口紅屋頂的井。', '搖井繩打水，第一次桶底有東西喔。'],
+  ['mush', '🍄', '發光蘑菇圈', '西南角的大樹下，地上有一圈藍藍的東西……', '走進圈圈中間，蘑菇會一個接一個亮起來。'],
+  ['fishing', '🎣', '小溪釣魚台', '小溪東岸有一座小木棧板。', '浮標往下沉的時候趕快拉！有 4 種魚可以收集。'],
+];
+const rdFinds = () => { try { return JSON.parse(localStorage.getItem('stardust3d-finds')) || {}; } catch { return {}; } };
 const stars = k => k >= 10 ? '★★★' : k >= 5 ? '★★☆' : k >= 1 ? '★☆☆' : '☆☆☆';
 function draw(detail) {
   const d = rd(DK), seen = d.seen || {}, kill = d.kill || {};
@@ -98,6 +111,11 @@ function draw(detail) {
     body = `<div class="sum">已發現 <b>${got} / ${DEX.length}</b> 種魔物・打倒 1／5／10 次會升星，點卡片看詳細資料</div><div class="grid">${DEX.map(m => {
       const s = seen[m.n]; return `<div class="card" data-m="${s ? m.n : ''}">${m.icon ? `<div class="pic ico" style="${s ? '' : 'filter:brightness(0) opacity(.45)'}">${m.icon}</div>` : `<div class="pic ${s ? '' : 'unk'}" style="background-image:url('${IMG(m.n)}')"></div>`}
         <b>${s ? m.n : '？？？'}</b><span class="st">${s ? stars(kill[m.n] | 0) : ''}</span></div>`; }).join('')}</div>`;
+  } else if (tab === 'find') {
+    const f = rdFinds(), got = FINDS.filter(x => f[x[0]]).length;
+    let fishN = 0; try { fishN = (JSON.parse(localStorage.getItem('stardust3d-fish')) || []).length; } catch {}
+    body = `<div class="sum">星落鎮小發現 <b>${got} / ${FINDS.length}</b>・到處走走看看，每個角落都有小驚喜</div>${FINDS.map(([k, ic, n, hint, desc]) => { const ok = f[k];
+      return `<div class="q"><div class="n"><b>${ok ? `${ic} ${n}` : '❔ ？？？'}</b><small>${ok ? desc + (k === 'fishing' ? `（魚圖鑑 ${fishN}/4）` : '') : '提示：' + hint}</small></div><span class="tag ${ok ? 't-done' : 't-none'}">${ok ? '✔ 找到了' : '還沒找到'}</span></div>`; }).join('')}`;
   } else {
     const R = questRows(), done = R.filter(r => r.s === 'done').length;
     const tg = { done: ['t-done', '✔ 完成'], on: ['t-on', '進行中'], ready: ['t-ready', '⭐ 可回報'], none: ['t-none', '還沒開始'], lock: ['t-lock', '🔒 之後開放'] };
@@ -105,7 +123,7 @@ function draw(detail) {
     body = `<div class="sum">完成 <b>${done} / ${R.length}</b> 個任務</div>${R.slice().sort((a, b) => order[a.s] - order[b.s]).map(r => { const [c, t] = tg[r.s] || tg.none;
       return `<div class="q"><div class="n"><b>${r.s === 'lock' ? '？？？' : r.name}</b><small>${r.s === 'lock' ? '完成前一段任務後出現' : `${r.who}・${r.what}`}</small></div><span class="tag ${c}">${t}</span></div>`; }).join('')}`;
   }
-  el.innerHTML = `<div class="box"><div class="hd"><b>📖 冒險手冊</b><button class="tab ${tab === 'dex' ? 'on' : ''}" data-t="dex">🐾 魔物圖鑑</button><button class="tab ${tab === 'quest' ? 'on' : ''}" data-t="quest">📜 任務日誌</button><button class="gd">📕 攻略書</button><button class="x">✕</button></div><div class="bd">${body}</div></div>`;
+  el.innerHTML = `<div class="box"><div class="hd"><b>📖 冒險手冊</b><button class="tab ${tab === 'dex' ? 'on' : ''}" data-t="dex">🐾 魔物圖鑑</button><button class="tab ${tab === 'quest' ? 'on' : ''}" data-t="quest">📜 任務日誌</button><button class="tab ${tab === 'find' ? 'on' : ''}" data-t="find">✨ 小發現</button><button class="gd">📕 攻略書</button><button class="x">✕</button></div><div class="bd">${body}</div></div>`;
   el.querySelector('.x').onclick = closeBook;
   el.querySelector('.gd').onclick = openGuide;
   el.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { tab = b.dataset.t; draw(); });

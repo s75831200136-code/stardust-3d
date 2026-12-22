@@ -313,6 +313,8 @@ water.rotation.x = -Math.PI / 2; water.position.set((CREEK.x0 + CREEK.x1) / 2, -
 for (let z = -66; z <= 66; z += 6) { if (Math.abs(z) < 6) continue; box(1, 1.6, 5.6, MAT.stone, CREEK.x0 + 0.5, -0.8, z); box(1, 1.6, 5.6, MAT.stone, CREEK.x1 - 0.5, -0.8, z); }
 
 // ════════ 小發現的音效（2026-12-23）：全部用 WebAudio 現場合成，不用音檔、不花點數 ════════
+// 小發現紀錄（2026-12-23）：冒險手冊「✨ 小發現」分頁用
+function FIND(k) { try { const f = JSON.parse(localStorage.getItem('stardust3d-finds') || '{}'); if (!f[k]) { f[k] = 1; localStorage.setItem('stardust3d-finds', JSON.stringify(f)); } } catch (e) {} }
 const TSFX = (() => { let A = null, noise = null, creekG = null;
   const ctx = () => { if (!A) { A = new (window.AudioContext || window.webkitAudioContext)();
       const n = A.createBuffer(1, A.sampleRate * 2, A.sampleRate), d = n.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; noise = n; }
@@ -408,12 +410,12 @@ const CREEK_FX = (() => { let sd = 4271; const rr = () => ((sd = (sd * 16807) % 
     if (fishT < 0) { fishNext -= dt; if (fishNext <= 0 && nearCreek) { fishT = 0; fdir = rr() < 0.5 ? 1 : -1; fz = Math.max(-60, Math.min(60, P.z + (rr() - 0.5) * 14)); if (Math.abs(fz) < 5) fz += 7; fish.visible = true; splash(cx, fz); } }
     else { fishT += dt / 0.75; const k = Math.min(1, fishT); fish.position.set(cx + (rr() - 0.5) * 0.02, -0.7 + Math.sin(k * Math.PI) * 1.3, fz + fdir * (k - 0.5) * 2.2);
       fish.rotation.set(0, fdir > 0 ? -Math.PI / 2 : Math.PI / 2, (0.5 - k) * 2.2 * 1); fish.children[1].rotation.y = Math.sin(t * 30) * 0.5;
-      if (k >= 1) { fish.visible = false; fishT = -1; fishNext = 5 + rr() * 7; splash(cx, fz + fdir * 1.1); if (!seenFish && Math.hypot(P.x - cx, P.z - fz) < 9) { seenFish = true; toast('🐟 有魚跳出水面了！'); } } }
+      if (k >= 1) { fish.visible = false; fishT = -1; fishNext = 5 + rr() * 7; splash(cx, fz + fdir * 1.1); if (!seenFish && Math.hypot(P.x - cx, P.z - fz) < 9) { seenFish = true; FIND('jump'); toast('🐟 有魚跳出水面了！'); } } }
     if (ringT < 1) { ringT += dt / 0.6; ring.scale.setScalar(1 + ringT * 4); splashMat.opacity = 0.7 * (1 - ringT); } else splashMat.opacity = 0;
     // 青蛙
     const fd = Math.hypot(P.x - FROG_HOME.x, P.z - FROG_HOME.z);
     if (frogState === 'sit') { frog.scale.y = 1 + Math.sin(t * 6) * 0.04;   // 喉嚨一鼓一鼓
-      if (fd < 3.2) { frogState = 'jump'; frogT = 0; frogHops++; TSFX.croak(); toast(frogHops === 1 ? '🐸 呱！青蛙嚇得跳進水裡了' : '🐸 呱！'); } }
+      if (fd < 3.2) { frogState = 'jump'; frogT = 0; frogHops++; FIND('frog'); TSFX.croak(); toast(frogHops === 1 ? '🐸 呱！青蛙嚇得跳進水裡了' : '🐸 呱！'); } }
     else if (frogState === 'jump') { frogT += dt / 0.55; const k = Math.min(1, frogT); frog.position.set(FROG_HOME.x + k * 1.8, FROG_HOME.y + Math.sin(k * Math.PI) * 0.9 - k * 0.75, FROG_HOME.z);
       if (k >= 1) { frogState = 'gone'; frogT = 0; frog.visible = false; splash(FROG_HOME.x + 1.8, FROG_HOME.z); } }
     else if (frogState === 'gone') { frogT += dt; if (frogT > 8 && fd > 7) { frogState = 'sit'; frog.visible = true; frog.position.copy(FROG_HOME); } }
@@ -755,7 +757,7 @@ const PLAZA_FX = (() => { let sd = 9137; const rr = () => ((sd = (sd * 16807) % 
         if (b.walkT > 1.2 && b.walkT < 1.5) { g.position.x += Math.sin(g.rotation.y) * dt * 0.5; g.position.z += Math.cos(g.rotation.y) * dt * 0.5; }
         if (d < 3.8) { b.st = 'fly'; b.t = 0; b.from = g.position.clone(); const [tx, tz] = freeSpot(P.x, P.z); b.to = new THREE.Vector3(tx + (rr() - 0.5) * 2.5, 0.04, tz + (rr() - 0.5) * 2.5); b.dur = 2.2 + rr() * 0.8;
           g.rotation.y = Math.atan2(b.to.x - b.from.x, b.to.z - b.from.z);
-          TSFX.flap(); if (!scared) { scared = true; toast('🕊️ 鴿子被你嚇得飛起來了！'); }
+          TSFX.flap(); FIND('pigeon'); if (!scared) { scared = true; toast('🕊️ 鴿子被你嚇得飛起來了！'); }
           BIRDS.forEach(o => { if (o !== b && o.st === 'peck' && o.g.position.distanceTo(g.position) < 5) o.wait = 0.05 + rr() * 0.35; }); } }
       if (b.wait > 0 && b.st === 'peck') { b.wait -= dt; if (b.wait <= 0) { b.wait = 0; b.st = 'fly'; b.t = 0; b.from = g.position.clone(); const [tx, tz] = freeSpot(P.x, P.z); b.to = new THREE.Vector3(tx + (rr() - 0.5) * 2.5, 0.04, tz + (rr() - 0.5) * 2.5); b.dur = 2.2 + rr() * 0.8; g.rotation.y = Math.atan2(b.to.x - b.from.x, b.to.z - b.from.z); } }
       if (b.st === 'fly') { b.t += dt / b.dur; const k = Math.min(1, b.t); g.position.lerpVectors(b.from, b.to, k); g.position.y = 0.04 + Math.sin(k * Math.PI) * 5.5;
@@ -768,7 +770,7 @@ const PLAZA_FX = (() => { let sd = 9137; const rr = () => ((sd = (sd * 16807) % 
     kidSpeed += ((block ? 0 : 0.42) - kidSpeed) * Math.min(1, dt * 5);
     for (const k of KIDS) { k.a += kidSpeed * dt; const x = Math.cos(k.a) * R, z = Math.sin(k.a) * R;
       k.g.position.set(x, Math.abs(Math.sin(t * 9 + k.a * 3)) * 0.12 * (kidSpeed / 0.42), z); k.g.rotation.y = Math.atan2(-Math.sin(k.a), Math.cos(k.a)); }
-    if (!kidTalk && KIDS.some(k => Math.hypot(P.x - k.g.position.x, P.z - k.g.position.z) < 3)) { kidTalk = true; TSFX.giggle(); toast('🧒 小朋友：「勇者～來追我們呀！」'); }
+    if (!kidTalk && KIDS.some(k => Math.hypot(P.x - k.g.position.x, P.z - k.g.position.z) < 3)) { kidTalk = true; FIND('kids'); TSFX.giggle(); toast('🧒 小朋友：「勇者～來追我們呀！」'); }
   };
 })();
 
@@ -1120,7 +1122,7 @@ const ACTS = [], TICKS = [], MINIS = [];   // 外掛模組（碎片.js 等）用
   const HEARTS = [];
   let purr = 0, pets = +(localStorage.getItem('stardust3d-cat') || 0);
   const lines = ['🐱 呼嚕呼嚕～貓咪瞇起眼睛', '🐱 喵～（翻身露出肚子）', '🐱 貓咪用頭蹭了蹭你的手', '🐱 呼嚕呼嚕……貓咪睡著了'];
-  ACTS.push({ x: bx, z: bz, r: 2.6, btn: '🐱 摸摸貓咪', act: () => { purr = 2.2; pets++; TSFX.purr(); if (pets % 2) TSFX.meow(); localStorage.setItem('stardust3d-cat', pets);
+  ACTS.push({ x: bx, z: bz, r: 2.6, btn: '🐱 摸摸貓咪', act: () => { purr = 2.2; pets++; FIND('cat'); TSFX.purr(); if (pets % 2) TSFX.meow(); localStorage.setItem('stardust3d-cat', pets);
     for (let i = 0; i < 3; i++) { const h = new THREE.Sprite(new THREE.SpriteMaterial({ map: heartTex, transparent: true, depthWrite: false })); h.scale.setScalar(0.35); h.position.set(bx + (rr() - 0.5) * 0.4, 1.7, bz + (rr() - 0.5) * 0.4); scene.add(h); HEARTS.push({ h, t: -i * 0.25 }); }
     if (pets === 5) { window.__G?.addGold?.(5); toast('🐱 貓咪很喜歡你，從桶子後面叼來 5 枚金幣！'); } else toast(lines[(pets - 1) % lines.length]); } });
   TICKS.push((t, dt) => {
@@ -1525,7 +1527,7 @@ label('練習靶', 8.5, 3.6, 28, '#ffe27a', 0.8);
     if (st === 0) { st = 1; wait = 1.8 + Math.random() * 3.2; A.btn = '🎣 等魚上鉤……'; try { TSFX.splash(); } catch (e) {} }
     else if (st === 2) { st = 3; ft = 0; const r = Math.random() * 100; let acc = 0; cur = FISH.find(f => (acc += f.w) >= r) || FISH[0];
       fishMesh.userData.m.color.setHex(cur.c); fishMesh.userData.m.emissive.setHex(cur.n === '星光魚' ? 0x6a5200 : 0); fishMesh.scale.setScalar(cur.s); fishMesh.visible = true; try { TSFX.splash(); } catch (e) {}
-      const first = !got.includes(cur.n); if (first) { got.push(cur.n); localStorage.setItem('stardust3d-fish', JSON.stringify(got)); try { window.__G.addGold(2); } catch (e) {} }
+      FIND('fishing'); const first = !got.includes(cur.n); if (first) { got.push(cur.n); localStorage.setItem('stardust3d-fish', JSON.stringify(got)); try { window.__G.addGold(2); } catch (e) {} }
       toast(`🐟 釣到一條「${cur.n}」！${first ? `新魚種 +2 金幣（魚圖鑑 ${got.length}/4）` : `（魚圖鑑 ${got.length}/4）`}${cur.n === '星光魚' ? ' ✨好稀有！' : ''}`); A.btn = '🎣 再釣一次'; }
     else if (st === 1) toast('🤫 噓……魚還沒咬鉤，再等一下'); } };
   ACTS.push(A);
@@ -1579,7 +1581,7 @@ label('練習靶', 8.5, 3.6, 28, '#ffe27a', 0.8);
     const dH = Math.hypot(P.x - CX, P.z - CZ); if (dH > 40) return; scareCd -= dt;
     for (const h of HENS) { const y = ground(h.x, h.z), dP = Math.hypot(P.x - h.x, P.z - h.z);
       if (dP < 2.4 && h.flee <= 0) { h.flee = 1.1 + rr() * 0.5; const a = Math.atan2(h.x - P.x, h.z - P.z) + (rr() - 0.5) * 0.9; h.tx = h.x + Math.sin(a) * 4; h.tz = h.z + Math.cos(a) * 4;
-        if (scareCd <= 0) { scareCd = 18; toast('🐔 咕咕咕！雞群被你嚇得拍翅膀亂跑！'); try { TSFX.flap(); } catch (e) {} } }
+        FIND('hens'); if (scareCd <= 0) { scareCd = 18; toast('🐔 咕咕咕！雞群被你嚇得拍翅膀亂跑！'); try { TSFX.flap(); } catch (e) {} } }
       let sp = 0;
       if (h.flee > 0) { h.flee -= dt; sp = 4.2; }
       else if (h.wait > 0) { h.wait -= dt; if (h.wait <= 0) { const a = rr() * 6.28, r = rr() * RANGE; h.tx = CX + Math.cos(a) * r; h.tz = CZ + Math.sin(a) * r; } }
@@ -1644,7 +1646,7 @@ label('練習靶', 8.5, 3.6, 28, '#ffe27a', 0.8);
     if (!phase) return; st += dt;
     if (phase === 1) { by = 1.35 - Math.min(1, st / 1.2) * 0.9; crank.rotation.x -= dt * 7; if (st >= 1.2) { phase = 2; st = 0; try { TSFX.splash(); } catch (e) {} } }
     else { by = 0.45 + Math.min(1, st / 1.6) * 0.9; crank.rotation.x += dt * 5.5; bucket.rotation.z = Math.sin(st * 6) * 0.08 * (1 - st / 1.6);
-      if (st >= 1.6) { phase = 0; bucket.rotation.z = 0; n++;
+      if (st >= 1.6) { phase = 0; bucket.rotation.z = 0; n++; FIND('well');
         if (!localStorage.getItem('stardust3d-well')) { localStorage.setItem('stardust3d-well', '1'); toast('🪙 桶底卡著一枚亮晶晶的金幣！（+2 金幣）'); try { window.__G.addGold(2); } catch (e) {} }
         else toast(LINES[(n - 1) % LINES.length]); } }
     place();
@@ -1670,7 +1672,7 @@ label('練習靶', 8.5, 3.6, 28, '#ffe27a', 0.8);
   TICKS.push((t, dt) => {
     const d = Math.hypot(P.x - CX, P.z - CZ); if (d > 30) return;
     cool -= dt;
-    if (d < R - 0.4 && !inside) { inside = true; if (cool <= 0) { cool = 6; MUSH.forEach((M, i) => { M.delay = i * 0.07; M.on = 2.4 + i * 0.07; });
+    if (d < R - 0.4 && !inside) { inside = true; FIND('mush'); if (cool <= 0) { cool = 6; MUSH.forEach((M, i) => { M.delay = i * 0.07; M.on = 2.4 + i * 0.07; });
         toast(localStorage.getItem('stardust3d-mush') ? '🍄 蘑菇圈又亮起來了～' : '🍄 你踩進了蘑菇圈！小蘑菇一個接一個亮起來……（+3 金幣）');
         if (!localStorage.getItem('stardust3d-mush')) { localStorage.setItem('stardust3d-mush', '1'); try { window.__G.addGold(3); } catch (e) {} }
         try { TSFX.giggle(); } catch (e) {} } }
