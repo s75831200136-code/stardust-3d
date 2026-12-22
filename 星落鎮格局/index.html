@@ -1510,6 +1510,32 @@ for (const [x, z] of [[8.5, 31], [8.5, 25]]) {
   DUMMIES.push({ g, x, z, wob: 0 });
 }
 label('練習靶', 8.5, 3.6, 28, '#ffe27a', 0.8);
+// ════════ 住宅高台的粉筆跳房子（2026-12-23）：路上用粉筆畫的 1～10 格；一格一格跳（要「跳」著落地）跳到 10 就完成 ════════
+{ const HX = -46, HZ0 = -28.6, RW = 1.1, gy = ground(HX, HZ0 - 4);
+  const ROWS = [[1], [2], [3], [4, 5], [6], [7, 8], [9], [10]];
+  const c = document.createElement('canvas'); c.width = 256; c.height = 8 * 128 + 40; const g = c.getContext('2d');
+  g.strokeStyle = 'rgba(255,255,255,0.88)'; g.lineWidth = 7; g.lineCap = 'round'; g.fillStyle = 'rgba(255,255,255,0.9)'; g.font = 'bold 64px "Microsoft JhengHei", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  const COLS = ['rgba(255,150,170,0.25)', 'rgba(150,200,255,0.25)', 'rgba(255,230,120,0.25)', 'rgba(160,240,170,0.25)'];
+  ROWS.forEach((row, r) => { const y = c.height - (r + 1) * 128; const w = row.length === 1 ? 128 : 256, x0 = 128 - w / 2;
+    if (r === 7) { g.beginPath(); g.arc(128, y + 128, 120, Math.PI, 0); g.closePath(); g.fillStyle = COLS[r % 4]; g.fill(); g.stroke(); g.fillStyle = 'rgba(255,255,255,0.9)'; g.fillText('10', 128, y + 80); return; }
+    row.forEach((n, k) => { const cx = x0 + k * 128; g.fillStyle = COLS[(r + k) % 4]; g.fillRect(cx + 4, y + 4, 120, 120); g.strokeRect(cx + 4, y + 4, 120, 120); g.fillStyle = 'rgba(255,255,255,0.9)'; g.fillText(String(n), cx + 64, y + 66); }); });
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+  const L = (8 * 128 + 40) / 128 * RW, chalk = new THREE.Mesh(new THREE.PlaneGeometry(2 * RW, L), new THREE.MeshLambertMaterial({ map: tex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
+  chalk.rotation.x = -Math.PI / 2; chalk.position.set(HX, gy + 0.03, HZ0 - L / 2); chalk.renderOrder = 1; scene.add(chalk);
+  // 判定：在第幾排（1~8），不在格子上回傳 0
+  const rowAt = (x, z) => { const d = HZ0 - z - 40 / 128 * RW * 0; const r = Math.floor((HZ0 - z) / RW) + 1; if (r < 1 || r > 8) return 0; const half = ROWS[r - 1].length === 1 ? RW / 2 : RW; return Math.abs(x - HX) <= half ? r : 0; };
+  let prog = 0, hops = 0, wasAir = false, cd = 0, idle = 0;
+  TICKS.push((t, dt) => { if (Math.abs(P.x - HX) > 8 || Math.abs(P.z - (HZ0 - 4)) > 10) { prog = 0; hops = 0; return; }
+    cd -= dt; idle += dt; if (idle > 6 && prog) { prog = 0; hops = 0; }
+    const air = !P.onGround; if (wasAir && !air) {   // 剛落地
+      const r = rowAt(P.x, P.z);
+      if (r && r > prog) { prog = r; hops++; idle = 0; try { TSFX.giggle?.(); } catch (e) {}
+        if (r === 8 && hops >= 3) { toast('🎉 跳房子完成！一路跳到 10！'); FIND('hop'); prog = 0; hops = 0;
+          if (!localStorage.getItem('stardust3d-hop')) { localStorage.setItem('stardust3d-hop', '1'); setTimeout(() => { toast('🪙 粉筆盒裡藏著一枚金幣！（+1 金幣）'); try { window.__G.addGold(1); } catch (e) {} }, 1500); } }
+        else if (cd <= 0) { cd = 0.25; toast('🦘 跳房子：' + ROWS[r - 1].join('、') + '！'); } }
+      else if (!r && prog) { prog = 0; hops = 0; } }
+    wasAir = air; });
+}
 // ════════ 藥草園的蜂窩和蜜蜂（2026-12-23）：草編蜂窩放在木架上，蜜蜂在花圃之間飛來飛去採蜜 ════════
 { const HX = 44, HZ = -50.5, hy = ground(HX, HZ);
   const HV = new THREE.Group(); HV.position.set(HX, hy, HZ); HV.rotation.y = 0.5; scene.add(HV);
