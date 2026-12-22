@@ -1100,17 +1100,24 @@ function blockedAt(x, z, fromY) {
   for (const c of TRUNKS) if ((x - c.x) ** 2 + (z - c.z) ** 2 < (c.r + P.R) ** 2) return true;
   return false;
 }
+// 陡山壁：坡度超過 1.2（約 50 度）而且是往上走 → 擋住。正常山路、坡道都在 0.9 以下，山壁在 2 以上
+// 以前只看「一步高差 ≤ 0.55」，被擋時自動偏轉繞路會貼著山壁斜斜往上，一路爬到高處
+function steepUp(x, z) {
+  const e = 0.3, s = Math.hypot(H(x + e, z) - H(x - e, z), H(x, z + e) - H(x, z - e)) / (2 * e);
+  return s > 1.2 && H(x, z) > H(P.x, P.z) + 0.01;
+}
 function move(dx, dz) {
   const fy = P.y + (P.onGround ? 0 : 0.6);
-  if (!blockedAt(P.x + dx, P.z + dz, fy)) { P.x += dx; P.z += dz; return; }
+  const bl = (x, z) => blockedAt(x, z, fy) || steepUp(x, z);   // 2026-12-23：陡山壁不能斜著爬（繞路時也算）
+  if (!bl(P.x + dx, P.z + dz)) { P.x += dx; P.z += dz; return; }
   if (blockedAt(P.x, P.z, fy) && !(Math.abs(P.x + dx) > HALF - 1.2 || Math.abs(P.z + dz) > HALF - 1.2)) { P.x += dx; P.z += dz; return; }   // 被別人擠進碰撞圈 → 讓勇者走得出來
   // 擋住時試著稍微偏一點方向繞過去（路燈、樹這類圓形障礙不會卡住），再不行才沿牆滑動
   for (const a of [0.35, -0.35, 0.7, -0.7, 1.05, -1.05, 1.4, -1.4, 1.75, -1.75]) {
     const c = Math.cos(a), sn = Math.sin(a), k = 0.85, rx = (dx * c - dz * sn) * k, rz = (dx * sn + dz * c) * k;
-    if (!blockedAt(P.x + rx, P.z + rz, fy)) { P.x += rx; P.z += rz; return; }
+    if (!bl(P.x + rx, P.z + rz)) { P.x += rx; P.z += rz; return; }
   }
-  if (!blockedAt(P.x + dx, P.z, fy)) P.x += dx;          // 沿牆滑動
-  else if (!blockedAt(P.x, P.z + dz, fy)) P.z += dz;
+  if (!bl(P.x + dx, P.z)) P.x += dx;          // 沿牆滑動
+  else if (!bl(P.x, P.z + dz)) P.z += dz;
 }
 
 

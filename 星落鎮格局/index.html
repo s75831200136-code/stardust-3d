@@ -1120,6 +1120,7 @@ document.getElementById('cam').onclick = () => camReset();
 function jump() { if (P.onGround) { P.vy = 7.5; P.onGround = false; } }
 
 // ════════ 移動與碰撞 ════════
+function steepUp() { return false; }   // 星落鎮是平地＋石階，沒有連續山壁（晨星草原、迷霧森林各有自己的版本）
 function blockedAt(x, z, fromY) {
   if (Math.abs(x) > HALF - 1.2 || Math.abs(z) > HALF - 1.2) {
     if (!(Math.abs(x) < 5.5 && Math.abs(z) > HALF - 2) && !(Math.abs(z) < 5.5 && x < -(HALF - 2))) return true; // 只有城門開口（南、北、西）能走到牆邊
@@ -1142,15 +1143,16 @@ function camBlocked(x, y, z, hx, hz) {
 }
 function move(dx, dz) {
   const fy = P.y + (P.onGround ? 0 : 0.6);
-  if (!blockedAt(P.x + dx, P.z + dz, fy)) { P.x += dx; P.z += dz; return; }
+  const bl = (x, z) => blockedAt(x, z, fy) || steepUp(x, z);   // 2026-12-23：陡山壁不能斜著爬（繞路時也算）
+  if (!bl(P.x + dx, P.z + dz)) { P.x += dx; P.z += dz; return; }
   if (blockedAt(P.x, P.z, fy) && !(Math.abs(P.x + dx) > HALF - 1.2 || Math.abs(P.z + dz) > HALF - 1.2)) { P.x += dx; P.z += dz; return; }   // 被別人擠進碰撞圈 → 讓勇者走得出來
   // 擋住時試著稍微偏一點方向繞過去（路燈、樹這類圓形障礙不會卡住），再不行才沿牆滑動
   for (const a of [0.35, -0.35, 0.7, -0.7, 1.05, -1.05, 1.4, -1.4, 1.75, -1.75]) {
     const c = Math.cos(a), sn = Math.sin(a), k = 0.85, rx = (dx * c - dz * sn) * k, rz = (dx * sn + dz * c) * k;
-    if (!blockedAt(P.x + rx, P.z + rz, fy)) { P.x += rx; P.z += rz; return; }
+    if (!bl(P.x + rx, P.z + rz)) { P.x += rx; P.z += rz; return; }
   }
-  if (!blockedAt(P.x + dx, P.z, fy)) P.x += dx;          // 沿牆滑動
-  else if (!blockedAt(P.x, P.z + dz, fy)) P.z += dz;
+  if (!bl(P.x + dx, P.z)) P.x += dx;          // 沿牆滑動
+  else if (!bl(P.x, P.z + dz)) P.z += dz;
 }
 
 // ════════ 區域名稱、互動、小地圖 ════════
