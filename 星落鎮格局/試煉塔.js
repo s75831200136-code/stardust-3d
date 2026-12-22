@@ -103,7 +103,8 @@ addEventListener('keyup', e => { if (root.style.display === 'block') e.stopImmed
 // ════════ 3D 場景 ════════
 const cv = $('canvas');
 const R = new THREE.WebGLRenderer({ canvas: cv, antialias: !window.__LITE || devicePixelRatio < 2, powerPreference: 'high-performance' });
-R.setPixelRatio(Math.min(window.__LITE ? 1.25 : 1.75, devicePixelRatio));   // 手機／平板省效能 R.outputColorSpace = THREE.SRGBColorSpace; R.toneMapping = THREE.ACESFilmicToneMapping;
+R.setPixelRatio(Math.min(window.__LITE ? 1.25 : 1.75, devicePixelRatio));   // 手機／平板省效能
+R.outputColorSpace = THREE.SRGBColorSpace; R.toneMapping = THREE.ACESFilmicToneMapping;
 const scene = new THREE.Scene(); scene.background = new THREE.Color(0x05081a); scene.fog = new THREE.Fog(0x0a1030, 30, 70);
 const cam = new THREE.PerspectiveCamera(55, 1, 0.1, 300);
 scene.add(new THREE.HemisphereLight(0x8aa8ff, 0x1a1030, 1.1));

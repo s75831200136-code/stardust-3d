@@ -446,7 +446,8 @@ const CREEK_FX = (() => { let sd = 4271; const rr = () => ((sd = (sd * 16807) % 
   frog.position.copy(FROG_HOME); scene.add(frog);   // 臉朝東（溪中央）
   let frogState = 'sit', frogT = 0, frogHops = 0;
   return (t, dt) => {
-    TSFX.creek(Math.max(0, Math.min(Math.abs(P.x - cx) - 3, Math.hypot(P.x, P.z) - 6)));   // 小溪或勇者之泉，哪個近就聽哪個的水聲 rip.offset.y = (rip.offset.y - dt * 0.05) % 1; glint.offset.y = (glint.offset.y - dt * 0.032) % 1; glint.offset.x = Math.sin(t * 0.3) * 0.02;
+    TSFX.creek(Math.max(0, Math.min(Math.abs(P.x - cx) - 3, Math.hypot(P.x, P.z) - 6)));   // 小溪或勇者之泉，哪個近就聽哪個的水聲
+    rip.offset.y = (rip.offset.y - dt * 0.05) % 1; glint.offset.y = (glint.offset.y - dt * 0.032) % 1; glint.offset.x = Math.sin(t * 0.3) * 0.02;   // 水紋往下游流
     gl.material.opacity = 0.35 + Math.sin(t * 2.1) * 0.15; gl.position.y = water.position.y + 0.02;
     reedAcc += dt; if (reedAcc > 0.06 && Math.abs(P.x - cx) < 35) { reedAcc = 0; placeReeds(t); }   // 一秒約 16 次、離小溪遠就不動
     // 跳魚：只在勇者靠近溪邊（10 公尺內）時出現
@@ -2921,7 +2922,7 @@ function tick() {
   TICKS.push((t, dt) => {
     const near = Math.hypot(P.x - GX, P.z - GZ) < 30; if (!near && run <= 0 && spin < 0.01) return;
     if (run > 0) { run -= dt; spin = Math.min(9, spin + dt * 14); emit += dt * 70;
-      const k = Math.sin(t * 4.5) * 0.05; sword.position.set(SX0 - k * 0.707, SY0 + k * 0.707, GZ);   // 沿著切線來回推拉 glow.intensity = 1.6 + Math.random() * 1.2;
+      const k = Math.sin(t * 4.5) * 0.05; sword.position.set(SX0 - k * 0.707, SY0 + k * 0.707, GZ); glow.intensity = 1.6 + Math.random() * 1.2;   // 沿著切線來回推拉；接觸點閃橘光
       if (run <= 0) { sword.visible = false; glow.intensity = 0; } }
     else spin = Math.max(0, spin - dt * 5);
     W.rotation.z -= spin * dt;   // 順時針轉：接觸點的石面往右下走，火花也往右下噴
