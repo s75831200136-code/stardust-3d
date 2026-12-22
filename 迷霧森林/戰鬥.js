@@ -258,6 +258,23 @@ css.textContent = `
 .bt-ko b::after{content:'';position:absolute;left:-8%;right:-8%;top:50%;height:4px;background:linear-gradient(90deg,#fff0,#fff,#fff0);box-shadow:0 0 14px #ffd34a;transform:scaleX(0);animation:koL .35s .12s ease-out forwards}
 @keyframes koS{0%{opacity:0;transform:rotate(-8deg) scale(3)}14%{opacity:1;transform:rotate(-8deg) scale(.92)}22%{transform:rotate(-8deg) scale(1)}80%{opacity:1;transform:rotate(-8deg) scale(1.04)}100%{opacity:0;transform:rotate(-8deg) scale(1.15)}}
 @keyframes koL{to{transform:scaleX(1);opacity:0}}
+/* ── 結算卡經驗條：從目前經驗填到新經驗；滿了就 LEVEL UP ── */
+.rs-exp{display:flex;align-items:center;gap:10px;margin:10px auto 4px;max-width:340px;opacity:0;animation:rsIn .4s 1.3s forwards}
+@keyframes rsIn{to{opacity:1}}
+.rs-exp .lv{font:900 15px 'Microsoft JhengHei',sans-serif;color:#ffe27a;white-space:nowrap}.rs-exp .lv b{font-size:22px;display:inline-block}
+.rs-exp .bar{flex:1;height:14px;border-radius:8px;background:#0b1230;border:2px solid #3a4a8a;overflow:hidden;position:relative}
+.rs-exp .bar i{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:6px;background:linear-gradient(90deg,#5ad0ff,#9ae8ff 60%,#fff);box-shadow:0 0 10px #7cd8ff}
+.rs-exp .bar i.go{transition:width .9s cubic-bezier(.3,0,.2,1)}
+.rs-exp .nx{font-size:13px;color:#b8c8ff;white-space:nowrap;min-width:72px;text-align:right}
+.rs-exp.full .bar{border-color:#ffd84a;box-shadow:0 0 14px #ffd84a}.rs-exp.full .bar i{background:linear-gradient(90deg,#ffb43a,#ffe27a,#fff)}
+.rs-exp .lv b.pop{animation:lvPop .6s cubic-bezier(.2,1.8,.4,1)}@keyframes lvPop{0%{transform:scale(2.4);color:#fff}100%{transform:scale(1)}}
+.rs-lvup{margin:6px auto 0;display:none;font-weight:900;color:#fff}
+.rs-lvup.on{display:block;animation:lvUp .7s cubic-bezier(.2,1.6,.4,1)}
+.rs-lvup b{display:block;font:italic 900 30px/1.1 'Arial Black','Microsoft JhengHei',sans-serif;letter-spacing:3px;background:linear-gradient(#fff,#ffe27a 50%,#ff9a2a);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 0 #6a3a00) drop-shadow(0 0 12px #ffd34a)}
+.rs-lvup span{display:inline-block;margin:4px 4px 0;font-size:14px;padding:2px 10px;border-radius:10px;background:#ffffff1a;border:1px solid #ffe27a88;color:#fff3c0}
+@keyframes lvUp{0%{opacity:0;transform:scale(.4)}100%{opacity:1;transform:none}}
+#bt-result>div.lvup{animation:lvGlow 1s ease-out}@keyframes lvGlow{0%{box-shadow:0 0 0 #ffd84a}30%{box-shadow:0 0 70px #ffd84a,0 0 0 6px #ffe27a inset}100%{box-shadow:0 0 36px #ffd84a66}}
+@media (max-height:520px){.rs-exp{margin:4px auto 2px}.rs-exp .lv b{font-size:17px}.rs-lvup b{font-size:20px}.rs-lvup span{font-size:11.5px;padding:1px 8px}}
 `;
 document.head.appendChild(css);
 
@@ -298,6 +315,22 @@ function animBars(root, heroFrac, reset) {
   root.querySelector('.bt-hero')?.classList.toggle('low', heroFrac > 0 && heroFrac <= 0.3);
 }
 // 勝利結算：星等（全對 3 顆、七成以上 2 顆、其他 1 顆）＋獎勵徽章（數字從 0 跳上去）
+// 結算卡經驗條（經驗曲線與地圖 index.html 的 expNeed 相同：12 + lv*8）
+const EXP_NEED = lv => 12 + lv * 8;
+function expBarHtml(lv, exp) { return `<div class="rs-exp"><span class="lv">Lv<b>${lv}</b></span><div class="bar"><i style="width:${Math.min(100, exp / EXP_NEED(lv) * 100)}%"></i></div><span class="nx">再 ${EXP_NEED(lv) - exp} 升級</span></div><div class="rs-lvup"></div>`; }
+function expBarRun(root, lv, exp, gain) {
+  const box = root.querySelector('.rs-exp'); if (!box) return; const bar = box.querySelector('i'), nx = box.querySelector('.nx'), lb = box.querySelector('.lv b'), up = root.querySelector('.rs-lvup'), card = root.firstElementChild;
+  let L = lv, E = exp, G = gain; const lv0 = lv;
+  const step = () => { if (!document.body.contains(box)) return;
+    const need = EXP_NEED(L);
+    if (E + G >= need) { G -= need - E; bar.classList.add('go'); bar.style.width = '100%'; box.classList.add('full'); nx.textContent = '升級！';
+      setTimeout(() => { L++; E = 0; lb.textContent = L; lb.classList.remove('pop'); void lb.offsetWidth; lb.classList.add('pop');
+        up.innerHTML = `<b>LEVEL UP!</b><span>Lv${lv0} → Lv${L}</span><span>❤️ 生命上限 +${12 * (L - lv0)}</span><span>⚔ 攻擊 +${3 * (L - lv0)}</span>`; up.classList.remove('on'); void up.offsetWidth; up.classList.add('on');
+        card.classList.remove('lvup'); void card.offsetWidth; card.classList.add('lvup'); try { SFX.win(); } catch {}
+        bar.classList.remove('go'); bar.style.width = '0%'; box.classList.remove('full'); setTimeout(step, 250); }, 950); }
+    else { E += G; G = 0; bar.classList.add('go'); bar.style.width = (E / need * 100) + '%'; nx.textContent = `再 ${need - E} 升級`; } };
+  setTimeout(step, 1500);
+}
 function winExtra(reward, right, wrong) {
   const acc = right / Math.max(1, right + wrong), n = wrong === 0 ? 3 : acc >= 0.7 ? 2 : 1;
   const stars = [0, 1, 2].map(i => `<i class="${i < n ? 'on' : ''}" style="animation-delay:${0.35 + i * 0.25}s">⭐</i>`).join('');
@@ -636,13 +669,13 @@ async function run({ type, lv, boss = false, first = false, why = '', reward = '
   if (result === 'win') { import('../資料/每日委託.js').then(m => m.bump('kill', { type })).catch(() => {}); import('../資料/冒險手冊.js').then(m => m.dexKill(type)).catch(() => {}); SFX.win(); koStamp(boss ? '討伐成功！' : '擊破！'); await STAGE.defeat(); }   // 每日委託：打怪進度
   if (result === 'lose') await STAGE.heroDown();
   const title = { win: boss ? '👑 首領擊破！' : '🏆 勝利！', lose: '💫 勇者力竭…', run: '🏃 成功逃跑', flee: `💨 ${name} 逃走了` }[result];
-  let lucky = 0;
+  let lucky = 0; const expGain = +((reward || '').match(/EXP\s*\+(\d+)/)?.[1] || 0);   // 結算卡經驗條用（實際加經驗在地圖那邊）
   if (result === 'win') { H.hp = Math.min(maxHp(), H.hp + maxHp() * 0.1 * MD.regen);   // 回復能力：勝利後回血
     if (Math.random() < MD.luck) { lucky = 5 + lv * 6; H.gold = (H.gold || 0) + lucky; } }   // 幸運能力：多一份金幣
   const note = { win: [lucky ? `🍀 幸運！多撿到 ${lucky} 金幣` : '', B.chal ? `⭐ 挑戰題答對 ${B.chal} 題` : '', B.fast ? `⚡ 神速作答 ${B.fast} 次` : ''].filter(Boolean).join('　'), lose: '回到附近休息一下，HP 恢復一半。不會掉金幣和經驗。', run: '', flee: '題目答完還沒打倒，魔物跑掉了（不扣東西）。' }[result];
-  rbox.innerHTML = `<div class="${result === 'win' ? (boss ? 'bosswin win' : 'win') : result}"><h2>${title}</h2>${boss && result === 'win' ? '<p class="bw-sub">「……你的光，比星焰還亮。」守護者讓出了森林深處的路</p>' : ''}${result === 'win' ? winExtra(reward, B.right, B.wrong) : ''}<p>答對 ${B.right} 題・答錯 ${B.wrong} 題</p>${B.wrong ? '<p style="color:#9ae8ff">答錯的題目已記進錯題本，之後會更常出現喔！</p>' : ''}<p>${note}</p>
+  rbox.innerHTML = `<div class="${result === 'win' ? (boss ? 'bosswin win' : 'win') : result}"><h2>${title}</h2>${boss && result === 'win' ? '<p class="bw-sub">「……你的光，比星焰還亮。」守護者讓出了森林深處的路</p>' : ''}${result === 'win' ? winExtra(reward, B.right, B.wrong) + (expGain ? expBarHtml(HERO().lv, HERO().exp | 0) : '') : ''}<p>答對 ${B.right} 題・答錯 ${B.wrong} 題</p>${B.wrong ? '<p style="color:#9ae8ff">答錯的題目已記進錯題本，之後會更常出現喔！</p>' : ''}<p>${note}</p>
     <div class="bt-row"><button class="bt-go">回到森林 ▶</button></div></div>`;
-  rbox.style.display = 'flex'; countUp(rbox);
+  rbox.style.display = 'flex'; countUp(rbox); if (result === 'win' && expGain) expBarRun(rbox, HERO().lv, HERO().exp | 0, expGain);
   await new Promise(r => rbox.querySelector('button').onclick = r);
   PANEL.removeEventListener('click', onPot); setHpFrac(HERO().hp / maxHp());
   rbox.style.display = 'none'; BTL.classList.remove('danger'); cmbEl?.remove(); bars.innerHTML = ''; PANEL.innerHTML = ''; STAGE.close(); BTL.classList.remove('bossfight');
