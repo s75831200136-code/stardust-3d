@@ -1477,6 +1477,41 @@ for (const [x, z] of [[8.5, 31], [8.5, 25]]) {
   DUMMIES.push({ g, x, z, wob: 0 });
 }
 label('練習靶', 8.5, 3.6, 28, '#ffe27a', 0.8);
+// ════════ 西南角的蘑菇圈（2026-12-23）：大樹下一圈會發光的小蘑菇；走進圈圈中間 → 蘑菇一個個亮起來、彈跳、星光往上飄 ════════
+{ const CX = -58, CZ = 58.5, R = 2.1, cy = ground(CX, CZ); let sd = 6143; const rr = () => ((sd = (sd * 16807) % 2147483647) - 1) / 2147483646;
+  const stemM = new THREE.MeshLambertMaterial({ color: 0xf2ead8 }), stemG = new THREE.CylinderGeometry(0.07, 0.1, 1, 7), capG = new THREE.SphereGeometry(1, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2);
+  const dotT = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 64, 64); g.fillStyle = '#4fc8ff';
+    for (let i = 0; i < 9; i++) { g.beginPath(); g.arc(rr() * 64, rr() * 30 + 2, 3 + rr() * 4, 0, 7); g.fill(); } const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+  const MUSH = [];
+  for (let i = 0; i < 13; i++) { const a = i / 13 * Math.PI * 2 + (rr() - 0.5) * 0.25, r = R + (rr() - 0.5) * 0.35, h = 0.22 + rr() * 0.22, cs = 0.16 + rr() * 0.1;
+    const g = new THREE.Group(); g.position.set(CX + Math.cos(a) * r, cy, CZ + Math.sin(a) * r);
+    const st = new THREE.Mesh(stemG, stemM); st.scale.set(1, h, 1); st.position.y = h / 2; g.add(st);
+    const m = new THREE.MeshLambertMaterial({ color: 0x3a7ad8, map: dotT, emissive: 0x1a5aa8, emissiveIntensity: 0.5 });
+    const cap = new THREE.Mesh(capG, m); cap.scale.set(cs, cs * 0.75, cs); cap.position.y = h; g.add(cap); g.rotation.z = (rr() - 0.5) * 0.3;
+    scene.add(g); MUSH.push({ g, m, a, on: 0, delay: 0 }); }
+  const glow = new THREE.PointLight(0x6ad8ff, 0, 7, 2); glow.position.set(CX, cy + 0.8, CZ); scene.add(glow);
+  const spT = (() => { const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d'), r = g.createRadialGradient(16, 16, 0, 16, 16, 16);
+    r.addColorStop(0, 'rgba(220,250,255,1)'); r.addColorStop(1, 'rgba(100,200,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 32, 32); return new THREE.CanvasTexture(c); })();
+  const SP = []; for (let i = 0; i < 18; i++) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: spT, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending })); sp.scale.setScalar(0.25); scene.add(sp); SP.push({ sp, t: 9, x: 0, z: 0 }); }
+  let inside = false, cool = 0, spCd = 0, si = 0, glowV = 0;
+  TICKS.push((t, dt) => {
+    const d = Math.hypot(P.x - CX, P.z - CZ); if (d > 30) return;
+    cool -= dt;
+    if (d < R - 0.4 && !inside) { inside = true; if (cool <= 0) { cool = 6; MUSH.forEach((M, i) => { M.delay = i * 0.07; M.on = 2.4 + i * 0.07; });
+        toast(localStorage.getItem('stardust3d-mush') ? '🍄 蘑菇圈又亮起來了～' : '🍄 你踩進了蘑菇圈！小蘑菇一個接一個亮起來……（+3 金幣）');
+        if (!localStorage.getItem('stardust3d-mush')) { localStorage.setItem('stardust3d-mush', '1'); try { window.__G.addGold(3); } catch (e) {} }
+        try { TSFX.giggle(); } catch (e) {} } }
+    if (d > R + 0.3) inside = false;
+    let any = 0;
+    for (const M of MUSH) { if (M.on > 0) { M.on -= dt; M.delay -= dt; }
+      const lit = M.on > 0 && M.delay <= 0 ? Math.min(1, M.on) : 0; any = Math.max(any, lit);
+      M.m.emissiveIntensity = 0.5 + 0.25 * Math.sin(t * 1.5 + M.a * 3) + lit * 2.2;
+      M.g.position.y = cy + (lit > 0 ? Math.abs(Math.sin((M.on) * 9)) * 0.12 * lit : 0); }
+    glowV += ((any ? 3 : 0.6) - glowV) * Math.min(1, dt * 3); glow.intensity = glowV;
+    spCd -= dt; if (any && spCd <= 0) { spCd = 0.08; const S = SP[si++ % SP.length], M = MUSH[(rr() * MUSH.length) | 0]; S.t = 0; S.x = M.g.position.x; S.z = M.g.position.z; }
+    for (const S of SP) { if (S.t > 1.5) { S.sp.material.opacity = 0; continue; } S.t += dt; S.sp.position.set(S.x + Math.sin(S.t * 4) * 0.1, cy + 0.4 + S.t * 1.3, S.z); S.sp.material.opacity = 1 - S.t / 1.5; }
+  });
+}
 // ════════ 星靶練習場的場地（2026-12-23）：踩實的泥土地、射擊白線、靶後面的稻草堆、裝箭的木桶 ════════
 { let sd = 4417; const rr = () => ((sd = (sd * 16807) % 2147483647) - 1) / 2147483646;
   const dirt = (() => { const c = document.createElement('canvas'); c.width = 128; c.height = 256; const g = c.getContext('2d');
