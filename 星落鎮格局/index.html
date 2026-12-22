@@ -1560,8 +1560,37 @@ label('練習靶', 8.5, 3.6, 28, '#ffe27a', 0.8);
     return 'grass'; };
   TICKS.push((t, dt) => { const d = Math.hypot(P.x - lx, P.z - lz); lx = P.x; lz = P.z;
     if (!P.onGround || d > 1.5 || dt <= 0) { acc = 0; return; }
-    const sp = d / dt; acc += d; const stride = 0.6 + Math.min(10, sp) * 0.1;
+    const sp = d / dt; acc += d; const stride = 0.7 + Math.min(14, sp) * 0.12;
     if (acc > stride && sp > 0.5) { acc = 0; TSFX.step(surf(P.x, P.z)); } });
+}
+// ════════ 南草地的鞦韆架（2026-12-23）：按「盪鞦韆」站上去越盪越高；按方向鍵（或跳）就跳下來 ════════
+{ const SX = -16, SZ = 48.5, TOP = 3.0, LEN = 2.45, W = Math.sqrt(9.8 / LEN);
+  const wood = new THREE.MeshLambertMaterial({ color: 0x8a5a34 }), rope = new THREE.MeshLambertMaterial({ color: 0xd8c8a0 }), seatM = new THREE.MeshLambertMaterial({ color: 0xc0392b });
+  const g0 = scene.children.length, legA = Math.atan2(1.05, TOP), legL = Math.hypot(1.05, TOP);
+  for (const x of [SX - 1.85, SX + 1.85]) for (const s of [-1, 1]) { const l = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, legL, 7), wood); l.position.set(x, TOP / 2, SZ + s * 0.525); l.rotation.x = -s * legA; scene.add(l); }   // 兩腳在頂端會合（A 字）
+  { const bm = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 4.2, 8), wood); bm.rotation.z = Math.PI / 2; bm.position.set(SX, TOP, SZ); scene.add(bm); }
+  for (const x of [SX - 1.85, SX + 1.85]) { const cb = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 1.5), wood); cb.position.set(x, 1.0, SZ); scene.add(cb); }   // 腳之間的橫木
+  bakeStatic(scene.children.slice(g0));
+  queueMicrotask(() => { for (const x of [SX - 1.85, SX + 1.85]) for (const s of [-1, 1]) solidCirc(x, SZ + s * 0.95, 0.28); });
+  const mkSeat = x => { const pv = new THREE.Group(); pv.position.set(x, TOP, SZ); scene.add(pv);
+    for (const dx of [-0.3, 0.3]) { const r = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, LEN, 5), rope); r.position.set(dx, -LEN / 2, 0); pv.add(r); }
+    const st = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.07, 0.3), seatM); st.position.y = -LEN; st.castShadow = true; pv.add(st); return pv; };
+  const S1 = mkSeat(SX - 0.75), S2 = mkSeat(SX + 0.75);
+  let ride = false, amp = 0, tr = 0, lockX = 0, lockZ = 0, lockY = 0;
+  const A = { x: SX, z: SZ, r: 2.6, btn: '🪢 盪鞦韆', act: () => { if (ride) return off(); ride = true; amp = 0.12; tr = 0;
+      lockX = P.x = SX - 0.75; lockZ = P.z = SZ; lockY = P.y = ground(P.x, P.z); P.yaw = Math.PI; A.btn = '🪢 跳下來';
+      toast('🪢 盪起來囉～越盪越高！（按方向鍵或跳就會跳下來）'); try { TSFX.giggle(); } catch (e) {} } };
+  const off = () => { ride = false; amp = 0; A.btn = '🪢 盪鞦韆'; hero.rotation.x = 0; P.x = SX - 0.75; P.z = SZ - 1.9; P.y = ground(P.x, P.z); };
+  ACTS.push(A);
+  TICKS.push((t, dt) => {
+    const gb = GUST.value * Math.exp(-(((SX - GUSTX.value) / 15) ** 2));
+    S2.rotation.x = Math.sin(t * W) * (0.04 + gb * 0.25);   // 空著的那個：微微晃，陣風來會被吹動
+    if (!ride) { S1.rotation.x += (Math.sin(t * W + 1) * (0.03 + gb * 0.2) - S1.rotation.x) * Math.min(1, dt * 3); return; }
+    if (Math.hypot(P.x - lockX, P.z - lockZ) > 0.02 || P.y > lockY + 0.08) { off(); return; }   // 玩家想走或跳 → 跳下來
+    P.x = lockX; P.z = lockZ;
+    amp = Math.min(0.62, amp + dt * 0.12); tr += dt; const ang = amp * Math.sin(tr * W);
+    S1.rotation.x = ang;
+    hero.position.set(SX - 0.75, TOP - LEN * Math.cos(ang) + 0.04, SZ - LEN * Math.sin(ang)); hero.rotation.x = ang * 0.9; });   // 跟座板一起傾斜
 }
 // ════════ 陣風（2026-12-23）：每 20～45 秒一陣風從西吹到東，草浪一路倒過去；經過勇者身邊時「呼——」一聲、捲起一把葉子 ════════
 { const LN = 16, LC = [0x6a9a2a, 0x9ab83a, 0xd8a030, 0xc86a2a], lg = new THREE.PlaneGeometry(0.3, 0.19), L = [];
