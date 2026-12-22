@@ -250,6 +250,14 @@ css.textContent = `
 .bt-cmb.brk{opacity:0;transform:translateY(30px) rotate(-12deg) scale(.8);transition:all .6s ease-in}
 .bt-cmb .brkt{position:absolute;left:0;right:0;top:20px;font-size:16px;font-weight:900;color:#ff8a8a;white-space:nowrap;text-shadow:0 2px 4px #000}
 @media (max-height:520px){.bt-cmb{left:12px;top:92px}.bt-cmb b{font-size:34px}.bt-cmb span{font-size:12px;letter-spacing:2px}.bt-cmb small{font-size:10px}}
+/* ── 擊破印章：白閃＋「擊破！」斜蓋章 ── */
+.bt-ko{position:fixed;inset:0;z-index:60;pointer-events:none;display:flex;align-items:center;justify-content:center;font-family:'Microsoft JhengHei',sans-serif}
+.bt-ko::before{content:'';position:absolute;inset:0;background:#fff;animation:koF .45s ease-out forwards}
+@keyframes koF{0%{opacity:.85}100%{opacity:0}}
+.bt-ko b{position:relative;font-size:min(16vmin,120px);font-weight:900;letter-spacing:.08em;transform:rotate(-8deg);background:linear-gradient(#fff 10%,#ffe27a 45%,#ff9a2a 80%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 5px 0 #5a2a00) drop-shadow(0 0 22px #ffb43a);animation:koS 1.5s cubic-bezier(.2,1.6,.4,1) forwards}
+.bt-ko b::after{content:'';position:absolute;left:-8%;right:-8%;top:50%;height:4px;background:linear-gradient(90deg,#fff0,#fff,#fff0);box-shadow:0 0 14px #ffd34a;transform:scaleX(0);animation:koL .35s .12s ease-out forwards}
+@keyframes koS{0%{opacity:0;transform:rotate(-8deg) scale(3)}14%{opacity:1;transform:rotate(-8deg) scale(.92)}22%{transform:rotate(-8deg) scale(1)}80%{opacity:1;transform:rotate(-8deg) scale(1.04)}100%{opacity:0;transform:rotate(-8deg) scale(1.15)}}
+@keyframes koL{to{transform:scaleX(1);opacity:0}}
 `;
 document.head.appendChild(css);
 
@@ -354,6 +362,7 @@ async function drawQuestions(type, n, lv = 1, boss = false) {
 
 const KIND_TXT = { pounce: '🦁 烈焰飛撲', roar: '📢 咆哮衝擊波', meteor: '☄️ 星焰流星雨' };   // 首領下一招預告
 // 遭遇轉場（一般魔物；首領有自己的登場）：蓋住載入時間，至少播 0.9 秒才裂開
+function koStamp(txt) { const el = document.createElement('div'); el.className = 'bt-ko'; el.innerHTML = `<b>${txt}</b>`; document.body.appendChild(el); setTimeout(() => el.remove(), 1600); }
 function encounter(type, lv) {
   const el = document.createElement('div'); el.className = 'bt-enc';
   el.innerHTML = `<div class="hf a"></div><div class="hf b"></div><div class="bl"></div><div class="tx"><b>遭遇！</b><span>Lv${lv} ${type}</span></div>`;
@@ -624,7 +633,7 @@ async function run({ type, lv, boss = false, first = false, why = '', reward = '
   }
 
   // 結算畫面
-  if (result === 'win') { import('../資料/每日委託.js').then(m => m.bump('kill', { type })).catch(() => {}); import('../資料/冒險手冊.js').then(m => m.dexKill(type)).catch(() => {}); SFX.win(); await STAGE.defeat(); }   // 每日委託：打怪進度
+  if (result === 'win') { import('../資料/每日委託.js').then(m => m.bump('kill', { type })).catch(() => {}); import('../資料/冒險手冊.js').then(m => m.dexKill(type)).catch(() => {}); SFX.win(); koStamp(boss ? '討伐成功！' : '擊破！'); await STAGE.defeat(); }   // 每日委託：打怪進度
   if (result === 'lose') await STAGE.heroDown();
   const title = { win: boss ? '👑 首領擊破！' : '🏆 勝利！', lose: '💫 勇者力竭…', run: '🏃 成功逃跑', flee: `💨 ${name} 逃走了` }[result];
   let lucky = 0;

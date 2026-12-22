@@ -213,7 +213,7 @@ function contactX(gap = 0) { if (!mon || !hero) return HX + 2; const sx = mon.sc
   mon.scale.setScalar(sx); if (bb.isEmpty()) return HX + 2; const off = bb.min.x - mon.position.x;
   return Math.max(HX + 0.7, HX + 0.25 + gap - off); }
 const wait = ms => new Promise(r => setTimeout(r, ms));
-let freezeUntil = 0; const hitStop = ms => { freezeUntil = performance.now() + ms; };   // 命中瞬間停格，打擊感
+let slow = 1; let freezeUntil = 0; const hitStop = ms => { freezeUntil = performance.now() + ms; };   // 命中瞬間停格，打擊感
 function tween(dur, upd) { return new Promise(res => FX.push({ o: null, life: dur, max: dur, upd, end: res })); }
 // 衝刺特效：身後速度線、腳下揚塵、身體殘影
 function dashFX(o, dir = 1) {
@@ -238,7 +238,7 @@ const center = (o, up = 1.3) => o.position.clone().add(new THREE.Vector3(0, up, 
 const _hipV = new THREE.Vector3();
 function loop() {
   if (!running) return; requestAnimationFrame(loop);
-  const dt = performance.now() < freezeUntil ? (clock.getDelta(), 0) : Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
+  const dt = performance.now() < freezeUntil ? (clock.getDelta(), 0) : Math.min(clock.getDelta(), 0.05) * slow, t = clock.elapsedTime;   // slow：擊破慢動作
   const pn = box.querySelector('.panel'); if (pn && pn.offsetHeight !== lastPh) size();
   if (mon?.userData.walk) { const v = Math.abs(mon.position.x - (mon.userData.lx ?? mon.position.x)) / Math.max(dt, 1e-3); mon.userData.lx = mon.position.x;
     const w = mon.userData.walk; w.timeScale += (Math.min(2.2, v * 0.45) - w.timeScale) * Math.min(1, dt * 10); }   // 不動就不踏步（不再原地太空漫步）
@@ -279,7 +279,7 @@ const STAGE = {
     moveX(mon, MX, 0.6);   // 魔物登場
     await wait(300);
   },
-  close() { running = false; FX.length = 0; },
+  close() { running = false; FX.length = 0; slow = 1; },
   // 畫面座標（給傷害數字用）
   screen(who) { const o = who === 'hero' ? hero : mon; if (!o) return { x: innerWidth / 2, y: innerHeight / 2 };
     const p = center(o, (who === 'hero' ? 2.2 : (o.userData.T?.h || 2.6) * 0.8 + (o.userData.T?.fly || 0))).project(cam), r = cv.getBoundingClientRect();
@@ -353,10 +353,18 @@ const STAGE = {
     }
   },
   // 勝利：魔物化成星光消失；勇者揮劍
-  async defeat() {
-    const p = center(mon); for (let k = 0; k < 4; k++) setTimeout(() => spark(p, [0xffe27a, 0xffffff, 0x9ae8ff][k % 3], 30, 6, 0.7, 1), k * 120);
-    mon.userData.busy = true; FX.push({ o: null, life: 0.8, max: 0.8, upd: k => { mon.scale.setScalar(Math.max(0.001, 1 - k)); mon.position.y = k * 1.5; } });
-    await wait(500); play('slash', 0.05); await wait(700); play('idle');
+  async defeat() {   // 擊破演出：慢動作＋震顫 → 爆成星屑 → 星屑飛進勇者身體 → 勝利揮劍
+    const p = center(mon), V = THREE.Vector3; mon.userData.busy = true;
+    slow = 0.25; camAim = 0.9; camPush = 1.8; shake = 0.7; hitStop(140);
+    flashRing(p, 0xffffff, 3.4); spark(p, 0xffffff, 36, 9, 0.6, 0.9);
+    const hx = mon.userData.home; FX.push({ o: null, life: 0.25, max: 0.25, upd: k => { mon.position.x = hx + Math.sin(k * 60) * 0.12 * (1 - k); } });
+    await wait(700); slow = 1; mon.position.x = hx;
+    for (let k = 0; k < 4; k++) setTimeout(() => spark(p, [0xffe27a, 0xffffff, 0x9ae8ff][k % 3], 30, 6, 0.7, 1), k * 110);
+    flashRing(p, 0xffe27a, 3.6); shake = 0.6;
+    FX.push({ o: null, life: 0.55, max: 0.55, upd: k => { mon.scale.setScalar(Math.max(0.001, 1 - k)); mon.position.y = k * 1.2; } });
+    for (let i = 0; i < 7; i++) setTimeout(() => { if (!running || !hero) return; const a = p.clone().add(new V((Math.random() - 0.5) * 1.6, Math.random() * 1.6, (Math.random() - 0.5) * 1.2));
+      fly(glowBall(i % 2 ? 0xffe27a : 0x9ae8ff, 0.55), a, center(hero, 1.3), 0.42, () => spark(center(hero, 1.3), 0xffe27a, 6, 3, 0.3, 0.35), 0.8); }, 300 + i * 70);
+    await wait(500); camAim = 0; play('slash', 0.05); await wait(800); play('idle', 0.2);
   },
   async heroDown() { FX.push({ o: null, life: 0.6, max: 0.6, upd: k => { hero.rotation.z = -k * 0.4; } }); await wait(700); hero.rotation.z = 0; }
 };
