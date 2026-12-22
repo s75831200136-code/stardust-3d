@@ -4,15 +4,40 @@
   "description": "星塵勇者 3D 冒險：在星落鎮自由走動、和商人對話、尋找寶箱。",
   "lang": "zh-Hant-TW",
   "start_url": "./",
-  "scope": "./",
+  "scope": "../",
   "display": "fullscreen",
-  "display_override": ["fullscreen", "standalone"],
+  "display_override": [
+    "fullscreen",
+    "standalone"
+  ],
   "orientation": "landscape",
   "background_color": "#16204a",
   "theme_color": "#16204a",
   "icons": [
-    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "id": "./",
+  "related_applications": [
+    {
+      "platform": "webapp",
+      "url": "https://s75831200136-code.github.io/stardust-3d/%E6%98%9F%E8%90%BD%E9%8E%AE%E6%A0%BC%E5%B1%80/manifest.webmanifest"
+    }
   ]
 }
