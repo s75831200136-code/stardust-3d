@@ -108,6 +108,8 @@ let PR_MAX = LITE ? 1.25 : 1.5;
 renderer.setPixelRatio(Math.min(devicePixelRatio, PR_MAX));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = LITE ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
+if (LITE) renderer.shadowMap.autoUpdate = false;   // 2026-12-23：手機版陰影圖隔一幀更新一次（太陽不會動，只有人物影子晚 1/60 秒）
+let shadowFrame = 0;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 const scene = new THREE.Scene();
 const SKY = 0xf0b878;
@@ -2715,7 +2717,7 @@ function tick() {
   if (!an) curArea = '';
   drawMini();
   lightPool(t);
-  if (document.getElementById('hall')?.style.display !== 'block' && document.getElementById('tw')?.style.display !== 'block' && document.getElementById('craftFx')?.style.display !== 'block') fadeLabels(), renderer.render(scene, camera);   // 勇者殿堂／試煉塔打開時城鎮不用畫（省一半效能）
+  if (document.getElementById('hall')?.style.display !== 'block' && document.getElementById('tw')?.style.display !== 'block' && document.getElementById('craftFx')?.style.display !== 'block') fadeLabels(), LITE && (renderer.shadowMap.needsUpdate = (++shadowFrame & 1) === 0), renderer.render(scene, camera);   // 勇者殿堂／試煉塔打開時城鎮不用畫（省一半效能）
   autoRes(dt);
   requestAnimationFrame(tick);
 }
