@@ -2,6 +2,9 @@
 // 星焰劍士有 5 套外觀（布衣＋4 件防具），穿哪一件就換成那一套；其他勇者先只加防禦（專屬外觀之後再做）
 // 存檔：stardust3d-armor-v1（自己的 key）；穿著的階級同步寫進選角存檔的 S.armor，讓形態系統認得
 // 依賴：window.__G（NPCS、P、getGold、addGold、toast、TICKS）、window.__HEROSEL（S、FORMS、apply、HEROES）
+import * as THREE from 'three';
+import { GLTFLoader } from '../模型/three/examples/jsm/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from '../模型/three/examples/jsm/libs/meshopt_decoder.module.js';
 const G = window.__G, H = window.__HEROSEL;
 const { NPCS, P, toast, TICKS } = G;
 
@@ -46,6 +49,8 @@ css.textContent = `
 #armory .gold{float:right;color:#ffe27a;font-weight:bold;font-size:18px}
 #armory .row{position:relative;display:flex;align-items:center;gap:12px;background:#ffffff10;border:1px solid var(--rc);border-radius:12px;padding:10px 12px;margin:8px 0;box-shadow:0 0 14px -4px var(--rc),inset 0 0 18px -10px var(--rc)}
 #armory .row.worn{background:#ffe27a1c}
+#armory .row.focus{animation:afocus 1.6s ease-out 2}
+@keyframes afocus{0%{background:#ffe27a55;transform:scale(1.02)}100%{background:#ffffff10;transform:none}}
 #armory .row img{width:84px;height:96px;object-fit:cover;object-position:50% 30%;background:radial-gradient(#ffffff,#d8e4f2);border-radius:12px;flex:none;box-shadow:0 0 12px var(--rc)}
 #armory .t{flex:1}
 #armory .t b{font-size:20px;letter-spacing:1px;color:#fff6c8}
@@ -80,7 +85,7 @@ function render(msg) {
       const has = A.owned.includes(a.id), on = w === a.id;
       const btn = !has ? `<button class="buy" data-buy="${a.id}" ${g < a.price ? 'disabled' : ''}>💰 ${a.price}</button>`
         : `<button class="${on ? 'on' : 'eq'}" data-eq="${a.id}">${on ? '✔ 穿著中' : '穿上'}</button>`;
-      return `<div class="row${on ? ' worn' : ''}" style="--rc:${RANK_COLOR[a.rank]}"><img src="../模型/角色/${encodeURIComponent(a.img)}" alt=""><div class="t"><b>🛡 ${a.id}</b><span class="rank">${a.rank}</span><span class="stars">${'★'.repeat(a.stars)}</span><div class="lore">「${a.lore}」</div><div class="desc">${a.desc}</div></div>${btn}</div>`;
+      return `<div class="row${on ? ' worn' : ''}" data-row="${a.id}" style="--rc:${RANK_COLOR[a.rank]}"><img src="../模型/角色/${encodeURIComponent(a.img)}" alt=""><div class="t"><b>🛡 ${a.id}</b><span class="rank">${a.rank}</span><span class="stars">${'★'.repeat(a.stars)}</span><div class="lore">「${a.lore}」</div><div class="desc">${a.desc}</div></div>${btn}</div>`;
     }).join('')}
     <div class="note">${who.icon} 目前勇者：${who.name}${hasLook() ? '　穿上防具，外觀會跟著改變' : '　（這位勇者穿防具只加防禦，專屬外觀製作中）'}　・點「穿著中」可以脫下</div>
     <button class="close">離開（Esc）</button></div>`;
@@ -95,10 +100,14 @@ box.addEventListener('click', e => {
   }
   if (b.dataset.eq) { wear(A.worn[cur()] === b.dataset.eq ? null : b.dataset.eq); render(); }
 });
-function open() { isOpen = true; render(); box.style.display = 'flex'; }
+function open(focus, from) {
+  anchor = from || null; isOpen = true; render(); box.style.display = 'flex';
+  const r = focus && box.querySelector(`[data-row="${focus}"]`); if (r) { r.classList.add('focus'); r.scrollIntoView({ block: 'center' }); }
+}
 function close() { isOpen = false; box.style.display = 'none'; }
 addEventListener('keydown', e => { if (isOpen && e.code === 'Escape') { close(); e.stopImmediatePropagation(); } }, true);
-TICKS.push(() => { if (isOpen && yan && Math.hypot(yan.x - P.x, yan.z - P.z) > 6) close(); });
+let anchor = null;   // 從哪裡打開的（岩爺或某座展示台），走離那裡 6 公尺就自動關
+TICKS.push(() => { const o = anchor || yan; if (isOpen && o && Math.hypot(o.x - P.x, o.z - P.z) > 6) close(); });
 
 // Q 鍵／🛡 鈕：在「布衣＋已買的防具」之間輪流穿（取代原本的形態切換）
 function cycle() {
@@ -120,3 +129,100 @@ const apply0 = H.apply;
 H.apply = id => { const a = byId(A.worn[id]); H.S.armor[id] = a ? a.tier : 0; if (id === 'sword') H.S.form[id] = a ? a.tier : 0; apply0(id); renderChip(); };
 renderChip();
 window.__ARMOR = { ARMORS, A, wear, open, cycle, get worn() { return worn(); } };
+
+// ════════ 鍛造坊前的「鎧甲展示台」：4 件防具穿在勇者身上，站在旋轉台上展示 ════════
+// 模型＝真正換穿用的那 4 套（模型/角色/勇者_XX_展示.glb：只留待機動作、減面到 2 成、貼圖 1024，工具/防具展示.mjs 產生）
+// 位置：鍛造坊東南、大路對面的草地（避開西牆裂岩 -55,10），一排面向岩爺；走近按 E 直接打開防具鋪並跳到那一件
+// 勇者靠近（40 公尺內）才載入，不拖慢開場
+{
+  const { scene, ground, label, ACTS, CIRCS } = G;
+  const Z = 5.2, XS = [-51.6, -48.4, -45.2, -42], H0 = 0.55, HT = 1.95;   // 台高、模型身高
+  const RC = a => new THREE.Color(RANK_COLOR[a.rank]);
+  // 台面魔法陣貼圖（跟武器展示台同款）
+  const circ = (() => {
+    const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
+    g.translate(128, 128); g.strokeStyle = g.fillStyle = '#fff'; g.shadowColor = '#fff'; g.shadowBlur = 6;
+    for (const [r, w] of [[120, 4], [104, 2], [70, 2.5]]) { g.lineWidth = w; g.beginPath(); g.arc(0, 0, r, 0, Math.PI * 2); g.stroke(); }
+    g.lineWidth = 2.5;   // 六芒星（武器台是八芒星，防具台換一款）
+    for (const off of [0, Math.PI / 3]) { g.beginPath(); for (let i = 0; i <= 3; i++) { const a = off + i * Math.PI * 2 / 3; const p = [Math.sin(a) * 104, -Math.cos(a) * 104]; i ? g.lineTo(...p) : g.moveTo(...p); } g.stroke(); }
+    for (let i = 0; i < 24; i++) { const a = i / 24 * Math.PI * 2; g.beginPath(); g.arc(Math.sin(a) * 112, -Math.cos(a) * 112, i % 3 ? 2 : 4, 0, Math.PI * 2); g.fill(); }
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+  })();
+  const beamT = (() => { const c = document.createElement('canvas'); c.width = 4; c.height = 128; const g = c.getContext('2d');
+    const gr = g.createLinearGradient(0, 0, 0, 128); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.75, 'rgba(255,255,255,0.3)'); gr.addColorStop(1, 'rgba(255,255,255,0.85)');
+    g.fillStyle = gr; g.fillRect(0, 0, 4, 128); return new THREE.CanvasTexture(c); })();
+  const dotT = (() => { const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d');
+    const gr = g.createRadialGradient(16, 16, 0, 16, 16, 16); gr.addColorStop(0, '#fff'); gr.addColorStop(0.3, 'rgba(255,255,255,.8)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, 32, 32); return new THREE.CanvasTexture(c); })();
+  const glow = (color, map, opacity) => new THREE.MeshBasicMaterial({ color, map, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+  const stoneM = new THREE.MeshStandardMaterial({ color: 0x6f6a66, roughness: 0.9 });
+  const navyM = new THREE.MeshStandardMaterial({ color: 0x1a2a4a, roughness: 0.6 });
+  const goldM = new THREE.MeshStandardMaterial({ color: 0xc9a227, metalness: 0.8, roughness: 0.3, emissive: 0x3a2a00 });
+
+  const STANDS = ARMORS.map((a, i) => {
+    const x = XS[i], y = ground(x, Z), col = RC(a);
+    const g = new THREE.Group(); g.position.set(x, y, Z); scene.add(g);
+    // 石台：底座＋深藍台面＋金邊，階級越高台子多一圈
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 1.08, 0.32, 28), stoneM); base.position.y = 0.16;
+    const mid = new THREE.Mesh(new THREE.CylinderGeometry(0.82, 0.9, 0.18, 28), stoneM); mid.position.y = 0.41;
+    const top = new THREE.Mesh(new THREE.CylinderGeometry(0.86, 0.86, 0.06, 28), navyM); top.position.y = H0 - 0.03;
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.86, 0.035, 8, 40), goldM); rim.rotation.x = Math.PI / 2; rim.position.y = H0;
+    [base, mid, top].forEach(m => { m.castShadow = m.receiveShadow = true; });
+    g.add(base, mid, top, rim);
+    for (let k = 0; k < a.stars - 2; k++) {   // 稀有 1 顆、史詩 2、傳說 3、星神 4 顆小星晶嵌在台座邊
+      const s = new THREE.Mesh(new THREE.OctahedronGeometry(0.07), new THREE.MeshBasicMaterial({ color: col }));
+      const ang = Math.PI + (k - (a.stars - 3) / 2) * 0.32; s.position.set(Math.sin(ang) * 1.03, 0.2, Math.cos(ang) * 1.03); g.add(s);
+    }
+    // 光效：魔法陣、光柱、星屑
+    const c1 = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 1.6), glow(col, circ, 0.9)); c1.rotation.x = -Math.PI / 2; c1.position.y = H0 + 0.01;
+    const bh = HT + 1.2, beam = new THREE.Mesh(new THREE.CylinderGeometry(0.66, 0.78, bh, 24, 1, true), glow(col, beamT, 0.32)); beam.position.y = H0 + bh / 2;
+    g.add(c1, beam);
+    const N = 14 + a.stars * 4, pos = new Float32Array(N * 3), seed = [];
+    for (let k = 0; k < N; k++) seed.push({ a: Math.random() * 6.28, r: 0.35 + Math.random() * 0.45, y: Math.random() * bh, s: 0.35 + Math.random() * 0.6 });
+    const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    const pts = new THREE.Points(pg, new THREE.PointsMaterial({ color: col, map: dotT, size: 0.16, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+    pts.position.y = H0; g.add(pts);
+    const lamp = new THREE.PointLight(col, 5, 4.5); lamp.position.set(0, H0 + 1.4, 1.2); g.add(lamp);
+    // 名牌＋價格（買了換成「已擁有」）
+    const ny = y + H0 + HT + 0.55;
+    const nm = label(`${a.rank}・${a.id}`, x, ny + 0.42, Z, RANK_COLOR[a.rank], 0.4);
+    const pr = label(`💰 ${a.price}　防禦 +${a.def}%`, x, ny, Z, '#ffe27a', 0.3);
+    const ow = label(`✔ 已擁有　防禦 +${a.def}%`, x, ny, Z, '#9cf0b0', 0.3); ow.visible = false;
+    CIRCS.push({ x, z: Z, r: 1.15 });
+    ACTS.push({ x, z: Z, r: 2.6, btn: `🛡 看看「${a.id}」`, act: () => open(a.id, { x, z: Z }) });
+    return { a, g, c1, beam, pts, pos, seed, bh, pr, ow, lamp, ph: i * 1.3, turn: null, mixer: null };
+  });
+  label('🔨 岩爺的鎧甲展示', (XS[0] + XS[3]) / 2, ground(-46.8, Z) + H0 + HT + 2.5, Z, '#ffe27a', 0.62);
+
+  // 模型：勇者走近才載入
+  let loading = false;
+  const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
+  function loadAll() {
+    loading = true;
+    STANDS.forEach(st => loader.load(`../模型/角色/${encodeURIComponent(st.a.f.replace('_動作', '_展示'))}.glb`, gl => {
+      const m = gl.scene; m.updateMatrixWorld(true);
+      const bb = new THREE.Box3().setFromObject(m), sz = bb.getSize(new THREE.Vector3()), c = bb.getCenter(new THREE.Vector3());
+      const k = HT / sz.y; m.scale.setScalar(k); m.position.set(-c.x * k, -bb.min.y * k, -c.z * k);
+      m.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
+      const turn = new THREE.Group(); turn.position.y = H0; turn.add(m); st.g.add(turn); st.turn = turn;
+      turn.rotation.y = Math.PI;   // 先面向北邊的大路（鍛造坊）
+      const clip = gl.animations.find(q => q.name === 'idle') || gl.animations[0];
+      if (clip) { st.mixer = new THREE.AnimationMixer(m); const ac = st.mixer.clipAction(clip); ac.timeScale = 0.7; ac.time = Math.random() * clip.duration; ac.play(); }
+    }, undefined, () => {}));
+  }
+  TICKS.push((t, dt) => {
+    const near = Math.hypot(P.x + 46.8, P.z - Z) < 40;
+    if (!loading && near) loadAll();
+    if (!near) return;   // 遠了就不更新（省電）
+    for (const st of STANDS) {
+      const pulse = 0.5 + 0.5 * Math.sin(t * 2 + st.ph);
+      st.c1.rotation.z += dt * 0.5; st.c1.material.opacity = 0.55 + pulse * 0.4; st.beam.material.opacity = 0.18 + pulse * 0.18;
+      for (let k = 0; k < st.seed.length; k++) { const s = st.seed[k]; s.y += dt * s.s; if (s.y > st.bh) s.y = 0;
+        const an = s.a + t * 0.7; st.pos[k * 3] = Math.cos(an) * s.r; st.pos[k * 3 + 1] = s.y; st.pos[k * 3 + 2] = Math.sin(an) * s.r; }
+      st.pts.geometry.attributes.position.needsUpdate = true;
+      if (st.turn) { st.turn.rotation.y += dt * 0.45; st.mixer?.update(dt); }
+      const has = A.owned.includes(st.a.id); st.pr.visible = !has; st.ow.visible = has;
+    }
+  });
+  window.__ARMOR_STANDS = STANDS;
+}
