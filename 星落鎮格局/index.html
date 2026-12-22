@@ -353,6 +353,12 @@ const TSFX = (() => { let A = null, noise = null, creekG = null;
     meow: () => { try { osc(0, 0.45, 620, 880, 'sine', 0.08); osc(0.18, 0.35, 880, 520, 'sine', 0.07); } catch (e) {} },
     purr: () => { try { for (let i = 0; i < 10; i++) nz(i * 0.11, 0.09, 180, 2, 0.16, 'lowpass'); } catch (e) {} },
     giggle: () => { try { [880, 990, 880, 1050].forEach((f, i) => osc(i * 0.09, 0.08, f, f * 1.1, 'triangle', 0.05)); } catch (e) {} },
+    // 腳步聲（2026-12-23）：依地面材質不同
+    step: k => { try { if (!A) return; const j = 0.85 + Math.random() * 0.3;
+        if (k === 'stone') { nz(0, 0.05, 1900 * j, 2.2, 0.045); osc(0, 0.05, 150 * j, 95, 'sine', 0.04); }
+        else if (k === 'dirt') { nz(0, 0.08, 950 * j, 1.1, 0.05); nz(0.015, 0.06, 2700 * j, 1.6, 0.018); }
+        else if (k === 'wood') { osc(0, 0.09, 230 * j, 150, 'triangle', 0.06); nz(0, 0.05, 650 * j, 1.2, 0.03); }
+        else nz(0, 0.1, 2300 * j, 0.5, 0.028, 'highpass'); } catch (e) {} },
     // 陣風聲（2026-12-23）：濾波雜訊慢慢變大、再慢慢變小，約 3 秒
     wind: v => { try { if (!A) return; const a = ctx(), sr = a.createBufferSource(), fl = a.createBiquadFilter(), g = a.createGain(), t = a.currentTime;
         sr.buffer = noise; sr.loop = true; fl.type = 'bandpass'; fl.Q.value = 0.7; fl.frequency.setValueAtTime(320, t); fl.frequency.linearRampToValueAtTime(780, t + 1.2); fl.frequency.linearRampToValueAtTime(380, t + 3);
@@ -1545,6 +1551,18 @@ for (const [x, z] of [[8.5, 31], [8.5, 25]]) {
   DUMMIES.push({ g, x, z, wob: 0 });
 }
 label('練習靶', 8.5, 3.6, 28, '#ffe27a', 0.8);
+// ════════ 勇者的腳步聲（2026-12-23）：草地沙沙、石板喀喀、泥土路沙啦、木棧板咚咚；跑越快步伐越大 ════════
+{ let lx = P.x, lz = P.z, acc = 0;
+  const surf = (x, z) => {
+    if (x > 38.1 && x < 41 && Math.abs(z - 24) < 1.1) return 'wood';                                   // 釣魚木棧板
+    if (inR(BRIDGE, x, z) || Math.hypot(x, z) < 19.5 || STAIRS.some(r => inR(r, x, z))) return 'stone';   // 石橋、廣場、石階
+    if (ROADS.some(r => inR(r, x, z)) || ((x - 16.5) / 5.4) ** 2 + ((z - 29) / 10.6) ** 2 < 1) return 'dirt';
+    return 'grass'; };
+  TICKS.push((t, dt) => { const d = Math.hypot(P.x - lx, P.z - lz); lx = P.x; lz = P.z;
+    if (!P.onGround || d > 1.5 || dt <= 0) { acc = 0; return; }
+    const sp = d / dt; acc += d; const stride = 0.6 + Math.min(10, sp) * 0.1;
+    if (acc > stride && sp > 0.5) { acc = 0; TSFX.step(surf(P.x, P.z)); } });
+}
 // ════════ 陣風（2026-12-23）：每 20～45 秒一陣風從西吹到東，草浪一路倒過去；經過勇者身邊時「呼——」一聲、捲起一把葉子 ════════
 { const LN = 16, LC = [0x6a9a2a, 0x9ab83a, 0xd8a030, 0xc86a2a], lg = new THREE.PlaneGeometry(0.3, 0.19), L = [];
   for (let i = 0; i < LN; i++) { const m = new THREE.Mesh(lg, new THREE.MeshLambertMaterial({ color: LC[i % 4], side: THREE.DoubleSide })); m.visible = false; scene.add(m); L.push({ m, life: 0, vx: 0, vy: 0, w: 0, ph: 0 }); }
