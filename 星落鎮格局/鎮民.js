@@ -9,10 +9,13 @@ const { NPCS, P, TICKS } = G;
 const cur = () => { try { return (JSON.parse(localStorage.getItem('stardust3d-heroes-v1')) || {}).cur || 'sword'; } catch { return 'sword'; } };
 const HNAME = { sword: '晨', mage: '瑠星', knight: '雷恩', assassin: '夜', archer: '颯', berserker: '焰牙' };
 const you = () => HNAME[cur()] || '勇者';
+const FP = () => { try { return JSON.parse(localStorage.getItem('stardust3d-forest-v1')) || {}; } catch { return {}; } };   // 迷霧森林進度
+const news = (boss, frag, none) => { const f = FP(); return f.frag && frag ? [frag] : f.boss && boss ? [boss] : none ? [none] : []; };
 
 // 每位 NPC 的故事台詞：陣列＝依序翻頁；函式＝依目前勇者產生
 const STORY = {
   '鎮長・星語婆婆': () => [
+    ...news('聽說你打倒了星焰獅王！整個星落鎮都在講這件事呢。', '你找回了第一片星紋碎片！婆婆看見北邊的天空，多了一顆星星在發亮。'),
     `${you()}，你來了。星核最後的光選中了你們六個孩子，這件事，婆婆一直記在心裡。`,
     '很久以前，天上的「星核」照亮整個世界。有了它的光，花會開、麥會長，大家學過的東西也不會忘記。',
     '可是那一晚，深淵惡魔從地底醒來，把星核打碎了。星核變成 <b>12 片星紋碎片</b>，掉到世界的 12 個角落。',
@@ -30,7 +33,8 @@ const STORY = {
     '星星墜落那晚，天上掉下好多會發光的<b>星鐵</b>。我花了一千個夜晚，才把它們打成這些武器。',
     '好武器配好勇者。金幣不夠的話，去野外打魔物、開寶箱，很快就存到了！',
   ],
-  '鍛造師傅・岩爺': [
+  '鍛造師傅・岩爺': () => [
+    ...news('哼，你打倒獅王了？那顆焰心要是到手了，記得拿來給老夫看看！'),
     '哼，又是來找我打裝備的小鬼嗎？',
     '野外的魔物身上，會掉出各種<b>材料</b>：草藥、狼牙、強化石……帶回來，我幫你敲成更強的裝備。',
     '傳說迷霧森林的星焰獅王，身上有一顆永遠不會熄滅的<b>焰心</b>。要是拿得到……嘿嘿，我就能打出一把了不起的劍。',
@@ -57,6 +61,7 @@ const STORY = {
     '咕咕的羽毛、天上掉下來的流星碎晶……我的稀有商店什麼都有。按「🦉 稀有商店」看看吧，嘿嘿。',
   ],
   '秘笈書庫・墨老': () => [
+    ...(FP().beaten ? ['在森林裡遇到墨白了嗎？那孩子是老夫的學生，算爺則是老夫年輕時的朋友。'] : []),
     cur() === 'mage' ? '瑠星啊，今晚也記得數星星。你是第一個發現天上少了星星的人，為師很驕傲。' : '年輕人，你可知道星核的光，為什麼能讓人記住學過的東西？',
     '因為<b>知識就是光</b>。每答對一題，你心裡的星光就亮一分，打倒魔物的力量就是從這裡來的。',
     '答錯的題目不要怕，來書庫和老夫一起<b>複習</b>。書架上還有古代勇者的<b>秘笈</b>，學會了就永遠是你的。',
@@ -67,7 +72,8 @@ const STORY = {
     '從北門出去是<b>晨星草原</b>。草原上的魔物不算太強，很適合剛開始冒險的勇者。',
     '魔物只看得到前面。從背後慢慢走過去，就可以<b>先攻</b>！記住了嗎？',
   ],
-  '西門衛兵・阿松': [
+  '西門衛兵・阿松': () => [
+    ...news('你真的打倒獅王了！？我要寫信告訴阿杉哥！', '森林裡的霧好像淡了一點……是你把碎片帶回來了吧？', '獵人阿杉是我哥哥，在森林入口等你。有什麼不懂就問他吧。'),
     '你要去迷霧森林？那裡的霧很濃，小心不要迷路。',
     '森林深處的<b>獅王巢穴</b>，住著星焰獅王。它守著一片星紋碎片，誰都靠近不了。',
     '聽獵人阿杉說，要先打倒森林裡 <b>4 隻魔物</b>，證明自己的實力，獅王才會出來應戰。',
@@ -91,7 +97,9 @@ const btn = document.createElement('button'); btn.id = 'talkBtn'; btn.textConten
 
 let T = null;   // { npc, pages, i }
 function pagesOf(n) {
-  const s = STORY[n.name]; const list = typeof s === 'function' ? s() : (s || []).slice();
+  const q = window.__TQ?.pages(n.name);   // 村民小任務（任務.js）優先
+  if (q?.only) return q.pages;
+  const s = STORY[n.name]; const list = [...(q?.pages || []), ...(typeof s === 'function' ? s() : (s || []))];
   const extra = (n.line || '').split('<br>').slice(1).join('<br>');   // 碎片.js 加上去的線索／暗號按鈕
   if (extra) list.push(extra);
   return list.length ? list : [n.line];
@@ -120,6 +128,7 @@ TICKS.push(() => {
   nearNpc = null; let best = 3.6;
   for (const q of talkers) { const d = Math.hypot(q.x - P.x, q.z - P.z); if (d < best) { best = d; nearNpc = q; } }
   btn.style.display = nearNpc && nearNpc.act && nearNpc.act !== nearNpc.__talk && !T ? 'block' : 'none';
+  if (nearNpc) btn.textContent = window.__TQ?.pending(nearNpc.name) ? '❗ 任務（T）' : '💬 聊天（T）';
 });
 btn.onclick = () => nearNpc && talk(nearNpc);
 addEventListener('keydown', e => {

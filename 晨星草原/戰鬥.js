@@ -5,7 +5,7 @@ import QE from '../資料/出題引擎.js';
 import STAGE from './戰鬥舞台3D.js';
 import { wornArmor } from '../資料/防具資料.js';
 import { battleMods, curHero } from '../資料/勇者能力.js';
-import { POTIONS, potions, addPotion, hpFrac, setHpFrac, applyBooks } from '../資料/背包.js';   // 藥水、跨地圖血量   // 勇者 10 項能力
+import { POTIONS, potions, addPotion, hpFrac, setHpFrac, applyBooks, relicAtk } from '../資料/背包.js';   // 藥水、跨地圖血量   // 勇者 10 項能力
 window.QE = QE;
 
 const VID = '../模型/晨星草原/戰鬥/';
@@ -104,7 +104,7 @@ const HERO = () => window.__HERO || { lv: 1 };
 const M = () => battleMods();
 const baseHp = () => 100 + (HERO().lv - 1) * 12, baseAtk = () => 18 + HERO().lv * 3;
 const maxHp = () => Math.round(baseHp() * M().hp);
-const heroAtk = () => baseAtk() * M().atk;
+const heroAtk = () => baseAtk() * M().atk * relicAtk();   // 裂晶護符 +5%
 const HERO_NAME = () => ({ sword: '星落勇者・晨', mage: '星辰法師・瑠星', knight: '鋼盾騎士・雷恩', assassin: '月影刺客・夜', archer: '疾風弓手・颯', berserker: '狂焰鬥士・焰牙' })[curHero().id];
 let inBattle = false;
 setInterval(() => { const H = HERO(); if (H.hp == null) H.hp = maxHp() * hpFrac(); if (H.hp > maxHp()) H.hp = maxHp();

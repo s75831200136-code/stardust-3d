@@ -484,13 +484,13 @@ const GRANNY = npc(78, -50, 0x9a6a4a, '松鼠奶奶', () => {
 }, Math.PI * 0.6, 0xe0d0c0);
 GRANNY.need = () => Q.hen !== 'done';
 const SCHOLAR = npc(-36, -20, 0x6a4ab0, '水晶學者・算爺', () => {
-  if (CRYS_Q.done) return ['水晶都亮了！你的數感真不錯。', '寶箱裡的東西就送你吧。'];
-  return ['這片石林的水晶，會回應「對的數字順序」。', '它們身上刻著 2、4、6、8、10。', '從最小的開始，每次多 2，依序碰它們——', '順序錯了，水晶就會全部暗掉，要重來喔。', '全部點亮的話，石林深處的寶箱就會打開。'];
+  if (CRYS_Q.done) return ['水晶都亮了！你的數感真不錯。', '寶箱裡的「裂晶護符」戴在身上，攻擊會變強一點喔。', '回星落鎮的話，幫我跟書庫的墨老問好。我們年輕時一起研究過星核的光。'];
+  return ['我研究這片水晶好多年了。星核碎掉那晚，它們全部一起亮了一下，像在呼救。','這片石林的水晶，會回應「對的數字順序」。', '它們身上刻著 2、4、6、8、10。', '從最小的開始，每次多 2，依序碰它們——', '順序錯了，水晶就會全部暗掉，要重來喔。', '全部點亮的話，石林深處的寶箱就會打開。'];
 }, Math.PI * 0.8, 0x3a2a7a);
 SCHOLAR.need = () => !CRYS_Q.done;
 const POET = npc(34, 12, 0x3a3a4a, '吟遊詩人・墨白', () => {
-  if (INK_Q.done) return ['「舉頭望明月，低頭思故鄉。」', '詩碑完整了，謝謝你。'];
-  return ['這塊大詩碑上刻著一首很有名的詩，可是缺了兩個字……', '「床前明＿光，疑是地上＿。」', '缺的字被墨火吹散在林子裡，會發出橘色的光。', '把對的字撿回來，再來碰詩碑就好。', '小心喔，有一個字是假的！'];
+  if (INK_Q.done) return ['「舉頭望明月，低頭思故鄉。」', '詩碑完整了，謝謝你。', '我是星落鎮墨老的學生。老師常說「知識就是光」……今天我總算懂了。'];
+  return ['我從星落鎮來，是書庫墨老的學生。老師要我來守護這片詩碑林。','這塊大詩碑上刻著一首很有名的詩，可是缺了兩個字……', '「床前明＿光，疑是地上＿。」', '缺的字被墨火吹散在林子裡，會發出橘色的光。', '把對的字撿回來，再來碰詩碑就好。', '小心喔，有一個字是假的！'];
 }, -Math.PI * 0.3, 0x1a1a2a);
 POET.need = () => !INK_Q.done;
 
@@ -527,9 +527,9 @@ chest(-8, -18, 'open', { gold: 0, pot: ['small', 2], text: '🧪 星露小藥水
 chest(-64, -30, 'open', { gold: 70, text: '💰 70 金幣' });
 chest(58, 14, 'open', { gold: 70, text: '💰 70 金幣' });
 chest(-46, 50, 'open', { gold: 100, text: '💰 100 金幣' });
-const FOG_CHEST = chest(38, -26, 'hidden', { gold: 0, item: '霧行斗篷', text: '🌫️ 霧行斗篷（閃避 +5）' });
-const CRYS_CHEST = chest(-56, -46, 'hidden', { gold: 0, item: '裂晶護符', text: '💎 裂晶護符（攻擊 +5）' }, { locked: true });
-const INK_CHEST = chest(BIG.x + 4, BIG.z + 3, 'hidden', { gold: 0, item: '墨色材料 ×3', text: '🖋️ 墨色材料 ×3' }, { locked: true });
+const FOG_CHEST = chest(38, -26, 'hidden', { gold: 0, item: '霧行斗篷', text: '🌫️ 霧行斗篷（帶在身上，戰鬥閃避 +5%）' });
+const CRYS_CHEST = chest(-56, -46, 'hidden', { gold: 0, item: '裂晶護符', text: '💎 裂晶護符（帶在身上，戰鬥攻擊 +5%）' }, { locked: true });
+const INK_CHEST = chest(BIG.x + 4, BIG.z + 3, 'hidden', { gold: 0, mats: [['詩劍墨玉', 1], ['強化石', 2]], text: '🖋️ 詩劍墨玉 ×1、強化石 ×2（放進材料背包，岩爺會用到）' }, { locked: true });
 const TOTAL_CHESTS = CHESTS.length;
 const FRAG = new THREE.Group();
 { const c = new THREE.Mesh(new THREE.OctahedronGeometry(0.6), new THREE.MeshBasicMaterial({ color: 0x9af4ff })); c.scale.y = 1.6; FRAG.add(c);
@@ -918,7 +918,7 @@ function doAct() {
   if (n.kind === 'sign') { talk = { name: n.o.name, lines: n.o.lines, i: 0 }; showLine(); return; }
   if (n.kind === 'chest') {
     const C = n.o; if (C.open) return; if (C.locked) { toast('🔒 上鎖了……好像要鑰匙'); return; }
-    C.open = true; HERO.opened++; C.glow.intensity = 0; C.lid.rotation.x = -1.1; HERO.gold += C.reward.gold; if (C.reward.item) HERO.items.push(C.reward.item); if (C.reward.pot) addPot(...C.reward.pot); saveForest();
+    C.open = true; HERO.opened++; C.glow.intensity = 0; C.lid.rotation.x = -1.1; HERO.gold += C.reward.gold; if (C.reward.item) HERO.items.push(C.reward.item); if (C.reward.pot) addPot(...C.reward.pot); if (C.reward.mats) import('../資料/材料掉落.js').then(D => D.addToBag(C.reward.mats)); saveForest();
     toast(`${C.kind === 'hidden' ? '🌟 隱藏寶箱！' : ''}獲得 ${C.reward.text}`); hud(); return; }
   if (n.kind === 'tree') { const T = n.o; T.shake = 1;
     const a = T.apples.find(q => !q.userData.picked); if (!a) { toast('🍎 這棵樹的蘋果被摘光了'); return; }

@@ -36,6 +36,7 @@ export function applyBooks(MD) {
   if (o.swift) MD.first = (MD.first || 0) + 0.1;
   if (o.wise) MD.energy = (MD.energy || 0) * 1.25;
   if (o.luck) MD.luck = (MD.luck || 0) + 0.1;
+  if (relics().includes('霧行斗篷')) MD.dodge = (MD.dodge || 0) + 0.05;   // 迷霧森林隱藏寶箱
   return MD;
 }
 // 書庫複習獎勵：每天最多 60 金
@@ -43,3 +44,7 @@ export const LIB_DAILY = 60;
 const today = () => new Date().toISOString().slice(0, 10);
 export const libLeft = () => { const l = read(BK).lib || {}; return l.d === today() ? Math.max(0, LIB_DAILY - l.g) : LIB_DAILY; };
 export const libEarn = g => { const b = read(BK); const l = b.lib && b.lib.d === today() ? b.lib : { d: today(), g: 0 }; const got = Math.min(g, LIB_DAILY - l.g); l.g += got; b.lib = l; write(BK, b); return got; };
+
+// 野外寶箱拿到的寶物（目前：迷霧森林 stardust3d-forest-v1 的 items），帶在身上就有效
+export const relics = () => read('stardust3d-forest-v1').items || [];
+export const relicAtk = () => relics().includes('裂晶護符') ? 1.05 : 1;   // 攻擊 +5%

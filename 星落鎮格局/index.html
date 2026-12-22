@@ -1066,7 +1066,8 @@ wearOutfit(outfitIdx).catch(e => {
 // 動作版：在門外繞圈走路（四足骨架＋走路動作）；載入失敗就改用靜態版站著
 const ANIM_MIXERS = [];
 let lionWalk = null;   // { g, c: 圓心, R, w: 角速度, a: 目前角度 }
-loadChar('星焰獅王_動作').then(gl => {
+// 2026-12-22：獅王已搬進迷霧森林的獅王巢穴，鎮外不再載入（省 iPad 記憶體）
+if (window.__TEST_LION) loadChar('星焰獅王_動作').then(gl => {
   const g = fitChar(gl, 4.2, 0, 'S'); scene.add(g);
   const mx = new THREE.AnimationMixer(gl.scene); if (gl.animations[0]) mx.clipAction(gl.animations[0]).play(); ANIM_MIXERS.push(mx);
   lionWalk = { g, cx: 0, cz: HALF + 18, R: 7, w: 1.6 / 7, a: 0 };
@@ -1153,7 +1154,7 @@ function tick() {
   }
   // 城門外：先擋回來
   if (P.z < -(HALF - 1.5)) { P.z = -(HALF - 3); if (!window.__toMeadow) { window.__toMeadow = 1; toast('🌾 前往晨星草原……'); setTimeout(() => location.href = '../晨星草原/', 500); } }
-  if (P.z > HALF - 1.5) { toast('🗺️ 冒險地圖（之後接上）'); P.z = HALF - 3; }
+  if (P.z > HALF - 1.5) { P.z = HALF - 3; if (!window.__wmCd || performance.now() > window.__wmCd) { window.__wmCd = performance.now() + 3000; window.__WORLDMAP ? window.__WORLDMAP() : toast('🗺️ 冒險地圖'); } }   // 南門：冒險地圖（冒險地圖.js）
   if (P.x < -(HALF - 1.5)) { P.x = -(HALF - 3); if (!window.__toForest) { window.__toForest = 1; toast('🌲 前往迷霧森林……'); setTimeout(() => location.href = '../迷霧森林/', 500); } }
   if (window.__WFOG) { const t = performance.now() / 1000; for (const w of window.__WFOG) { w.f.position.z = w.b.z + Math.sin(t * 0.25 + w.p) * 2.5; w.f.position.x = w.b.x + Math.cos(t * 0.18 + w.p) * 1.5; } }
   // 鏡頭
@@ -1217,6 +1218,8 @@ window.__cam = () => camYaw; window.__setCam = v => { camYaw = v; lastLook = per
 <script type="module" src="藥水店.js"></script>
 <script type="module" src="市集.js"></script>
 <script type="module" src="秘店.js"></script>
+<script type="module" src="冒險地圖.js"></script>
+<script type="module" src="任務.js"></script>
 <script type="module" src="鎮民.js"></script>
 <script type="module" src="合成.js"></script>
 <script type="module" src="弓箭.js"></script>
