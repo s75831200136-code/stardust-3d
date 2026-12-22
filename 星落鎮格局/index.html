@@ -994,6 +994,8 @@ const GRASS_T = { value: 0 }, GUST = { value: 0 }, GUSTX = { value: -999 };   //
     for (const p of PLATS) { const e = Math.min(x - p.x0, p.x1 - x, z - p.z0, p.z1 - z); if (e > -1.2 && e < 0.8) return true; }
     if (Math.hypot(x + 11, z - 31) < 1.9 || Math.hypot(x + 14.2, z - 28.8) < 1.3) return true;   // 野餐墊、空心木頭（2026-12-23）
     if (Math.hypot(x - 63.5, z - 17) < 1.25) return true;   // 東岸蝸牛石（2026-12-23）
+    if (Math.hypot(x - (-44.09), z - (-53.33)) < 1.2) return true;   // 雞舍門口的稻草堆（撿雞蛋）
+    if (x > 64.6 && x < 68 && z > 44 && z < 58) return true;   // 旅店後院曬衣繩底下
     if (Math.hypot(x - 21.5, z + 21) < 0.7) return true;   // 風向雞（2026-12-23）
     if (Math.hypot(x + 7.4, z - 33.6) < 0.75) return true;   // 螞蟻窩（2026-12-23）
     if (x > BRIDGE.x0 - 0.4 && x < BRIDGE.x1 + 0.4 && z > BRIDGE.z0 - 0.4 && z < BRIDGE.z1 + 0.4) return true;   // 石橋上不長草（2026-12-23）
@@ -2351,8 +2353,25 @@ bakeStatic([DK]);
     const door = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.55), new THREE.MeshBasicMaterial({ color: 0x1a120a })); door.position.set(0, 0.75, 0.76); coop.add(door);
     const ramp = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.05, 1.0), woodM); ramp.position.set(0, 0.28, 1.15); ramp.rotation.x = 0.55; coop.add(ramp);
     for (const k of [0.2, 0.5, 0.8]) { const cl = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.04, 0.04), woodM); const d = (k - 0.5) * 0.9; cl.position.set(0, 0.28 + 0.035 * Math.cos(0.55) - d * Math.sin(0.55), 1.15 + 0.035 * Math.sin(0.55) + d * Math.cos(0.55)); cl.rotation.x = 0.55; coop.add(cl); }   // 斜板上防滑的橫條
-    const eggM = new THREE.MeshLambertMaterial({ color: 0xf6ead2 });
-    for (const [x, z, r] of [[0.35, 1.75, 0.3], [0.48, 1.9, 1.2], [-0.42, 2.15, 2.1]]) { const e = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 6), eggM); e.scale.set(1, 1.3, 1); e.rotation.z = 1.2; e.rotation.y = r; e.position.set(x, 0.1, z); coop.add(e); }   // 稻草上的蛋
+    const eggM = new THREE.MeshLambertMaterial({ color: 0xf6ead2 }), eggB = new THREE.MeshLambertMaterial({ color: 0xd8a878 });
+    const eg = new THREE.Group(); eg.position.copy(coop.position); eg.rotation.y = coop.rotation.y; scene.add(eg);   // 蛋不合併：撿走要能消失
+    const EGGS = [[0.35, 1.75, 0.3], [0.48, 1.9, 1.2], [-0.42, 2.15, 2.1]].map(([x, z, r], i) => { const e = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 6), i === 1 ? eggB : eggM); e.scale.set(1, 1.3, 1); e.rotation.z = 1.2; e.rotation.y = r; e.position.set(x, 0.1, z); eg.add(e); return e; });   // 稻草上的蛋（一顆褐色）
+    // 撿雞蛋（2026-12-23）：每天 3 顆，一顆 +3 金幣；隔天母雞又會生
+    const EK = 'stardust3d-eggs-v1', today = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
+    const got = () => { try { const o = JSON.parse(localStorage.getItem(EK)) || {}; return o.day === today() ? o.n : 0; } catch { return 0; } };
+    const showEggs = () => { const n = got(); EGGS.forEach((e, i) => e.visible = i >= n); }; showEggs();
+    const EFACTS = ['🥚 母雞大約每 24～26 小時生一顆蛋。就算沒有公雞也會生，只是這種蛋不會孵出小雞。',
+      '🥚 蛋殼上有上萬個看不見的小洞，蛋裡的小雞寶寶就是靠這些洞呼吸的！',
+      '🐣 小雞要在蛋裡孵 21 天；快出來時，會用嘴巴尖端的「破殼齒」一點一點把蛋殼啄開。',
+      '🥚 蛋殼的顏色跟雞的品種有關：常常是白羽毛的雞生白蛋、紅棕色羽毛的雞生褐色蛋。'];
+    let efi = 0;
+    const sx0 = hx + Math.sin(0.5) * 1.9, sz0 = hz + Math.cos(0.5) * 1.9;   // 稻草堆（雞舍門口）
+    ACTS.push({ x: sx0, z: sz0, r: 2.2, btn: '🥚 撿雞蛋', act: () => {
+      const n = got();
+      if (n >= 3) { toast(`今天的蛋都撿完了，母雞明天會再生喔！${EFACTS[efi]}`); efi = (efi + 1) % EFACTS.length; return; }
+      try { localStorage.setItem(EK, JSON.stringify({ day: today(), n: n + 1 })); } catch {}
+      showEggs(); gold += 3; goldHud(); saveProg();
+      toast(`🥚 撿到一顆${n === 1 ? '褐色' : ''}雞蛋！💰 +3（今天還有 ${2 - n} 顆）。${EFACTS[efi]}`); efi = (efi + 1) % EFACTS.length; } });
     const straw = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 1.1, 0.06, 12), strawM); straw.position.set(0, 0.03, 1.9); coop.add(straw);
     solidCirc(hx, hz, 1.4); bakeStatic([coop]); }
   const whiteM = new THREE.MeshLambertMaterial({ color: 0xf4efe4 }), brownM = new THREE.MeshLambertMaterial({ color: 0xb06a32 }), redM = new THREE.MeshLambertMaterial({ color: 0xd8302a }), yelM = new THREE.MeshLambertMaterial({ color: 0xf0b030 }), eyeM = new THREE.MeshBasicMaterial({ color: 0x111111 });
