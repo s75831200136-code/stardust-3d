@@ -1503,6 +1503,61 @@ for (const [x, z] of [[8.5, 31], [8.5, 25]]) {
   DUMMIES.push({ g, x, z, wob: 0 });
 }
 label('練習靶', 8.5, 3.6, 28, '#ffe27a', 0.8);
+// ════════ 住宅高台的雞群（2026-12-23）：雞舍＋5 隻雞到處啄米；勇者靠近 → 咕咕叫、拍翅膀亂跑 ════════
+{ const CX = -39.5, CZ = -51.5, RANGE = 5.5; let sd = 3301; const rr = () => ((sd = (sd * 16807) % 2147483647) - 1) / 2147483646;
+  const woodM = new THREE.MeshLambertMaterial({ color: 0x7a5434 }), roofM = new THREE.MeshLambertMaterial({ color: 0x9a4a32 }), strawM = new THREE.MeshLambertMaterial({ color: 0xd8c070 });
+  { const hx = -45, hz = -55, hy = ground(hx, hz); const coop = new THREE.Group(); coop.position.set(hx, hy, hz); coop.rotation.y = 0.5; scene.add(coop);
+    const body = new THREE.Mesh(new THREE.BoxGeometry(2.0, 1.3, 1.5), woodM); body.position.y = 0.95; coop.add(body);
+    for (const [x, z] of [[-0.9, -0.65], [0.9, -0.65], [-0.9, 0.65], [0.9, 0.65]]) { const l = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.3, 0.12), woodM); l.position.set(x, 0.15, z); coop.add(l); }
+    const roof = new THREE.Mesh(new THREE.ConeGeometry(1.6, 0.8, 4), roofM); roof.rotation.y = Math.PI / 4; roof.scale.set(1, 1, 0.78); roof.position.y = 2.0; coop.add(roof);
+    const door = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.55), new THREE.MeshBasicMaterial({ color: 0x1a120a })); door.position.set(0, 0.75, 0.76); coop.add(door);
+    const ramp = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.05, 1.0), woodM); ramp.position.set(0, 0.28, 1.15); ramp.rotation.x = 0.55; coop.add(ramp);
+    const straw = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 1.1, 0.06, 12), strawM); straw.position.set(0, 0.03, 1.9); coop.add(straw);
+    solidCirc(hx, hz, 1.4); }
+  const whiteM = new THREE.MeshLambertMaterial({ color: 0xf4efe4 }), brownM = new THREE.MeshLambertMaterial({ color: 0xb06a32 }), redM = new THREE.MeshLambertMaterial({ color: 0xd8302a }), yelM = new THREE.MeshLambertMaterial({ color: 0xf0b030 }), eyeM = new THREE.MeshBasicMaterial({ color: 0x111111 });
+  const HENS = [];
+  for (let i = 0; i < 5; i++) { const bodyM = i % 3 === 2 ? brownM : whiteM;
+    const g = new THREE.Group(); scene.add(g);
+    const tilt = new THREE.Group(); g.add(tilt);
+    const body = new THREE.Mesh(new THREE.SphereGeometry(0.26, 10, 8), bodyM); body.scale.set(0.85, 0.8, 1.15); body.position.y = 0.36; tilt.add(body);
+    const tail = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.25, 5), bodyM); tail.position.set(0, 0.5, -0.27); tail.rotation.x = -0.9; tilt.add(tail);
+    const wings = []; for (const sx of [-1, 1]) { const w = new THREE.Mesh(new THREE.SphereGeometry(0.15, 8, 6), bodyM); w.scale.set(0.35, 0.7, 1.1); w.position.set(sx * 0.2, 0.38, -0.02); tilt.add(w); wings.push(w); }
+    const head = new THREE.Group(); head.position.set(0, 0.6, 0.22); tilt.add(head);
+    const hd = new THREE.Mesh(new THREE.SphereGeometry(0.12, 10, 8), bodyM); head.add(hd);
+    const comb = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.1, 0.14), redM); comb.position.set(0, 0.12, 0.01); head.add(comb);
+    const wat = new THREE.Mesh(new THREE.SphereGeometry(0.035, 6, 5), redM); wat.position.set(0, -0.08, 0.1); head.add(wat);
+    const beak = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.1, 5), yelM); beak.rotation.x = Math.PI / 2; beak.position.set(0, -0.01, 0.15); head.add(beak);
+    for (const sx of [-1, 1]) { const e = new THREE.Mesh(new THREE.SphereGeometry(0.022, 5, 4), eyeM); e.position.set(sx * 0.085, 0.03, 0.07); head.add(e); }
+    const legs = []; for (const sx of [-1, 1]) { const l = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.2, 4), yelM); l.position.set(sx * 0.08, 0.1, 0); g.add(l); legs.push(l); }
+    g.scale.setScalar(1.25);
+    const x = CX + (rr() - 0.5) * 6, z = CZ + (rr() - 0.5) * 6;
+    HENS.push({ g, tilt, head, wings, legs, x, z, yaw: rr() * 6.28, tx: x, tz: z, wait: rr() * 2, peck: 0, flee: 0, ph: rr() * 6 }); }
+  let scareCd = 0;
+  const free = (x, z, y) => !blockedAt(x, z, y + 0.3) && Math.hypot(x - CX, z - CZ) < RANGE + 2.5 && Math.abs(ground(x, z) - ground(CX, CZ)) < 0.3;
+  TICKS.push((t, dt) => {
+    const dH = Math.hypot(P.x - CX, P.z - CZ); if (dH > 40) return; scareCd -= dt;
+    for (const h of HENS) { const y = ground(h.x, h.z), dP = Math.hypot(P.x - h.x, P.z - h.z);
+      if (dP < 2.4 && h.flee <= 0) { h.flee = 1.1 + rr() * 0.5; const a = Math.atan2(h.x - P.x, h.z - P.z) + (rr() - 0.5) * 0.9; h.tx = h.x + Math.sin(a) * 4; h.tz = h.z + Math.cos(a) * 4;
+        if (scareCd <= 0) { scareCd = 18; toast('🐔 咕咕咕！雞群被你嚇得拍翅膀亂跑！'); try { TSFX.flap(); } catch (e) {} } }
+      let sp = 0;
+      if (h.flee > 0) { h.flee -= dt; sp = 4.2; }
+      else if (h.wait > 0) { h.wait -= dt; if (h.wait <= 0) { const a = rr() * 6.28, r = rr() * RANGE; h.tx = CX + Math.cos(a) * r; h.tz = CZ + Math.sin(a) * r; } }
+      else sp = 1.1;
+      const dx = h.tx - h.x, dz = h.tz - h.z, d = Math.hypot(dx, dz);
+      if (sp > 0 && d > 0.15) { const want = Math.atan2(dx, dz); let dy = want - h.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); h.yaw += dy * Math.min(1, dt * (h.flee > 0 ? 12 : 6));
+        const nx = h.x + Math.sin(h.yaw) * sp * dt, nz = h.z + Math.cos(h.yaw) * sp * dt;
+        if (free(nx, nz, y)) { h.x = nx; h.z = nz; } else { h.tx = CX; h.tz = CZ; if (h.flee <= 0) h.wait = 0.5; } }
+      else if (sp > 0 && h.flee <= 0) { h.wait = 1 + rr() * 3; h.peck = 0.9 + rr() * 1.6; }
+      if (h.peck > 0 && sp === 0) h.peck -= dt;
+      const walking = sp > 0 && d > 0.15, k = t * (h.flee > 0 ? 22 : 12) + h.ph;
+      h.g.position.set(h.x, y + (h.flee > 0 ? Math.abs(Math.sin(k * 0.5)) * 0.25 : 0), h.z); h.g.rotation.y = h.yaw;
+      h.legs[0].rotation.x = walking ? Math.sin(k) * 0.6 : 0; h.legs[1].rotation.x = walking ? -Math.sin(k) * 0.6 : 0;
+      const pecking = !walking && h.peck > 0; h.tilt.rotation.x = pecking ? 0.55 + Math.max(0, Math.sin(t * 14 + h.ph)) * 0.25 : 0;
+      h.head.position.z = 0.22 + (walking ? Math.sin(k) * 0.04 : 0);
+      const flap = h.flee > 0 ? Math.sin(t * 40 + h.ph) * 0.9 : 0; h.wings[0].rotation.z = -flap; h.wings[1].rotation.z = flap; }
+  });
+  window.__HENS = HENS;
+}
 // ════════ 小溪穿過城牆的水門（2026-12-23）：原本溪水直接鑽進牆裡 → 石拱＋黑洞＋鐵柵欄，南北牆內外各一個 ════════
 { const cx = (CREEK.x0 + CREEK.x1) / 2, R = 2.7, base = -0.75;
   const holeShape = new THREE.Shape(); holeShape.moveTo(-R, base); holeShape.lineTo(R, base); holeShape.lineTo(R, 0.2); holeShape.absarc(0, 0.2, R, 0, Math.PI, false); holeShape.lineTo(-R, base);
