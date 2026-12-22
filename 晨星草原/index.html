@@ -693,11 +693,13 @@ function instancesFor(kind, gl) {
 const FADE_U = { uCam: { value: new THREE.Vector3() }, uTgt: { value: new THREE.Vector3() } };   // 鏡頭、勇者位置（每幀更新）
 // 擋在鏡頭和勇者視線上的樹冠也一起溶掉
 function nearFade(mat) { (Array.isArray(mat) ? mat : [mat]).forEach(m => { if (!m || m.userData.nearFade) return; m.userData.nearFade = true;
-  m.onBeforeCompile = sh => { sh.uniforms.uCam = FADE_U.uCam; sh.uniforms.uTgt = FADE_U.uTgt;
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vCamD; varying vec3 vWP;').replace('#include <project_vertex>', '#include <project_vertex>\n  vCamD = -mvPosition.z;\n  vec4 wq = vec4(transformed, 1.0);\n#ifdef USE_INSTANCING\n  wq = instanceMatrix * wq;\n#endif\n  vWP = (modelMatrix * wq).xyz;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vCamD; varying vec3 vWP; uniform vec3 uCam; uniform vec3 uTgt;').replace('#include <clipping_planes_fragment>',
-      '#include <clipping_planes_fragment>\n  float ign = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));\n  vec3 ab = uTgt - uCam; float L = max(length(ab), 0.01); vec3 dr = ab / L; float tt = dot(vWP - uCam, dr), dl = length(vWP - uCam - dr * tt);\n  float occ = (tt > 0.0 && tt < L - 1.2) ? 1.0 - smoothstep(1.6, 3.0, dl) : 0.0;\n  if (min(smoothstep(3.0, 8.0, vCamD), 1.0 - occ * 0.88) < ign) discard;'); };
-  m.customProgramCacheKey = () => 'nearFade'; m.needsUpdate = true; }); }
+  const prev = m.onBeforeCompile, prevKey = m.customProgramCacheKey;   // 疊在原本的 shader 改寫（例如 worldMat）之上，不覆蓋
+  m.onBeforeCompile = (sh, r) => { prev?.call(m, sh, r); sh.uniforms.uCam = FADE_U.uCam; sh.uniforms.uTgt = FADE_U.uTgt;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vCamD; varying vec3 vFP;').replace('#include <project_vertex>', '#include <project_vertex>\n  vCamD = -mvPosition.z;\n  vec4 wq = vec4(transformed, 1.0);\n#ifdef USE_INSTANCING\n  wq = instanceMatrix * wq;\n#endif\n  vFP = (modelMatrix * wq).xyz;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vCamD; varying vec3 vFP; uniform vec3 uCam; uniform vec3 uTgt;').replace('#include <clipping_planes_fragment>',
+      '#include <clipping_planes_fragment>\n  float ign = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));\n  vec3 ab = uTgt - uCam; float L = max(length(ab), 0.01); vec3 dr = ab / L; float tt = dot(vFP - uCam, dr), dl = length(vFP - uCam - dr * tt);\n  float occ = (tt > 0.0 && tt < L - 1.2) ? 1.0 - smoothstep(1.6, 3.0, dl) : 0.0;\n  if (min(smoothstep(3.0, 8.0, vCamD), 1.0 - occ * 0.88) < ign) discard;'); };
+  m.customProgramCacheKey = () => (prevKey ? prevKey.call(m) : '') + '|nearFade'; m.needsUpdate = true; }); }
+nearFade([MAT.wall, RUIN_MAT]);   // 祭壇石柱、石環石柱、城牆、瞭望塔擋住勇者時也會溶掉
 function placeInstanced(kind, gl, list) {
   if (!list.length) return;
   const { root, norm } = instancesFor(kind, gl), meshes = []; root.traverse(o => { if (o.isMesh) meshes.push(o); });
