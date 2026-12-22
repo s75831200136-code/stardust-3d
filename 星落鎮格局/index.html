@@ -364,6 +364,9 @@ const TSFX = (() => { let A = null, noise = null, creekG = null;
         else if (k === 'dirt') { nz(0, 0.08, 950 * j, 1.1, 0.05); nz(0.015, 0.06, 2700 * j, 1.6, 0.018); }
         else if (k === 'wood') { osc(0, 0.09, 230 * j, 150, 'triangle', 0.06); nz(0, 0.05, 650 * j, 1.2, 0.03); }
         else nz(0, 0.1, 2300 * j, 0.5, 0.028, 'highpass'); } catch (e) {} },
+    // 磨刀聲（2026-12-23）：高頻的「嘶——嘶——」刮擦＋低低的轉輪嗡聲，約 2.3 秒
+    grind: () => { try { if (!A) ctx(); for (let i = 0; i < 18; i++) nz(i * 0.125, 0.15, 3000 + Math.random() * 1500, 2.5, 0.045);
+        osc(0, 2.3, 85, 70, 'sawtooth', 0.012); osc(2.2, 0.25, 2400, 2200, 'sine', 0.025); } catch (e) {} },
     // 陣風聲（2026-12-23）：濾波雜訊慢慢變大、再慢慢變小，約 3 秒
     wind: v => { try { if (!A) return; const a = ctx(), sr = a.createBufferSource(), fl = a.createBiquadFilter(), g = a.createGain(), t = a.currentTime;
         sr.buffer = noise; sr.loop = true; fl.type = 'bandpass'; fl.Q.value = 0.7; fl.frequency.setValueAtTime(320, t); fl.frequency.linearRampToValueAtTime(780, t + 1.2); fl.frequency.linearRampToValueAtTime(380, t + 3);
@@ -2675,6 +2678,66 @@ function tick() {
   if (document.getElementById('hall')?.style.display !== 'block' && document.getElementById('tw')?.style.display !== 'block' && document.getElementById('craftFx')?.style.display !== 'block') fadeLabels(), renderer.render(scene, camera);   // 勇者殿堂／試煉塔打開時城鎮不用畫（省一半效能）
   autoRes(dt);
   requestAnimationFrame(tick);
+}
+// ════════ 武器街的磨刀石（2026-12-23）：木架＋水槽＋會轉的石輪；按鈕磨一把劍，火花四濺，順便講為什麼會有火花 ════════
+{ const GX = -34.5, GZ = 49, gy = ground(GX, GZ);
+  const wood = new THREE.MeshLambertMaterial({ color: 0x7a5232 }), dark = new THREE.MeshLambertMaterial({ color: 0x4e331d }), iron = new THREE.MeshLambertMaterial({ color: 0x45454c });
+  const F = new THREE.Group(); F.position.set(GX, gy, GZ); scene.add(F);
+  const box = (w, h, d, m, x, y, z, rz = 0, rx = 0) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); b.rotation.set(rx, 0, rz); b.castShadow = true; F.add(b); return b; };
+  for (const z of [-0.3, 0.3]) { box(0.1, 1.15, 0.1, wood, -0.32, 0.55, z, -0.3); box(0.1, 1.15, 0.1, wood, 0.32, 0.55, z, 0.3); box(0.16, 0.12, 0.14, dark, 0, 1.03, z); }   // 兩個 A 字木架＋軸承
+  box(1.0, 0.07, 0.07, wood, 0, 0.38, -0.3); box(1.0, 0.07, 0.07, wood, 0, 0.38, 0.3);
+  box(0.95, 0.05, 0.5, dark, 0, 0.22, 0); box(0.95, 0.24, 0.05, dark, 0, 0.32, -0.25); box(0.95, 0.24, 0.05, dark, 0, 0.32, 0.25); box(0.05, 0.24, 0.5, dark, -0.475, 0.32, 0); box(0.05, 0.24, 0.5, dark, 0.475, 0.32, 0);   // 水槽
+  const water = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.45), new THREE.MeshLambertMaterial({ color: 0x5a8aa8, emissive: 0x10283a })); water.rotation.x = -Math.PI / 2; water.position.y = 0.4; F.add(water);
+  F.updateWorldMatrix(true, true); bakeStatic([F]);
+  const stoneTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); g.fillStyle = '#9a968e'; g.fillRect(0, 0, 128, 128);
+    for (let i = 0; i < 500; i++) { const v = 120 + Math.random() * 60 | 0; g.fillStyle = `rgba(${v},${v - 4},${v - 10},0.5)`; g.fillRect(Math.random() * 128, Math.random() * 128, 2, 2); }
+    g.strokeStyle = 'rgba(70,66,60,0.55)'; g.lineWidth = 2; for (const r of [20, 38, 52]) { g.beginPath(); g.arc(64, 64, r, 0, Math.PI * 2); g.stroke(); }
+    g.fillStyle = '#5a564e'; g.beginPath(); g.arc(64, 64, 9, 0, Math.PI * 2); g.fill();
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+  const W = new THREE.Group(); W.position.set(GX, gy + 1.03, GZ); scene.add(W);
+  const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.17, 28), [new THREE.MeshLambertMaterial({ color: 0x8a867e }), new THREE.MeshLambertMaterial({ map: stoneTex }), new THREE.MeshLambertMaterial({ map: stoneTex })]);
+  wheel.rotation.x = Math.PI / 2; wheel.castShadow = true; W.add(wheel);
+  const axle = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.78, 8), iron); axle.rotation.x = Math.PI / 2; W.add(axle);
+  const arm = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.32, 0.05), iron); arm.position.set(0, -0.16, 0.42); W.add(arm);
+  const knob = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.2, 8), wood); knob.rotation.x = Math.PI / 2; knob.position.set(0, -0.31, 0.52); W.add(knob);
+  // 正在磨的劍（磨的時候才出現，斜靠在石輪右上方）
+  const sword = new THREE.Group(); sword.visible = false; scene.add(sword);
+  { const steel = new THREE.MeshStandardMaterial({ color: 0xdfe6ee, metalness: 0.8, roughness: 0.25 });
+    const blade = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.09, 0.025), steel); blade.position.x = -0.42; sword.add(blade);
+    const tip = new THREE.Mesh(new THREE.ConeGeometry(0.045, 0.14, 4), steel); tip.rotation.z = Math.PI / 2; tip.position.x = -0.91; sword.add(tip);
+    const guard = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.3, 0.06), new THREE.MeshLambertMaterial({ color: 0xc9a227 })); sword.add(guard);
+    const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.24, 8), new THREE.MeshLambertMaterial({ color: 0x5a2a1a })); grip.rotation.z = Math.PI / 2; grip.position.x = 0.14; sword.add(grip); }
+  const CX = GX + 0.36, CY = gy + 1.03 + 0.36;   // 劍刃碰到石輪的地方（右上 45°）
+  const SX0 = CX + 0.353, SY0 = CY - 0.283; sword.position.set(SX0, SY0, GZ); sword.rotation.z = -Math.PI / 4;   // 劍身中段貼著石輪右上方的切線，劍柄朝右下
+  // 火花：40 顆點，從接觸點往右上噴、受重力落下
+  const NS = 40, sp = new Float32Array(NS * 3).fill(-999), sv = new Float32Array(NS * 3), sl = new Float32Array(NS);
+  const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(sp, 3));
+  const sparks = new THREE.Points(sg, new THREE.PointsMaterial({ color: 0xffb24a, size: 0.1, map: (() => { const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d'), gr = g.createRadialGradient(16, 16, 0, 16, 16, 16); gr.addColorStop(0, '#fff'); gr.addColorStop(0.3, '#ffe0a0'); gr.addColorStop(1, 'rgba(255,140,40,0)'); g.fillStyle = gr; g.fillRect(0, 0, 32, 32); return new THREE.CanvasTexture(c); })(), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+  sparks.frustumCulled = false; scene.add(sparks);
+  const glow = new THREE.PointLight(0xff9a40, 0, 3); glow.position.set(CX, CY, GZ + 0.2); scene.add(glow);
+  let spin = 0, run = 0, emit = 0, fi = 0;
+  const FACTS = ['⚙️ 劍在石頭上摩擦會發熱，熱到刮下來的小鐵屑「燒起來」——那就是火花！',
+    '⚙️ 石輪下面為什麼有水？水可以讓刀子降溫，也把磨下來的石粉和鐵屑沖走。',
+    '⚙️ 火花的顏色會透露是什麼金屬：一般的鐵是橘黃色、會分岔，很多工匠看火花就認得出鋼的種類。',
+    '⚙️ 磨刀是在把刃口磨成很窄的斜面：越窄越利，但也越容易缺角，所以要找到剛剛好的角度。'];
+  queueMicrotask(() => solidCirc(GX, GZ, 0.75));
+  label('⚙️ 磨刀石', GX, gy + 2.1, GZ, '#ffd9a0', 0.55);
+  ACTS.push({ x: GX, z: GZ, r: 2.4, btn: '⚙️ 磨一磨', act: () => { if (run > 0.3) return; run = 2.4; sword.visible = true; try { TSFX.grind(); } catch (e) {} toast(FACTS[fi]); fi = (fi + 1) % FACTS.length; } });
+  TICKS.push((t, dt) => {
+    const near = Math.hypot(P.x - GX, P.z - GZ) < 30; if (!near && run <= 0 && spin < 0.01) return;
+    if (run > 0) { run -= dt; spin = Math.min(9, spin + dt * 14); emit += dt * 70;
+      const k = Math.sin(t * 4.5) * 0.05; sword.position.set(SX0 - k * 0.707, SY0 + k * 0.707, GZ);   // 沿著切線來回推拉 glow.intensity = 1.6 + Math.random() * 1.2;
+      if (run <= 0) { sword.visible = false; glow.intensity = 0; } }
+    else spin = Math.max(0, spin - dt * 5);
+    W.rotation.z -= spin * dt;   // 順時針轉：接觸點的石面往右下走，火花也往右下噴
+    while (emit >= 1) { emit -= 1; let i = 0; for (; i < NS && sl[i] > 0; i++); if (i === NS) break;
+      sl[i] = 0.35 + Math.random() * 0.45; sp[i * 3] = CX; sp[i * 3 + 1] = CY; sp[i * 3 + 2] = GZ + (Math.random() - 0.5) * 0.12;
+      const a = -0.15 - Math.random() * 0.85, v = 2.2 + Math.random() * 2.6; sv[i * 3] = Math.cos(a) * v; sv[i * 3 + 1] = Math.sin(a) * v; sv[i * 3 + 2] = (Math.random() - 0.5) * 1.6; }
+    let any = false;
+    for (let i = 0; i < NS; i++) { if (sl[i] <= 0) continue; any = true; sl[i] -= dt; if (sl[i] <= 0) { sp[i * 3 + 1] = -999; continue; }
+      sv[i * 3 + 1] -= 9.8 * dt; sp[i * 3] += sv[i * 3] * dt; sp[i * 3 + 1] += sv[i * 3 + 1] * dt; sp[i * 3 + 2] += sv[i * 3 + 2] * dt; }
+    if (any || run > 0) sg.attributes.position.needsUpdate = true;
+  });
 }
 // 2026-12-23：最後再把「看起來一模一樣」的合併網格併在一起（各區各自 new 了同色材質 → 原本合併不到一起）
 { const sig = m => [m.type, m.color?.getHex(), m.emissive?.getHex(), m.emissiveIntensity, m.map?.uuid, m.transparent, m.opacity, m.side, m.vertexColors, m.flatShading, m.depthWrite, m.polygonOffset, m.alphaTest].join('|');
