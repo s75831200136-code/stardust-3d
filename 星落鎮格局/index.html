@@ -1506,6 +1506,40 @@ for (const [x, z] of [[8.5, 31], [8.5, 25]]) {
   DUMMIES.push({ g, x, z, wob: 0 });
 }
 label('練習靶', 8.5, 3.6, 28, '#ffe27a', 0.8);
+// ════════ 天上的雲和流星（2026-12-23）：「星落鎮」的天空偶爾劃過流星；地平線上有慢慢飄的晚霞雲 ════════
+{ let sd = 7717; const rr = () => ((sd = (sd * 16807) % 2147483647) - 1) / 2147483646;
+  // ① 雲：canvas 畫幾團圓球疊成一朵，上半淡紫白、下緣被夕陽染成橘粉
+  const cloudTex = (seed) => { sd = seed; const c = document.createElement('canvas'); c.width = 256; c.height = 128; const g = c.getContext('2d');
+    for (let i = 0; i < 9; i++) { const x = 40 + rr() * 176, y = 60 + rr() * 30 - Math.sin((x - 40) / 176 * Math.PI) * 22, r = 22 + rr() * 26, gr = g.createRadialGradient(x, y, 0, x, y, r);
+      gr.addColorStop(0, 'rgba(255,255,255,0.95)'); gr.addColorStop(0.6, 'rgba(255,255,255,0.6)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); }
+    g.globalCompositeOperation = 'source-atop'; const lg = g.createLinearGradient(0, 20, 0, 118); lg.addColorStop(0, '#e8dcff'); lg.addColorStop(0.55, '#f6d0d8'); lg.addColorStop(1, '#ffae78'); g.fillStyle = lg; g.fillRect(0, 0, 256, 128);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; };
+  const TEX = [cloudTex(11), cloudTex(29), cloudTex(47), cloudTex(83)];
+  const CL = new THREE.Group(); scene.add(CL); sd = 991;
+  for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2 + rr() * 0.3, R = 225 + rr() * 45, h = 38 + rr() * 52, w = 55 + rr() * 50;
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: TEX[i % 4], transparent: true, opacity: 0.55 + rr() * 0.3, fog: false, depthWrite: false }));
+    sp.position.set(Math.cos(a) * R, h, Math.sin(a) * R); sp.scale.set(w, w * 0.42, 1); sp.renderOrder = -1; CL.add(sp); }
+  // ② 流星：一條面向鏡頭的細長三角帶，頭亮尾淡
+  const sg = new THREE.BufferGeometry(); const pos = new Float32Array(4 * 3), colA = new Float32Array([1, 1, 1, 1, 1, 1, 1, 0.85, 0.6, 1, 0.85, 0.6]), al = new Float32Array([1, 1, 0, 0]);
+  sg.setAttribute('position', new THREE.BufferAttribute(pos, 3)); sg.setAttribute('color', new THREE.BufferAttribute(colA, 3)); sg.setAttribute('alpha', new THREE.BufferAttribute(al, 1)); sg.setIndex([0, 1, 2, 1, 3, 2]);
+  const sm = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending, uniforms: { uK: { value: 1 } },
+    vertexShader: 'attribute float alpha; attribute vec3 color; varying float vA; varying vec3 vC; void main(){ vA = alpha; vC = color; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+    fragmentShader: 'uniform float uK; varying float vA; varying vec3 vC; void main(){ gl_FragColor = vec4(vC, vA * vA * uK); }' });
+  const star = new THREE.Mesh(sg, sm); star.frustumCulled = false; star.visible = false; scene.add(star);
+  let next = 4 + Math.random() * 6, life = -1, dur = 0.8; const H = new THREE.Vector3(), D = new THREE.Vector3(), T = new THREE.Vector3(), V = new THREE.Vector3(), Sd = new THREE.Vector3(), O = new THREE.Vector3();
+  TICKS.push((t, dt) => { CL.rotation.y += dt * 0.004;
+    const cam = window.__G?.camera; if (!cam) return;
+    if (life < 0) { next -= dt; if (next > 0) return;
+      const az = Math.random() * Math.PI * 2, el = 0.6 + Math.random() * 0.45; O.set(Math.cos(az) * Math.cos(el), Math.sin(el), Math.sin(az) * Math.cos(el)).multiplyScalar(250);
+      const side = new THREE.Vector3(-Math.sin(az), 0, Math.cos(az)).multiplyScalar(Math.random() < 0.5 ? 1 : -1); D.copy(side).multiplyScalar(0.85).add(new THREE.Vector3(0, -0.5, 0)).normalize();
+      life = 0; dur = 0.6 + Math.random() * 0.5; star.visible = true; }
+    life += dt; const k = life / dur; if (k >= 1) { life = -1; star.visible = false; next = 5 + Math.random() * 9; return; }
+    H.copy(O).addScaledVector(D, 140 * life).add(cam.position); const tl = 24 + 34 * Math.min(1, k * 3); T.copy(H).addScaledVector(D, -tl);
+    V.subVectors(cam.position, H).normalize(); Sd.crossVectors(D, V).normalize(); const w = 0.85;
+    pos.set([H.x + Sd.x * w, H.y + Sd.y * w, H.z + Sd.z * w, H.x - Sd.x * w, H.y - Sd.y * w, H.z - Sd.z * w, T.x, T.y, T.z, T.x, T.y, T.z]); sg.attributes.position.needsUpdate = true;
+    sm.uniforms.uK.value = Math.sin(Math.PI * k);   // 淡入→最亮→淡出
+  });
+}
 // ════════ 廣場彩旗串（2026-12-23）：四個市集攤位的屋頂之間拉起三角彩旗，隨風飄 ════════
 { const ENDS = [[11, -11], [12, 11], [-12, 11], [-11, -11]].map(([x, z]) => { const L = Math.hypot(x, z), k = (L - 1.2) / L; return new THREE.Vector3(x * k, 3.75, z * k); });
   const COLS = [0xe84a4a, 0xf2c230, 0x3f86e0, 0x4cb860, 0xf4f0e8, 0xf08ab8];
