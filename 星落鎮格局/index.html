@@ -1188,6 +1188,23 @@ try {
 } catch {}
 goldHud();
 const ACTS = [], TICKS = [], MINIS = [];   // 外掛模組（碎片.js 等）用的互動點、每幀更新、小地圖圖層
+// 路人也能聊天（2026-12-23）：送信的郵差阿風（南大道）、散步的花奶奶（西路）；走近會停下來轉頭看你，按 E 一句一句聊
+{ const TALK = [
+    { name: '郵差・阿風', lines: ['我是送信的阿風！每天要把信送到星落鎮的每一戶人家。',
+      '聽說旅店後院曬了一整排衣服，有風的時候會啪啦啪啦飄起來喔！',
+      '信封上要寫「郵遞區號」：同一區的信先放在一起，送起來就快多了——這就是「分類」的好處！',
+      '住宅高台的雞舍每天早上都有新鮮雞蛋，記得去撿！',
+      '考考你：我一天大約走 10000 步，一步大約 50 公分。我一天走了幾公里？（再按一次看答案）',
+      '答案是 5 公里！10000 × 50 公分 = 500000 公分 = 5000 公尺 = 5 公里。你算對了嗎？'] },
+    { name: '花奶奶', lines: ['年輕人，今天天氣真好，陪奶奶走一走吧。',
+      '蒲公英的種子都有一把小小的降落傘，風一吹，可以飛到好幾公里外呢。',
+      '向日葵還小的時候，花苞會跟著太陽從東邊轉到西邊；長大開花以後，就一直面向東方了。',
+      '鎮上的蜜蜂一整天都在忙：牠們採花蜜的時候，也順便幫花朵傳花粉，花才結得出果實。',
+      '東岸有一隻慢吞吞的蝸牛，跟奶奶一樣不趕時間，呵呵。'] }];
+  WALKERS.forEach((w, i) => { const T = TALK[i]; if (!T) return; let k = 0;
+    ACTS.push({ get x() { return w.n.g.position.x; }, get z() { return w.n.g.position.z; }, r: 2.6, btn: `💬 和${T.name.split('・').pop()}聊天`,
+      act: () => { dlg.innerHTML = `<span class="x">（再按一次關閉）</span><b>${T.name}</b><br>${T.lines[k]}`; dlg.style.display = 'block'; k = (k + 1) % T.lines.length; } }); });
+}
 
 // ════════ 生活小細節（2026-12-23）：住宅高台的曬衣繩、市集木桶上可以摸的貓 ════════
 { let sd = 7717; const rr = () => ((sd = (sd * 16807) % 2147483647) - 1) / 2147483646;
@@ -2741,7 +2758,8 @@ function tick() {
   WALKERS.forEach(w => {
     const [x, z] = w.path[w.i], n = w.n, dx = x - n.g.position.x, dz = z - n.g.position.z, d = Math.hypot(dx, dz);
     if (d < 0.3) w.i = (w.i + 1) % w.path.length;
-    else if (Math.hypot(P.x - n.g.position.x, P.z - n.g.position.z) > 2.2) { n.g.position.x += dx / d * dt * 2.6; n.g.position.z += dz / d * dt * 2.6; n.g.rotation.y = Math.atan2(dx, dz); }
+    else if (Math.hypot(P.x - n.g.position.x, P.z - n.g.position.z) > 2.8) { n.g.position.x += dx / d * dt * 2.6; n.g.position.z += dz / d * dt * 2.6; n.g.rotation.y = Math.atan2(dx, dz); }
+    else { let e = Math.atan2(P.x - n.g.position.x, P.z - n.g.position.z) - n.g.rotation.y; e = Math.atan2(Math.sin(e), Math.cos(e)); n.g.rotation.y += e * Math.min(1, dt * 6); }   // 停下來轉頭看勇者
     n.circ.x = n.x = n.g.position.x; n.circ.z = n.z = n.g.position.z;
   });
   // 附近可互動
