@@ -15,6 +15,7 @@ const MON = {   // h＝高度、col＝招式顏色、melee＝近身撲擊（否�
   幻音翼龍: { h: 2.6, col: 0xff8ad8, fly: 1.1, glb: '../怪物3D/幻音翼龍', rot: -Math.PI + 0.45, cutX: 0.29 },   // cutX：原圖音波圈被做成實心圓盤（模型 +X 側的薄板），載入時把那些三角形刪掉
   星焰獅王: { h: 3.6, col: 0xffa030, melee: true, glb: '星焰獅王_動作', rot: -Math.PI / 2, mx: 3.5 }
 };
+const ATK_STYLE = { 草露史萊姆: 'bounce', 裂影狼: 'claw', 岩甲龜: 'quake', 疾風翼獸: 'gust', 裂晶算獸: 'shard', 墨焰詩魄: 'lob', 幻音翼龍: 'sonic' };   // 各魔物招式
 const HX = -3.1, MX = 3.1;   // 勇者／魔物站位
 
 const box = document.getElementById('battle');
@@ -392,7 +393,7 @@ function loop() {
 let introSkip = null;   // 首領出場：點畫面跳過
 const STAGE = {
   async open(type, opt = {}) {
-    if (!R) init(); R.setPixelRatio(Math.min(window.__AQ?.pr ?? 1.25, 1.25)); size(); FX.length = 0; camX = camAim = 0; camHold = camHoldT = 0;   // 跟草原的自動畫質同步
+    if (!R) init(); R.setPixelRatio(Math.min(window.__AQ?.pr ?? 1.25, 1.25)); size(); FX.forEach(f => f.o?.parent?.remove(f.o)); FX.length = 0; camX = camAim = 0; camHold = camHoldT = 0;   // 跟草原的自動畫質同步
     isBoss = !!opt.boss; phaseN = 1; camOv = null; shake = 0;
     if (isBoss) BOSSSET ||= bossArena();
     NORMAL.visible = !isBoss; if (BOSSSET) BOSSSET.visible = isBoss;
@@ -420,7 +421,7 @@ const STAGE = {
   async monFlee() { if (!mon || !running) return; const m = mon, r0 = m.rotation.y; m.userData.busy = true;
     await tween(0.2, k => { m.rotation.y = r0 + Math.PI * k; }); const x0 = m.position.x; let n = 0;
     await tween(0.8, k => { m.position.x = x0 + 12 * k * k; m.position.y = Math.abs(Math.sin(k * Math.PI * 5)) * 0.35; if (++n % 2 === 0) dashFX(m, 1); }); },
-  close() { running = false; FX.length = 0; slow = 1; },
+  close() { running = false; FX.forEach(f => f.o?.parent?.remove(f.o)); FX.length = 0;   /* 戰鬥結束時還在飛的火花、爪痕要一起拿掉，不然會卡在下一場 */ slow = 1; },
   // 畫面座標（給傷害數字用）
   screen(who) { const o = who === 'hero' ? hero : mon; if (!o) return { x: innerWidth / 2, y: innerHeight / 2 };
     const p = center(o, (who === 'hero' ? 2.2 : (o.userData.T?.h || 2.6) * 0.8 + (o.userData.T?.fly || 0))).project(cam), r = cv.getBoundingClientRect();
@@ -544,6 +545,73 @@ const STAGE = {
   // 魔物攻擊：近身撲擊或放飛彈
   async monAttack(onHit) {
     const T = mon.userData.T || {};
+    // ── 每種魔物自己的招式（2026-12-22）：史萊姆飛撲壓、狼爪連抓、龜震地波、翼獸風刃、算獸晶刺雨、詩魄火球、翼龍音波 ──
+    const sty = ATK_STYLE[Object.keys(MON).find(k => MON[k] === T)], home = mon.userData.home ?? MX, b = mon.userData.body, col = T.col || 0xffffff;
+    const hitNow = (pw = 1, s = 0.6) => { hurt(hero, -1, pw); onHit?.(); shake = s; };
+    const fxMesh = (m, life, upd) => { scene.add(m); FX.push({ o: m, life, max: life, upd }); };
+    if (sty === 'bounce') {   // 史萊姆：壓扁蓄力 → 高高跳起 → 壓到勇者身上
+      mon.userData.busy = true; const sq = b || mon;
+      await tween(0.3, k => { sq.scale.set(1 + 0.25 * k, 1 - 0.3 * k, 1 + 0.25 * k); });
+      const x0 = mon.position.x, x1 = HX + 0.9;
+      await tween(0.48, k => { const e = k * k * (3 - 2 * k); mon.position.x = x0 + (x1 - x0) * e; mon.position.y = Math.sin(k * Math.PI) * 3.2; sq.scale.set(1 - 0.12 * Math.sin(k * Math.PI), 1 + 0.2 * Math.sin(k * Math.PI), 1 - 0.12 * Math.sin(k * Math.PI)); });
+      mon.position.y = 0; sq.scale.set(1.35, 0.62, 1.35); const feet = new THREE.Vector3(HX + 0.4, 0.2, 0);
+      spark(feet, col, 34, 6, 0.55, 0.55); spark(feet, 0xffffff, 10, 4, 0.4, 0.35); flashRing(feet, col, 1.1); hitNow(1.6, 0.8);
+      await tween(0.18, k => { sq.scale.set(1.35 - 0.35 * k, 0.62 + 0.38 * k, 1.35 - 0.35 * k); }); sq.scale.set(1, 1, 1);
+      await hopX(mon, home, 0.55, 2, 0.5); mon.userData.busy = false; return;
+    }
+    if (sty === 'claw') {   // 狼：壓低 → 一瞬間衝到面前 → 三道爪痕連抓
+      mon.userData.busy = true; const x0 = mon.position.x;
+      await tween(0.22, k => { mon.position.x = x0 + 0.35 * k; if (b) b.rotation.z = 0.12 * k; }); if (b) b.rotation.z = 0;
+      await tween(0.14, k => { mon.position.x = x0 + 0.35 + (contactX() - x0 - 0.35) * k; }); dashFX(mon, 1);
+      const hc = center(hero, 1.25);
+      for (let i = 0; i < 2; i++) { const g = new THREE.Group(); g.position.copy(hc); g.rotation.z = i ? 0.85 : -0.85; 
+        for (let j = -1; j <= 1; j++) { const m = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.07, 0.07), new THREE.MeshBasicMaterial({ color: j ? col : 0xffffff, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); m.position.y = j * 0.26; g.add(m); }
+        fxMesh(g, 0.32, k => { g.scale.set(Math.min(1, k * 5), 1, 1); g.children.forEach(m => m.material.opacity = k < 0.4 ? 1 : (1 - k) / 0.6); });
+        spark(hc, col, 14, 5, 0.4, 0.35); if (i) hitNow(1.3); else { hurt(hero, -1, 0.6); shake = 0.3; } await wait(140); }
+      await wait(150); await hopX(mon, home, 0.45, 2, 0.3); mon.userData.busy = false; return;
+    }
+    if (sty === 'quake') {   // 岩甲龜：前腳抬起 → 重重踩下 → 地面衝擊波一路推到勇者腳下
+      mon.userData.busy = true; const tilt = b || mon;
+      await tween(0.4, k => { tilt.rotation.z = 0.32 * Math.sin(k * Math.PI / 2); mon.position.y = 0.35 * k; });
+      await tween(0.1, k => { tilt.rotation.z = 0.32 * (1 - k); mon.position.y = 0.35 * (1 - k); }); tilt.rotation.z = 0; mon.position.y = 0; shake = 0.5;
+      const x0 = mon.position.x - 0.8, ring = new THREE.Mesh(new THREE.RingGeometry(0.55, 0.85, 40), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+      ring.rotation.x = -Math.PI / 2; ring.position.set(x0, 0.06, 0); spark(new THREE.Vector3(x0, 0.2, 0), 0xd9c9a0, 16, 4, 0.6, 0.5);
+      let lastX = x0; fxMesh(ring, 0.42, k => { const x = x0 + (HX - x0) * k; ring.position.x = x; ring.scale.setScalar(1 + k * 1.6); ring.material.opacity = 0.9 * (1 - k * 0.5);
+        if (lastX - x > 0.7) { lastX = x; spark(new THREE.Vector3(x, 0.15, 0), 0xb89a70, 5, 3.5, 0.45, 0.45); } });
+      await wait(420); spark(center(hero, 0.4), col, 26, 6); flashRing(new THREE.Vector3(HX, 0.3, 0), col, 1); hitNow(1.5, 0.9);
+      await wait(200); mon.userData.busy = false; return;
+    }
+    const from = center(mon, T.h * 0.55 + (T.fly || 0)), to = center(hero, 1.3);
+    if (sty === 'gust') {   // 疾風翼獸：振翅 → 三道旋轉風刃，上下錯開飛來
+      mon.userData.kb = 0.15; const y0 = mon.position.y; await tween(0.3, k => { mon.position.y = y0 + Math.sin(k * Math.PI * 3) * 0.25; }); mon.position.y = y0;
+      const ps = []; for (let i = 0; i < 3; i++) ps.push(wait(i * 120).then(() => { const c = crescent(col, 0.62);
+        return fly(c, from, to, 0.38, () => { spark(to, col, 12, 5, 0.4, 0.35); if (i === 2) hitNow(1.1); }, (i - 1) * 1.1, 14); }));
+      await Promise.all(ps); return;
+    }
+    if (sty === 'shard') {   // 裂晶算獸：頭頂浮出 5 根晶刺 → 一根一根射過來
+      mon.userData.kb = 0.15; const top = center(mon, T.h + 0.6), sh = [];
+      for (let i = 0; i < 5; i++) { const m = new THREE.Mesh(new THREE.OctahedronGeometry(0.2), new THREE.MeshBasicMaterial({ color: i % 2 ? col : 0xffffff, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+        m.scale.set(1, 2.6, 1); m.userData.trail = col; m.position.set(top.x + (i - 2) * 0.45, top.y + Math.abs(i - 2) * -0.15, top.z); m.rotation.z = Math.PI / 2; scene.add(m); sh.push(m); }
+      await tween(0.35, k => sh.forEach((m, i) => { m.position.y = top.y + Math.abs(i - 2) * -0.15 + Math.sin(k * Math.PI) * 0.15; m.rotation.x = k * 6; }));
+      const ps = sh.map((m, i) => wait(i * 85).then(() => { const a = m.position.clone(); scene.remove(m); const tt = to.clone().add(new THREE.Vector3(0, (i - 2) * 0.18, 0));
+        return fly(m, a, tt, 0.3, () => { spark(tt, col, 8, 4, 0.35, 0.3); if (i === 4) hitNow(1.2); }, 0.3, 0); }));
+      await Promise.all(ps); return;
+    }
+    if (sty === 'lob') {   // 墨焰詩魄：聚出一顆大火球 → 高高拋過來 → 炸開
+      mon.userData.kb = 0.15; const orb = glowBall(col, 0.3); orb.position.copy(from); scene.add(orb);
+      await tween(0.45, k => { orb.scale.setScalar(0.3 + 2.4 * k); if ((k * 20 | 0) % 3 === 0) spark(from, 0xffd070, 1, -2, 0.3, 0.3); }); scene.remove(orb);
+      { const fb = new THREE.Group(), core = glowBall(0xfff0c0, 1.3); fb.add(glowBall(col, 3.0), glowBall(col, 2.0), core); fb.userData.trail = col; await fly(fb, from, to, 0.55, null, 2.0, 0); }
+      spark(to, col, 40, 8, 0.6, 0.6); spark(to, 0xffe0a0, 16, 4, 0.4, 0.5); flashRing(to, col, 1.3); hitNow(1.4, 0.8); return;
+    }
+    if (sty === 'sonic') {   // 幻音翼龍：張口 → 三圈越來越大的音波環推過來
+      mon.userData.kb = 0.15; flashRing(from, col, 0.5); await wait(250);
+      const ps = []; for (let i = 0; i < 3; i++) ps.push(wait(i * 150).then(() => new Promise(res => {
+        const r = new THREE.Mesh(new THREE.TorusGeometry(0.45, 0.075, 8, 40), new THREE.MeshBasicMaterial({ color: i === 1 ? 0xffffff : col, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+        r.rotation.y = 0.85; r.position.copy(from);   // 斜一點對著鏡頭，看得出是一圈一圈的音波
+        scene.add(r); FX.push({ o: r, life: 0.5, max: 0.5, upd: k => { r.position.lerpVectors(from, to, k); r.scale.setScalar(0.6 + k * 1.6); r.material.opacity = 0.4 + 0.6 * (1 - k); },
+          end: () => { spark(to, col, 10, 5, 0.4, 0.35); if (i === 2) hitNow(1.2); res(); } }); })));
+      await Promise.all(ps); return;
+    }
     if (T.melee) {
       mon.userData.busy = true; const b = mon.userData.body, x0 = mon.position.x;
       await tween(0.28, k => { mon.position.x = x0 + 0.45 * Math.sin(k * Math.PI / 2); if (b) { b.scale.y = 1 - 0.12 * k; b.rotation.z = 0.1 * k; } });   // 蓄力：往後縮、壓低
