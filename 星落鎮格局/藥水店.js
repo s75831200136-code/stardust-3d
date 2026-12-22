@@ -24,6 +24,21 @@ css.textContent = `
 .pshop .hp{height:16px;border-radius:8px;background:#00000066;border:1px solid #ffffff44;overflow:hidden;margin:6px 0 2px}
 .pshop .hp i{display:block;height:100%;background:linear-gradient(90deg,#3ad06a,#a8ff7a);transition:width .6s}
 .pshop .close{display:block;margin:12px auto 0;padding:10px 40px;border:2px solid #c9a227;border-radius:24px;background:transparent;color:#ffe27a;font-size:17px;cursor:pointer}
+/* 手機橫向等矮螢幕：兩欄、縮小圖示、藏起小故事、「離開」固定在底部 */
+@media (max-height:520px){
+.pshop .box{position:relative;width:min(900px,96vw);max-height:94vh;padding:10px 14px;display:grid;grid-template-columns:1fr 1fr;column-gap:10px;align-content:start}
+.pshop .box>:not(.row){grid-column:1/-1}
+.pshop .gold{position:absolute;right:16px;top:10px;float:none}
+.pshop h2{font-size:20px}.pshop h3{margin:6px 0 2px!important;font-size:16px}
+.pshop .say{font-size:14px;margin-bottom:4px;min-height:0}
+.pshop .row{margin:3px 0;padding:6px 10px;gap:10px}
+.pshop .ic{width:40px;height:40px;font-size:28px;border-radius:10px}
+.pshop .t b{font-size:16.5px}.pshop .t .d{font-size:13.5px}.pshop .t .l{display:none}
+.pshop button.buy{min-width:74px;padding:8px 10px;font-size:15px}
+.pshop .big{margin-top:4px!important;padding:9px!important}
+.pshop .close{position:sticky;bottom:0;margin:6px auto 0;padding:7px 34px;background:#1a2438f0;z-index:2}
+.pshop .quiz .qq{font-size:18px!important;margin:4px 0 8px!important}.pshop .quiz .ops button{padding:8px!important}
+}
 `;
 document.head.appendChild(css);
 

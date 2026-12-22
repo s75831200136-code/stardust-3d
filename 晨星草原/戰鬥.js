@@ -64,7 +64,33 @@ css.textContent = `
 #bt-result{position:fixed;inset:0;z-index:46;display:none;align-items:center;justify-content:center;background:#000a}
 #bt-result div{background:linear-gradient(#24305e,#16204a);border:3px solid #c9a227;border-radius:18px;padding:24px 30px;text-align:center;color:#fff;min-width:300px}
 #bt-result h2{margin:0 0 10px;font-size:32px;color:#ffe27a}#bt-result p{font-size:17px;margin:6px 0}
-@media (max-width:720px){.bt-opts{grid-template-columns:1fr}.bt-q{font-size:20px}.bt-bar{font-size:13px}}`;
+@media (max-width:720px){.bt-opts{grid-template-columns:1fr}.bt-q{font-size:20px}.bt-bar{font-size:13px}}
+/* 手機橫向等矮螢幕：戰鬥面板壓縮在下方，選項排三欄，題目、選項、按鈕一個畫面看得完 */
+@media (max-height:520px){
+#battle .top{padding-top:2px!important;transform:scale(.68);transform-origin:top center;margin-bottom:-26px}
+#battle .panel{max-height:66vh;padding:5px 12px 6px}
+#battle .stage{padding:0;min-height:0}#battle .stage canvas{height:18vh!important}
+.bt-bars{top:44px;padding:0 2vw}.bt-bar{font-size:12.5px;padding:3px 8px;width:30vw}.bt-hp{height:9px;margin-top:3px}.bt-en{height:5px;margin-top:3px}
+.bt-meta{font-size:12px;margin-bottom:0}
+#battle .bt-q{font-size:16.5px;margin:0 0 4px;line-height:1.35}
+#battle .bt-opts{grid-template-columns:repeat(3,1fr);gap:5px}
+#battle .bt-opts button,#battle .bt-words button{font-size:15px;padding:6px 9px;border-radius:10px}
+#battle .bt-row{gap:5px;margin-top:5px}
+#battle .bt-row button{font-size:14px;padding:6px 12px;margin:0}
+#battle .bt-exp .bt-row button{font-size:14px}
+#battle .bt-exp{margin-top:4px;padding:5px 9px;font-size:14px}
+.bt-words{gap:5px;margin:3px 0}
+}
+/* iPad 等中等高度：選項三欄、字維持大一點 */
+@media (min-height:521px) and (max-height:920px){
+#battle .stage{padding-bottom:1vh}#battle .stage canvas{height:34vh!important}
+#battle .panel{padding:10px 16px 10px}
+#battle .bt-q{font-size:21px;margin:2px 0 8px}
+#battle .bt-opts{grid-template-columns:repeat(3,1fr);gap:8px}
+#battle .bt-opts button,#battle .bt-words button{font-size:18px;padding:9px 12px}
+#battle .bt-row{margin-top:8px;gap:8px}
+#battle .bt-row button{font-size:17px;padding:9px 18px;margin:0}
+}`;
 document.head.appendChild(css);
 
 const BTL = document.getElementById('battle'), PANEL = BTL.querySelector('.panel');

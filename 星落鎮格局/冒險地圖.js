@@ -18,6 +18,15 @@ css.textContent = `
 #wmap .go:disabled{background:#556;color:#aab;cursor:default}
 #wmap .stars{margin-top:12px;text-align:center;font-size:15px;color:#ffe27a}
 #wmap .x{display:block;margin:14px auto 0;padding:9px 22px;border-radius:16px;border:2px solid #c9a227;background:transparent;color:#ffe27a;font-weight:bold;font-size:16px;font-family:inherit;cursor:pointer}
+@media (max-height:520px){
+#wmap .box{width:min(900px,96vw);max-height:94vh;padding:10px 14px;display:grid;grid-template-columns:1fr 1fr;column-gap:10px;align-content:start}
+#wmap .box>:not(.pl){grid-column:1/-1}
+#wmap h2{font-size:20px}#wmap .sub{margin-bottom:2px;font-size:14px}
+#wmap .pl{margin-top:6px;padding:8px 10px;gap:8px}#wmap .pl .ic{font-size:26px}#wmap .pl b{font-size:16.5px}#wmap .pl .d{font-size:13px}
+#wmap .go{padding:8px 10px;font-size:14.5px}
+#wmap .stars{margin-top:6px;font-size:13.5px}
+#wmap .x{position:sticky;bottom:0;margin:6px auto 0;padding:6px 22px;background:#102438f0}
+}
 `;
 document.head.appendChild(css);
 const el = document.createElement('div'); el.id = 'wmap'; document.body.appendChild(el);

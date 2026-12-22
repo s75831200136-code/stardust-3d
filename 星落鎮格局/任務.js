@@ -111,6 +111,12 @@ function drawBox() {
     return s.s === 'ready' ? `⭐ ${q.name}：回去找${who}` : q.to ? `❔ ${q.name}：送去給${q.to.split('・')[1]}` : `❔ ${q.name} ${s.got.length}/${q.need}${q.nightOnly && !night() ? '（晚上才看得到）' : ''}`;
   });
   box.innerHTML = rows.length ? '📜 任務<br>' + rows.join('<br>') : ''; box.style.display = rows.length ? 'block' : 'none';
+  if (!rows.length) return;
+  // 位置：放在左上角名牌（勇者、防具）下面；矮螢幕（手機橫向）放到畫面上方正中間，才不會被擋住或擋到按鈕
+  const tags = [...document.querySelectorAll('body *')].filter(e => /防具[：:]/.test(e.textContent) && e.children.length < 4 && e.getBoundingClientRect().left < 200);
+  const bottom = Math.max(0, ...tags.map(e => e.getBoundingClientRect().bottom));
+  if (innerHeight < 520 || bottom + 90 > innerHeight * 0.6) { const mm = [...document.querySelectorAll('canvas')].find(c => c.getBoundingClientRect().right > innerWidth - 40 && c.getBoundingClientRect().top < 60 && c.getBoundingClientRect().width < 300); box.style.left = 'auto'; box.style.right = ((mm ? innerWidth - mm.getBoundingClientRect().left : 190) + 8) + 'px'; box.style.transform = ''; box.style.top = '6px'; box.style.fontSize = '13px'; box.style.padding = '4px 10px'; }
+  else { box.style.left = '12px'; box.style.right = 'auto'; box.style.transform = ''; box.style.top = (bottom ? bottom + 8 : 150) + 'px'; box.style.fontSize = '14px'; box.style.padding = '8px 12px'; }
 }
 
 let tk = 0, lastNight = null;

@@ -86,12 +86,19 @@ const STORY = {
 // ── 對話框 ──
 const css = document.createElement('style');
 css.textContent = `
-#talk{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);width:min(720px,94vw);z-index:190;display:none;background:linear-gradient(#1a3a5cf2,#12283ff2);border:3px solid #c9a227;border-radius:18px;padding:14px 20px 12px;color:#fff;font-family:'Microsoft JhengHei','PingFang TC',sans-serif;box-shadow:0 8px 30px #000a;cursor:pointer}
+#talk{position:fixed;left:16px;bottom:24px;width:min(720px,calc(100vw - 310px));z-index:190;display:none;background:linear-gradient(#1a3a5cf2,#12283ff2);border:3px solid #c9a227;border-radius:18px;padding:14px 20px 12px;color:#fff;font-family:'Microsoft JhengHei','PingFang TC',sans-serif;box-shadow:0 8px 30px #000a;cursor:pointer}
 #talk .nm{display:inline-block;margin:-30px 0 6px -6px;padding:3px 14px;border-radius:12px;background:#c9a227;color:#2a1a00;font-weight:900;font-size:16px;letter-spacing:1px}
 #talk .tx{font-size:18px;line-height:1.65;min-height:58px}
 #talk .tx b{color:#ffe27a}
 #talk .nx{text-align:right;font-size:13.5px;color:#9ac8ff;margin-top:4px}
+@media (max-height:520px){
+#talk{left:12px;bottom:10px;width:min(560px,calc(100vw - 290px));padding:10px 14px 8px;border-radius:14px}
+#talk .nm{margin:-22px 0 4px -4px;font-size:14px;padding:2px 10px}
+#talk .tx{font-size:16px;line-height:1.5;min-height:0}
+#talk .nx{font-size:12.5px;margin-top:2px}
+}
 #talkBtn{position:fixed;right:150px;bottom:96px;z-index:60;display:none;padding:12px 18px;border-radius:24px;border:2px solid #c9a227;background:#1a3a5cee;color:#ffe27a;font:900 16px 'Microsoft JhengHei',sans-serif;cursor:pointer;box-shadow:0 4px 14px #0008}
+@media (max-height:520px){#talkBtn{right:120px;bottom:80px;padding:9px 14px;font-size:14.5px}}
 `;
 document.head.appendChild(css);
 const box = document.createElement('div'); box.id = 'talk'; document.body.appendChild(box);
