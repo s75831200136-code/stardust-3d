@@ -334,6 +334,7 @@ const STAGE = {
     }
     await wait(300); play('idle');
   },
+  aura(who, col) { const o = who === 'hero' ? hero : mon; if (!o) return; spark(center(o, 1.1), col, 16, 2.6, 0.45, 0.8); flashRing(center(o, 0.15), col, 0.7); },   // 戰鬥狀態：中招／生效時身上冒光
   burn() { if (!mon) return; const p = center(mon, 0.6); for (let k = 0; k < 4; k++) setTimeout(() => spark(p.clone().add(new THREE.Vector3((Math.random() - 0.5), 0, 0)), 0x4aa8ff, 8, 2.5, 0.6, 0.7), k * 120); },
   // 魔物攻擊：近身撲擊或放飛彈
   async monAttack(onHit) {

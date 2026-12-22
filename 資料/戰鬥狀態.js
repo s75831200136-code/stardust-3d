@@ -1,0 +1,40 @@
+// 戰鬥狀態：10 種（7 種壞狀態、3 種好狀態）。迷霧森林、晨星草原的 戰鬥.js 共用。
+// 回合＝一題結束。持續型（中毒、灼傷、再生）每回合結束生效；凍僵、守護用掉一次就消失。
+// 對小朋友友善：中毒、灼傷最多扣到剩 1 滴血，不會被狀態直接打倒。
+export const ST = {
+  poison: { i: '☠️', n: '中毒', bad: 1, col: '#9be15a', d: '每回合結束扣 4% 血' },
+  burn:   { i: '🔥', n: '灼傷', bad: 1, col: '#ff7a3a', d: '每回合結束扣血，攻擊力 -15%' },
+  freeze: { i: '❄️', n: '凍僵', bad: 1, col: '#9ae8ff', d: '下一次攻擊傷害減半' },
+  para:   { i: '⚡', n: '麻痺', bad: 1, col: '#ffe24a', d: '連續答對的次數不會增加' },
+  fog:    { i: '☁️', n: '迷霧', bad: 1, col: '#c8d4e8', d: '選項變得模糊、晃來晃去' },
+  weak:   { i: '🥀', n: '虛弱', bad: 1, col: '#d08aff', d: '攻擊力 -30%' },
+  brk:    { i: '💔', n: '破甲', bad: 1, col: '#ff6a8a', d: '受到的傷害 +40%' },
+  power:  { i: '💪', n: '鼓舞', bad: 0, col: '#ffb040', d: '攻擊力 +30%' },
+  shield: { i: '🛡️', n: '守護', bad: 0, col: '#7cc8ff', d: '完全擋下一次攻擊' },
+  regen:  { i: '💚', n: '再生', bad: 0, col: '#6aff9a', d: '每回合結束回復 6% 血' },
+};
+// 答錯被打中時，魔物會讓勇者中的狀態（[狀態, 回合]）
+export const MON_AIL = {
+  草露史萊姆: ['poison', 3], 裂影狼: ['brk', 2], 岩甲龜: ['weak', 2], 疾風翼獸: ['fog', 2],
+  裂晶算獸: ['freeze', 3], 墨焰詩魄: ['burn', 2], 幻音翼龍: ['para', 2],
+};
+export const BOSS_AIL = { pounce: ['brk', 2], roar: ['weak', 2], meteor: ['burn', 2] };   // 星焰獅王依招式
+export const AIL_RATE = { mon: 0.45, boss: 0.6 };
+
+const css = document.createElement('style');
+css.textContent = `
+.bt-st{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px;pointer-events:none}
+.bt-boss .bt-st{justify-content:center}
+.st-chip{position:relative;display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:8px;font-size:17px;line-height:1;background:#000a;border:2px solid var(--c);box-shadow:0 0 8px var(--c)}
+.st-chip.good{border-radius:50%}
+.st-chip.new{animation:stin .5s cubic-bezier(.2,1.7,.4,1)}
+.st-chip em{position:absolute;right:-6px;bottom:-6px;min-width:15px;font:bold 11px/15px sans-serif;font-style:normal;text-align:center;background:#111;color:#fff;border:1px solid var(--c);border-radius:8px;padding:0 3px}
+@keyframes stin{0%{transform:scale(2.4);opacity:0}100%{transform:none;opacity:1}}
+#battle .bt-opts.fog button{filter:blur(1.4px);animation:stfog 2.4s ease-in-out infinite}
+#battle .bt-opts.fog button:nth-child(2n){animation-delay:-1.2s}
+#battle .bt-opts.fog button:hover,#battle .bt-opts.fog button.sel{filter:blur(.6px)}
+@keyframes stfog{0%,100%{transform:translateX(0)}50%{transform:translateX(5px)}}
+.bt-opts.fog::before{content:"☁️ 迷霧中：選項變模糊了，看仔細！";display:block;grid-column:1/-1;font-size:14px;color:#c8d4e8;margin-bottom:2px}
+@media (max-height:520px){.st-chip{width:23px;height:23px;font-size:13px;border-width:1.5px}.st-chip em{font-size:9px;line-height:12px;min-width:12px}.bt-st{margin-top:3px;gap:4px}}
+`;
+document.head.appendChild(css);

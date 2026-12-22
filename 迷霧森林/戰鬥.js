@@ -3,6 +3,7 @@
 //   win＝打倒、lose＝勇者力竭、run＝勇者逃跑、flee＝題目用完魔物逃走
 import QE from '../資料/出題引擎.js';
 import STAGE from './戰鬥舞台3D.js';
+import { ST, MON_AIL, BOSS_AIL, AIL_RATE } from '../資料/戰鬥狀態.js';   // 10 種戰鬥狀態
 import { wornArmor } from '../資料/防具資料.js';
 import { battleMods, curHero } from '../資料/勇者能力.js';
 import { POTIONS, potions, addPotion, hpFrac, setHpFrac, applyBooks, relicAtk } from '../資料/背包.js';   // 藥水、跨地圖血量   // 勇者 10 項能力
@@ -15,8 +16,8 @@ const LION_VIDEOS = ['星焰獅王_技能1_咆哮', '星焰獅王_技能2_飛撲
 const THEME = { 裂晶算獸: ['math'], 墨焰詩魄: ['chinese', 'poetry'], 幻音翼龍: ['english'] };
 // 必殺三招（舊版數值）
 const SKILLS = [
-  { name: '星痕・裂天斬', sub: '一道劍光，劈開夜空', tag: '💥 一擊最痛', mult: 3.8 },
-  { name: '曜夜・千刃嵐', sub: '千把光刃，如暴雨落下', tag: '⚔ 五連擊', mult: 3.1, hits: 5 },
+  { name: '星痕・裂天斬', sub: '一道劍光，劈開夜空', tag: '💥 一擊最痛・❄️ 凍僵', mult: 3.8 },
+  { name: '曜夜・千刃嵐', sub: '千把光刃，如暴雨落下', tag: '⚔ 五連擊・💔 破甲', mult: 3.1, hits: 5 },
   { name: '蒼焰・龍息破', sub: '蒼藍火焰，化作龍形', tag: '🔥 之後再燒 2 回合', mult: 2.6, burn: 0.55 }
 ];
 const SUBJ = { math: '數學', chinese: '國語', english: '英文', poetry: '古詩' };
@@ -287,7 +288,7 @@ async function run({ type, lv, boss = false, first = false, why = '', reward = '
   const monMax = Math.round(baseAtk() * (boss ? 9 : 4.6) * (1 + lvGap * 0.08));   // 用基礎攻擊算，換勇者不會讓魔物變硬
   const MD = applyBooks({ ...M() });   // 開打時讀一次勇者能力（加上墨老的秘笈）
   if (!first && Math.random() < MD.first) { first = true; setTimeout(() => pop('hero', '💨 速度先攻！', '#ffe27a'), 600); }
-  const B = { hp: monMax, max: monMax, combo: 0, wrongStreak: 0, energy: 0, ultUsed: false, burn: 0, i: 0, right: 0, wrong: 0, phase: 1, atkN: 0 };
+  const B = { hp: monMax, max: monMax, combo: 0, wrongStreak: 0, energy: 0, ultUsed: false, burn: 0, i: 0, right: 0, wrong: 0, phase: 1, atkN: 0, st: { h: {}, m: {} } };
   // 🧪 戰鬥中喝藥水：每題最多喝一瓶，不用回答、魔物也不會趁機攻擊
   const potBtns = () => { const have = potions(), H = HERO(); if (B.potQ === B.i) return '';
     const list = POTIONS.filter(p => have[p.id] > 0); if (!list.length) return '';
@@ -328,28 +329,63 @@ async function run({ type, lv, boss = false, first = false, why = '', reward = '
     if (boss) bars.insertAdjacentHTML('beforeend', `<div class="bt-boss ${B.phase === 3 ? 'rage' : ''}"><b>👑 首領・${name}</b> <span style="font-size:15px">Lv${lv}</span><span class="ph">${PHASE_NAME[B.phase]}</span>
       <div class="bar"><i style="width:${Math.max(0, B.hp) / B.max * 100}%"></i><u style="left:33.3%"></u><u style="left:66.6%"></u></div>
       <div class="sub">❤️ <b>${Math.max(0, Math.ceil(B.hp))} / ${B.max}</b><em>${(() => { const nx = B.phase === 1 ? B.max * 2 / 3 : B.phase === 2 ? B.max / 3 : 0, left = Math.ceil(B.hp - nx); return B.phase === 3 ? '🔥 最後一口氣！加油！' : left <= 0 ? '⚠ 首領要變身了！' : `再打 ${left} 點 → ${B.phase === 1 ? '第二階段' : '最終階段'}`; })()}</em></div></div>`);
-    animBars(bars, H.hp / maxHp(), !bars.__animed); bars.__animed = true;
+    stRender(); animBars(bars, H.hp / maxHp(), !bars.__animed); bars.__animed = true;
   }
   bars.__animed = false; drawBars();   // 每場新戰鬥：血條從滿的開始，不接上一場
 
+  // ── 戰鬥狀態（資料／戰鬥狀態.js）：B.st.h＝勇者身上、B.st.m＝魔物身上；值＝剩幾回合 ──
+  var stNew = new Set(), stShown = new Set();   // var：drawBars 第一次畫血條時就會用到
+  function addSt(side, id, turns) { const S = B.st[side], d = ST[id], had = !!S[id]; S[id] = Math.max(S[id] || 0, turns); (stNew ||= new Set()).add(side + id);
+    pop(side === 'h' ? 'hero' : 'mon', `${d.i} ${d.n}${had ? '延長' : '！'}`, d.col); STAGE.aura?.(side === 'h' ? 'hero' : 'mon', parseInt(d.col.slice(1), 16)); drawBars(); }
+  function stOut() { const h = B.st.h, m = B.st.m; return (h.weak ? 0.7 : 1) * (h.power ? 1.3 : 1) * (h.freeze ? 0.5 : 1) * (h.burn ? 0.85 : 1) * (m.brk ? 1.4 : 1); }   // 勇者打出去的傷害
+  function stIn() { const h = B.st.h, m = B.st.m; return (h.brk ? 1.4 : 1) * (m.freeze ? 0.5 : 1); }   // 勇者受到的傷害
+  async function tickSt() {   // 一題結束：中毒／灼傷扣血、再生回血，所有狀態回合 -1
+    if (B.hp <= 0 || H.hp <= 0) return;
+    const h = B.st.h, mx = maxHp(); let any = false;
+    for (const [id, pct, sg] of [['poison', 0.04, -1], ['burn', 0.06, -1], ['regen', 0.06, 1]]) if (h[id]) {
+      const v = Math.max(1, Math.round(mx * pct)); if (sg < 0 && H.hp <= 1) continue;
+      H.hp = sg < 0 ? Math.max(1, H.hp - v) : Math.min(mx, H.hp + v);   // 狀態最多扣到剩 1 滴血
+      pop('hero', `${ST[id].i}${sg < 0 ? '-' : '+'}${v}`, ST[id].col); STAGE.aura?.('hero', parseInt(ST[id].col.slice(1), 16)); any = true; await wait(300); }
+    for (const side of ['h', 'm']) { const S = B.st[side]; for (const k in S) if (!stNew.has(side + k) && --S[k] <= 0) delete S[k]; }
+    stNew.clear(); drawBars(); if (any) await wait(250);
+  }
+  function gainBuffs(comeback) {   // 好狀態：連對 3、8 題→鼓舞；每連對 5 題→守護；答錯後下一題答對→再生
+    if (B.combo === 3 || B.combo === 8) addSt('h', 'power', 2);
+    if (B.combo > 0 && B.combo % 5 === 0) addSt('h', 'shield', 3);
+    if (comeback) addSt('h', 'regen', 2);
+  }
+  function stRender() {   // 血條下的狀態小圖示（新得到的會彈一下）；展開勇者狀態時列出說明
+    const now = new Set(); stShown ||= new Set(); stNew ||= new Set();
+    const chips = (S, side, burnN) => { const L = Object.entries(S).filter(([k]) => ST[k]); if (burnN > 0 && !S.burn) L.push(['burn', burnN]);
+      return L.map(([k, n]) => { now.add(side + k); return `<span class="st-chip ${ST[k].bad ? 'bad' : 'good'}${stShown.has(side + k) ? '' : ' new'}" style="--c:${ST[k].col}" title="${ST[k].n}：${ST[k].d}（還剩 ${n} 回合）">${ST[k].i}<em>${n}</em></span>`; }).join(''); };
+    const hb = bars.querySelector('.bt-hero'), mb = bars.querySelector('.bt-mon') || bars.querySelector('.bt-boss');
+    const hc = chips(B.st.h, 'h', 0), mc = chips(B.st.m, 'm', B.burn);
+    if (hb && hc) hb.insertAdjacentHTML('beforeend', `<div class="bt-st">${hc}</div>`);
+    if (mb && mc) mb.insertAdjacentHTML('beforeend', `<div class="bt-st">${mc}</div>`);
+    const more = hb?.querySelector('.bh-more'); if (more) for (const [k, n] of Object.entries(B.st.h)) if (ST[k]) more.insertAdjacentHTML('beforeend', `<span style="grid-column:1/-1">${ST[k].i} ${ST[k].n}：${ST[k].d}（還剩 ${n} 回合）</span>`);
+    stShown = now;
+  }
   // 勇者攻擊
   function dealer(mult, hits = 1, color = '#ffe27a') {   // 每打中一下扣一次血
     return () => { const crit = Math.random() < MD.crit;   // 爆擊
-      const dmg = Math.round(baseAtk() * MD.atk * mult / hits * (0.92 + Math.random() * 0.16) * (crit ? 1.5 : 1)); B.hp -= dmg; SFX.hit(); pop('mon', (crit ? '💥爆擊 ' : '') + '-' + dmg, crit ? '#ff9a3a' : color); drawBars(); };
+      const dmg = Math.round(baseAtk() * MD.atk * mult * stOut() / hits * (0.92 + Math.random() * 0.16) * (crit ? 1.5 : 1)); B.hp -= dmg; SFX.hit(); pop('mon', (crit ? '💥爆擊 ' : '') + '-' + dmg, crit ? '#ff9a3a' : color); drawBars(); };
   }
-  async function heroHit(mult) { await STAGE.slash(dealer(mult)); }
+  async function heroHit(mult) { await STAGE.slash(dealer(mult)); if (B.st.h.freeze) { delete B.st.h.freeze; drawBars(); } }   // 凍僵：用掉一次
   // 魔物攻擊（答錯）
   async function monHit() {
     B.wrongStreak++;
     const rage = [1, 1.2, 1.4, 1.6][Math.min(3, B.wrongStreak - 1)];
     const raw = Math.min(baseHp() * 0.25, baseHp() * wrongPct * rage * (boss ? [1, 1, 1.15, 1.3][B.phase] : 1) * (1 + Math.max(0, lvGap) * 0.05)) * MD.taken;   // 防禦能力：少扣血
-    const dmg = Math.max(1, Math.round(raw / (1 + DEF / 100))), blocked = Math.round(raw) - dmg;   // 防具：傷害 ÷ (1 + 防禦%)
+    const dmg = Math.max(1, Math.round(raw * stIn() / (1 + DEF / 100))), blocked = Math.round(raw) - dmg;   // 防具：傷害 ÷ (1 + 防禦%)
     if (rage > 1) pop('mon', `怒氣 ×${rage}`, '#ff9a6a');
     const kind = boss ? [['pounce', 'roar'], ['roar', 'pounce'], ['meteor', 'pounce', 'meteor']][B.phase - 1][B.atkN++ % (B.phase === 3 ? 3 : 2)] : null;
     if (kind) { const mv = document.createElement('div'); mv.className = 'bt-move'; mv.textContent = { pounce: '🦁 烈焰飛撲！', roar: '📢 咆哮衝擊波！', meteor: '☄️ 星焰流星雨！' }[kind]; document.body.appendChild(mv); setTimeout(() => mv.remove(), 1600); }
     const atk = boss ? (fn => STAGE.bossAttack(kind, fn)) : (fn => STAGE.monAttack(fn));
+    if (B.st.h.shield) { delete B.st.h.shield; await atk(() => { pop('hero', '🛡️ 守護擋下！', '#7cc8ff'); STAGE.aura?.('hero', 0x7cc8ff); drawBars(); }); delete B.st.m.freeze; await wait(350); return; }   // 守護：整下擋掉
     if (Math.random() < MD.dodge) { await atk(() => { pop('hero', '🌀 閃避！', '#7ce8ff'); }); await wait(350); return; }   // 閃避能力
     await atk(() => { SFX.hit(); H.hp = Math.max(0, H.hp - dmg); pop('hero', '-' + dmg + (blocked > 0 ? `（🛡 擋下 ${blocked}）` : ''), '#ff6a6a'); drawBars(); });
+    delete B.st.m.freeze;   // 魔物的凍僵用掉
+    { const ail = boss ? BOSS_AIL[kind] : MON_AIL[type]; if (ail && H.hp > 0 && Math.random() < (boss ? AIL_RATE.boss : AIL_RATE.mon)) { await wait(250); addSt('h', ail[0], ail[1]); } }   // 魔物的招式附帶狀態
     await wait(350);
   }
   // 灼燒（龍息破）
@@ -383,7 +419,7 @@ async function run({ type, lv, boss = false, first = false, why = '', reward = '
       const opts = [...q.options].sort(() => Math.random() - 0.5);
       let sel = -1; B.curOpts = opts; B.curAns = q.answer; B.ultRes = () => res({ ult: true });
       PANEL.innerHTML = meta + pass + `<div class="bt-q">${esc(q.q)}</div>
-        <div class="bt-opts">${opts.map((o, i) => `<button data-o="${i}">${OPT[i]} ${esc(o)}</button>`).join('')}</div>
+        <div class="bt-opts${B.st.h.fog ? ' fog' : ''}">${opts.map((o, i) => `<button data-o="${i}">${OPT[i]} ${esc(o)}</button>`).join('')}</div>
         <div class="bt-row">${potBtns()}${B.energy >= 100 && !B.ultUsed ? '<button class="bt-ult" data-ult>✨ 必殺技</button>' : ''}<button class="bt-run" data-run>🏃 逃跑</button><button class="bt-go" data-go disabled>✔ 確定</button></div>`;
       PANEL.querySelectorAll('[data-o]').forEach(b => b.onclick = () => { if (sel === +b.dataset.o) { PANEL.querySelector('[data-go]')?.click(); return; } sel = +b.dataset.o; PANEL.querySelectorAll('[data-o]').forEach(x => x.classList.toggle('sel', x === b)); PANEL.querySelector('[data-go]').disabled = false; });
       PANEL.querySelector('[data-run]').onclick = () => res({ run: true });
@@ -414,7 +450,7 @@ async function run({ type, lv, boss = false, first = false, why = '', reward = '
     if (!pick) return;   // 先不用：能量保留，回到同一題
     B.energy = 0; B.ultUsed = true; drawBars();
     PANEL.innerHTML = `<div class="bt-q" style="text-align:center;color:#9ae8ff">✨ ${pick.name}！<br><small style="font-size:16px;color:#dfe8ff">${pick.sub}</small></div>`;
-    await STAGE.skill(SKILLS.indexOf(pick), dealer(pick.mult, pick.hits || 1, '#9ae8ff')); if (pick.burn) B.burn = 2; await checkPhase();
+    await STAGE.skill(SKILLS.indexOf(pick), dealer(pick.mult, pick.hits || 1, '#9ae8ff')); if (pick.burn) B.burn = 2; { const si = SKILLS.indexOf(pick); if (si === 0) addSt('m', 'freeze', 3); if (si === 1) addSt('m', 'brk', 2); } await checkPhase();
   }
 
   // 首領：血量掉到 2/3、1/3 時進入下一階段（播舊版 Kling 技能影片＋3D 變身演出）
@@ -444,16 +480,16 @@ async function run({ type, lv, boss = false, first = false, why = '', reward = '
     if (r.ult) { await ult(); continue; }
     B.i++;
     if (r.ok) {
-      B.right++; B.combo++; B.wrongStreak = 0; B.energy = Math.min(100, B.energy + MD.energy);   // 智慧能力 SFX.ok();
+      const comeback = B.wrongStreak > 0; B.right++; if (B.st.h.para) pop('hero', '⚡ 麻痺：連擊停住', '#ffe24a'); else B.combo++; B.wrongStreak = 0; B.energy = Math.min(100, B.energy + MD.energy);   // 智慧能力 SFX.ok();
       let mult = 1 + Math.min(MD.comboCap, (B.combo - 1) * 0.08);   // 連擊能力：加成上限
       if (first && B.i === 1) { mult *= 1.5; pop('hero', '先攻！', '#ffe27a'); }
-      await wait(350); await heroHit(mult); await checkPhase();
+      await wait(350); await heroHit(mult); gainBuffs(comeback); await checkPhase();
     } else {
       B.wrong++; B.combo = 0; SFX.no();
       await monHit();
       if (H.hp > 0) await showExp(q);
     }
-    await tickBurn();
+    await tickBurn(); await tickSt();
   }
 
   // 結算畫面
