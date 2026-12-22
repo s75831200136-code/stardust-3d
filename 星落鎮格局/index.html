@@ -931,6 +931,8 @@ const GRASS_T = { value: 0 };
     for (const p of PLATS) { const e = Math.min(x - p.x0, p.x1 - x, z - p.z0, p.z1 - z); if (e > -1.2 && e < 0.8) return true; }
     if (Math.hypot(x + 11, z - 31) < 1.9 || Math.hypot(x + 14.2, z - 28.8) < 1.3) return true;   // 野餐墊、空心木頭（2026-12-23）
     if (x > BRIDGE.x0 - 0.4 && x < BRIDGE.x1 + 0.4 && z > BRIDGE.z0 - 0.4 && z < BRIDGE.z1 + 0.4) return true;   // 石橋上不長草（2026-12-23）
+    if (((x - 16.5) / 5.4) ** 2 + ((z - 29) / 10.6) ** 2 < 1) return true;   // 靶場泥土地（2026-12-23）
+    for (const [cx, cz, r] of [[17, -24, 1.85], [-38, 24.5, 1.5], [46.6, 42.2, 0.95], [44, -50.5, 0.85]]) if (Math.hypot(x - cx, z - cz) < r) return true;   // 日晷、老水井、狗窩、蜂窩
     return false;
   };
   const N = 5200, im = new THREE.InstancedMesh(geo, mat, N), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), col = new THREE.Color();
