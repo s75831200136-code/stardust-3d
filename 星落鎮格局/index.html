@@ -343,7 +343,7 @@ road(-4, 4, -70, -40, 4.03);    // 觀測台 → 北門
 { const m = new THREE.Mesh(new THREE.CircleGeometry(20, 96), worldMat(TEX.plaza, 10, 0xffffff, { mode: 'disc', size: [20, 20] })); m.rotation.x = -Math.PI / 2; m.position.y = 0.04; m.receiveShadow = true; scene.add(m); }
 
 // ════════ 碰撞體 ════════
-const BOXES = [], CIRCS = [];
+const BOXES = [], CIRCS = [], TRUNKS = [];   // TRUNKS：大樹樹幹的真正碰撞（2026-12-23，同迷霧森林的修法）
 function solidBox(cx, cz, w, d, y0 = 0) { BOXES.push({ x0: cx - w / 2, x1: cx + w / 2, z0: cz - d / 2, z1: cz + d / 2, y0 }); }
 function solidCirc(x, z, r) { CIRCS.push({ x, z, r }); }
 
@@ -514,6 +514,11 @@ for (let v = -56; v <= 56; v += 16) {          // 城牆內側
 // 觀測塔光柱
 const BEAM = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 2.4, 120, 16, 1, true), new THREE.MeshBasicMaterial({ color: 0x7ce8ff, transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
 BEAM.position.set(0, 4 + 35 + 60, -52); scene.add(BEAM);
+// 噴泉頂端的大水晶：加一圈會呼吸的光暈（2026-12-23：站在噴泉旁只看得到水晶下半截，像一個藍色倒三角形；有光暈才看得出是發光水晶）
+const CRYS_GLOW = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), r = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  r.addColorStop(0, 'rgba(200,245,255,0.95)'); r.addColorStop(0.25, 'rgba(124,232,255,0.55)'); r.addColorStop(1, 'rgba(124,232,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128);
+  const t = new THREE.CanvasTexture(c); const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+  sp.position.set(0, 10.6, 0); sp.scale.setScalar(7); scene.add(sp); return sp; })();
 // 星光粒子：噴泉、觀測塔周圍緩緩上升
 const SPARK_N = 260, sparkPos = new Float32Array(SPARK_N * 3), sparkSeed = [];
 for (let i = 0; i < SPARK_N; i++) {
@@ -530,6 +535,7 @@ function animHero(t, dt) {
     sparkPos[i * 3] = s.cx + Math.cos(s.a) * s.r; sparkPos[i * 3 + 1] = s.base + s.h; sparkPos[i * 3 + 2] = s.cz + Math.sin(s.a) * s.r; });
   sparkGeo.attributes.position.needsUpdate = true;
   BEAM.material.opacity = 0.18 + Math.sin(t * 1.7) * 0.06;
+  CRYS_GLOW.material.opacity = 0.55 + Math.sin(t * 1.3) * 0.2; CRYS_GLOW.scale.setScalar(6.5 + Math.sin(t * 1.3) * 0.8);
   __sky.position.copy(camera.position);
 }
 
@@ -550,6 +556,9 @@ const TREES = [[-64, -20], [-64, -6], [-64, 8], [-66, 22], [-60, 30], [-30, 62],
 TREES.forEach(([x, z], i) => tree(x, z, 0.8 + (i * 37 % 10) / 20));
 // 西門外：迷霧森林的邊緣（越往西南越密，從城門看得到）
 [[-80, -14], [-84, 12], [-88, -4], [-92, 22], [-82, 30], [-96, 8], [-100, 34], [-90, 44], [-104, 18], [-108, 46], [-78, 46], [-98, -12]].forEach(([x, z], i) => tree(x, z, 1.1 + (i * 29 % 10) / 15));
+// 大樹換成 Tripo 模型（高 7.6）後：樹幹半徑約 1.09s、偏離模型中心 (0.335s, 0.045s)，原本 0.9 的圈放在中心，勇者會半個身子卡進樹幹
+PROPS.大樹.forEach(p => { const a = p.rot - Math.PI / 2, ox = 0.335 * p.s, oz = 0.045 * p.s;
+  TRUNKS.push({ x: p.x + ox * Math.cos(a) + oz * Math.sin(a), z: p.z - ox * Math.sin(a) + oz * Math.cos(a), r: 1.09 * p.s }); });
 for (let i = 0; i < 26; i++) { const a = i * 2.39, r = 26 + (i * 13 % 30); const x = Math.cos(a) * r, z = Math.sin(a) * r; if (Math.abs(x) < 6 || Math.abs(z) < 5 || (x > 30 && x < 44)) continue; const b = new THREE.Mesh(new THREE.IcosahedronGeometry(1.1, 0), MAT.leaf2); b.position.set(x, ground(x, z) + 0.8, z); b.castShadow = true; scene.add(b); rec('灌木', x, z, { s: 0.8 + (i % 5) * 0.12, rot: i * 1.7 }, b); }
 [[-30, 8], [26, -8], [-18, 30], [44, 18], [-36, -10]].forEach(([x, z]) => { const r = new THREE.Mesh(new THREE.DodecahedronGeometry(1.6, 0), MAT.stone); r.position.set(x, 0.9, z); r.castShadow = true; scene.add(r); solidCirc(x, z, 1.5); rec('岩石', x, z, { rot: x * 0.37 }, r); });
 function lamp(x, z) {
@@ -732,6 +741,7 @@ function blockedAt(x, z, fromY) {
   if (g - fromY > 0.55) return true;            // 太高的岩壁爬不上去
   for (const b of BOXES) if (x > b.x0 - P.R && x < b.x1 + P.R && z > b.z0 - P.R && z < b.z1 + P.R && fromY < b.y0 + 6) return true;
   for (const c of CIRCS) if ((x - c.x) ** 2 + (z - c.z) ** 2 < (c.r + P.R) ** 2) return true;
+  for (const c of TRUNKS) if ((x - c.x) ** 2 + (z - c.z) ** 2 < (c.r + P.R) ** 2) return true;
   return false;
 }
 function camBlocked(x, y, z, hx, hz) {
@@ -1264,7 +1274,7 @@ function tick() {
 P.y = ground(P.x, P.z);
 camera.position.set(P.x, 8, P.z + 11);
 tick();
-window.__P = P; window.__hero = hero; window.__heroAnim = () => heroAnim; // 測試用
+window.__P = P; window.__TRUNKS = TRUNKS; window.__TREES = PROPS.大樹; window.__blk = blockedAt; window.__hero = hero; window.__heroAnim = () => heroAnim; // 測試用
 window.__G = { scene, camera, ground, P, PADS, renderer, toast, label, NPCS, hero, DUMMIES, getGold: () => gold, addGold: v => { gold = Math.max(0, gold + v); goldHud(); saveProg(); }, MAT, CREEK, BRIDGE, PLATS, BOXES, CIRCS, ACTS, TICKS, MINIS };
 Object.assign(window.__G, { wearOutfit, setAttack: a => { ATTACK = a; }, slashHit, heroBusy: () => !!heroAnim?.busy });   // 選角.js 用
 window.__cam = () => camYaw; window.__setCam = v => { camYaw = v; lastLook = performance.now(); }; window.__blk = blockedAt; window.__ground = ground;
