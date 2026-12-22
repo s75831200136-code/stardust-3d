@@ -405,10 +405,12 @@ const STAGE = {
     const p = center(o, (who === 'hero' ? 2.2 : (o.userData.T?.h || 2.6) * 0.8 + (o.userData.T?.fly || 0))).project(cam), r = cv.getBoundingClientRect();
     return { x: r.left + (p.x + 1) / 2 * r.width, y: r.top + (1 - p.y) / 2 * r.height }; },
   // 一般攻擊：衝過去揮劍
-  async slash(onHit) {
+  async slash(onHit, tier = 1) {   // tier：連擊 5+ ＝十字雙斬、8+ ＝三連斬（最後一刀金色衝擊波）
     if (LOOK.ranged) {   // 法師、弓手：站在原地施法／射擊，光彈飛過去
       hero.userData.busy = true; play('slash', 0.06); await wait(LOOK.id === 'archer' ? 520 : 480);
-      const col = LOOK.color || 0x9ae8ff; await fly(glowBall(col, 1.3), center(hero, 1.5), center(mon), 0.32, () => { spark(center(mon), col, 28, 8); flashRing(center(mon), col); hurt(mon, 1); onHit?.(); shake = 0.5; hitStop(80); });
+      const col = LOOK.color || 0x9ae8ff;
+      for (let i = 0; i < tier; i++) { const big = i === 2, cc = big ? 0xffd040 : col; if (i) { play('slash', 0.04); await wait(170); }
+        await fly(glowBall(cc, big ? 1.9 : 1.3), center(hero, 1.5), center(mon), 0.32, () => { spark(center(mon), cc, big ? 40 : 28, big ? 11 : 8); flashRing(center(mon), cc, big ? 3.4 : 2.2); hurt(mon, 1); onHit?.(); shake = big ? 0.8 : 0.5; hitStop(big ? 140 : 80); }); }
       await wait(380); play('idle', 0.2); hero.userData.busy = false; return;
     }
     const h = hero, A = heroAnim?.act, toX = monFront() - 1.5;   // 停在魔物身體最前緣前方一步，不穿進身體
@@ -424,8 +426,12 @@ const STAGE = {
     // ③ 斬擊：急停、揮劍、命中停格
     h.rotation.z = -0.1; h.position.y = 0; play('slash', 0.03); h.position.x = toX;
     await wait(170);
-    const c = crescent(0xfff2b0, 1.5); c.position.copy(center(mon)); c.rotation.y = Math.PI / 2; scene.add(c); FX.push({ o: c, life: 0.28, max: 0.28, upd: k => { c.scale.setScalar(0.6 + k * 1.2); c.children[0].material.opacity = 1 - k; } });
-    spark(center(mon), 0xffe27a, 20, 9, 0.4); flashRing(center(mon), 0xffe27a, 2.2); hurt(mon, 1); onHit?.(); shake = 0.55; hitStop(90);
+    const cuts = tier >= 3 ? [0.6, -0.6, 0] : tier === 2 ? [0.6, -0.6] : [0];   // 每一刀在畫面上的斜角
+    for (let i = 0; i < cuts.length; i++) { const big = i === 2, col = big ? 0xffd040 : 0xfff2b0;
+      if (i) { play('slash', 0.03); await wait(150); }
+      const g = new THREE.Group(); g.position.copy(center(mon)); g.rotation.z = cuts[i]; const c = crescent(col, big ? 2.1 : 1.5); c.rotation.y = Math.PI / 2; g.add(c); scene.add(g);
+      FX.push({ o: g, life: big ? 0.4 : 0.28, max: big ? 0.4 : 0.28, upd: k => { c.scale.setScalar(0.6 + k * (big ? 1.6 : 1.2)); c.children[0].material.opacity = 1 - k; } });
+      spark(center(mon), big ? 0xffd040 : 0xffe27a, big ? 34 : 20, big ? 12 : 9, 0.4); flashRing(center(mon), big ? 0xffd040 : 0xffe27a, big ? 3.6 : 2.2); hurt(mon, 1); onHit?.(); shake = big ? 0.85 : 0.55; hitStop(big ? 150 : 90); }
     await wait(320);
     // ④ 後空翻跳回原位
     if (A?.run) A.run.timeScale = 1.4; play('idle', 0.1); camAim = 0;

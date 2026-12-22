@@ -536,7 +536,8 @@ async function run({ type, lv, boss = false, first = false, why = '', reward = '
     return () => { const crit = Math.random() < MD.crit;   // 爆擊
       const dmg = Math.round(baseAtk() * MD.atk * mult * stOut() / hits * (0.92 + Math.random() * 0.16) * (crit ? 1.5 : 1)); B.hp -= dmg; SFX.hit(); pop('mon', (crit ? '💥爆擊 ' : '') + '-' + dmg, crit ? '#ff9a3a' : color); drawBars(); };
   }
-  async function heroHit(mult) { await STAGE.slash(dealer(mult)); if (B.st.h.freeze) { delete B.st.h.freeze; drawBars(); } }   // 凍僵：用掉一次
+  async function heroHit(mult) { const tier = B.combo >= 8 ? 3 : B.combo >= 5 ? 2 : 1; await STAGE.slash(dealer(mult, tier), tier);   // 連擊越高刀數越多（總傷害不變，分成幾下）
+    if (B.st.h.freeze) { delete B.st.h.freeze; drawBars(); } }   // 凍僵：用掉一次
   // 魔物攻擊（答錯）
   async function monHit() {
     B.wrongStreak++;
