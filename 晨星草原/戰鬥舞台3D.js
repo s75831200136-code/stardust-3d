@@ -282,6 +282,16 @@ const STAGE = {
   // 開場鏡頭（遭遇轉場裂開時才呼叫）：先貼近魔物，再慢慢拉回看到雙方；魔物落地揚塵
   introCam() { if (!running || !mon) return; camX = camAim = 3.2; camPush = 3.2; tween(1.0, k => { camAim = 3.2 * (1 - k) * (1 - k); });
     spark(new THREE.Vector3(mon.position.x, 0.2, 0), 0xd9c9a0, 16, 4, 0.6, 0.5); shake = 0.3; },
+  // 逃跑演出：勇者轉身、加速衝出畫面左邊（速度線＋揚塵），魔物得意地跳兩下
+  async heroFlee() { if (!hero || !running) return; const h = hero, A = heroAnim?.act, r0 = h.rotation.y; h.userData.busy = true;
+    await tween(0.18, k => { h.rotation.y = r0 + Math.PI * k; });
+    play('run', 0.08); if (A?.run) A.run.timeScale = 2.0; const x0 = h.position.x; let n = 0;
+    await tween(0.75, k => { h.position.x = x0 - 12 * k * k; h.position.y = Math.abs(Math.sin(k * Math.PI * 6)) * 0.12; h.rotation.z = 0.15 * Math.min(1, k * 3); if (++n % 2 === 0) dashFX(h, -1); });
+    if (mon) { const m = mon; m.userData.busy = true; await tween(0.55, k => { m.position.y = Math.abs(Math.sin(k * Math.PI * 2)) * 0.45; }); m.position.y = 0; m.userData.busy = false; } },
+  // 魔物逃走（題目用完）：轉身、蹦蹦跳跳跑出畫面右邊
+  async monFlee() { if (!mon || !running) return; const m = mon, r0 = m.rotation.y; m.userData.busy = true;
+    await tween(0.2, k => { m.rotation.y = r0 + Math.PI * k; }); const x0 = m.position.x; let n = 0;
+    await tween(0.8, k => { m.position.x = x0 + 12 * k * k; m.position.y = Math.abs(Math.sin(k * Math.PI * 5)) * 0.35; if (++n % 2 === 0) dashFX(m, 1); }); },
   close() { running = false; FX.length = 0; slow = 1; },
   // 畫面座標（給傷害數字用）
   screen(who) { const o = who === 'hero' ? hero : mon; if (!o) return { x: innerWidth / 2, y: innerHeight / 2 };

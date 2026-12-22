@@ -711,6 +711,8 @@ async function run({ type, lv, boss = false, first = false, why = '', reward = '
   // 結算畫面
   if (result === 'win') { import('../資料/每日委託.js').then(m => m.bump('kill', { type })).catch(() => {}); import('../資料/冒險手冊.js').then(m => m.dexKill(type)).catch(() => {}); SFX.win(); koStamp(boss ? '討伐成功！' : '擊破！'); await STAGE.defeat(); }   // 每日委託：打怪進度
   if (result === 'lose') await STAGE.heroDown();
+  if (result === 'run') await STAGE.heroFlee?.();
+  if (result === 'flee') await STAGE.monFlee?.();
   const title = { win: boss ? '👑 首領擊破！' : '🏆 勝利！', lose: '💫 勇者力竭…', run: '🏃 成功逃跑', flee: `💨 ${name} 逃走了` }[result];
   let lucky = 0; const expGain = +((reward || '').match(/EXP\s*\+(\d+)/)?.[1] || 0);   // 結算卡經驗條用（實際加經驗在地圖那邊）
   if (result === 'win') { H.hp = Math.min(maxHp(), H.hp + maxHp() * 0.1 * MD.regen);   // 回復能力：勝利後回血
