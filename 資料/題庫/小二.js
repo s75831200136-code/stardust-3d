@@ -4756,7 +4756,7 @@ export default [
 "ㄈㄚ",
 "ㄈㄚˋ",
 "ㄈㄚˊ",
-"ㄈㄚˉ"
+"˙ㄈㄚ"
 ],
 "hint": "想這個詞怎麼念。",
 "exp": "答案：ㄈㄚˇ。「頭髮」的「髮」念ㄈㄚˇ。",
@@ -4800,7 +4800,7 @@ export default [
 "ㄐㄧㄠˇ",
 "ㄐㄧㄠˋ",
 "ㄐㄧㄠˊ",
-"ㄐㄧㄠˉ"
+"˙ㄐㄧㄠ"
 ],
 "hint": "想這個詞怎麼念。",
 "exp": "答案：ㄐㄧㄠˋ。「教室」的「教」念ㄐㄧㄠˋ。",
@@ -4843,7 +4843,7 @@ export default [
 "ㄎㄨㄥ",
 "ㄎㄨㄥˇ",
 "ㄎㄨㄥˊ",
-"ㄎㄨㄥˉ",
+"˙ㄎㄨㄥ",
 "ㄎㄨㄥˋ"
 ],
 "hint": "想這個詞怎麼念。",
@@ -4866,7 +4866,7 @@ export default [
 "ㄨㄟˊ",
 "ㄨㄟ",
 "ㄨㄟˇ",
-"ㄨㄟˉ"
+"˙ㄨㄟ"
 ],
 "hint": "想這個詞怎麼念。",
 "exp": "答案：ㄨㄟˋ。「因為」的「為」念ㄨㄟˋ。",
@@ -4888,7 +4888,7 @@ export default [
 "ㄍㄥˋ",
 "ㄍㄥˇ",
 "ㄍㄥˊ",
-"ㄍㄥˉ"
+"˙ㄍㄥ"
 ],
 "hint": "想這個詞怎麼念。",
 "exp": "答案：ㄍㄥˋ。「更好」的「更」念ㄍㄥˋ。",
@@ -4910,7 +4910,7 @@ export default [
 "ㄓˊ",
 "ㄓ",
 "ㄓˋ",
-"ㄓˉ"
+"˙ㄓ"
 ],
 "hint": "想這個詞怎麼念。",
 "exp": "答案：ㄓ。「一隻貓」的「隻」念ㄓ。",
@@ -4932,7 +4932,7 @@ export default [
 "ㄓㄨㄥ",
 "ㄓㄨㄥˊ",
 "ㄓㄨㄥˇ",
-"ㄓㄨㄥˉ"
+"˙ㄓㄨㄥ"
 ],
 "hint": "想這個詞怎麼念。",
 "exp": "答案：ㄓㄨㄥˇ。「種子」的「種」念ㄓㄨㄥˇ。",
@@ -4953,7 +4953,7 @@ export default [
 "ㄐㄧㄝ",
 "ㄐㄧㄝˇ",
 "ㄐㄧㄝˋ",
-"ㄐㄧㄝˉ",
+"˙ㄐㄧㄝ",
 "ㄐㄧㄝˊ"
 ],
 "hint": "想這個詞怎麼念。",
@@ -4998,7 +4998,7 @@ export default [
 "ㄉㄢ",
 "ㄉㄢˇ",
 "ㄉㄢˊ",
-"ㄉㄢˉ"
+"˙ㄉㄢ"
 ],
 "hint": "想這個詞怎麼念。",
 "exp": "答案：ㄉㄢ。「擔心」的「擔」念ㄉㄢ。",
@@ -5042,7 +5042,7 @@ export default [
 "ㄐㄧㄚ",
 "ㄐㄧㄚˊ",
 "ㄐㄧㄚˋ",
-"ㄐㄧㄚˉ"
+"˙ㄐㄧㄚ"
 ],
 "hint": "想這個詞怎麼念。",
 "exp": "答案：ㄐㄧㄚˋ。「假日」的「假」念ㄐㄧㄚˋ。",
@@ -9237,7 +9237,7 @@ export default [
 "subj": "chinese",
 "unit": "形近字",
 "unitId": "CHI-W-G2-01",
-"tag": "國語・形近字",
+"tag": "國語・量詞",
 "q": "選出正確的字填入空格：媽媽買了一__新鞋給我。",
 "answer": "雙",
 "options": [
@@ -13660,7 +13660,7 @@ export default [
 "unit": "現在式第三人稱",
 "unitId": "en-g3-third",
 "tag": "英文・過去式句子",
-"q": "We ___ a good time at the party.（我們在派對玩得很開心）",
+"q": "We ___ a good time at the party yesterday.（昨天我們在派對玩得很開心）",
 "answer": "had",
 "options": [
 "having",
@@ -13672,7 +13672,7 @@ export default [
 "hint": "have 的過去式 had。",
 "exp": "答案：had。had a good time。",
 "diff": 4,
-"text": "We ___ a good time at the party.（我們在派對玩得很開心）"
+"text": "We ___ a good time at the party yesterday.（昨天我們在派對玩得很開心）"
 },
 {
 "id": "r12g2303",
@@ -13792,7 +13792,7 @@ export default [
 "unit": "現在式第三人稱",
 "unitId": "en-g3-third",
 "tag": "英文・過去式句子",
-"q": "She ___ a song at the party.（她在派對唱了一首歌）",
+"q": "She ___ a song at the party yesterday.（昨天她在派對唱了一首歌）",
 "answer": "sang",
 "options": [
 "singed",
@@ -13804,7 +13804,7 @@ export default [
 "hint": "sing 的過去式 sang。",
 "exp": "答案：sang。sang a song。",
 "diff": 4,
-"text": "She ___ a song at the party.（她在派對唱了一首歌）"
+"text": "She ___ a song at the party yesterday.（昨天她在派對唱了一首歌）"
 },
 {
 "id": "r12g2309",
@@ -15420,7 +15420,7 @@ export default [
 "unit": "現在式第三人稱",
 "unitId": "en-g3-third",
 "tag": "英文・過去式句子",
-"q": "Mom ___ a cake for my birthday.（媽媽為我生日做蛋糕）",
+"q": "Mom ___ a cake for my birthday yesterday.（昨天媽媽為我生日做蛋糕）",
 "answer": "made",
 "options": [
 "making",
@@ -15432,7 +15432,7 @@ export default [
 "hint": "make 的過去式 made。",
 "exp": "答案：made。make 的過去式 made。",
 "diff": 4,
-"text": "Mom ___ a cake for my birthday.（媽媽為我生日做蛋糕）"
+"text": "Mom ___ a cake for my birthday yesterday.（昨天媽媽為我生日做蛋糕）"
 },
 {
 "id": "r12e2053",
@@ -15464,7 +15464,7 @@ export default [
 "unit": "現在式第三人稱",
 "unitId": "en-g3-third",
 "tag": "英文・過去式句子",
-"q": "Amy ___ two songs at the school show.（Amy 在學校表演唱了兩首歌）",
+"q": "Amy ___ two songs at the school show yesterday.（昨天Amy 在學校表演唱了兩首歌）",
 "answer": "sang",
 "options": [
 "sings",
@@ -15476,7 +15476,7 @@ export default [
 "hint": "sing 的過去式 sang。",
 "exp": "答案：sang。sing 的過去式 sang。",
 "diff": 4,
-"text": "Amy ___ two songs at the school show.（Amy 在學校表演唱了兩首歌）"
+"text": "Amy ___ two songs at the school show yesterday.（昨天Amy 在學校表演唱了兩首歌）"
 },
 {
 "id": "r12e2055",
@@ -15486,7 +15486,7 @@ export default [
 "unit": "現在式第三人稱",
 "unitId": "en-g3-third",
 "tag": "英文・過去式句子",
-"q": "Dad ___ me a new bike.（爸爸買了一輛新腳踏車給我）",
+"q": "Dad ___ me a new bike yesterday.（昨天爸爸買了一輛新腳踏車給我）",
 "answer": "bought",
 "options": [
 "buys",
@@ -15498,7 +15498,7 @@ export default [
 "hint": "buy 的過去式 bought。",
 "exp": "答案：bought。buy 的過去式 bought。",
 "diff": 3,
-"text": "Dad ___ me a new bike.（爸爸買了一輛新腳踏車給我）"
+"text": "Dad ___ me a new bike yesterday.（昨天爸爸買了一輛新腳踏車給我）"
 },
 {
 "id": "r12e2056",
@@ -15552,7 +15552,7 @@ export default [
 "unit": "現在式第三人稱",
 "unitId": "en-g3-third",
 "tag": "英文・過去式句子",
-"q": "He ___ his lunch at twelve.（他十二點吃午餐）",
+"q": "He ___ his lunch at twelve yesterday.（昨天他十二點吃午餐）",
 "answer": "ate",
 "options": [
 "eated",
@@ -15564,7 +15564,7 @@ export default [
 "hint": "eat 的過去式 ate。",
 "exp": "答案：ate。eat 的過去式 ate。",
 "diff": 4,
-"text": "He ___ his lunch at twelve.（他十二點吃午餐）"
+"text": "He ___ his lunch at twelve yesterday.（昨天他十二點吃午餐）"
 },
 {
 "id": "r12e2059",
@@ -15574,7 +15574,7 @@ export default [
 "unit": "現在式第三人稱",
 "unitId": "en-g3-third",
 "tag": "英文・過去式句子",
-"q": "We ___ pictures in art class.（我們在美術課畫圖）",
+"q": "We ___ pictures in art class yesterday.（昨天我們在美術課畫圖）",
 "answer": "drew",
 "options": [
 "draws",
@@ -15586,7 +15586,7 @@ export default [
 "hint": "draw 的過去式 drew。",
 "exp": "答案：drew。draw 的過去式 drew。",
 "diff": 3,
-"text": "We ___ pictures in art class.（我們在美術課畫圖）"
+"text": "We ___ pictures in art class yesterday.（昨天我們在美術課畫圖）"
 },
 {
 "id": "r12e2060",
@@ -15662,7 +15662,7 @@ export default [
 "unit": "現在式第三人稱",
 "unitId": "en-g3-third",
 "tag": "英文・過去式句子",
-"q": "He ___ very fast in the race.（他在比賽跑很快）",
+"q": "He ___ very fast in the race yesterday.（昨天他在比賽跑很快）",
 "answer": "ran",
 "options": [
 "ran",
@@ -15674,7 +15674,7 @@ export default [
 "hint": "run 的過去式 ran。",
 "exp": "答案：ran。run 的過去式 ran。",
 "diff": 3,
-"text": "He ___ very fast in the race.（他在比賽跑很快）"
+"text": "He ___ very fast in the race yesterday.（昨天他在比賽跑很快）"
 },
 {
 "id": "r12e2064",
@@ -15706,7 +15706,7 @@ export default [
 "unit": "現在式第三人稱",
 "unitId": "en-g3-third",
 "tag": "英文・過去式句子",
-"q": "She ___ her friend a gift.（她給朋友一份禮物）",
+"q": "She ___ her friend a gift yesterday.（昨天她給朋友一份禮物）",
 "answer": "gave",
 "options": [
 "gived",
@@ -15718,7 +15718,7 @@ export default [
 "hint": "give 的過去式 gave。",
 "exp": "答案：gave。give 的過去式 gave。",
 "diff": 3,
-"text": "She ___ her friend a gift.（她給朋友一份禮物）"
+"text": "She ___ her friend a gift yesterday.（昨天她給朋友一份禮物）"
 },
 {
 "id": "r12e2066",

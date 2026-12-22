@@ -968,7 +968,7 @@ function openBattle(why) {
   document.getElementById('bfirst').style.color = first ? '#ffe27a' : '#ffb0a0';
   BTL.style.display = 'flex'; for (const c of [BCV, HCV]) { c.width = c.clientWidth; c.height = c.clientHeight; } window.__BGM_BATTLE?.(true);
   // 答題戰鬥（戰鬥.js）：結果 win／lose／run／flee
-  window.BATTLE.run({ type: boss ? '星焰獅王' : m.type, lv: boss ? BOSS.lv : m.lv, boss, first, why }).then(r => endBattle(r));
+  window.BATTLE.run({ type: boss ? '星焰獅王' : m.type, lv: boss ? BOSS.lv : m.lv, boss, first, why, reward: boss ? '⭐ EXP +80　💰 +200　🎒 首領材料' : `⭐ EXP +${6 + m.lv * 4}　💰 +${5 + m.lv * 6}` }).then(r => endBattle(r));
 }
 // ── 打倒魔物掉落合成材料（資料／材料掉落.js；放進鍛造坊共用的背包）──
 const FAM_COLOR = { 草藥類: '#7be06a', 水露類: '#5ab8ff', 礦石類: '#ff8a4a', 晶石類: '#c08bff', 星砂類: '#ffd84a', 獸羽類: '#f2f4ff', 地圖核心: '#9ff0ff', 首領之心: '#ff5a6a' };

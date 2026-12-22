@@ -148,7 +148,7 @@ async function drawQuestions(type, n) {
   return qs.sort(() => Math.random() - 0.5);
 }
 
-async function run({ type, lv, boss = false, first = false, why = '' }) {
+async function run({ type, lv, boss = false, first = false, why = '', reward = '' }) {   // reward：勝利畫面上先預告這場拿到什麼
   import('../資料/冒險手冊.js').then(m => m.dexSeen(type)).catch(() => {});   // 圖鑑：見過
   inBattle = true;
   const H = HERO(); if (H.hp == null) H.hp = maxHp() * hpFrac(); H.hp = Math.max(H.hp, maxHp() * 0.3);   // 至少帶 30% 血開打
@@ -216,7 +216,7 @@ async function run({ type, lv, boss = false, first = false, why = '' }) {
   // 一題：回傳 true＝答對
   function ask(q) {
     return new Promise(async res => {
-      const meta = `<div class="bt-meta"><span>第 ${B.i + 1} / ${qs.length} 題・${SUBJ[q.subj] || q.subj}・${esc(q.unit)}</span><span>${B.combo >= 2 ? `🔥 連對 ${B.combo}（傷害 +${Math.round(Math.min(MD.comboCap, (B.combo - 1) * 0.08) * 100)}%）` : ''}</span></div>`;
+      const meta = `<div class="bt-meta"><span>第 ${B.i + 1} / ${qs.length} 題・${SUBJ[q.subj] || q.subj}・${esc((q.tag || "").split("・")[1] || q.unit)}</span><span>${B.combo >= 2 ? `🔥 連對 ${B.combo}（傷害 +${Math.round(Math.min(MD.comboCap, (B.combo - 1) * 0.08) * 100)}%）` : ''}</span></div>`;
       const pass = q.passage ? `<details class="bt-pass"><summary>📖 閱讀文章（點開）</summary>${esc(await passage(q.passage))}</details>` : '';
       const t0 = performance.now();
       if (q.words) {   // 排句題：依序點單字
@@ -299,7 +299,7 @@ async function run({ type, lv, boss = false, first = false, why = '' }) {
   if (result === 'win') { H.hp = Math.min(maxHp(), H.hp + maxHp() * 0.1 * MD.regen);   // 回復能力：勝利後回血
     if (Math.random() < MD.luck) { lucky = 5 + lv * 6; H.gold = (H.gold || 0) + lucky; } }   // 幸運能力：多一份金幣
   const note = { win: lucky ? `🍀 幸運！多撿到 ${lucky} 金幣` : '', lose: '回到附近休息一下，HP 恢復一半。不會掉金幣和經驗。', run: '', flee: '題目答完還沒打倒，魔物跑掉了（不扣東西）。' }[result];
-  rbox.innerHTML = `<div><h2>${title}</h2><p>答對 ${B.right} 題・答錯 ${B.wrong} 題</p>${B.wrong ? '<p style="color:#9ae8ff">答錯的題目已記進錯題本，之後會更常出現喔！</p>' : ''}<p>${note}</p>
+  rbox.innerHTML = `<div><h2>${title}</h2>${result === 'win' && reward ? `<p style="font-size:20px;font-weight:bold;color:#ffe27a;margin:6px 0">${reward}</p>` : ''}<p>答對 ${B.right} 題・答錯 ${B.wrong} 題</p>${B.wrong ? '<p style="color:#9ae8ff">答錯的題目已記進錯題本，之後會更常出現喔！</p>' : ''}<p>${note}</p>
     <div class="bt-row"><button class="bt-go">回到草原 ▶</button></div></div>`;
   rbox.style.display = 'flex';
   await new Promise(r => rbox.querySelector('button').onclick = r);

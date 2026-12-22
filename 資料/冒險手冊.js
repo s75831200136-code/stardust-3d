@@ -117,7 +117,35 @@ export function mountButton(anchorFn, side = 'below') {
   b.onclick = e => { e.stopPropagation(); openBook(); };
   document.body.appendChild(b);
   const place = () => { const a = anchorFn?.(); if (a) { const r = a.getBoundingClientRect(); if (r.height) { if (side === 'right') { b.style.top = (r.top + (r.height - b.offsetHeight) / 2) + 'px'; b.style.left = (r.right + 8) + 'px'; } else { b.style.top = (r.bottom + 6) + 'px'; b.style.left = r.left + 'px'; } } } };
-  setInterval(place, 800); place();
-  addEventListener('keydown', e => { if (e.code === 'KeyB' && !e.repeat && !/INPUT|TEXTAREA/.test(document.activeElement?.tagName)) isOpen() ? closeBook() : openBook(); if (e.code === 'Escape') closeBook(); });
+  const busy = () => { const bt = document.getElementById('battle'); return bt && getComputedStyle(bt).display !== 'none'; };   // 戰鬥中：藏起按鈕、B 鍵不作用
+  setInterval(() => { b.style.display = busy() ? 'none' : ''; place(); }, 300); place();
+  addEventListener('keydown', e => { if (busy()) return; if (e.code === 'KeyB' && !e.repeat && !/INPUT|TEXTAREA/.test(document.activeElement?.tagName)) isOpen() ? closeBook() : openBook(); if (e.code === 'Escape') closeBook(); });
   return b;
+}
+
+// ── 森林、草原用的任務追蹤小卡（星落鎮有自己的，在 任務.js）：放在手冊按鈕下面，列出進行中／可回報的任務 ──
+// live()：回傳森林記憶體裡最新的 FQ（還沒存檔也看得到進度）
+export function mountTracker(live) {
+  const box = document.createElement('div'); box.id = 'qtrackF';
+  box.style.cssText = 'position:fixed;left:12px;top:160px;z-index:40;max-width:300px;padding:6px 12px;border-radius:12px;background:#16204ad0;border:2px solid #c9a22799;color:#fff;font:14px/1.6 "Microsoft JhengHei",sans-serif;pointer-events:none;display:none';
+  document.body.appendChild(box);
+  const st = document.createElement('style'); st.textContent = '#qtrackF b{color:#ffe27a}#qtrackF .r{color:#ffb070}@media (max-height:520px){#qtrackF{font-size:12.5px!important;line-height:1.45!important;max-width:240px!important;padding:3px 8px!important}}'; document.head.appendChild(st);
+  const draw = () => {
+    const bt = document.getElementById('battle'), btn = document.getElementById('bookBtn');
+    if ((bt && getComputedStyle(bt).display !== 'none') || isOpen()) { box.style.display = 'none'; return; }
+    const T = rd('stardust3d-townquest-v1'), F = rd('stardust3d-forest-v1'), fq = live?.() || F.fq || {}, rows = [];
+    const add = (s, txt, back) => { if (s === 'on') rows.push(`❔ ${txt}`); else if (s === 'ready') rows.push(`<span class="r">⭐ ${back}</span>`); };
+    add(T.wheat2?.s, `🌾 打史萊姆搶金麥穗 ${Math.min(3, T.wheat2?.n | 0)}/3`, '🌾 金麥穗拿到了！回星落鎮找小麥');
+    if (T.iron2?.s === 'on') rows.push('❔ ⚒️ 收集強化石 ×2、霧嶺鐵砂 ×2（回鎮找鐵叔）');
+    add(fq.hunt?.s, `🎯 史萊姆練習 ${Math.min(3, fq.hunt?.n | 0)}/3`, '🎯 回去找小獵人阿竹');
+    add(fq.lamp?.s, `🏮 點亮霧燈 ${(fq.lamp?.lit || []).length}/3`, '🏮 回去找旅人霧生');
+    add(fq.path?.s, '🎒 沿著發光石頭找霧生的背包', '🎒 把背包交給霧生');
+    add(fq.mush?.s, `🍄 採 3 的倍數星光菇 ${(fq.mush?.got || []).length}/3`, '🍄 回去找採菇少女小苔');
+    if (!rows.length) { box.style.display = 'none'; return; }
+    box.innerHTML = '<b>📜 任務</b><br>' + rows.slice(0, 4).join('<br>');
+    if (btn) { const r = btn.getBoundingClientRect(); if (r.height) { box.style.top = (r.bottom + 6) + 'px'; box.style.left = r.left + 'px'; } }
+    box.style.display = 'block';
+  };
+  setInterval(draw, 700); draw();
+  return box;
 }

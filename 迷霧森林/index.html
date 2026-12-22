@@ -1137,7 +1137,7 @@ function openBattle(why) {
   document.getElementById('bfirst').style.color = first ? '#ffe27a' : '#ffb0a0';
   BTL.style.display = 'flex'; for (const c of [BCV, HCV]) { c.width = c.clientWidth; c.height = c.clientHeight; } window.__BGM_BATTLE?.(true);
   // 答題戰鬥（戰鬥.js）：結果 win／lose／run／flee
-  window.BATTLE.run({ type: boss ? '星焰獅王' : m.type, lv: boss ? BOSS.lv : m.lv, boss, first, why }).then(r => endBattle(r));
+  window.BATTLE.run({ type: boss ? '星焰獅王' : m.type, lv: boss ? BOSS.lv : m.lv, boss, first, why, reward: boss ? '⭐ EXP +80　💰 +200　🎒 首領材料' : `⭐ EXP +${6 + m.lv * 4}　💰 +${5 + m.lv * 6}` }).then(r => endBattle(r));
 }
 // ── 打倒魔物掉落合成材料（資料／材料掉落.js；放進鍛造坊共用的背包）──
 const FAM_COLOR = { 草藥類: '#7be06a', 水露類: '#5ab8ff', 礦石類: '#ff8a4a', 晶石類: '#c08bff', 星砂類: '#ffd84a', 獸羽類: '#f2f4ff', 地圖核心: '#9ff0ff', 首領之心: '#ff5a6a' };
@@ -1270,6 +1270,9 @@ function tick() {
 
   // 魔物 AI
   const [crx, crz] = camRight();
+  // 安全區：跟村民講話時、講完 2 秒內、站在村民 6 步內，魔物都不會發現你（不會一講完話就被偷襲）
+  if (talk && !talk.sticky) window.__safeT = 2; else if (window.__safeT > 0) window.__safeT -= dt;
+  const safe = window.__safeT > 0 || NPCS.some(n => Math.hypot(n.x - P.x, n.z - P.z) < 6);
   for (const m of MONS) {
     if (m.dead) { if (now > m.respawn && Math.hypot(m.hx - P.x, m.hz - P.z) > 25) { m.dead = false; m.x = m.hx; m.z = m.hz; m.state = 'wander'; monVisible(m, true); } continue; }
     const T = m.T, dh = Math.hypot(P.x - m.x, P.z - m.z);
@@ -1278,9 +1281,9 @@ function tick() {
     // 視線：只看得到前方 ±65°；背後要跑步才會被聽到（走路就能偷偷靠近）
     let rel = Math.atan2(P.x - m.x, P.z - m.z) - (m.fa || 0); rel = Math.abs(Math.atan2(Math.sin(rel), Math.cos(rel)));
     const sees = dh < T.see && (rel < 1.15 || (running && L > 0.12 && dh < 6));
-    if (m.stun <= 0 && m.state !== 'chase' && sees && P.inv <= 0) { m.state = 'chase'; m.ex.visible = true; m.exT = 1.2; }
+    if (m.stun <= 0 && m.state !== 'chase' && sees && P.inv <= 0 && !safe) { m.state = 'chase'; m.ex.visible = true; m.exT = 1.2; }
     if (m.state === 'chase') {
-      if (dh > T.see * 1.9 || Math.hypot(m.x - m.hx, m.z - m.hz) > 22 || P.inv > 0) { m.state = 'return'; m.ex.visible = false; }
+      if (dh > T.see * 1.9 || Math.hypot(m.x - m.hx, m.z - m.hz) > 22 || P.inv > 0 || safe) { m.state = 'return'; m.ex.visible = false; }
       else { m.tx = P.x; m.tz = P.z; sp = T.sp; }
     } else if (m.state === 'return') { m.tx = m.hx; m.tz = m.hz; sp = T.sp * 0.7; if (Math.hypot(m.x - m.hx, m.z - m.hz) < 1.5) m.state = 'wander'; }
     else { m.wait -= dt; if (m.wait <= 0) { const a = rnd() * 6.28, r = 2 + rnd() * 9; m.tx = m.hx + Math.cos(a) * r; m.tz = m.hz + Math.sin(a) * r; m.wait = 2 + rnd() * 3; }
@@ -1302,7 +1305,7 @@ function tick() {
     m.sp.position.set(m.x, hy, m.z); m.sh.position.set(m.x, gy + 0.05, m.z); m.sh.material.opacity = T.hover ? 0.55 : 0.85;
     m.lb.position.set(m.x, hy + T.h + 0.55, m.z); m.ex.position.set(m.x, hy + T.h + 1.4, m.z);
     m.lb.material.color.set(m.lv >= HERO.lv + 5 ? 0xff7a6a : 0xffffff);
-    if (dh < 1.5 + T.h * 0.15 && m.stun <= 0 && P.inv <= 0) startBattle(m, m.state !== 'chase');
+    if (dh < 1.5 + T.h * 0.15 && m.stun <= 0 && P.inv <= 0 && !safe) startBattle(m, m.state !== 'chase');
   }
   // 守護者
   if (BOSS.g) { BOSS.a += dt * 0.22; const r = 5, x = ALTAR.x + Math.sin(BOSS.a) * r, z = ALTAR.z + Math.cos(BOSS.a) * r;
@@ -1362,7 +1365,7 @@ tick();
 window.__near = () => findNear()?.txt; window.__act = doAct; window.__R = renderer; window.__S = scene; window.__C = camera; window.__P = P; window.__MONS = MONS; window.__Q = Q; window.__H = H; window.__HERO = HERO; window.__battle = () => battle; window.__end = endBattle; window.__CHESTS = CHESTS;
 
 // 冒險手冊（魔物圖鑑＋任務日誌）：按鈕放在左上金幣列下面，按 B 也能打開
-import('../資料/冒險手冊.js').then(m => m.mountButton(() => document.getElementById('gold'))).catch(() => {});
+import('../資料/冒險手冊.js').then(m => { m.mountButton(() => document.getElementById('gold')); m.mountTracker(() => window.__FQ?.FQ); }).catch(() => {});   // ＋任務追蹤小卡（含星落鎮交代的森林任務）
 
 // 地圖切換過場：從星落鎮走過來的話，黑幕淡出＋地名；5 秒後先偷偷載入星落鎮
 import('../資料/過場.js').then(m => { m.arrive('forest'); setTimeout(() => m.prefetch('../星落鎮格局/?from=west'), 5000); }).catch(() => {});

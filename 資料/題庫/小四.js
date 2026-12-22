@@ -12410,7 +12410,7 @@ export default [
 "unit": "基本句型與動詞變化",
 "unitId": "en-g4-verb",
 "tag": "英文・過去式句子",
-"q": "She ___ a cake for her mother.（她為媽媽做了一個蛋糕）",
+"q": "She ___ a cake for her mother yesterday.（昨天她為媽媽做了一個蛋糕）",
 "answer": "made",
 "options": [
 "make",
@@ -12422,7 +12422,7 @@ export default [
 "hint": "make 的過去式 made。",
 "exp": "答案：made。made a cake。",
 "diff": 3,
-"text": "She ___ a cake for her mother.（她為媽媽做了一個蛋糕）"
+"text": "She ___ a cake for her mother yesterday.（昨天她為媽媽做了一個蛋糕）"
 },
 {
 "id": "r12g4250",
@@ -13774,7 +13774,7 @@ export default [
 "unit": "基本句型與動詞變化",
 "unitId": "en-g4-verb",
 "tag": "英文・過去式句子",
-"q": "She ___ a story to her little brother.（她說故事給弟弟聽）",
+"q": "She ___ a story to her little brother yesterday.（昨天她說故事給弟弟聽）",
 "answer": "told",
 "options": [
 "told",
@@ -13786,7 +13786,7 @@ export default [
 "hint": "tell 的過去式 told。",
 "exp": "答案：told。tell 的過去式 told。",
 "diff": 3,
-"text": "She ___ a story to her little brother.（她說故事給弟弟聽）"
+"text": "She ___ a story to her little brother yesterday.（昨天她說故事給弟弟聽）"
 },
 {
 "id": "r12e4042",
@@ -13796,7 +13796,7 @@ export default [
 "unit": "基本句型與動詞變化",
 "unitId": "en-g4-verb",
 "tag": "英文・過去式句子",
-"q": "We ___ a lot of photos on the trip.（我們旅行拍了很多照片）",
+"q": "We ___ a lot of photos on the trip yesterday.（昨天我們旅行拍了很多照片）",
 "answer": "took",
 "options": [
 "takes",
@@ -13808,7 +13808,7 @@ export default [
 "hint": "take 的過去式 took。",
 "exp": "答案：took。take 的過去式 took。",
 "diff": 4,
-"text": "We ___ a lot of photos on the trip.（我們旅行拍了很多照片）"
+"text": "We ___ a lot of photos on the trip yesterday.（昨天我們旅行拍了很多照片）"
 },
 {
 "id": "r12e4043",
@@ -13818,7 +13818,7 @@ export default [
 "unit": "基本句型與動詞變化",
 "unitId": "en-g4-verb",
 "tag": "英文・過去式句子",
-"q": "He ___ English very well at the meeting.（他在會議英文說得很好）",
+"q": "He ___ English very well at the meeting yesterday.（昨天他在會議英文說得很好）",
 "answer": "spoke",
 "options": [
 "spoke",
@@ -13830,7 +13830,7 @@ export default [
 "hint": "speak 的過去式 spoke。",
 "exp": "答案：spoke。speak 的過去式 spoke。",
 "diff": 3,
-"text": "He ___ English very well at the meeting.（他在會議英文說得很好）"
+"text": "He ___ English very well at the meeting yesterday.（昨天他在會議英文說得很好）"
 },
 {
 "id": "r12e4044",
@@ -13862,7 +13862,7 @@ export default [
 "unit": "基本句型與動詞變化",
 "unitId": "en-g4-verb",
 "tag": "英文・過去式句子",
-"q": "They ___ a house near the river.（他們在河邊蓋房子）",
+"q": "They ___ a house near the river yesterday.（昨天他們在河邊蓋房子）",
 "answer": "built",
 "options": [
 "builds",
@@ -13874,7 +13874,7 @@ export default [
 "hint": "build 的過去式 built。",
 "exp": "答案：built。build 的過去式 built。",
 "diff": 3,
-"text": "They ___ a house near the river.（他們在河邊蓋房子）"
+"text": "They ___ a house near the river yesterday.（昨天他們在河邊蓋房子）"
 },
 {
 "id": "r12e4046",
@@ -13928,7 +13928,7 @@ export default [
 "unit": "基本句型與動詞變化",
 "unitId": "en-g4-verb",
 "tag": "英文・過去式句子",
-"q": "He ___ a letter from his friend.（他收到朋友的信）",
+"q": "He ___ a letter from his friend yesterday.（昨天他收到朋友的信）",
 "answer": "got",
 "options": [
 "getting",
@@ -13940,7 +13940,7 @@ export default [
 "hint": "get 的過去式 got。",
 "exp": "答案：got。get 的過去式 got。",
 "diff": 4,
-"text": "He ___ a letter from his friend.（他收到朋友的信）"
+"text": "He ___ a letter from his friend yesterday.（昨天他收到朋友的信）"
 },
 {
 "id": "r12e4049",
@@ -13994,7 +13994,7 @@ export default [
 "unit": "基本句型與動詞變化",
 "unitId": "en-g4-verb",
 "tag": "英文・過去式句子",
-"q": "I ___ the answer after thinking.（我想了之後知道答案）",
+"q": "I ___ the answer after thinking yesterday.（昨天我想了之後知道答案）",
 "answer": "knew",
 "options": [
 "knew",
@@ -14006,7 +14006,7 @@ export default [
 "hint": "know 的過去式 knew。",
 "exp": "答案：knew。know 的過去式 knew。",
 "diff": 3,
-"text": "I ___ the answer after thinking.（我想了之後知道答案）"
+"text": "I ___ the answer after thinking yesterday.（昨天我想了之後知道答案）"
 },
 {
 "id": "r12e4052",
@@ -14016,7 +14016,7 @@ export default [
 "unit": "基本句型與動詞變化",
 "unitId": "en-g4-verb",
 "tag": "英文・過去式句子",
-"q": "We ___ for the bus for ten minutes.（我們等公車十分鐘）",
+"q": "We ___ for the bus for ten minutes yesterday.（昨天我們等公車十分鐘）",
 "answer": "waited",
 "options": [
 "waitd",
@@ -14028,7 +14028,7 @@ export default [
 "hint": "wait 加 ed。",
 "exp": "答案：waited。wait 加 ed。",
 "diff": 4,
-"text": "We ___ for the bus for ten minutes.（我們等公車十分鐘）"
+"text": "We ___ for the bus for ten minutes yesterday.（昨天我們等公車十分鐘）"
 },
 {
 "id": "r12e4053",
@@ -14038,7 +14038,7 @@ export default [
 "unit": "基本句型與動詞變化",
 "unitId": "en-g4-verb",
 "tag": "英文・過去式句子",
-"q": "He ___ his bag on the chair.（他把書包放在椅子上）",
+"q": "He ___ his bag on the chair yesterday.（昨天他把書包放在椅子上）",
 "answer": "put",
 "options": [
 "puts",
@@ -14050,7 +14050,7 @@ export default [
 "hint": "put 過去式不變。",
 "exp": "答案：put。put 過去式不變。",
 "diff": 3,
-"text": "He ___ his bag on the chair.（他把書包放在椅子上）"
+"text": "He ___ his bag on the chair yesterday.（昨天他把書包放在椅子上）"
 },
 {
 "id": "r12e4054",
@@ -14060,7 +14060,7 @@ export default [
 "unit": "基本句型與動詞變化",
 "unitId": "en-g4-verb",
 "tag": "英文・過去式句子",
-"q": "They ___ a lot of money on books.（他們花很多錢買書）",
+"q": "They ___ a lot of money on books yesterday.（昨天他們花很多錢買書）",
 "answer": "spent",
 "options": [
 "spends",
@@ -14072,7 +14072,7 @@ export default [
 "hint": "spend 的過去式 spent。",
 "exp": "答案：spent。spend 的過去式 spent。",
 "diff": 4,
-"text": "They ___ a lot of money on books.（他們花很多錢買書）"
+"text": "They ___ a lot of money on books yesterday.（昨天他們花很多錢買書）"
 },
 {
 "id": "r12e4055",
@@ -14082,7 +14082,7 @@ export default [
 "unit": "基本句型與動詞變化",
 "unitId": "en-g4-verb",
 "tag": "英文・過去式句子",
-"q": "She ___ me how to swim.（她教我游泳）",
+"q": "She ___ me how to swim yesterday.（昨天她教我游泳）",
 "answer": "taught",
 "options": [
 "taught",
@@ -14094,7 +14094,7 @@ export default [
 "hint": "teach 的過去式 taught。",
 "exp": "答案：taught。teach 的過去式 taught。",
 "diff": 3,
-"text": "She ___ me how to swim.（她教我游泳）"
+"text": "She ___ me how to swim yesterday.（昨天她教我游泳）"
 },
 {
 "id": "r12e4056",
@@ -14104,7 +14104,7 @@ export default [
 "unit": "基本句型與動詞變化",
 "unitId": "en-g4-verb",
 "tag": "英文・過去式句子",
-"q": "We ___ a good time at the park.（我們在公園玩得很開心）",
+"q": "We ___ a good time at the park yesterday.（昨天我們在公園玩得很開心）",
 "answer": "had",
 "options": [
 "having",
@@ -14116,7 +14116,7 @@ export default [
 "hint": "have 的過去式 had。",
 "exp": "答案：had。have 的過去式 had。",
 "diff": 4,
-"text": "We ___ a good time at the park.（我們在公園玩得很開心）"
+"text": "We ___ a good time at the park yesterday.（昨天我們在公園玩得很開心）"
 },
 {
 "id": "r12e4057",

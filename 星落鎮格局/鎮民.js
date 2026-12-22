@@ -128,7 +128,11 @@ box.addEventListener('click', e => { if (e.target.closest('button')) return; if 
 const talkers = new Set();
 (function hook(n = 0) {
   if (NPCS.length < 7 && n < 50) return setTimeout(() => hook(n + 1), 200);
-  setTimeout(() => NPCS.forEach(q => { if (!STORY[q.name]) return; talkers.add(q); if (!q.act) { q.act = q.__talk = () => talk(q); q.btn = '💬 對話'; } }), 1500);   // 等商店模組先掛好自己的 act
+  setTimeout(() => NPCS.forEach(q => { if (!STORY[q.name]) return; talkers.add(q); if (!q.act) { q.act = q.__talk = () => talk(q); q.btn = '💬 對話'; }
+    else if (!q.__shopAct) {   // 有商店的 NPC：頭上有 ❗／⭐ 或正在對話時，E 鍵先講任務；講完才開店
+      q.__shopAct = q.act; q.__shopBtn = q.btn;
+      q.act = () => (T && T.npc === q) || window.__TQ?.pending(q.name) ? talk(q) : q.__shopAct();
+    } }), 1500);   // 等商店模組先掛好自己的 act
 })();
 let nearNpc = null, tk = 0;
 TICKS.push(() => {
@@ -136,12 +140,14 @@ TICKS.push(() => {
   if (++tk % 6) return;
   nearNpc = null; let best = 3.6;
   for (const q of talkers) { const d = Math.hypot(q.x - P.x, q.z - P.z); if (d < best) { best = d; nearNpc = q; } }
-  btn.style.display = nearNpc && nearNpc.act && nearNpc.act !== nearNpc.__talk && !T ? 'block' : 'none';
-  if (nearNpc) btn.textContent = window.__TQ?.pending(nearNpc.name) ? '❗ 任務（T）' : '💬 聊天（T）';
+  for (const q of talkers) if (q.__shopAct) { const qp = (T && T.npc === q) || window.__TQ?.pending(q.name); q.btn = T && T.npc === q ? '▶ 繼續' : qp ? '❗ 任務' : q.__shopBtn; q.__qp = qp; }
+  btn.style.display = nearNpc && nearNpc.__shopAct && !T ? 'block' : 'none';
+  if (nearNpc) btn.textContent = nearNpc.__qp ? nearNpc.__shopBtn.replace(/（.*）/, '') + '（T）' : '💬 聊天（T）';
 });
-btn.onclick = () => nearNpc && talk(nearNpc);
+const side = () => nearNpc && (nearNpc.__qp && !T ? nearNpc.__shopAct() : talk(nearNpc));   // 有任務時，側邊按鈕改成開店
+btn.onclick = side;
 addEventListener('keydown', e => {
-  if (e.code === 'KeyT' && nearNpc && !e.repeat && !/INPUT|TEXTAREA/.test(document.activeElement?.tagName)) talk(nearNpc);
+  if (e.code === 'KeyT' && nearNpc && !e.repeat && !/INPUT|TEXTAREA/.test(document.activeElement?.tagName)) side();
   if (e.code === 'Escape' && T) { end(); }
 });
 window.__TALK = { talk, STORY, end };   // 測試用

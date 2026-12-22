@@ -26,12 +26,12 @@ const STEPS = [
 // ── 提示條 ──
 const css = document.createElement('style');
 css.textContent = `
-#guide{position:fixed;left:50%;top:64px;transform:translateX(-50%);z-index:45;display:none;align-items:center;gap:10px;max-width:min(640px,calc(100vw - 420px));padding:9px 12px 9px 16px;border-radius:16px;background:linear-gradient(#3a2a0aee,#241a06ee);border:2px solid #ffd25a;color:#fff6d8;font:bold 16px 'Microsoft JhengHei','PingFang TC',sans-serif;box-shadow:0 0 18px #ffd25a66;animation:gdIn .5s}
+#guide{position:fixed;left:340px;right:250px;margin:0 auto;width:fit-content;top:64px;z-index:45;display:none;align-items:center;gap:10px;max-width:640px;padding:9px 12px 9px 16px;border-radius:16px;background:linear-gradient(#3a2a0aee,#241a06ee);border:2px solid #ffd25a;color:#fff6d8;font:bold 16px 'Microsoft JhengHei','PingFang TC',sans-serif;box-shadow:0 0 18px #ffd25a66;animation:gdIn .5s}
 #guide b{color:#ffe27a}
 #guide .n{flex:none;width:26px;height:26px;border-radius:50%;background:#ffd25a;color:#3a2a00;display:flex;align-items:center;justify-content:center;font-size:14px}
 #guide .x{flex:none;border:none;background:#ffffff22;color:#fff;border-radius:10px;padding:3px 8px;font:bold 13px inherit;cursor:pointer;white-space:nowrap}
-@keyframes gdIn{from{opacity:0;transform:translate(-50%,-12px)}}
-@media (max-height:520px){#guide{left:12px;transform:none;font-size:13.5px;padding:5px 8px 5px 10px;max-width:min(360px,45vw);animation:none}}
+@keyframes gdIn{from{opacity:0;transform:translateY(-12px)}}
+@media (max-height:520px){#guide{left:12px;right:auto;margin:0;transform:none;font-size:13.5px;padding:5px 8px 5px 10px;max-width:min(360px,45vw);animation:none}}
 `;
 document.head.appendChild(css);
 const bar = document.createElement('div'); bar.id = 'guide'; document.body.appendChild(bar);
