@@ -641,7 +641,7 @@ async function run({ type, lv, boss = false, first = false, why = '', reward = '
     if (r.ult) { await ult(); continue; }
     B.i++;
     if (r.ok) {
-      const comeback = B.wrongStreak > 0; B.right++; (B.hist ||= []).push(true); if (B.st.h.para) pop('hero', '⚡ 麻痺：連擊停住', '#ffe24a'); else B.combo++; B.wrongStreak = 0; B.energy = Math.min(100, B.energy + MD.energy);   // 智慧能力 SFX.ok();
+      const comeback = B.wrongStreak > 0; B.right++; (B.hist ||= []).push(true); if (B.st.h.para) pop('hero', '⚡ 麻痺：連擊停住', '#ffe24a'); else B.combo++; B.wrongStreak = 0; B.energy = Math.min(100, B.energy + MD.energy); SFX.ok();   // 智慧能力
       let mult = 1 + Math.min(MD.comboCap, (B.combo - 1) * 0.08);   // 連擊能力：加成上限
       mult *= bonus(q, r);   // 挑戰題、弱點、神速、打斷蓄力
       if (first && B.i === 1) { mult *= 1.5; pop('hero', '先攻！', '#ffe27a'); }
