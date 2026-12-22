@@ -619,6 +619,16 @@ const PETALS = (() => { const n = 260, a = new Float32Array(n * 3), s = []; for 
 const MIST = (() => { const n = 140, a = new Float32Array(n * 3), s = []; for (let i = 0; i < n; i++) s.push({ a: rnd() * 6.28, r: rnd() * 3.5, y: rnd() * 4, v: 0.6 + rnd() });
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(a, 3));
   const p = new THREE.Points(g, new THREE.PointsMaterial({ map: glowTex('rgba(255,255,255,.9)', 'rgba(230,245,255,.4)'), size: 2.2, transparent: true, opacity: 0.55, depthWrite: false })); p.frustumCulled = false; scene.add(p); return { s, a, g }; })();
+// 瀑布落點：白色水花＋一圈圈往外擴散的漣漪
+const FALL_FX = (() => { const rings = [], foam = [], ringMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide });
+  for (let i = 0; i < 5; i++) { const m = new THREE.Mesh(new THREE.RingGeometry(0.85, 1.05, 48), ringMat.clone()); m.rotation.x = -Math.PI / 2;
+    m.position.set(27.5 + (i % 3) * 2.5, WATER + 0.06, -68.2 + (i % 2) * 0.8); m.userData.ph = i / 5; scene.add(m); rings.push(m); }
+  const ft = glowTex('rgba(255,255,255,1)', 'rgba(235,248,255,.6)');
+  for (let i = 0; i < 7; i++) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: ft, transparent: true, opacity: 0.8, depthWrite: false }));
+    sp.position.set(26.6 + i * 1.15, WATER + 0.35, -69.3 + (i % 2) * 0.4); sp.userData.ph = i * 0.9; scene.add(sp); foam.push(sp); }
+  return { upd(t) { rings.forEach(m => { const k = (t * 0.45 + m.userData.ph) % 1; m.scale.setScalar(1 + k * 4.5); m.material.opacity = 0.65 * (1 - k); });
+    foam.forEach(f => { const k = Math.sin(t * 6 + f.userData.ph); f.scale.setScalar(2.1 + k * 0.5); f.material.opacity = 0.65 + k * 0.2; }); } };
+})();
 
 // ════════ Tripo 小物件：大樹、灌木、岩石、花叢、柵欄（InstancedMesh） ════════
 const PROPS = { 大樹: [], 灌木: [], 岩石: [], 花叢: [], 柵欄: [] };
@@ -1247,6 +1257,7 @@ function tick() {
     if (u >= 1) { SPLASH.position.set(x, WATER + 0.03, z); SPLASH.scale.setScalar(1); SPLASH.material.opacity = 0.8; FISH.visible = false; fishP = null; fishT = 2.5 + rnd() * 4; } }
   if (SPLASH.material.opacity > 0) { SPLASH.scale.multiplyScalar(1 + dt * 2.5); SPLASH.material.opacity -= dt * 0.8; }
   PETALS.s.forEach((p, i) => { p.y -= p.v * dt; if (p.y < H(p.x, p.z)) p.y = 6 + rnd() * 3; PETALS.a[i * 3] = p.x + Math.sin(t + p.ph) * 0.8; PETALS.a[i * 3 + 1] = p.y; PETALS.a[i * 3 + 2] = p.z + Math.cos(t * 0.7 + p.ph) * 0.8; }); PETALS.g.attributes.position.needsUpdate = true;
+  FALL_FX.upd(performance.now() / 1000);
   MIST.s.forEach((p, i) => { p.y += p.v * dt; if (p.y > 5) { p.y = 0; p.a = rnd() * 6.28; p.r = rnd() * 3.5; } MIST.a[i * 3] = 30 + Math.cos(p.a) * (p.r + p.y * 0.4); MIST.a[i * 3 + 1] = WATER + p.y; MIST.a[i * 3 + 2] = -69 + Math.sin(p.a) * (p.r + p.y * 0.3) * 0.6; }); MIST.g.attributes.position.needsUpdate = true;
   // 附近可互動
   findNear();
