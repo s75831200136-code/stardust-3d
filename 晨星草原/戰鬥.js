@@ -15,9 +15,9 @@ const LION_VIDEOS = ['星焰獅王_技能1_咆哮', '星焰獅王_技能2_飛撲
 const THEME = { 裂晶算獸: ['math'], 墨焰詩魄: ['chinese', 'poetry'], 幻音翼龍: ['english'] };
 // 必殺三招（舊版數值）
 const SKILLS = [
-  { name: '星痕・裂天斬', sub: '一道劍光，劈開夜空', mult: 3.8 },
-  { name: '曜夜・千刃嵐', sub: '千把光刃，如暴雨落下', mult: 3.1, hits: 5 },
-  { name: '蒼焰・龍息破', sub: '蒼藍火焰，化作龍形', mult: 2.6, burn: 0.55 }
+  { name: '星痕・裂天斬', sub: '一道劍光，劈開夜空', tag: '💥 一擊最痛', mult: 3.8 },
+  { name: '曜夜・千刃嵐', sub: '千把光刃，如暴雨落下', tag: '⚔ 五連擊', mult: 3.1, hits: 5 },
+  { name: '蒼焰・龍息破', sub: '蒼藍火焰，化作龍形', tag: '🔥 之後再燒 2 回合', mult: 2.6, burn: 0.55 }
 ];
 const SUBJ = { math: '數學', chinese: '國語', english: '英文', poetry: '古詩' };
 const OPT = ['①', '②', '③', '④', '⑤'];
@@ -62,7 +62,7 @@ css.textContent = `
 #bt-video video{max-height:78vh;max-width:94vw;border-radius:14px;box-shadow:0 0 40px #7ce8ff66}
 #bt-video b{color:#ffe27a;font-size:30px;margin-top:12px;text-shadow:0 2px 8px #000}#bt-video small{color:#ccc;font-size:14px;margin-top:4px}
 #bt-result{position:fixed;inset:0;z-index:46;display:none;align-items:center;justify-content:center;background:#000a}
-#bt-result div{background:linear-gradient(#24305e,#16204a);border:3px solid #c9a227;border-radius:18px;padding:24px 30px;text-align:center;color:#fff;min-width:300px}
+#bt-result>div{background:linear-gradient(#24305e,#16204a);border:3px solid #c9a227;border-radius:18px;padding:24px 30px;text-align:center;color:#fff;min-width:300px}
 #bt-result h2{margin:0 0 10px;font-size:32px;color:#ffe27a}#bt-result p{font-size:17px;margin:6px 0}
 @media (max-width:720px){.bt-opts{grid-template-columns:1fr}.bt-q{font-size:20px}.bt-bar{font-size:13px}}
 /* 手機橫向等矮螢幕：戰鬥面板壓縮在下方，選項排三欄，題目、選項、按鈕一個畫面看得完 */
@@ -105,6 +105,21 @@ css.textContent = `
 @media (max-height:520px){.bt-hero:not(.open) .bh-t{display:none}.bt-bar.bt-hero,.bt-bar.bt-mon{min-width:0;width:auto;max-width:205px}.bt-hero.open{max-width:250px}
 .bh-top{gap:5px}.bh-lv,.bh-hp{font-size:11px}#battle .bt-bar .bh-tg{font-size:10.5px;padding:0 5px}.bh-more{font-size:11px;gap:1px 8px;margin-top:4px;padding-top:3px}}
 @media (max-width:720px){.bt-bar.bt-hero,.bt-bar.bt-mon{min-width:0;max-width:46vw}}
+/* ── 道具列：圖示＋短名字，一眼看懂；答題結果徽章 ── */
+.bt-items{display:inline-flex;align-items:center;gap:6px;padding:3px 8px 3px 10px;border:1px solid #c9a22766;border-radius:30px;background:#0a102888}
+.bt-items:not(:has([data-pot])){display:none}
+.bt-items>i{font-style:normal;font-size:13px;color:#ffe27a;white-space:nowrap}
+#battle .bt-row .bt-items button{font-size:14px;padding:6px 11px;white-space:nowrap}
+.bt-judge{position:absolute;right:14px;top:6px;z-index:3;font:900 26px "Microsoft JhengHei",sans-serif;padding:4px 16px;border-radius:30px;pointer-events:none;animation:btj .45s cubic-bezier(.2,1.6,.4,1) both;box-shadow:0 4px 14px #0008}
+.bt-judge.ok{background:linear-gradient(#5ae89a,#1f9a5a);color:#fff}
+.bt-judge.no{background:linear-gradient(#ff8a8a,#c53030);color:#fff}
+@keyframes btj{from{transform:scale(.3) rotate(-12deg);opacity:0}to{transform:none;opacity:1}}
+#battle .panel{position:relative}
+.bt-sk-tag{display:inline-block;margin-top:6px;font-style:normal;font-size:13px;padding:1px 10px;border-radius:10px;background:#ffe27a22;color:#ffe27a;border:1px solid #ffe27a66}
+@media (max-height:520px){.bt-sk-tag{font-size:11px;margin-top:3px}#battle .bt-skills button{padding:6px}}
+#battle .panel:has(.bt-judge) .bt-meta span:last-child{visibility:hidden}
+#battle .panel:has(.bt-judge) > .bt-row{display:none}   /* 答完就收起道具／確定列，解說不會把面板撐高 */
+@media (max-height:520px){#battle .bt-row .bt-items button{font-size:12px;padding:4px 7px}.bt-items{gap:3px;padding:2px 6px}.bt-items>i{font-size:11px}.bt-judge{font-size:18px;padding:2px 12px;top:3px}}
 `;
 document.head.appendChild(css);
 
@@ -117,6 +132,16 @@ bars.addEventListener('click', e => { if (!e.target.closest('[data-stat]')) retu
 
 const vbox = document.createElement('div'); vbox.id = 'bt-video'; vbox.innerHTML = '<video playsinline webkit-playsinline preload="auto"></video><b></b><small>點畫面可以跳過</small>'; document.body.appendChild(vbox);
 const rbox = document.createElement('div'); rbox.id = 'bt-result'; document.body.appendChild(rbox);
+const POT_SHORT = { small: '小藥水', big: '大藥水', cookie: '餅乾', hint: '鴉羽', ult: '碎晶' };
+
+// 鍵盤：1~5 選答案、Enter 確定／繼續（電腦玩比較快）
+addEventListener('keydown', e => {
+  if (getComputedStyle(BTL).display === 'none' || e.repeat) return;
+  if (rbox.style.display === 'flex') { if (e.key === 'Enter') rbox.querySelector('button')?.click(); return; }
+  const n = '12345'.indexOf(e.key); if (n >= 0) { const b = PANEL.querySelectorAll('[data-o]')[n]; if (b && !b.disabled) { b.click(); e.preventDefault(); } return; }
+  if (e.key === 'Enter') { const b = PANEL.querySelector('.bt-exp .bt-go') || PANEL.querySelector('[data-go]:not(:disabled)'); if (b) { b.click(); e.preventDefault(); } }
+});
+
 const HCV = () => document.getElementById('bhero'), MCV = () => document.getElementById('bmon');
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const esc = s => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
@@ -181,7 +206,8 @@ async function run({ type, lv, boss = false, first = false, why = '', reward = '
   const B = { hp: monMax, max: monMax, combo: 0, wrongStreak: 0, energy: 0, ultUsed: false, burn: 0, i: 0, right: 0, wrong: 0 };
   // 🧪 戰鬥中喝藥水：每題最多喝一瓶，不用回答、魔物也不會趁機攻擊
   const potBtns = () => { const have = potions(), H = HERO(); if (B.potQ === B.i) return '';
-    return POTIONS.filter(p => have[p.id] > 0).map(p => `<button class="bt-run bt-pot" data-pot="${p.id}" ${(p.kind === 'ult' ? B.energy >= 100 || B.ultUsed : p.kind === 'hint' ? false : H.hp >= maxHp()) ? 'disabled' : ''}>${p.icon} ×${have[p.id]}</button>`).join(''); };
+    const list = POTIONS.filter(p => have[p.id] > 0); if (!list.length) return '';
+    return '<span class="bt-items"><i>🎒 道具</i>' + list.map(p => `<button class="bt-run bt-pot" data-pot="${p.id}" title="${p.name}：${p.desc}" ${(p.kind === 'ult' ? B.energy >= 100 || B.ultUsed : p.kind === 'hint' ? false : H.hp >= maxHp()) ? 'disabled' : ''}>${p.icon} ${POT_SHORT[p.id] || p.name} ×${have[p.id]}</button>`).join('') + '</span>'; };
   const onPot = e => { const b = e.target.closest('[data-pot]'); if (!b || b.disabled) return;
     const p = POTIONS.find(q => q.id === b.dataset.pot), H = HERO(); if (!p || potions()[p.id] <= 0 || B.potQ === B.i) return;
     if (p.kind === 'hint') {   // 鴉羽提示：刪掉 2 個錯的選項
@@ -256,7 +282,7 @@ async function run({ type, lv, boss = false, first = false, why = '', reward = '
           PANEL.querySelector('[data-go]').onclick = () => {
             const ans = picked.map(i => q.words[i]).join(' ').replace(/\s+/g, ' ').trim();
             const ok = ans === String(q.answer).replace(/\s+/g, ' ').trim();
-            QE.record(q, ok, performance.now() - t0, `晨星草原・${name}`); res({ ok, shown: q.answer });
+            QE.record(q, ok, performance.now() - t0, `晨星草原・${name}`); PANEL.insertAdjacentHTML('beforeend', ok ? '<div class="bt-judge ok">⭕ 答對了！</div>' : '<div class="bt-judge no">❌ 再想想</div>'); PANEL.querySelectorAll('button').forEach(b => b.disabled = true); res({ ok, shown: q.answer });
           };
         };
         render(); return;
@@ -266,13 +292,14 @@ async function run({ type, lv, boss = false, first = false, why = '', reward = '
       PANEL.innerHTML = meta + pass + `<div class="bt-q">${esc(q.q)}</div>
         <div class="bt-opts">${opts.map((o, i) => `<button data-o="${i}">${OPT[i]} ${esc(o)}</button>`).join('')}</div>
         <div class="bt-row">${potBtns()}${B.energy >= 100 && !B.ultUsed ? '<button class="bt-ult" data-ult>✨ 必殺技</button>' : ''}<button class="bt-run" data-run>🏃 逃跑</button><button class="bt-go" data-go disabled>✔ 確定</button></div>`;
-      PANEL.querySelectorAll('[data-o]').forEach(b => b.onclick = () => { sel = +b.dataset.o; PANEL.querySelectorAll('[data-o]').forEach(x => x.classList.toggle('sel', x === b)); PANEL.querySelector('[data-go]').disabled = false; });
+      PANEL.querySelectorAll('[data-o]').forEach(b => b.onclick = () => { if (sel === +b.dataset.o) { PANEL.querySelector('[data-go]')?.click(); return; } sel = +b.dataset.o; PANEL.querySelectorAll('[data-o]').forEach(x => x.classList.toggle('sel', x === b)); PANEL.querySelector('[data-go]').disabled = false; });
       PANEL.querySelector('[data-run]').onclick = () => res({ run: true });
       PANEL.querySelector('[data-ult]')?.addEventListener('click', () => res({ ult: true }));
       PANEL.querySelector('[data-go]').onclick = () => {
         const ok = opts[sel] === q.answer;
         PANEL.querySelectorAll('[data-o]').forEach((b, i) => { b.disabled = true; if (opts[i] === q.answer) b.classList.add('ok'); else if (i === sel) b.classList.add('no'); });
         PANEL.querySelectorAll('.bt-row button').forEach(b => b.disabled = true);
+        PANEL.insertAdjacentHTML('beforeend', ok ? '<div class="bt-judge ok">⭕ 答對了！</div>' : '<div class="bt-judge no">❌ 再想想</div>');
         QE.record(q, ok, performance.now() - t0, `晨星草原・${name}`); res({ ok, shown: q.answer });
       };
     });
@@ -286,9 +313,12 @@ async function run({ type, lv, boss = false, first = false, why = '', reward = '
   }
   async function ult() {
     const pick = await new Promise(res => {
-      PANEL.innerHTML = `<div class="bt-q">✨ 選擇必殺技</div><div class="bt-skills">${SKILLS.map((s, i) => `<button data-s="${i}">${s.name}<small>${s.sub}</small></button>`).join('')}</div>`;
+      PANEL.innerHTML = `<div class="bt-q">✨ 選擇必殺技</div><div class="bt-skills">${SKILLS.map((s, i) => `<button data-s="${i}">${s.name}<small>${s.sub}</small><em class="bt-sk-tag">${s.tag}</em></button>`).join('')}</div>
+        <div class="bt-row"><button class="bt-run" data-back>↩ 先不用，回去答題</button></div>`;
       PANEL.querySelectorAll('[data-s]').forEach(b => b.onclick = () => res(SKILLS[+b.dataset.s]));
+      PANEL.querySelector('[data-back]').onclick = () => res(null);
     });
+    if (!pick) return;   // 先不用：能量保留，回到同一題
     B.energy = 0; B.ultUsed = true; drawBars();
     PANEL.innerHTML = `<div class="bt-q" style="text-align:center;color:#9ae8ff">✨ ${pick.name}！<br><small style="font-size:16px;color:#dfe8ff">${pick.sub}</small></div>`;
     await STAGE.skill(SKILLS.indexOf(pick), dealer(pick.mult, pick.hits || 1, '#9ae8ff')); if (pick.burn) B.burn = 2;
