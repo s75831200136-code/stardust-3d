@@ -410,7 +410,7 @@ async function run({ type, lv, boss = false, first = false, why = '', reward = '
   const N = boss ? 14 : 8;
   const encP = boss ? null : encounter(type, lv);
   const [qs] = await Promise.all([drawQuestions(type, N, lv, boss), STAGE.open(boss ? '星焰獅王' : type)]);
-  if (encP) await encP.done();
+  if (encP) { await encP.done(); STAGE.introCam?.(); }
   const lvGap = Math.max(-3, Math.min(6, lv - H.lv));
   const monMax = Math.round(baseAtk() * (boss ? 9 : 4.6) * (1 + lvGap * 0.08));   // 用基礎攻擊算，換勇者不會讓魔物變硬
   const MD = applyBooks({ ...M() });   // 開打時讀一次勇者能力（加上墨老的秘笈）

@@ -396,6 +396,9 @@ const STAGE = {
     if (!isBoss) moveX(mon, MXc, 0.6);   // 魔物登場（首領由 intro 演出登場）
     await wait(300);
   },
+  // 開場鏡頭（遭遇轉場裂開時才呼叫）：先貼近魔物，再慢慢拉回看到雙方；魔物落地揚塵
+  introCam() { if (!running || !mon) return; camX = camAim = 3.2; camPush = 3.2; tween(1.0, k => { camAim = 3.2 * (1 - k) * (1 - k); });
+    spark(new THREE.Vector3(mon.position.x, 0.2, 0), 0xd9c9a0, 16, 4, 0.6, 0.5); shake = 0.3; },
   close() { running = false; FX.length = 0; slow = 1; },
   // 畫面座標（給傷害數字用）
   screen(who) { const o = who === 'hero' ? hero : mon; if (!o) return { x: innerWidth / 2, y: innerHeight / 2 };
