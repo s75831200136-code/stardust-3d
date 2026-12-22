@@ -3,6 +3,7 @@
 // 配方數值：../資料/合成配方.js（遊戲機制.md 第 6 節）；特效：../合成特效試玩/index.html?embed（同一份程式）
 // Lv10 開店（YI 2026-12-21 定案）；岩爺也開防具鋪（防具.js），說話時先選一個；網址加 ?craft 可跳過等級限制（測試用）
 import { RECIPES, RECIPE_KINDS, MATERIAL_FAMILIES, CRAFT_FAIL_PITY } from '../資料/合成配方.js';
+import { itemIcon } from '../資料/道具圖示.js';   // 道具圖示（程式畫的 SVG）
 
 const G = window.__G;
 const { NPCS, P, toast, TICKS } = G;
@@ -18,7 +19,6 @@ const heroLv = () => { try { const h = JSON.parse(localStorage.getItem('stardust
 const isOpenShop = () => TEST || heroLv() >= OPEN_LV;
 const has = n => S.bag[n] | 0;
 const enough = r => r.need.every(([n, q]) => has(n) >= q);
-const IS_MAT = new Set(Object.values(MATERIAL_FAMILIES).flat());
 
 // 第一次見面送的練習材料（剛好做兩瓶小草藥水）
 const STARTER = [['草藥', 4], ['晨露珠', 2]];
@@ -39,6 +39,11 @@ css.textContent = `
 #craft .list{overflow:auto;flex:1;min-height:120px;padding-right:4px}
 #craft .row{display:flex;align-items:center;gap:12px;background:#ffffff0d;border:1px solid #ffffff22;border-radius:12px;padding:9px 12px;margin:6px 0}
 #craft .row .t{flex:1}
+#craft .row .oi{width:54px;height:54px;flex:none;border-radius:12px;background:radial-gradient(#ffffff30,#ffffff06);display:flex;align-items:center;justify-content:center}
+#craft .row .oi svg{width:92%;height:92%;filter:drop-shadow(0 2px 3px #0007)}#craft .row .oi.unk{font-size:28px;font-weight:900;color:#ffd77acc;border:1px dashed #c9a22788;text-shadow:0 0 10px #ffb02e88}
+#craft .need svg,#craft .bag svg{width:22px;height:22px;vertical-align:-6px;margin-right:2px}
+#craft .bag{flex:none}
+@media (max-height:520px){#craft .row .oi{width:40px;height:40px}#craft .box{max-height:96vh;padding:8px 14px}#craft h2{font-size:19px}#craft .say{font-size:13.5px;margin-bottom:4px}#craft .tabs{margin:2px 0 4px}#craft .tabs button{padding:4px 12px;font-size:14px}#craft .list{min-height:80px}#craft .row{margin:4px 0;padding:6px 10px}#craft .bag{max-height:60px;margin-top:6px;line-height:1.7}#craft .close{margin-top:6px;padding:6px 34px;font-size:15px}}
 #craft .row b{font-size:18px;color:#fff3c8}
 #craft .row .rate{font-size:13px;color:#cdb68a;margin-left:6px}
 #craft .row .need{font-size:14px;margin-top:3px;color:#e8d8bc}
@@ -71,12 +76,12 @@ function render(msg) {
     <div class="tabs">${Object.entries(RECIPE_KINDS).map(([k, v]) => `<button data-tab="${k}" class="${k === tab ? 'on' : ''}">${v}</button>`).join('')}</div>
     <div class="list">${list.map(r => {
       const known = !r.hidden || S.made.includes(r.id) || enough(r);
-      const need = r.need.map(([n, q]) => `<span class="${has(n) >= q ? 'ok' : 'no'}">${n} ${has(n)}/${q}</span>`).join('');
-      return `<div class="row ${r.hidden ? 'hid' : ''}"><div class="t"><b>${known ? r.out : '？？？'}</b><span class="rate">成功率 ${Math.round(r.rate * 100)}%${r.hidden ? '・隱藏配方' : ''}</span>
+      const need = r.need.map(([n, q]) => `<span class="${has(n) >= q ? 'ok' : 'no'}">${itemIcon(n, 22)}${n} ${has(n)}/${q}</span>`).join('');
+      return `<div class="row ${r.hidden ? 'hid' : ''}">${known ? `<div class="oi">${itemIcon(r.out, 54)}</div>` : '<div class="oi unk">？</div>'}<div class="t"><b>${known ? r.out : '？？？'}</b><span class="rate">成功率 ${Math.round(r.rate * 100)}%${r.hidden ? '・隱藏配方' : ''}</span>
         ${known ? `<div class="need">${need}</div>` : ''}${r.hidden && !known ? `<div class="hint">${r.hint || '隱藏配方'}</div>` : ''}</div>
         <button data-go="${r.id}" ${enough(r) ? '' : 'disabled'}>合成</button></div>`;
     }).join('')}</div>
-    <div class="bag"><b>🎒 背包：</b>${Object.entries(S.bag).filter(([, q]) => q > 0).map(([n, q]) => `<span>${IS_MAT.has(n) ? '' : '✨'}${n} ×${q}</span>`).join('') || '（空空的，去冒險撿材料吧）'}</div>
+    <div class="bag"><b>🎒 背包：</b>${Object.entries(S.bag).filter(([, q]) => q > 0).map(([n, q]) => `<span>${itemIcon(n, 22)}${n} ×${q}</span>`).join('') || '（空空的，去冒險撿材料吧）'}</div>
     <button class="close">離開鍛造坊（Esc）</button></div>`;
 }
 box.addEventListener('click', e => {

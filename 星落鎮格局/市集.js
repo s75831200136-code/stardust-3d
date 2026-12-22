@@ -2,6 +2,7 @@
 // 材料背包和鍛造坊共用（stardust3d-craft-v1 的 bag）；金幣用 window.__G；餅乾放進共用背包（資料/背包.js）
 import { POTIONS, potions, addPotion } from '../資料/背包.js';
 import { DROP_TABLE, BOSS_DROPS, CRAFT_SAVE_KEY } from '../資料/材料掉落.js';
+import { itemIcon } from '../資料/道具圖示.js';   // 道具圖示（程式畫的 SVG）
 
 const G = window.__G;
 const { NPCS, P, toast, TICKS } = G;
@@ -19,6 +20,7 @@ css.textContent = `
 .pshop.market .box{background:linear-gradient(#6a4a1a,#3e2a10)}
 .pshop .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px;margin-top:6px}
 .pshop .mat{display:flex;align-items:center;gap:8px;background:#ffffff12;border:1px solid #ffffff2a;border-radius:12px;padding:8px 10px}
+.pshop .mat .mi{width:34px;height:34px;flex:none;margin-right:-2px}.pshop .mat .mi svg{width:100%;height:100%;filter:drop-shadow(0 2px 3px #0006)}
 .pshop .mat .n{flex:1;font-size:15.5px}.pshop .mat .n small{display:block;color:#ffe9b0;font-size:13px}
 .pshop .mat button{padding:6px 12px;border:none;border-radius:16px;font-weight:bold;font-size:14.5px;cursor:pointer;background:linear-gradient(#ffe27a,#f0a020);color:#4a2a00}
 .pshop .mat.keep{opacity:.6}.pshop .mat.keep button{background:#556;color:#aab;cursor:default}
@@ -36,13 +38,13 @@ function render(msg) {
   el.innerHTML = `<div class="box"><span class="gold">💰 ${g}</span><h2>🌾 星落市集</h2>
     <div class="say">小麥：「${msg || LINES[Math.floor(Math.random() * LINES.length)]}」</div>
     <h3>🛒 買東西</h3>
-    <div class="row"><div class="ic">${cookie.icon}</div><div class="t"><b>${cookie.name}</b><span class="own">背包裡 ${have.cookie} 片</span>
+    <div class="row"><div class="ic">${itemIcon(cookie.id, 64)}</div><div class="t"><b>${cookie.name}</b><span class="own">背包裡 ${have.cookie} 片</span>
       <div class="d">${cookie.desc}・戰鬥中使用</div><div class="l">${cookie.lore}</div></div>
       <button class="buy" data-buy="cookie" ${g < cookie.price ? 'disabled' : ''}>💰 ${cookie.price}</button></div>
     <h3>💰 賣材料</h3>
     ${mats.length ? `<div class="grid">${mats.map(([n, q]) => BOSS_ONLY.has(n)
-      ? `<div class="mat keep"><div class="n">${n} ×${q}<small>首領的寶物，不收購</small></div><button disabled>留著</button></div>`
-      : `<div class="mat"><div class="n">${n} ×${q}<small>一個 💰 ${priceOf(n)}</small></div><button data-sell="${n}">賣 1 個</button></div>`).join('')}</div>`
+      ? `<div class="mat keep"><div class="mi">${itemIcon(n, 40)}</div><div class="n">${n} ×${q}<small>首領的寶物，不收購</small></div><button disabled>留著</button></div>`
+      : `<div class="mat"><div class="mi">${itemIcon(n, 40)}</div><div class="n">${n} ×${q}<small>一個 💰 ${priceOf(n)}</small></div><button data-sell="${n}">賣 1 個</button></div>`).join('')}</div>`
       : '<div class="empty">背包裡還沒有材料。去草原、森林打魔物，就會掉材料喔！</div>'}
     <button class="close">離開（Esc）</button></div>`;
 }

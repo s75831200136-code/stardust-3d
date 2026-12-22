@@ -1,6 +1,7 @@
 // ════════ 藥水店（薄荷）＋星眠旅店：買藥水、付金幣住宿回滿 HP ════════
 // 金幣用主程式的 window.__G（getGold／addGold，存在 stardust3d-progress-v1）；藥水、血量存在共用背包（資料/背包.js）
 import { POTIONS, INN_PRICE, potions, addPotion, hpFrac, setHpFrac } from '../資料/背包.js';
+import { itemIcon } from '../資料/道具圖示.js';   // 道具圖示（程式畫的 SVG）
 
 const G = window.__G;
 const { NPCS, P, toast, TICKS } = G;
@@ -16,6 +17,7 @@ css.textContent = `
 .pshop .gold{float:right;color:#ffe27a;font-weight:bold;font-size:18px}
 .pshop .row{display:flex;align-items:center;gap:14px;background:#ffffff12;border:1px solid #ffffff2a;border-radius:12px;padding:12px 14px;margin:8px 0}
 .pshop .ic{font-size:46px;width:64px;height:64px;display:flex;align-items:center;justify-content:center;border-radius:14px;background:radial-gradient(#ffffff40,#ffffff08);flex:none}
+.pshop .ic svg{width:100%;height:100%;filter:drop-shadow(0 2px 3px #0006)}
 .pshop .t{flex:1}.pshop .t b{font-size:19px;color:#fff6c8}.pshop .t .d{font-size:14.5px;color:#bff0dc;margin-top:3px}.pshop .t .l{font-size:13.5px;font-style:italic;color:#ffeab0;margin-top:3px}
 .pshop .own{font-size:13px;color:#9ae8ff;margin-left:6px}
 .pshop button.buy{flex:none;min-width:110px;padding:10px 14px;border:none;border-radius:24px;font-size:16px;font-weight:bold;cursor:pointer;background:linear-gradient(#ffe27a,#f0a020);color:#4a2a00;box-shadow:0 3px 0 #a86a00}
@@ -49,7 +51,7 @@ function renderPot(msg) {
   const g = G.getGold(), have = potions();
   pot.innerHTML = `<div class="box"><span class="gold">💰 ${g}</span><h2>🧪 藥草園・藥水店</h2>
     <div class="say">薄荷：「${msg || POT_LINES[Math.floor(Math.random() * POT_LINES.length)]}」</div>
-    ${POTIONS.filter(p => !p.shop).map(p => `<div class="row"><div class="ic">${p.icon}</div><div class="t"><b>${p.name}</b><span class="own">背包裡 ${have[p.id]} 瓶</span>
+    ${POTIONS.filter(p => !p.shop).map(p => `<div class="row"><div class="ic">${itemIcon(p.id, 64)}</div><div class="t"><b>${p.name}</b><span class="own">背包裡 ${have[p.id]} 瓶</span>
       <div class="d">${p.desc}・戰鬥中使用</div><div class="l">${p.lore}</div></div>
       <button class="buy" data-buy="${p.id}" ${g < p.price ? 'disabled' : ''}>💰 ${p.price}</button></div>`).join('')}
     <button class="close">離開（Esc）</button></div>`;
