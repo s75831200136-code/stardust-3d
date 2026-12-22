@@ -843,6 +843,7 @@ addEventListener('keydown', e => { keys[e.code] = true; if (e.code === 'KeyE' ||
 addEventListener('keyup', e => keys[e.code] = false);
 let camYaw = 0, camPitch = 0.32, camDist = 11;
 if (/from=west/.test(location.search)) camYaw = -Math.PI / 2;
+if (/from=north/.test(location.search)) camYaw = Math.PI;   // 從草原回來：鏡頭朝鎮內（南）
 const joyEl = document.getElementById('joy'), knob = document.getElementById('knob');
 let joy = { id: null, x: 0, y: 0, cx: 0, cy: 0 }, look = { id: null, lx: 0, ly: 0 };
 const isTouch = matchMedia('(pointer:coarse)').matches;
@@ -912,7 +913,7 @@ function doAct() {
     if (Q.chick === 3) setTimeout(() => toast('🐔 3 隻都抓到了，回去找農夫阿穗！'), 1700); return; }
   if (n.kind === 'pin') { if (Q.pin) return; Q.pin = true; PIN.visible = false; toast(Q.girl === 'on' ? '⭐ 找到小葵的星星髮夾！' : '⭐ 撿到一支會發光的星星髮夾……是誰的呢？'); return; }
   if (n.kind === 'frag') { if (HERO.frag) return; HERO.frag = 1; FRAG.visible = false; FRAG.userData.light.intensity = 0; hud(); flash('✨ 獲得星紋碎片！（1/12）', '#9af4ff'); return; }
-  if (n.kind === 'gate') { location.href = '../星落鎮格局/?from=north'; return; }
+  if (n.kind === 'gate') { import('../資料/過場.js').then(m => m.go('../星落鎮格局/?from=north', 'town')).catch(() => location.href = '../星落鎮格局/?from=north'); return; }
 }
 function toast(t) { toastEl.textContent = t; toastEl.style.opacity = 1; clearTimeout(toast.h); toast.h = setTimeout(() => toastEl.style.opacity = 0, 1900); }
 function flash(t, c) { toastEl.style.color = c; toast(t); setTimeout(() => toastEl.style.color = '', 2000); }
@@ -1241,6 +1242,9 @@ window.__near = () => findNear()?.txt; window.__act = doAct; window.__R = render
 
 // 冒險手冊（魔物圖鑑＋任務日誌）：按鈕放在左上金幣列下面，按 B 也能打開
 import('../資料/冒險手冊.js').then(m => m.mountButton(() => document.getElementById('gold'))).catch(() => {});
+
+// 地圖切換過場：從星落鎮走過來的話，黑幕淡出＋地名；5 秒後先偷偷載入星落鎮
+import('../資料/過場.js').then(m => { m.arrive('meadow'); setTimeout(() => m.prefetch('../星落鎮格局/?from=north'), 5000); }).catch(() => {});
 
 </script>
 <script type="module" src="戰鬥.js"></script>

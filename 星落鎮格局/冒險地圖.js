@@ -47,7 +47,7 @@ function close() { el.style.display = 'none'; }
 el.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) { if (e.target === el) close(); return; }
   if (b.classList.contains('x')) return close();
-  if (b.dataset.go) { toast('🚶 出發！'); setTimeout(() => location.href = b.dataset.go, 300); }
+  if (b.dataset.go) { const pl = /森林/.test(b.dataset.go) ? 'forest' : /草原/.test(b.dataset.go) ? 'meadow' : 'town'; window.__GO ? window.__GO(b.dataset.go, pl) : (location.href = b.dataset.go); }
 });
 addEventListener('keydown', e => { if (el.style.display === 'flex' && e.code === 'Escape') { close(); e.stopImmediatePropagation(); } }, true);
 window.__WORLDMAP = open;

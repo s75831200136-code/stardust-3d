@@ -664,7 +664,7 @@ const hero = new THREE.Group();
 scene.add(hero);
 const P = { x: 0, z: 56, y: 0, vy: 0, yaw: Math.PI, onGround: true, R: 0.6 };
 if (/from=west/.test(location.search)) { P.x = -62; P.z = 0; P.yaw = Math.PI / 2; }
-if (/from=north/.test(location.search)) { P.x = 0; P.z = -62; P.yaw = 0; }   // 從晨星草原回來：站在北門內   // 從迷霧森林回來：站在西門內
+if (/from=north/.test(location.search)) { P.x = 0; P.z = -30; P.yaw = 0; }   // 北門內側正中間是星門紀念碑：站到碑的南邊（鎮內這側），鏡頭才不會卡在拱門或碑裡   // 從晨星草原回來：站在北門內   // 從迷霧森林回來：站在西門內
 
 // ════════ 輸入：鍵盤／滑鼠／觸控 ════════
 const keys = {};
@@ -672,6 +672,7 @@ addEventListener('keydown', e => { keys[e.code] = true; if (e.code === 'KeyE' ||
 addEventListener('keyup', e => keys[e.code] = false);
 let camYaw = 0, camPitch = 0.32, camDist = 11;
 if (/from=west/.test(location.search)) camYaw = -Math.PI / 2;
+if (/from=north/.test(location.search)) camYaw = Math.PI;   // 從草原回來：鏡頭朝鎮內（南）
 const joyEl = document.getElementById('joy'), knob = document.getElementById('knob');
 let joy = { id: null, x: 0, y: 0, cx: 0, cy: 0 }, look = { id: null, lx: 0, ly: 0 };
 const isTouch = matchMedia('(pointer:coarse)').matches;
@@ -1153,9 +1154,9 @@ function tick() {
     h.position.copy(h.parent.worldToLocal(w)); h.updateMatrixWorld(true);
   }
   // 城門外：先擋回來
-  if (P.z < -(HALF - 1.5)) { P.z = -(HALF - 3); if (!window.__toMeadow) { window.__toMeadow = 1; toast('🌾 前往晨星草原……'); setTimeout(() => location.href = '../晨星草原/', 500); } }
+  if (P.z < -(HALF - 1.5)) { P.z = -(HALF - 3); if (!window.__toMeadow) { window.__toMeadow = 1; window.__GO ? window.__GO('../晨星草原/', 'meadow') : (location.href = '../晨星草原/'); } }
   if (P.z > HALF - 1.5) { P.z = HALF - 3; if (!window.__wmCd || performance.now() > window.__wmCd) { window.__wmCd = performance.now() + 3000; window.__WORLDMAP ? window.__WORLDMAP() : toast('🗺️ 冒險地圖'); } }   // 南門：冒險地圖（冒險地圖.js）
-  if (P.x < -(HALF - 1.5)) { P.x = -(HALF - 3); if (!window.__toForest) { window.__toForest = 1; toast('🌲 前往迷霧森林……'); setTimeout(() => location.href = '../迷霧森林/', 500); } }
+  if (P.x < -(HALF - 1.5)) { P.x = -(HALF - 3); if (!window.__toForest) { window.__toForest = 1; window.__GO ? window.__GO('../迷霧森林/', 'forest') : (location.href = '../迷霧森林/'); } }
   if (window.__WFOG) { const t = performance.now() / 1000; for (const w of window.__WFOG) { w.f.position.z = w.b.z + Math.sin(t * 0.25 + w.p) * 2.5; w.f.position.x = w.b.x + Math.cos(t * 0.18 + w.p) * 1.5; } }
   // 鏡頭
   const tx = P.x, ty = P.y + 2.2, tz = P.z;
@@ -1220,6 +1221,12 @@ window.__cam = () => camYaw; window.__setCam = v => { camYaw = v; lastLook = per
 <script type="module" src="秘店.js"></script>
 <script type="module" src="冒險地圖.js"></script>
 <script type="module" src="任務.js"></script>
+<script type="module">
+// 地圖切換過場：城門、冒險地圖都走 __GO；從別張地圖來的話，黑幕淡出＋地名；5 秒後先偷偷載入森林、草原
+import { go, arrive, prefetch } from '../資料/過場.js';
+window.__GO = go; arrive('town');
+setTimeout(() => { prefetch('../迷霧森林/'); prefetch('../晨星草原/'); }, 5000);
+</script>
 <script type="module" src="引導.js"></script>
 <script type="module">
 // 冒險手冊（魔物圖鑑＋任務日誌）：按鈕放在左上「防具」名牌右邊，按 B 也能打開

@@ -584,5 +584,8 @@ function playIntro(done) {
   el.querySelector('.skip').onclick = e => { e.stopPropagation(); end(); };
   el.onclick = next; el.style.display = 'flex'; next();
 }
-if (S.intro) openHall(false); else { playIntro(() => openHall(false)); }
+if (S.intro && /[?&]from=/.test(location.search)) {   // 從森林、草原回來：直接用原本的勇者進城，不再跳選角畫面
+  document.getElementById('boot')?.remove(); sel = Math.max(0, HEROES.findIndex(h => h.id === S.cur));
+  const h = slots[sel].h; apply(h.id); inGame = true;
+} else if (S.intro) openHall(false); else { playIntro(() => openHall(false)); }
 window.__HEROSEL = { HEROES, S, FORMS, playIntro, apply, openHall, gainExp, pick, enter, slots, cycleForm, snap: () => { snap = true; } };   // 測試用
