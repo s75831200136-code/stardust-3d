@@ -1538,6 +1538,27 @@ for (const [x, z] of [[8.5, 31], [8.5, 25]]) {
   DUMMIES.push({ g, x, z, wob: 0 });
 }
 label('練習靶', 8.5, 3.6, 28, '#ffe27a', 0.8);
+// ════════ 廣場的木長椅（2026-12-23）：4 張面向噴泉；椅子上有人忘了東西（書、紅圍巾、紙袋麵包） ════════
+{ const g0 = scene.children.length, wood = new THREE.MeshLambertMaterial({ color: 0x9a6a3e }), iron = new THREE.MeshLambertMaterial({ color: 0x2e2e36 });
+  const add = (par, geo, m, x, y, z, rx = 0, ry = 0, rz = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.rotation.set(rx, ry, rz); par.add(o); return o; };
+  const EXTRA = { 22.5: 'book', 157.5: 'scarf', 202.5: '', 292.5: 'bread' };
+  for (const deg of [22.5, 157.5, 202.5, 292.5]) { const a = deg * Math.PI / 180, R = 15.5, x = R * Math.cos(a), z = R * Math.sin(a);
+    const b = new THREE.Group(); b.position.set(x, 0, z); b.rotation.y = Math.atan2(-x, -z); scene.add(b);   // 椅子的 +z 朝噴泉
+    for (let i = 0; i < 3; i++) add(b, new THREE.BoxGeometry(1.8, 0.06, 0.15), wood, 0, 0.48, -0.17 + i * 0.17);          // 坐板 3 條
+    for (let i = 0; i < 2; i++) add(b, new THREE.BoxGeometry(1.8, 0.14, 0.05), wood, 0, 0.72 + i * 0.22, -0.3 - i * 0.03, -0.12);   // 椅背 2 條
+    for (const sx of [-0.78, 0.78]) { add(b, new THREE.BoxGeometry(0.06, 0.48, 0.06), iron, sx, 0.24, 0.17); add(b, new THREE.BoxGeometry(0.06, 1.0, 0.06), iron, sx, 0.5, -0.3, -0.12);
+      add(b, new THREE.BoxGeometry(0.06, 0.05, 0.56), iron, sx, 0.44, -0.04); add(b, new THREE.BoxGeometry(0.06, 0.05, 0.42), iron, sx, 0.66, 0.0); }   // 鐵腳＋扶手
+    const e = EXTRA[deg];
+    if (e === 'book') { add(b, new THREE.BoxGeometry(0.3, 0.06, 0.22), new THREE.MeshLambertMaterial({ color: 0x3a5a9a }), 0.45, 0.54, 0.02, 0, 0.3);
+      add(b, new THREE.BoxGeometry(0.28, 0.045, 0.2), new THREE.MeshLambertMaterial({ color: 0xf4ecd8 }), 0.45, 0.545, 0.02, 0, 0.3); }
+    if (e === 'scarf') { const sm = new THREE.MeshLambertMaterial({ color: 0xc53030 }); add(b, new THREE.BoxGeometry(0.7, 0.03, 0.16), sm, -0.3, 0.53, 0.0, 0, 0.15);
+      add(b, new THREE.BoxGeometry(0.16, 0.4, 0.03), sm, -0.62, 0.34, 0.2, 0.15, 0, 0); }   // 一端垂到椅子前面
+    if (e === 'bread') { add(b, new THREE.CylinderGeometry(0.11, 0.13, 0.26, 8), new THREE.MeshLambertMaterial({ color: 0xc8a070 }), 0.5, 0.64, 0.0);
+      add(b, new THREE.CapsuleGeometry(0.05, 0.22, 3, 6), new THREE.MeshLambertMaterial({ color: 0xd89a50 }), 0.47, 0.79, 0.03, 0, 0, 0.35); }   // 紙袋裡插一條長麵包
+    const c = Math.cos(b.rotation.y), sn = Math.sin(b.rotation.y);
+    queueMicrotask(() => { for (const t of [-0.6, 0, 0.6]) solidCirc(x + c * t, z - sn * t, 0.38); }); }
+  bakeStatic(scene.children.slice(g0));
+}
 // ════════ 噴泉水霧裡的彩虹（2026-12-23）：跟真的彩虹一樣，要「背對太陽」看噴泉才看得到 ════════
 { const IN = 3.3, OUT = 4.1;
   const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false,
