@@ -245,6 +245,18 @@ css.textContent = `
 #battle .bt-go.ready:not(:disabled){animation:goRdy 1.2s ease-in-out infinite;box-shadow:0 0 0 3px #ffe27a,0 0 18px #ffd34a}
 @keyframes goRdy{50%{box-shadow:0 0 0 3px #fff3c0,0 0 30px #ffd34a;transform:scale(1.06)}}
 #battle .bt-opts button.sel{outline:3px solid #ffe27a;outline-offset:1px}
+/* ── 加成條（畫面上方中央，一顆一顆彈出，最後算出總倍率） ── */
+.bt-bonus{position:fixed;left:50%;top:28%;transform:translateX(-50%);z-index:36;display:flex;gap:8px;align-items:center;pointer-events:none;font-family:'Microsoft JhengHei',sans-serif;white-space:nowrap;transition:opacity .4s,transform .4s}
+.bt-bonus.out{opacity:0;transform:translate(-50%,-14px)}
+.bt-bonus span,.bt-bonus em{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:20px;font-size:17px;font-weight:900;color:#fff;font-style:normal;border:2px solid;box-shadow:0 3px 10px #0008;opacity:0;animation:bnIn .35s cubic-bezier(.2,1.7,.4,1) forwards}
+.bt-bonus span b{font:italic 900 19px 'Arial Black',sans-serif}
+.bt-bonus .c{background:linear-gradient(#7a5a10,#4a3406);border-color:#ffe27a}.bt-bonus .c b{color:#ffe27a}
+.bt-bonus .w{background:linear-gradient(#7a3010,#4a1a06);border-color:#ff9a4a}.bt-bonus .w b{color:#ffb27a}
+.bt-bonus .s{background:linear-gradient(#10507a,#06304a);border-color:#7ce8ff}.bt-bonus .s b{color:#9ae8ff}
+.bt-bonus .b{background:linear-gradient(#6a5a10,#3a3006);border-color:#ffd04a}.bt-bonus .b b{color:#ffd04a}
+.bt-bonus em{background:linear-gradient(#fff3c0,#ffd34a);color:#4a2a00;border-color:#fff;font:italic 900 22px 'Arial Black','Microsoft JhengHei',sans-serif;box-shadow:0 0 20px #ffd34a}
+@keyframes bnIn{0%{opacity:0;transform:translateY(16px) scale(.5)}100%{opacity:1;transform:none}}
+@media (max-height:520px){.bt-bonus{top:31%;gap:5px}.bt-bonus span{font-size:12.5px;padding:3px 8px}.bt-bonus span b{font-size:14px}.bt-bonus em{font-size:15px;padding:3px 9px}}
 `;
 document.head.appendChild(css);
 
@@ -309,6 +321,13 @@ function winExtra(reward, right, wrong) {
 }
 function countUp(root) { root.querySelectorAll('.rw-chip b[data-n]').forEach((b, i) => { const to = +b.dataset.n, t0 = performance.now() + 1100 + i * 150;
   const f = now => { const k = Math.min(1, Math.max(0, (now - t0) / 700)); b.textContent = '+' + Math.round(to * (1 - (1 - k) ** 3)); if (k < 1) requestAnimationFrame(f); }; requestAnimationFrame(f); }); }
+// 加成條：把這一擊的加成排成算式（⭐挑戰 ×2 ⚡神速 ×1.2 = ×2.4），不再一堆字疊在一起
+function bonusRibbon(tags, m) {
+  document.querySelector('.bt-bonus')?.remove();
+  const el = document.createElement('div'); el.className = 'bt-bonus';
+  el.innerHTML = tags.map((t, i) => `<span class="${t[2]}" style="animation-delay:${i * 0.14}s">${t[0]}<b>${t[1]}</b></span>`).join('') + (tags.length > 1 ? `<em style="animation-delay:${tags.length * 0.14 + 0.05}s">＝ ×${Math.round(m * 100) / 100}</em>` : '');
+  document.body.appendChild(el); setTimeout(() => el.classList.add('out'), 1700); setTimeout(() => el.remove(), 2200);
+}
 function pop(who, text, color) {   // who：'hero' | 'mon'（位置跟著 3D 角色）
   const r = STAGE.screen(who), p = document.createElement('div'); p.className = 'bt-pop' + (/爆擊/.test(text) ? ' crit' : '') + (who === 'hero' ? ' onhero' : ''); p.textContent = text; p.style.color = color; p.style.setProperty('--dx', (Math.random() * 50 - 25) + 'px');
   p.style.left = (r.x - 40 + Math.random() * 30) + 'px'; p.style.top = (r.y - 30) + 'px';
@@ -453,12 +472,13 @@ async function run({ type, lv, boss = false, first = false, why = '', reward = '
     return t.length ? `<div class="bt-tags">${t.join('')}</div>` : '';
   }
   function bonus(q, r) {
-    let m = 1;
-    if (q.challenge) { m *= 2; B.energy = Math.min(100, B.energy + 25); B.chal = (B.chal || 0) + 1; pop('hero', '⭐ 挑戰成功！', '#ffe27a'); }
-    if (weakS().includes(grpS(q.subj))) { m *= 1.4; pop('mon', '🎯 弱點擊破！', '#ff9a4a'); }
+    let m = 1; const tags = [];
+    if (q.challenge) { m *= 2; B.energy = Math.min(100, B.energy + 25); B.chal = (B.chal || 0) + 1; tags.push(['⭐ 挑戰成功', '×2', 'c']); }
+    if (weakS().includes(grpS(q.subj))) { m *= 1.4; tags.push(['🎯 弱點', '×1.4', 'w']); }
     const lim = Math.min(15000, 5000 + 90 * String(q.q || '').length);   // 題目越長給越多時間
-    if (r.ms && r.ms < lim) { m *= 1.2; B.energy = Math.min(100, B.energy + 5); B.fast = (B.fast || 0) + 1; pop('hero', '⚡ 神速！', '#7ce8ff'); }
-    if (B.charge) { B.charge = false; m *= 1.3; pop('mon', '💥 打斷蓄力！', '#ffd04a'); STAGE.aura?.('mon', 0xffd04a); }
+    if (r.ms && r.ms < lim) { m *= 1.2; B.energy = Math.min(100, B.energy + 5); B.fast = (B.fast || 0) + 1; tags.push(['⚡ 神速', '×1.2', 's']); }
+    if (B.charge) { B.charge = false; m *= 1.3; tags.push(['💥 打斷蓄力', '×1.3', 'b']); STAGE.aura?.('mon', 0xffd04a); }
+    if (tags.length) bonusRibbon(tags, m);
     return m;
   }
   // ── 戰鬥狀態（資料／戰鬥狀態.js）：B.st.h＝勇者身上、B.st.m＝魔物身上；值＝剩幾回合 ──
