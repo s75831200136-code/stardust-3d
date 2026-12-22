@@ -229,6 +229,9 @@ async function makeHero() {
   if (!act.slash) act.slash = act[LOOK.clip] || Object.values(act).find(a => !['idle', 'walk', 'run'].includes(a.getClip().name));
   if (act.slash) { act.slash.setLoop(THREE.LoopOnce); act.slash.clampWhenFinished = true; act.slash.timeScale = 1.7; }
   if (act.run) act.run.timeScale = 1.4;
+  // 施法蓄力動作（2026-12-22 Tripo 替晨生成，骨架跟所有勇者對齊成同一套）：骨頭名稱全部對得上才掛上
+  try { const ex = await loadChar('勇者_施法受擊'), bones = new Set(); gl.scene.traverse(o => o.isBone && bones.add(o.name));
+    ex.animations.forEach(c => { if (!act[c.name] && c.tracks.every(t => bones.has(t.name.split('.')[0]))) act[c.name] = mixer.clipAction(c); }); } catch {}
   let hip = null; gl.scene.traverse(o => { if (!hip && o.isBone && /hip|pelvis/i.test(o.name)) hip = o; });   // 動畫自帶根位移（Hip），每幀釘回原地
   const peak = act.slash ? attackPeak(gl.scene, act.slash) : null;
   heroAnim = { mixer, act, cur: null, hip, peak, raise: act.slash ? attackRaise(gl.scene, act.slash, peak) : null }; play('idle', 0);
@@ -540,7 +543,9 @@ const STAGE = {
     const dim = document.createElement('div'); dim.style.cssText = 'position:fixed;pointer-events:none;opacity:0;transition:opacity .3s;background:radial-gradient(ellipse at 30% 55%,transparent 25%,rgba(4,6,24,.72) 75%)';
     { const r = cv.getBoundingClientRect(); Object.assign(dim.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' }); }
     cv.after(dim); requestAnimationFrame(() => dim.style.opacity = '1');
-    if (A?.act.slash && A.raise != null) { const a = A.act.slash.reset(); a.time = A.raise; a.timeScale = 0; a.fadeIn(0.15).play(); if (A.cur && A.cur !== 'slash') A.act[A.cur]?.fadeOut(0.15); A.cur = 'slash'; }
+    const ca = A?.act.cast;   // 有施法動作：播「起勢→聚氣」那一段（動作的 0.7～2.25 秒）然後停在聚氣姿勢；沒有就定格舉武器
+    if (ca) { ca.reset(); ca.setLoop(THREE.LoopOnce); ca.clampWhenFinished = true; ca.time = 0.7; ca.timeScale = 1.45; ca.fadeIn(0.15).play(); if (A.cur && A.cur !== 'cast') A.act[A.cur]?.fadeOut(0.15); A.cur = 'cast'; }
+    else if (A?.act.slash && A.raise != null) { const a = A.act.slash.reset(); a.time = A.raise; a.timeScale = 0; a.fadeIn(0.15).play(); if (A.cur && A.cur !== 'slash') A.act[A.cur]?.fadeOut(0.15); A.cur = 'slash'; }
     // 魔法陣：外圈、內圈、六芒星、12 顆符文點
     const mc = new THREE.Group(), mm = () => new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, side: THREE.DoubleSide });   // depthTest 關掉：法陣才不會被草蓋住
     mc.add(new THREE.Mesh(new THREE.RingGeometry(1.95, 2.08, 64), mm()), new THREE.Mesh(new THREE.RingGeometry(1.32, 1.4, 64), mm()));
@@ -554,6 +559,7 @@ const STAGE = {
     await tween(1.1, k => {
       mc.scale.setScalar(0.95 * Math.min(1, k * 3.5) * (1 + 0.04 * Math.sin(k * 40))); mc.rotation.z = k * 4;
       mcMats.forEach(m => m.opacity = 0.55 + 0.4 * Math.sin(k * 30)); col2.material.opacity = 0.18 * Math.min(1, k * 2);
+      if (ca && ca.time > 2.25) ca.timeScale = 0;
       h.position.y = 0.35 * Math.min(1, k * 2) + Math.sin(k * 60) * 0.015; camPush = 2.6 * k;
       if (++n % 2 === 0 && k < 0.85) { const a = Math.random() * Math.PI * 2, r = 2.6 + Math.random() * 1.4;
         fly(glowBall(col, 0.35 + Math.random() * 0.3), center(h, 1.4).add(new V(Math.cos(a) * r, (Math.random() - 0.3) * 2.2, Math.sin(a) * r)), center(h, 1.4), 0.32); }
