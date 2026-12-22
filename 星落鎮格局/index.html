@@ -310,7 +310,9 @@ groundPlane(CREEK.x0, CREEK.x1, -120, 120, MAT.bed, -1.6);
 const water = new THREE.Mesh(new THREE.PlaneGeometry(CREEK.x1 - CREEK.x0, 240), MAT.water);
 water.rotation.x = -Math.PI / 2; water.position.set((CREEK.x0 + CREEK.x1) / 2, -0.7, 0); scene.add(water);
 // 溪岸石塊
+{ const g0 = scene.children.length;
 for (let z = -66; z <= 66; z += 6) { if (Math.abs(z) < 6) continue; box(1, 1.6, 5.6, MAT.stone, CREEK.x0 + 0.5, -0.8, z); box(1, 1.6, 5.6, MAT.stone, CREEK.x1 - 0.5, -0.8, z); }
+  bakeStatic(scene.children.slice(g0).filter(o => o.isMesh)); }   // 2026-12-23：78 塊溪岸石合併成 1 次繪製
 
 // ════════ 小發現的音效（2026-12-23）：全部用 WebAudio 現場合成，不用音檔、不花點數 ════════
 // 小發現紀錄（2026-12-23）：冒險手冊「✨ 小發現」分頁用
@@ -537,10 +539,12 @@ function wallSeg(x0, z0, x1, z1, y = 0) {
   const along = w > d, L = along ? w : d;
   for (let t = 1; t < L; t += 3) box(along ? 1.2 : 2.2, 1.2, along ? 2.2 : 1.2, MAT.wall, along ? x0 + t : cx, y + WALL_H + 0.6, along ? cz : z0 + t);
 }
+const WALL_G0 = scene.children.length;
 wallSeg(-HALF, -HALF, -6, -HALF, 0); wallSeg(6, -HALF, HALF, -HALF, 0);     // 北牆（門寬 12）
 wallSeg(-HALF, HALF, -6, HALF); wallSeg(6, HALF, HALF, HALF);               // 南牆
 wallSeg(-HALF, -HALF, -HALF, -6); wallSeg(-HALF, 6, -HALF, HALF);            // 西牆（西門寬 12）
 wallSeg(HALF, -HALF, HALF, HALF);                                            // 東牆
+bakeStatic(scene.children.slice(WALL_G0).filter(o => o.isMesh));   // 2026-12-23：城牆＋約 180 個城垛合併成 1 次繪製（碰撞用 BOXES，不受影響）
 const BLK_GATE = {};
 function gate(z, y, name) {
   const g0 = scene.children.length;
@@ -1728,8 +1732,9 @@ label('練習靶', 8.5, 3.6, 28, '#ffe27a', 0.8);
   const place = (t) => { pads.forEach((p, i) => { E.set(Math.sin(t * 1.1 + p.ph) * 0.05, p.r + Math.sin(t * 0.3 + p.ph) * 0.15, Math.cos(t * 0.9 + p.ph) * 0.05);
       M.compose(V.set(p.x + Math.sin(t * 0.4 + p.ph) * 0.05, WY + Math.sin(t * 1.3 + p.ph) * 0.012, p.z), Q.setFromEuler(E), S.set(p.s, 1, p.s)); PI.setMatrixAt(i, M); });
     PI.instanceMatrix.needsUpdate = true;
-    for (const { g, f } of FL) { g.position.y = WY + 0.04 + Math.sin(t * 1.3 + f.ph) * 0.012; g.rotation.y = t * 0.05 + f.ph; } };
+  };
   place(0); PI.computeBoundingSphere();
+  FL.forEach(({ g, f }) => g.rotation.y = f.ph); bakeStatic(FL.map(o => o.g));   // 花合併成 2 次繪製（花瓣、花心），不再跟著晃
   let acc = 0; TICKS.push((t, dt) => { if (Math.abs(P.x - 37) > 30) return; acc += dt; if (acc < 1 / 20) return; acc = 0; place(t); });
 }
 // ════════ 廣場路口的木頭路標（2026-12-23）：每條路進廣場的地方插一根，箭頭木牌寫著往哪裡走 ════════
