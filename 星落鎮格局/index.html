@@ -80,6 +80,16 @@ import * as THREE from 'three';
 import { GLTFLoader } from '../模型/three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from '../模型/three/examples/jsm/libs/meshopt_decoder.module.js';
 import { villager, villagerTick, lazyNpcModel } from '../資料/村民.js';
+import { mergeGeometries } from '../模型/three/examples/jsm/utils/BufferGeometryUtils.js';
+// 靜態小物件合併（2026-12-23）：木箱、花盆、花圃木框這類一堆小零件，同材質合成一個網格 → 少很多繪製次數（手機平板比較順）
+function bakeStatic(list) { const byMat = new Map();
+  for (const root of list) { root.updateWorldMatrix(true, true); root.traverse(o => { if (!o.isMesh || o.isInstancedMesh) return;
+    let g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(); g.applyMatrix4(o.matrixWorld);
+    for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(k)) g.deleteAttribute(k);
+    if (!g.attributes.uv) g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
+    (byMat.get(o.material) || byMat.set(o.material, []).get(o.material)).push(g); });
+    root.parent?.remove(root); }
+  for (const [mat, gs] of byMat) { const m = new THREE.Mesh(mergeGeometries(gs), mat); m.castShadow = m.receiveShadow = true; scene.add(m); gs.forEach(g => g.dispose()); } }
 const grab = from => scene.children.slice(from).filter(o => !o.isSprite);
 
 // ════════ 基本場景 ════════
@@ -360,12 +370,19 @@ const CREEK_FX = (() => { let sd = 4271; const rr = () => ((sd = (sd * 16807) % 
   const reedMat = new THREE.MeshLambertMaterial({ color: 0x7a9a48, side: THREE.DoubleSide }), tipMat = new THREE.MeshLambertMaterial({ color: 0x8a5a32 });
   const blade = new THREE.PlaneGeometry(0.07, 1.6, 1, 4); blade.translate(0, 0.8, 0);
   const tip = new THREE.CylinderGeometry(0.06, 0.06, 0.32, 5); tip.translate(0, 1.55, 0);
-  const REEDS = [];
+  const REEDS = [], RB = [], RT = [];   // 2026-12-23 v125：改成 InstancedMesh（原本每片葉子一個網格，三百多次繪製）
   for (let z = -62; z <= 62; z += 2.5 + rr() * 4) { if (Math.abs(z) < 6) continue;
-    const side = rr() < 0.5 ? -1 : 1, x = side < 0 ? CREEK.x0 + 1.1 + rr() * 0.5 : CREEK.x1 - 1.1 - rr() * 0.5, g = new THREE.Group(); g.position.set(x, -0.75, z);
-    const n = 5 + (rr() * 4 | 0); for (let i = 0; i < n; i++) { const b = new THREE.Mesh(blade, reedMat), h = 0.7 + rr() * 0.7; b.scale.set(1, h, 1); b.position.set((rr() - 0.5) * 0.5, 0, (rr() - 0.5) * 0.5);
-      b.rotation.set((rr() - 0.5) * 0.3, rr() * 3.14, (rr() - 0.5) * 0.3); g.add(b); if (rr() < 0.45) { const t2 = new THREE.Mesh(tip, tipMat); t2.scale.set(1, h, 1); t2.position.copy(b.position); t2.rotation.copy(b.rotation); g.add(t2); } }
-    scene.add(g); REEDS.push({ g, ph: rr() * 6 }); }
+    const side = rr() < 0.5 ? -1 : 1, x = side < 0 ? CREEK.x0 + 1.1 + rr() * 0.5 : CREEK.x1 - 1.1 - rr() * 0.5, ci = REEDS.length;
+    REEDS.push({ p: new THREE.Vector3(x, -0.75, z), ph: rr() * 6 });
+    const n = 5 + (rr() * 4 | 0); for (let i = 0; i < n; i++) { const h = 0.7 + rr() * 0.7, L = new THREE.Matrix4().compose(new THREE.Vector3((rr() - 0.5) * 0.5, 0, (rr() - 0.5) * 0.5), new THREE.Quaternion().setFromEuler(new THREE.Euler((rr() - 0.5) * 0.3, rr() * 3.14, (rr() - 0.5) * 0.3)), new THREE.Vector3(1, h, 1));
+      RB.push({ ci, L }); if (rr() < 0.45) RT.push({ ci, L }); } }
+  const reedIM = new THREE.InstancedMesh(blade, reedMat, RB.length), tipIM = new THREE.InstancedMesh(tip, tipMat, RT.length);
+  scene.add(reedIM, tipIM);
+  const _cm = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _one = new THREE.Vector3(1, 1, 1), _m = new THREE.Matrix4();
+  const placeReeds = t => { const CM = REEDS.map(r => _cm.clone().compose(r.p, _q.setFromEuler(_e.set(Math.sin(t * 1.1 + r.ph * 1.3) * 0.04, 0, Math.sin(t * 1.4 + r.ph) * 0.06)), _one));
+    RB.forEach((b, i) => reedIM.setMatrixAt(i, _m.multiplyMatrices(CM[b.ci], b.L))); RT.forEach((b, i) => tipIM.setMatrixAt(i, _m.multiplyMatrices(CM[b.ci], b.L)));
+    reedIM.instanceMatrix.needsUpdate = tipIM.instanceMatrix.needsUpdate = true; };
+  placeReeds(0); let reedAcc = 0;
   // ④ 跳魚：勇者在溪邊時，附近偶爾有一條小魚跳出水面（弧線＋水花）
   const fish = new THREE.Group(); { const body = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 6), new THREE.MeshLambertMaterial({ color: 0xf08a3a, emissive: 0x3a1a00 })); body.scale.set(1.6, 0.7, 0.6); fish.add(body);
     const tail = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.3, 4), body.material); tail.rotation.z = Math.PI / 2; tail.position.x = -0.42; fish.add(tail); }
@@ -385,7 +402,7 @@ const CREEK_FX = (() => { let sd = 4271; const rr = () => ((sd = (sd * 16807) % 
   return (t, dt) => {
     TSFX.creek(Math.max(0, Math.abs(P.x - cx) - 3)); rip.offset.y = (rip.offset.y - dt * 0.05) % 1; glint.offset.y = (glint.offset.y - dt * 0.032) % 1; glint.offset.x = Math.sin(t * 0.3) * 0.02;
     gl.material.opacity = 0.35 + Math.sin(t * 2.1) * 0.15; gl.position.y = water.position.y + 0.02;
-    REEDS.forEach(r => { r.g.rotation.z = Math.sin(t * 1.4 + r.ph) * 0.06; r.g.rotation.x = Math.sin(t * 1.1 + r.ph * 1.3) * 0.04; });
+    reedAcc += dt; if (reedAcc > 0.06 && Math.abs(P.x - cx) < 35) { reedAcc = 0; placeReeds(t); }   // 一秒約 16 次、離小溪遠就不動
     // 跳魚：只在勇者靠近溪邊（10 公尺內）時出現
     const nearCreek = Math.abs(P.x - cx) < 10 && Math.abs(P.z) < 64;
     if (fishT < 0) { fishNext -= dt; if (fishNext <= 0 && nearCreek) { fishT = 0; fdir = rr() < 0.5 ? 1 : -1; fz = Math.max(-60, Math.min(60, P.z + (rr() - 0.5) * 14)); if (Math.abs(fz) < 5) fz += 7; fish.visible = true; splash(cx, fz); } }
@@ -571,13 +588,14 @@ slot('稀有商人帳篷', () => {
   // 花圃（2026-12-23 改）：原本是六塊純色方塊、還壓在路上 → 往兩側挪開，做成木框＋泥土＋一排排會隨風擺的花
   { const frameM = M(0x8a5a32), soilM = M(0x5a3a22), stemM = M(0x4a9a3a), leafM = M(0x5aae48);
     const BEDS = []; for (let i = 0; i < 6; i++) BEDS.push({ x: i % 2 ? 58.6 : 45.4, z: -36 - Math.floor(i / 2) * 4, c: fl[i % 4] });
-    const PL = [];
+    const PL = [], BED_M = [];
     BEDS.forEach(b => {
-      for (const [w, d, ox, oz] of [[5.2, 0.18, 0, 1.2], [5.2, 0.18, 0, -1.2], [0.18, 2.58, 2.5, 0], [0.18, 2.58, -2.5, 0]]) box(w, 0.42, d, frameM, b.x + ox, 0.21, b.z + oz, false);
-      box(4.84, 0.34, 2.24, soilM, b.x, 0.17, b.z, false);
+      for (const [w, d, ox, oz] of [[5.2, 0.18, 0, 1.2], [5.2, 0.18, 0, -1.2], [0.18, 2.58, 2.5, 0], [0.18, 2.58, -2.5, 0]]) BED_M.push(box(w, 0.42, d, frameM, b.x + ox, 0.21, b.z + oz, false));
+      BED_M.push(box(4.84, 0.34, 2.24, soilM, b.x, 0.17, b.z, false));
       solidBox(b.x, b.z, 5.2, 2.6);
       for (let r = 0; r < 3; r++) for (let k = 0; k < 7; k++) PL.push({ x: b.x - 2.05 + k * 0.68 + (Math.sin(k * 7.3 + r) * 0.08), z: b.z - 0.7 + r * 0.7, c: b.c, h: 0.45 + ((k * 13 + r * 7) % 5) * 0.06, ph: k * 0.7 + r * 1.9 + b.x });
     });
+    bakeStatic(BED_M);
     const stemG = new THREE.CylinderGeometry(0.025, 0.03, 1, 5); stemG.translate(0, 0.5, 0);
     const leafG = new THREE.SphereGeometry(0.16, 7, 5), headG = new THREE.SphereGeometry(0.13, 8, 6), coreG = new THREE.SphereGeometry(0.06, 6, 5);
     const stems = new THREE.InstancedMesh(stemG, stemM, PL.length), leaves = new THREE.InstancedMesh(leafG, leafM, PL.length), heads = new THREE.InstancedMesh(headG, new THREE.MeshLambertMaterial({ color: 0xffffff }), PL.length), cores = new THREE.InstancedMesh(coreG, M(0xffe07a), PL.length);
@@ -650,7 +668,7 @@ const PLAZA_FX = (() => { let sd = 9137; const rr = () => ((sd = (sd * 16807) % 
   const STALLS = [[11, -11], [-11, -11], [-12, 11], [12, 11]];
   // ① 攤位旁：疊兩層的木箱（上面那箱裝蘋果或麵包）＋木桶＋麻布袋
   const crateM = M(0xa06a3a), slatM = M(0x6a4422), barrelM = M(0x8a5a2e), hoopM = M(0x4a4a50), sackM = M(0xd8c49a);
-  const goods = [0xd83a2a, 0xe8b04a, 0x7ac040, 0xf08a3a];
+  const goods = [0xd83a2a, 0xe8b04a, 0x7ac040, 0xf08a3a], CRATE_G = [], POT_G = [];
   STALLS.forEach(([x, z], i) => { const L = Math.hypot(x, z), tx = -z / L, tz = x / L, ox = x / L, oz = z / L;
     const cx = x + tx * 3.3 + ox * 0.5, cz = z + tz * 3.3 + oz * 0.5, g = new THREE.Group(); g.position.set(cx, 0, cz); g.rotation.y = Math.atan2(tx, tz) + 0.3;
     const crate = (px, py, pz, s, r) => { const c = new THREE.Group(); c.position.set(px, py, pz); c.rotation.y = r;
@@ -666,8 +684,9 @@ const PLAZA_FX = (() => { let sd = 9137; const rr = () => ((sd = (sd * 16807) % 
       const belly = new THREE.Mesh(new THREE.CylinderGeometry(0.47, 0.47, 0.5, 14), barrelM); belly.position.y = 0.58; bar.add(belly);
       for (const yy of [0.18, 0.98]) { const h = new THREE.Mesh(new THREE.TorusGeometry(0.44, 0.03, 5, 16), hoopM); h.rotation.x = Math.PI / 2; h.position.y = yy; bar.add(h); } }
     const sack = new THREE.Mesh(new THREE.SphereGeometry(0.4, 10, 8), sackM); sack.scale.set(1, 0.8, 0.85); sack.position.set(0.4, 0.3, 0.95); sack.castShadow = true; g.add(sack);
-    scene.add(g); solidCirc(cx, cz, 1.4);
+    scene.add(g); CRATE_G.push(g); solidCirc(cx, cz, 1.4);
   });
+  bakeStatic(CRATE_G);
   // ② 路口花盆：四條路進廣場的兩側
   const potM = M(0xb8643a), soilM = M(0x4a3020), leafM = M(0x4a8a3a), petals = [0xff6a8a, 0xffd23a, 0xb08aff, 0xffffff, 0xff8a3a];
   [[-5.6, 18.6], [5.6, 18.6], [-8.5, -16.8], [8.5, -16.8], [18.6, -5.2], [18.6, 5.2], [-18.6, -5.2], [-18.6, 5.2]].forEach(([x, z], i) => {
@@ -678,8 +697,9 @@ const PLAZA_FX = (() => { let sd = 9137; const rr = () => ((sd = (sd * 16807) % 
     const bush = new THREE.Mesh(new THREE.SphereGeometry(0.5, 10, 8), leafM); bush.scale.set(1, 0.7, 1); bush.position.y = 0.95; g.add(bush);
     const pm = M(petals[i % petals.length]);
     for (let j = 0; j < 9; j++) { const a = rr() * 6.28, r = 0.15 + rr() * 0.35, f = new THREE.Mesh(new THREE.SphereGeometry(0.09 + rr() * 0.04, 6, 5), pm); f.position.set(Math.cos(a) * r, 1.05 + rr() * 0.25, Math.sin(a) * r); g.add(f); }
-    scene.add(g); solidCirc(x, z, 0.7);
+    scene.add(g); POT_G.push(g); solidCirc(x, z, 0.7);
   });
+  bakeStatic(POT_G);
   // ③ 鴿子：在石板上啄食；勇者靠近就一起拍翅飛走，飛到廣場另一頭再降落
   const bodyM = M(0x8e96a4), neckM = new THREE.MeshLambertMaterial({ color: 0x4a7a7a, emissive: 0x1a2a3a }), headM = M(0x9aa2b0), beakM = M(0xe0a040), wingM = M(0x7a828e);
   const freeSpot = (avoidX, avoidZ) => { for (let k = 0; k < 40; k++) { const a = rr() * 6.28, r = 9.5 + rr() * 8, x = Math.cos(a) * r, z = Math.sin(a) * r;
