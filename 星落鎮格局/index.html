@@ -1505,6 +1505,58 @@ for (const [x, z] of [[8.5, 31], [8.5, 25]]) {
   DUMMIES.push({ g, x, z, wob: 0 });
 }
 label('練習靶', 8.5, 3.6, 28, '#ffe27a', 0.8);
+// ════════ 旅店門口的小狗（2026-12-23）：平常趴在小窩裡、尾巴搖搖、頭跟著勇者轉；按「丟球給小狗」→ 球飛出去，小狗跑去叼回來放在你腳邊 ════════
+{ const HX = 46.6, HZ = 42.2, hy = ground(HX, HZ);
+  const furM = new THREE.MeshLambertMaterial({ color: 0xd08a3a }), whiteM = new THREE.MeshLambertMaterial({ color: 0xfaf3e6 }), darkM = new THREE.MeshLambertMaterial({ color: 0x2a1a10 });
+  { const bed = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.2, 8, 18), new THREE.MeshLambertMaterial({ color: 0x8a3a4a })); bed.rotation.x = Math.PI / 2; bed.position.set(HX, hy + 0.14, HZ); scene.add(bed);
+    const pad = new THREE.Mesh(new THREE.CircleGeometry(0.55, 16), new THREE.MeshLambertMaterial({ color: 0xc8a0a8 })); pad.rotation.x = -Math.PI / 2; pad.position.set(HX, hy + 0.08, HZ); scene.add(pad);
+    const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.15, 0.12, 12), new THREE.MeshLambertMaterial({ color: 0x3a7ad8 })); bowl.position.set(HX + 0.9, hy + 0.06, HZ - 0.5); scene.add(bowl); }
+  const dog = new THREE.Group(); scene.add(dog);
+  const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.2, 0.42, 4, 10), furM); body.rotation.x = Math.PI / 2; body.position.y = 0.36; dog.add(body);
+  const belly = new THREE.Mesh(new THREE.CapsuleGeometry(0.15, 0.3, 4, 8), whiteM); belly.rotation.x = Math.PI / 2; belly.position.set(0, 0.3, 0.04); dog.add(belly);
+  const head = new THREE.Group(); head.position.set(0, 0.58, 0.36); dog.add(head);
+  { const h = new THREE.Mesh(new THREE.SphereGeometry(0.17, 12, 10), furM); head.add(h);
+    const snout = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 8), whiteM); snout.scale.set(1, 0.8, 1.3); snout.position.set(0, -0.04, 0.14); head.add(snout);
+    const nose = new THREE.Mesh(new THREE.SphereGeometry(0.03, 6, 5), darkM); nose.position.set(0, -0.01, 0.255); head.add(nose);
+    for (const sx of [-1, 1]) { const e = new THREE.Mesh(new THREE.SphereGeometry(0.025, 6, 5), darkM); e.position.set(sx * 0.07, 0.04, 0.14); head.add(e);
+      const ear = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.16, 4), furM); ear.position.set(sx * 0.1, 0.17, -0.02); ear.rotation.z = -sx * 0.3; head.add(ear); } }
+  const tail = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.28, 5), furM); tail.geometry.translate(0, 0.14, 0); tail.position.set(0, 0.45, -0.38); tail.rotation.x = -0.7; dog.add(tail);
+  const legs = []; for (const [x, z] of [[-0.1, 0.2], [0.1, 0.2], [-0.1, -0.2], [0.1, -0.2]]) { const l = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.04, 0.24, 6), furM); l.geometry.translate(0, -0.12, 0); l.position.set(x, 0.26, z); dog.add(l); legs.push(l); }
+  dog.scale.setScalar(1.25);
+  const ball = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 10), new THREE.MeshLambertMaterial({ color: 0xd8f040, emissive: 0x2a3000 })); ball.visible = false; scene.add(ball);
+  let dx = HX, dz = HZ, yaw = Math.PI, state = 'rest', t0 = 0, bFrom = new THREE.Vector3(), bTo = new THREE.Vector3(), fetches = 0, spin = 0;
+  const lineFree = (x0, z0, x1, z1) => { const L = Math.hypot(x1 - x0, z1 - z0); for (let d = 0.5; d <= L; d += 0.5) { const x = x0 + (x1 - x0) * d / L, z = z0 + (z1 - z0) * d / L; if (blockedAt(x, z, 0.3) || x < 41.5 || x > 67 || z < 6 || z > 47) return false; } return true; };
+  const A = { x: HX, z: HZ, r: 3.2, btn: '🎾 丟球給小狗', act: () => {
+    if (state !== 'rest' && state !== 'wait') return; FIND('dog');
+    let ax = P.x - HX, az = P.z - HZ, L = Math.hypot(ax, az) || 1; ax /= L; az /= L; let ok = null;
+    for (const da of [0, 0.5, -0.5, 1, -1, 1.6, -1.6, 2.4, -2.4, Math.PI]) for (const r of [8, 6, 4.5]) { if (ok) break; const c = Math.cos(da), s2 = Math.sin(da), vx = ax * c - az * s2, vz = ax * s2 + az * c, tx = P.x + vx * r, tz = P.z + vz * r;
+      if (lineFree(P.x, P.z, tx, tz) && lineFree(dx, dz, tx, tz)) ok = [tx, tz]; }
+    if (!ok) { toast('🐶 這裡太擠了，換個空曠一點的地方丟吧！'); return; }
+    bFrom.set(P.x, P.y + 1.4, P.z); bTo.set(ok[0], ground(ok[0], ok[1]) + 0.11, ok[1]); ball.visible = true; state = 'throw'; t0 = 0; try { TSFX.flap(); } catch (e) {} } };
+  ACTS.push(A);
+  TICKS.push((t, dt) => {
+    if (Math.hypot(P.x - HX, P.z - HZ) > 45 && state === 'rest') return;
+    const gy = ground(dx, dz), toP = Math.atan2(P.x - dx, P.z - dz), dP = Math.hypot(P.x - dx, P.z - dz);
+    let run = 0, target = null;
+    if (state === 'throw') { t0 += dt / 0.7; const k = Math.min(1, t0); ball.position.lerpVectors(bFrom, bTo, k); ball.position.y += Math.sin(k * Math.PI) * 2.5; if (k >= 1) state = 'chase'; if (t0 > 0.25 && state === 'throw') { target = [bTo.x, bTo.z]; run = 5.5; } }
+    if (state === 'chase') { target = [bTo.x, bTo.z]; run = 5.5; if (Math.hypot(bTo.x - dx, bTo.z - dz) < 0.5) { state = 'back'; try { TSFX.giggle(); } catch (e) {} } }
+    if (state === 'back') { target = [P.x, P.z]; run = 5; if (dP < 1.4) { state = 'wait'; fetches++; ball.position.set(dx + Math.sin(yaw) * 0.6, gy + 0.11, dz + Math.cos(yaw) * 0.6);
+        toast(fetches % 5 === 0 ? '🐶 汪汪！小狗玩得好開心，在你腳邊轉圈圈！' : '🐶 汪！小狗把球叼回來，放在你腳邊了'); if (fetches % 5 === 0) spin = 1.4; t0 = 0; } }
+    if (state === 'wait') { t0 += dt; A.x = dx; A.z = dz; if (t0 > 9 || dP > 12) { state = 'home'; ball.visible = false; } }
+    if (state === 'home') { target = [HX, HZ]; run = 2.2; if (Math.hypot(HX - dx, HZ - dz) < 0.3) { state = 'rest'; A.x = HX; A.z = HZ; } }
+    if (target) { const want = Math.atan2(target[0] - dx, target[1] - dz); let d = want - yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); yaw += d * Math.min(1, dt * 10);
+      const nx = dx + Math.sin(yaw) * run * dt, nz = dz + Math.cos(yaw) * run * dt; if (!blockedAt(nx, nz, 0.3)) { dx = nx; dz = nz; } else { yaw += 0.8; } }
+    else if (state === 'rest' || state === 'wait') { if (dP < 9) { let d = toP - yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); yaw += d * Math.min(1, dt * 3); } }
+    if (spin > 0) { spin -= dt; yaw += dt * 9; }
+    if (state === 'back' || (state === 'chase' && false)) ball.position.set(dx + Math.sin(yaw) * 0.42, gy + 0.62, dz + Math.cos(yaw) * 0.42);   // 叼在嘴裡
+    const moving = !!target, k = t * (run > 4 ? 18 : 10);
+    dog.position.set(dx, gy + (moving && run > 4 ? Math.abs(Math.sin(k)) * 0.08 : 0), dz); dog.rotation.y = yaw;
+    legs.forEach((l, i) => l.rotation.x = moving ? Math.sin(k + (i === 0 || i === 3 ? 0 : Math.PI)) * 0.7 : 0);
+    const lying = state === 'rest' && dP > 6; body.position.y = lying ? 0.24 : 0.36; head.position.y = lying ? 0.42 : 0.58; legs.forEach(l => l.visible = !lying);
+    tail.rotation.z = Math.sin(t * (dP < 6 || state !== 'rest' ? 16 : 3)) * (dP < 6 || state !== 'rest' ? 0.6 : 0.2);
+    head.rotation.y = moving ? 0 : THREE.MathUtils.clamp(Math.atan2(Math.sin(toP - yaw), Math.cos(toP - yaw)), -0.8, 0.8);
+  });
+}
 // ════════ 觀測台望遠鏡（2026-12-23）：按「看望遠鏡」→ 圓形望遠鏡畫面，看一個真實星座＋一句小知識；可以換下一個 ════════
 { const TX = 8, TZ = -41, ty = ground(TX, TZ);
   const brass = new THREE.MeshLambertMaterial({ color: 0xc9a227, emissive: 0x2a1e00 }), navy = new THREE.MeshLambertMaterial({ color: 0x1a3a5c }), legM = new THREE.MeshLambertMaterial({ color: 0x5a3e26 });
