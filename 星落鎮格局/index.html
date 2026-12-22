@@ -1505,6 +1505,20 @@ for (const [x, z] of [[8.5, 31], [8.5, 25]]) {
   DUMMIES.push({ g, x, z, wob: 0 });
 }
 label('練習靶', 8.5, 3.6, 28, '#ffe27a', 0.8);
+// ════════ 跑步揚塵（2026-12-23）：在泥土路、廣場上跑步，腳邊揚起一小團一小團的塵土 ════════
+{ const tex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    r.addColorStop(0, 'rgba(240,228,200,1)'); r.addColorStop(0.5, 'rgba(232,215,182,0.55)'); r.addColorStop(1, 'rgba(225,205,170,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
+  const POOL = []; for (let i = 0; i < 28; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, opacity: 0 })); s.visible = false; scene.add(s); POOL.push({ s, t: 9, vx: 0, vz: 0 }); }
+  let px = P.x, pz = P.z, cd = 0, pi = 0;
+  const onDirt = (x, z) => Math.hypot(x, z) < 15.5 || ROADS.some(r => x > r.x0 && x < r.x1 && z > r.z0 && z < r.z1);
+  TICKS.push((t, dt) => {
+    const sp = Math.hypot(P.x - px, P.z - pz) / Math.max(dt, 1e-3); px = P.x; pz = P.z; cd -= dt;
+    if (sp > 10 && sp < 30 && P.onGround && cd <= 0 && onDirt(P.x, P.z)) { cd = 0.11;
+      const D = POOL[pi++ % POOL.length]; D.t = 0; D.vx = (Math.random() - 0.5) * 0.8; D.vz = (Math.random() - 0.5) * 0.8; D.s.visible = true; D.s.position.set(P.x + (Math.random() - 0.5) * 0.4, P.y + 0.35, P.z + (Math.random() - 0.5) * 0.4); }
+    for (const D of POOL) { if (D.t > 0.8) { if (D.s.visible) D.s.visible = false; continue; } D.t += dt; const k = D.t / 0.8;
+      D.s.position.x += D.vx * dt; D.s.position.z += D.vz * dt; D.s.position.y += dt * 0.45; D.s.scale.setScalar(0.5 + k * 1.3); D.s.material.opacity = 0.8 * (1 - k); }
+  });
+}
 // ════════ 旅店門口的小狗（2026-12-23）：平常趴在小窩裡、尾巴搖搖、頭跟著勇者轉；按「丟球給小狗」→ 球飛出去，小狗跑去叼回來放在你腳邊 ════════
 { const HX = 46.6, HZ = 42.2, hy = ground(HX, HZ);
   const furM = new THREE.MeshLambertMaterial({ color: 0xd08a3a }), whiteM = new THREE.MeshLambertMaterial({ color: 0xfaf3e6 }), darkM = new THREE.MeshLambertMaterial({ color: 0x2a1a10 });
