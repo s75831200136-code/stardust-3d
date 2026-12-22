@@ -117,7 +117,7 @@ function show() { const { npc, pages, i } = T;
   box.innerHTML = `<div class="nm">${npc.name}</div><div class="tx">${pages[i]}</div><div class="nx">${i < pages.length - 1 ? `▶ 下一句（${i + 1}/${pages.length}）` : '✔ 結束對話'}</div>`;
   box.style.display = 'block'; }
 function talk(n) {
-  if (T && T.npc === n) { if (++T.i >= T.pages.length) return end(); return show(); }
+  if (T && T.npc === n) { if (++T.i >= T.pages.length) { end(); dispatchEvent(new CustomEvent('talkdone', { detail: n.name })); return; } return show(); }   // talkdone：新手引導用
   document.getElementById('dlg').style.display = 'none';
   T = { npc: n, pages: pagesOf(n), i: 0 }; show();
 }
