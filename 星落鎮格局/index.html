@@ -1506,6 +1506,39 @@ for (const [x, z] of [[8.5, 31], [8.5, 25]]) {
   DUMMIES.push({ g, x, z, wob: 0 });
 }
 label('練習靶', 8.5, 3.6, 28, '#ffe27a', 0.8);
+// ════════ 十二時辰日晷（2026-12-23）：北路東邊草地上的石頭日晷，晷針朝北；看日晷會告訴你現在是哪個時辰 ════════
+{ const DX = 17, DZ = -24, dy = ground(DX, DZ);
+  const G = new THREE.Group(); G.position.set(DX, dy, DZ); scene.add(G);
+  const stoneM = new THREE.MeshLambertMaterial({ color: 0xa8a49c }), stoneD = new THREE.MeshLambertMaterial({ color: 0x8a867e });
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.7, 0.25, 16), stoneD); base.position.y = 0.12; G.add(base);
+  const col = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.6, 0.85, 12), stoneM); col.position.y = 0.67; G.add(col);
+  const top = new THREE.Mesh(new THREE.CylinderGeometry(1.08, 0.95, 0.14, 24), stoneM); top.position.y = 1.16; G.add(top);
+  const HRS = ['子', '丑', '寅', '卯', '辰', '巳', '午', '未', '申', '酉', '戌', '亥'];
+  const c = document.createElement('canvas'); c.width = c.height = 512; { const g = c.getContext('2d'); const R = 256;
+    g.fillStyle = '#d8cfb8'; g.beginPath(); g.arc(R, R, R, 0, 7); g.fill(); g.strokeStyle = '#7a6a4a'; g.lineWidth = 6; g.beginPath(); g.arc(R, R, R - 10, 0, 7); g.stroke(); g.lineWidth = 2; g.beginPath(); g.arc(R, R, R - 92, 0, 7); g.stroke();
+    g.fillStyle = '#4a3a22'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = 'bold 54px "Microsoft JhengHei", sans-serif';
+    // 午（中午）在北邊晷針影子最短處的對面 → 貼圖上「午」朝北（畫布上方 = −z）；12 格順時針
+    for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2 + Math.PI; const x = R + Math.sin(a) * (R - 52), y = R - Math.cos(a) * (R - 52);
+      g.save(); g.translate(x, y); g.rotate(a); g.fillText(HRS[i], 0, 0); g.restore();
+      const a2 = a + Math.PI / 12; g.beginPath(); g.moveTo(R + Math.sin(a2) * (R - 92), R - Math.cos(a2) * (R - 92)); g.lineTo(R + Math.sin(a2) * (R - 12), R - Math.cos(a2) * (R - 12)); g.stroke(); }
+    g.fillStyle = '#c9a227'; g.beginPath(); g.arc(R, R, 14, 0, 7); g.fill(); }
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+  const face = new THREE.Mesh(new THREE.CircleGeometry(1.0, 32), new THREE.MeshLambertMaterial({ map: tex })); face.rotation.x = -Math.PI / 2; face.position.y = 1.235; G.add(face);
+  // 晷針：銅色三角板，斜邊朝北（−z）
+  const sh = new THREE.Shape(); sh.moveTo(0, 0); sh.lineTo(0.85, 0); sh.lineTo(0.85, 0.5); sh.closePath();   // 斜邊往北升高，指向北極星
+  const gn = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: 0.04, bevelEnabled: false }), new THREE.MeshLambertMaterial({ color: 0xb8862e, emissive: 0x221400 }));
+  gn.rotation.y = Math.PI / 2; gn.position.set(-0.02, 1.24, 0.4); gn.castShadow = true; G.add(gn);
+  solidCirc(DX, DZ, 1.6);
+  const FACTS = ['日晷靠太陽的影子看時間：太陽從東邊升起、西邊落下，影子就從西邊慢慢轉到東邊。',
+    '古時候一天分成 12 個時辰，一個時辰等於現在的 2 個小時。',
+    '「午時」是中午 11 點到 1 點，太陽最高、影子最短。「子時」是半夜 11 點到 1 點。',
+    '晷針要對準北極星的方向，斜的角度剛好等於當地的緯度（台灣大約 23～25 度）。',
+    '陰天和晚上沒有太陽，日晷就沒辦法用了，所以古人還發明了「漏刻」（用水滴計時）。'];
+  let fi = 0;
+  ACTS.push({ x: DX, z: DZ, r: 2.8, btn: '☀️ 看日晷', act: () => { const h = new Date().getHours(), k = Math.floor(((h + 1) % 24) / 2);
+      toast(`🕰️ 現在是「${HRS[k]}時」（${(k * 2 + 23) % 24} 點～${(k * 2 + 1) % 24} 點）。${FACTS[fi]}`); fi = (fi + 1) % FACTS.length; FIND('sundial'); } });
+  G.traverse(o => { if (o.isMesh && o !== gn) o.receiveShadow = true; });
+}
 // ════════ 南路旁的野餐墊（2026-12-23）：格子野餐墊、野餐籃（裡面有謎語紙條）、倒下的空心木頭裡住著一隻松鼠 ════════
 { const PX = -11, PZ = 31, py = ground(PX, PZ);
   const PK = new THREE.Group(); PK.position.set(PX, py, PZ); PK.rotation.y = 0.35; scene.add(PK);
