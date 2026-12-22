@@ -448,6 +448,7 @@ async function run({ type, lv, boss = false, first = false, why = '', reward = '
   PANEL.addEventListener('click', onPot);
   const name = boss ? '星焰獅王' : type;
   const wrongPct = boss ? 0.19 : 0.09;
+  const COUNTER = boss ? 0.35 : 0.5;   // 答對後魔物反擊的傷害倍率：一般魔物是答錯一下的一半；首領本來就打很痛，反擊只算 35%
   const ARM = wornArmor(), DEF = ARM ? ARM.def : 0;   // 開打時讀一次穿著的防具
 
   function drawBars() {
@@ -546,18 +547,18 @@ async function run({ type, lv, boss = false, first = false, why = '', reward = '
   }
   async function heroHit(mult) { const tier = B.combo >= 8 ? 3 : B.combo >= 5 ? 2 : 1; await STAGE.slash(dealer(mult, tier), tier);   // 連擊越高刀數越多（總傷害不變，分成幾下）
     if (B.st.h.freeze) { delete B.st.h.freeze; drawBars(); } }   // 凍僵：用掉一次
-  // 魔物攻擊（答錯）
-  async function monHit() {
-    B.wrongStreak++;
-    const rage = [1, 1.2, 1.4, 1.6][Math.min(3, B.wrongStreak - 1)];
+  // 魔物攻擊：答錯＝正面攻擊；counter＝答對後魔物還活著的「反擊」（每回合魔物都會出手一次，傷害一半、不累積怒氣）
+  async function monHit(counter = false) {
+    if (!counter) B.wrongStreak++;
+    const rage = counter ? COUNTER : [1, 1.2, 1.4, 1.6][Math.min(3, B.wrongStreak - 1)];
     const raw = Math.min(baseHp() * 0.25, baseHp() * wrongPct * rage * (1 + Math.max(0, lvGap) * 0.05)) * MD.taken;   // 防禦能力：少扣血
     const dmg = Math.max(1, Math.round(raw * stIn() / (1 + DEF / 100))), blocked = Math.round(raw) - dmg;   // 防具：傷害 ÷ (1 + 防禦%)
-    if (rage > 1) pop('mon', `怒氣 ×${rage}`, '#ff9a6a');
+    if (counter) pop('mon', '⚔️ 反擊！', '#ffb07a'); else if (rage > 1) pop('mon', `怒氣 ×${rage}`, '#ff9a6a');
     if (B.st.h.shield) { delete B.st.h.shield; await (fn => STAGE.monAttack(fn))(() => { pop('hero', '🛡️ 守護擋下！', '#7cc8ff'); STAGE.aura?.('hero', 0x7cc8ff); drawBars(); }); delete B.st.m.freeze; await wait(350); return; }   // 守護：整下擋掉
     if (Math.random() < MD.dodge) { await STAGE.monAttack(() => { pop('hero', '🌀 閃避！', '#7ce8ff'); }); await wait(350); return; }   // 閃避能力
     await STAGE.monAttack(() => { SFX.hit(); H.hp = Math.max(0, H.hp - dmg); pop('hero', '-' + dmg + (blocked > 0 ? `（🛡 擋下 ${blocked}）` : ''), '#ff6a6a'); drawBars(); hurtFlash(dmg / maxHp()); });
     delete B.st.m.freeze;   // 魔物的凍僵用掉
-    { const ail = MON_AIL[type]; if (ail && H.hp > 0 && Math.random() < (AIL_RATE.mon)) { await wait(250); addSt('h', ail[0], ail[1]); } }   // 魔物的招式附帶狀態
+    { const ail = MON_AIL[type]; if (ail && H.hp > 0 && Math.random() < (AIL_RATE.mon) * (counter ? 0.5 : 1)) { await wait(250); addSt('h', ail[0], ail[1]); } }   // 魔物的招式附帶狀態
     await wait(350);
   }
   // 灼燒（龍息破）
@@ -645,6 +646,7 @@ async function run({ type, lv, boss = false, first = false, why = '', reward = '
       mult *= bonus(q, r);   // 挑戰題、弱點、神速、打斷蓄力
       if (first && B.i === 1) { mult *= 1.5; pop('hero', '先攻！', '#ffe27a'); }
       await wait(350); await heroHit(mult); gainBuffs(comeback);
+      if (B.hp > 0 && H.hp > 0) { await wait(250); await monHit(true); }   // 每回合魔物都會出手：答對後還活著就反擊
     } else {
       B.wrong++; (B.hist ||= []).push(false); B.combo = 0; SFX.no();
       await monHit(); B.charge = false;
