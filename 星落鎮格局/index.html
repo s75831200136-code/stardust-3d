@@ -234,7 +234,11 @@ function cyl(rt, rb, h, mat, x, y, z, seg = 20) {
   m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; scene.add(m); return m;
 }
 const ALL_LB = [];   // 所有名牌：太靠近鏡頭時淡出（不然會變超大字擋住畫面）
-function fadeLabels() { for (const s of ALL_LB) s.material.opacity = Math.min(1, Math.max(0, (s.position.distanceTo(camera.position) - 4) / 4)); }
+// 2026-12-23：遠處的名牌也淡出（不然隔著房子一整排疊在一起）。小名牌（店家、村民）離勇者 26~36 公尺淡掉；大地標名牌 55~70 公尺
+const LB_FAR = new THREE.Vector3();
+function fadeLabels() { const hp = typeof P !== 'undefined' ? LB_FAR.set(P.x, P.y, P.z) : camera.position;
+  for (const s of ALL_LB) { const near = (s.position.distanceTo(camera.position) - 4) / 4, big = (s.userData.sz || 1) >= 1, d = Math.hypot(s.position.x - hp.x, s.position.z - hp.z);
+    const far = big ? (70 - d) / 15 : (36 - d) / 10; s.material.opacity = Math.min(1, Math.max(0, Math.min(near, far))); } }   // 只動透明度，不動 visible（其他模組可能自己藏名牌）
 function label(text, x, y, z, color = '#ffffff', size = 1) {
   const c = document.createElement('canvas'); const g = c.getContext('2d');
   g.font = 'bold 44px "Microsoft JhengHei","PingFang TC",sans-serif';
@@ -244,7 +248,7 @@ function label(text, x, y, z, color = '#ffffff', size = 1) {
   g.fillStyle = color; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, w / 2, 37);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false }));
-  s.scale.set(w / 72 * 1.1 * size, 1.1 * size, 1); s.position.set(x, y, z); s.renderOrder = 10; scene.add(s); ALL_LB.push(s); return s;
+  s.scale.set(w / 72 * 1.1 * size, 1.1 * size, 1); s.position.set(x, y, z); s.renderOrder = 10; s.userData.sz = size; scene.add(s); ALL_LB.push(s); return s;
 }
 
 // ════════ 地形：高度函式（平台、石階、小溪、石橋） ════════
