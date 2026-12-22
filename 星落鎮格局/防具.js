@@ -21,6 +21,16 @@ const saveHeroes = () => { try { localStorage.setItem('stardust3d-heroes-v1', JS
 
 // 讓形態系統知道「穿上第 i 階防具＝解鎖第 i 套外觀」
 H.FORMS.sword.forEach((fm, i) => { if (i > 0) fm.armor = i; });
+// 其他勇者的第 4 階：天璇星神鎧專屬 Tripo 模型（模型/角色/勇者_<勇者名>_天璇星神鎧_動作.glb）；有檔的才加進形態清單
+const TIANXUAN = { mage: '星辰法師', knight: '鋼盾騎士', assassin: '月影刺客', berserker: '狂焰鬥士' };
+for (const [id, nm] of Object.entries(TIANXUAN)) if (H.FORMS[id] && !H.FORMS[id].some(fm => fm.armor === 4))
+  H.FORMS[id].push({ lv: 60, f: `勇者_${nm}_天璇星神鎧_動作`, name: '天璇星神鎧', armor: 4 });
+// 穿的防具有專屬模型 → 形態指到那一套；脫掉或換成沒有模型的防具 → 回到原本形態
+function syncForm(h, a) {
+  if (h === 'sword') { H.S.form[h] = a ? a.tier : 0; return; }
+  const fs = H.FORMS[h] || [], ai = a ? fs.findIndex(fm => fm.armor === a.tier && fm.f) : -1;
+  if (ai >= 0) H.S.form[h] = ai; else if (fs[H.S.form[h]]?.armor) H.S.form[h] = 0;
+}
 
 const cur = () => H.S.cur;
 const worn = () => byId(A.worn[cur()]);
@@ -31,7 +41,7 @@ function wear(id, quiet) {
   const a = byId(id), h = cur();
   if (a) A.worn[h] = id; else delete A.worn[h];
   H.S.armor[h] = a ? a.tier : 0;
-  if (hasLook()) H.S.form[h] = a ? a.tier : 0;
+  syncForm(h, a);
   saveA(); saveHeroes(); H.apply(h);
   if (quiet) return;
   if (!a) toast('🧥 脫下防具，換回旅行布衣');
@@ -126,7 +136,7 @@ if (window.__FORM) window.__FORM.cycle = cycle;
 
 // 換勇者（殿堂進入世界）後，把那位勇者穿著的防具同步回去
 const apply0 = H.apply;
-H.apply = id => { const a = byId(A.worn[id]); H.S.armor[id] = a ? a.tier : 0; if (id === 'sword') H.S.form[id] = a ? a.tier : 0; apply0(id); renderChip(); };
+H.apply = id => { const a = byId(A.worn[id]); H.S.armor[id] = a ? a.tier : 0; syncForm(id, a); apply0(id); renderChip(); };
 renderChip();
 window.__ARMOR = { ARMORS, A, wear, open, cycle, get worn() { return worn(); } };
 

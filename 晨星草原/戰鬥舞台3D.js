@@ -95,7 +95,7 @@ function init() {
 let lastPh = -1;
 function size() { if (!R) return; const w = box.clientWidth, h = box.clientHeight, pn = box.querySelector('.panel'), ph = Math.min(h * 0.6, pn ? pn.offsetHeight : 0) * 0.8; lastPh = pn ? pn.offsetHeight : 0;
   R.setSize(w, h, false); cam.aspect = w / (h + ph); cam.setViewOffset(w, h + ph, 0, ph, w, h); cam.updateProjectionMatrix();   // 畫面中心移到答題面板上方
-  cam.userData.base = new THREE.Vector3(0, 2.6, w / h < 1 ? 21 : 13.5); }
+  cam.userData.base = new THREE.Vector3(0, 2.6, w / h < 1 ? 19.6 : h < 520 ? 13.5 : 12.4); }   // 平板／電腦比以前近一點，勇者的臉和裝備看得清楚；手機橫放畫面矮，維持原距離（不然腳會被答題面板擋住）
 
 function fit(gl, height, rotY) {
   const m = gl.scene;
@@ -120,6 +120,7 @@ async function makeHero() {
   const f = L.f || files[+(localStorage.getItem('stardust3d-outfit') || 0) % files.length]; LOOK = L;
   const gl = await clone(await loadChar(f).catch(() => loadChar('勇者_動作')));
   const g = fit(gl, 2.6, Math.PI / 2 - Math.PI);   // 模型正面是 -Z → 轉向 +X（面對魔物）
+  addRim(gl.scene);   // 淡淡的輪廓光：暗場景也看得清楚勇者的身形
   const mixer = new THREE.AnimationMixer(gl.scene), act = {}; gl.animations.forEach(c => act[c.name] = mixer.clipAction(c));
   if (!act.slash) act.slash = act[LOOK.clip] || Object.values(act).find(a => !['idle', 'walk', 'run'].includes(a.getClip().name));
   if (act.slash) { act.slash.setLoop(THREE.LoopOnce); act.slash.clampWhenFinished = true; act.slash.timeScale = 1.7; }
@@ -129,6 +130,13 @@ async function makeHero() {
   if (!LOOK.id || LOOK.id === 'sword') holdSword(gl.scene);   // 只有星落勇者要另外掛劍，其他勇者模型自帶武器
   return g;
 }
+// 勇者輪廓光（Fresnel）：越靠近邊緣越亮的淡青白光，只加在勇者和他的劍上；同一份材質只改一次
+const RIM_C = new THREE.Color(0xbfe8ff);
+function addRim(root) { root.traverse(o => { if (!o.isMesh) return; (Array.isArray(o.material) ? o.material : [o.material]).forEach(mt => {
+  if (!mt || mt.userData.rim || !('emissive' in mt)) return; mt.userData.rim = 1;
+  mt.onBeforeCompile = sh => { sh.uniforms.uRimC = { value: RIM_C }; sh.fragmentShader = 'uniform vec3 uRimC;\n' + sh.fragmentShader.replace('#include <opaque_fragment>',
+    'outgoingLight += uRimC * 0.42 * pow(1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0), 2.6);\n#include <opaque_fragment>'); };
+  mt.customProgramCacheKey = () => 'heroRim'; mt.needsUpdate = true; }); }); }
 // 勇者手上的劍：有裝備就拿裝備的劍，沒有就拿星落之劍（模型的劍已拿掉，不掛會變空手揮）
 let swordSrc = null, LOOK = {};
 function holdSword(root) {
@@ -139,7 +147,7 @@ function holdSword(root) {
     const m = src.clone(true); m.updateMatrixWorld(true);
     const bb = new THREE.Box3().setFromObject(m), sz = bb.getSize(new THREE.Vector3()), c = bb.getCenter(new THREE.Vector3()), k = 1.3 / Math.max(sz.x, sz.y, sz.z);
     m.scale.setScalar(k); m.position.set(-c.x * k, -bb.min.y * k - 1.3 * 0.12, -c.z * k); m.traverse(o => { if (o.isMesh) o.castShadow = true; });
-    const wrap = new THREE.Group(); wrap.add(m); hand.updateMatrixWorld(true); const ws = new THREE.Vector3(); hand.getWorldScale(ws); wrap.scale.set(1 / ws.x, 1 / ws.y, 1 / ws.z); hand.add(wrap); });
+    const wrap = new THREE.Group(); wrap.add(m); hand.updateMatrixWorld(true); const ws = new THREE.Vector3(); hand.getWorldScale(ws); wrap.scale.set(1 / ws.x, 1 / ws.y, 1 / ws.z); addRim(m); hand.add(wrap); });
 }
 // 魔物跳躍移動（沒有走路骨架的魔物不再像在冰上滑行）：hops 下、每下有高度、身體前傾
 function hopX(obj, to, dur, hops = 2, hgt = 0.45) { const from = obj.position.x, dir = Math.sign(to - from) || 1, b = obj.userData.body;

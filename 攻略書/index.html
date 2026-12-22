@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1230">
+<title>星塵勇者 3D・勇者冒險攻略書</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<nav class="top" id="nav">
+  <a class="logo" href="#cover">📕 勇者攻略書</a>
+  <a class="ch" href="#c1" style="--c:var(--c1)">① 出發</a>
+  <a class="ch" href="#c2" style="--c:var(--c2)">② 戰鬥</a>
+  <a class="ch" href="#c3" style="--c:var(--c3)">③ 圖鑑</a>
+  <a class="ch" href="#c4" style="--c:var(--c4)">④ 地圖</a>
+  <a class="ch" href="#c5" style="--c:var(--c5)">⑤ 裝備</a>
+  <a class="ch" href="#c6" style="--c:var(--c6)">⑥ 題型</a>
+  <a class="ch" href="#c7" style="--c:var(--c7)">⑦ 祕技</a>
+</nav>
+
+<!-- ════════ 封面 ════════ -->
+<header class="cover" id="cover">
+  <span class="badge">STARDUST HERO 3D ・ 勇者專用</span>
+  <h1><small>星塵勇者 3D</small>勇者冒險攻略書</h1>
+  <p class="sub">打敗魔物的武器不是劍，是你的腦袋。<br>這本書把戰鬥的祕密、每一隻魔物的招式、三張地圖的寶箱，還有題庫裡的解題絕招，全部攤開給你看。</p>
+  <div class="ring" id="ring"></div>
+  <a class="go" href="#toc">翻開攻略 ▼</a>
+  <p class="meta">收錄：7 種魔物＋1 位首領・3 張地圖・19 個寶箱・10 種戰鬥狀態・24 道精選題</p>
+</header>
+
+<main>
+
+<!-- ════════ 目錄 ════════ -->
+<section class="chap rv" id="toc" style="--c:var(--navy2)">
+  <div class="band"><div class="no">📜</div><div><h2>目錄</h2><p>想先看哪一章？點一下就跳過去</p></div></div>
+  <div class="inner">
+    <div class="grid" style="--w:300px">
+      <a class="card" href="#c1" style="text-decoration:none;border-color:var(--c1)"><div class="ic">🌟</div><b class="n">第 1 章　冒險出發</b><div class="d">星核的故事、怎麼操作、6 位勇者誰適合你</div></a>
+      <a class="card" href="#c2" style="text-decoration:none;border-color:var(--c2)"><div class="ic">⚔️</div><b class="n">第 2 章　戰鬥大全</b><div class="d">答題攻擊的規則、傷害加成、必殺技、10 種狀態</div></a>
+      <a class="card" href="#c3" style="text-decoration:none;border-color:var(--c3)"><div class="ic">👾</div><b class="n">第 3 章　魔物圖鑑</b><div class="d">7 種魔物的招式、弱點、掉落，還有首領星焰獅王</div></a>
+      <a class="card" href="#c4" style="text-decoration:none;border-color:var(--c4)"><div class="ic">🗺️</div><b class="n">第 4 章　地圖攻略</b><div class="d">星落鎮、晨星草原、迷霧森林的路線、寶箱、謎題答案</div></a>
+      <a class="card" href="#c5" style="text-decoration:none;border-color:var(--c5)"><div class="ic">🛡️</div><b class="n">第 5 章　裝備與道具</b><div class="d">武器、防具、藥水、秘笈、合成材料</div></a>
+      <a class="card" href="#c6" style="text-decoration:none;border-color:var(--c6)"><div class="ic">🧠</div><b class="n">第 6 章　題型挑戰區</b><div class="d">24 道題庫真題，自己先答，再看解題絕招</div></a>
+      <a class="card" href="#c7" style="text-decoration:none;border-color:var(--c7)"><div class="ic">🗝️</div><b class="n">第 7 章　勇者祕技</b><div class="d">高手才知道的 16 個小祕密＋冒險進度清單</div></a>
+    </div>
+  </div>
+</section>
+
+<!-- ════════ 第 1 章 ════════ -->
+<section class="chap rv" id="c1" style="--c:var(--c1)">
+  <div class="band"><div class="no">1</div><div><h2>冒險出發</h2><p>先認識這個世界，再挑一位勇者</p></div></div>
+  <div class="inner">
+    <h3>星核的故事</h3>
+    <div class="secret" style="padding-left:62px"><b class="t">很久很久以前……</b>
+      天空中有一顆守護世界的<b>「星核」</b>。它的光讓萬物生長，也讓人們記得學過的每一件事。<br>
+      有一天，<b>深淵惡魔</b>從地底醒來，一口氣打碎了星核。星核碎成 <b>12 片星紋碎片</b>，散落到世界的 12 個角落。<br>
+      星光熄滅前，星核用最後的力量落在星落鎮，選中了 <b>6 位勇者</b>。目標只有一個──<b>找回 12 片星紋碎片，讓星核重新發光！</b></div>
+    <div class="shotgrid">
+      <figure><img src="img/shot_town.webp" alt="星落鎮" loading="lazy"><figcaption>🏘️ 星落鎮：勇者們的家，冒險從這裡出發</figcaption></figure>
+      <figure><img src="img/shot_meadow.webp" alt="晨星草原" loading="lazy"><figcaption>🌾 晨星草原：北門外，有風車、湖泊和花海</figcaption></figure>
+      <figure><img src="img/shot_forest.webp" alt="迷霧森林" loading="lazy"><figcaption>🌲 迷霧森林：西門外，霧裡藏著獅王的咆哮</figcaption></figure>
+    </div>
+
+    <h3>操作方法</h3>
+    <div class="tw"><table>
+      <tr><th>想做的事</th><th>電腦鍵盤</th><th>手機、平板</th></tr>
+      <tr><td>走路／跑步</td><td><b>W A S D</b>　按住 <b>Shift</b> 跑步</td><td>左下搖桿</td></tr>
+      <tr><td>跳</td><td><b>空白鍵</b></td><td>「跳」按鈕</td></tr>
+      <tr><td>轉鏡頭</td><td>拖曳滑鼠；<b>C</b> 鏡頭回正</td><td>右邊畫面拖曳</td></tr>
+      <tr><td>對話、開寶箱、互動</td><td><b>E</b></td><td>靠近時跳出的按鈕</td></tr>
+      <tr><td>揮劍（偷襲先攻！）</td><td><b>J</b></td><td>「⚔ 揮劍」按鈕</td></tr>
+      <tr><td>冒險手冊（魔物圖鑑＋任務日誌）</td><td><b>B</b></td><td>左上「📖 冒險手冊」</td></tr>
+      <tr><td>勇者殿堂（換勇者）</td><td><b>H</b>（在星落鎮）</td><td>左上勇者名牌</td></tr>
+      <tr><td>換裝、換形態</td><td><b>Q</b>（在星落鎮）</td><td>—</td></tr>
+      <tr><td>全螢幕／音樂</td><td><b>F</b>／<b>M</b></td><td>右邊兩個圓按鈕</td></tr>
+    </table></div>
+    <div class="tip"><b class="t">裝備了不同武器，J 鍵會變！</b>弓＝射箭（自動瞄準前方 30 公尺內）、迴旋鏢＝丟出去再飛回來、炸彈＝往前丟，2 秒後爆炸、盾牌＝<b>按住 J</b> 舉盾。</div>
+
+    <h3>選一位勇者</h3>
+    <p>6 位勇者的 10 項能力加起來<b>都是 1000</b>：誰都能破關，只是打法不一樣。每升 1 級，10 項能力都 +6%。在星落鎮按 <b>H</b> 就能換人（等級分開算，<b>金幣大家共用</b>）。</p>
+    <figure><img src="img/shot_hall.webp" alt="勇者殿堂" loading="lazy"><figcaption>勇者殿堂：點一下能力，看它在戰鬥裡的用途</figcaption></figure>
+    <div class="grid" style="--w:330px" id="heroes"></div>
+    <details style="--c:var(--c1)"><summary>📊 10 項能力在戰鬥裡有什麼用？</summary><div>
+      <div class="tw"><table>
+        <tr><th>能力</th><th>用途</th><th>能力 100 時</th></tr>
+        <tr><td>❤️ 生命</td><td>血量，能撐幾次答錯</td><td>—</td></tr>
+        <tr><td>⚔ 攻擊</td><td>答對時的傷害</td><td>—</td></tr>
+        <tr><td>🛡 防禦</td><td>答錯時少扣血</td><td>防禦 160 只受 71% 傷害；55 要受 143%</td></tr>
+        <tr><td>💨 速度</td><td>沒偷襲也能先攻的機率、野外移動</td><td>10%（速度 140 → 30%）</td></tr>
+        <tr><td>💥 爆擊</td><td>答對時打出 1.5 倍傷害的機率</td><td>12%</td></tr>
+        <tr><td>🌀 閃避</td><td>答錯時整個躲開攻擊的機率</td><td>8%</td></tr>
+        <tr><td>🔥 連擊</td><td>連續答對的傷害加成上限</td><td>最多 +32%</td></tr>
+        <tr><td>✨ 智慧</td><td>必殺技能量累積速度</td><td>答對 3 題集滿</td></tr>
+        <tr><td>💚 回復</td><td>野外與勝利後回血的速度</td><td>勝利回 10% 血</td></tr>
+        <tr><td>🍀 幸運</td><td>勝利時多拿一份金幣的機率</td><td>15%</td></tr>
+      </table></div></div></details>
+  </div>
+</section>
+
+<!-- ════════ 第 2 章 ════════ -->
+<section class="chap rv" id="c2" style="--c:var(--c2)">
+  <div class="band"><div class="no">2</div><div><h2>戰鬥大全</h2><p>答對＝攻擊，答錯＝被打。但高手知道的不只這樣</p></div></div>
+  <div class="inner">
+    <h3>一場戰鬥怎麼進行</h3>
+    <div class="flow">
+      <div class="st"><span class="k">1</span><b>碰到魔物</b><span>偷偷從背後碰到，或揮劍打中＝先攻</span></div>
+      <div class="st"><span class="k">2</span><b>答題</b><span>一般魔物 8 題、首領 14 題。<b>點選項就直接送出</b></span></div>
+      <div class="st"><span class="k">3</span><b>答對 → 攻擊</b><span>勇者揮劍，魔物扣血</span></div>
+      <div class="st"><span class="k">4</span><b>答錯 → 被打</b><span>魔物出招，還會看到正確答案和解說</span></div>
+      <div class="st"><span class="k">5</span><b>結算</b><span>打倒拿經驗、金幣、材料</span></div>
+    </div>
+    <h4>戰鬥畫面看這裡</h4>
+    <div class="anno" id="anno">
+      <img src="img/shot_battle.webp" alt="戰鬥畫面" style="border-radius:14px;border:3px solid #fff;box-shadow:0 4px 16px #0004;width:100%">
+    </div>
+    <ol class="legend">
+      <li><b>勇者血條</b>，下面那條細的是<b>必殺技能量</b></li>
+      <li><b>魔物血條</b>和等級</li>
+      <li><b>🎯 弱點科目</b>：答對這科傷害 ×1.4</li>
+      <li><b>題號進度點</b>：綠＝答對、紅＝答錯</li>
+      <li>這題的<b>科目</b>和單元</li>
+      <li><b>⚡ 神速條</b>：條還沒跑完就答對 ×1.2</li>
+      <li><b>選項</b>：按下去就送出，想清楚再點！</li>
+      <li><b>🏃 逃跑</b>：不想打可以跑，沒有懲罰</li>
+    </ol>
+    <div class="shotgrid">
+      <figure><img src="img/shot_right.webp" alt="答對" loading="lazy"><figcaption>⭕ 答對了！勇者衝上去揮劍</figcaption></figure>
+      <figure><img src="img/shot_explain.webp" alt="答錯解說" loading="lazy"><figcaption>❌ 答錯會被打，但馬上看到正確答案和解說。錯的題目會記進錯題本，之後再考你</figcaption></figure>
+    </div>
+
+    <h3>傷害加成：怎麼一刀打出 8 倍？</h3>
+    <div class="tw"><table>
+      <tr><th>加成</th><th>條件</th><th>傷害</th><th>額外好處</th></tr>
+      <tr><td>🤫 先攻</td><td>偷襲成功或揮劍打中魔物才開打</td><td>第 1 題 <b>×1.5</b>（弓手 ×2）</td><td>—</td></tr>
+      <tr><td>🔥 連擊</td><td>連續答對</td><td>每多 1 題 <b>+8%</b>，最多 +32%（看連擊能力）</td><td>連 5 題揮 2 刀、連 8 題揮 3 刀</td></tr>
+      <tr><td>⭐ 挑戰題</td><td>題目面板發金光（比平常難一級）</td><td><b>×2</b></td><td>能量 +25；<b>答錯也只受一半傷害</b></td></tr>
+      <tr><td>🎯 弱點科目</td><td>這題剛好是魔物的弱點科目</td><td><b>×1.4</b></td><td>—</td></tr>
+      <tr><td>⚡ 神速</td><td>神速條跑完前答對（5 秒＋題目越長越多，最多 15 秒）</td><td><b>×1.2</b></td><td>能量 +5</td></tr>
+      <tr><td>💥 打斷蓄力</td><td>魔物 💢 蓄力時答對</td><td><b>×1.3</b></td><td>魔物的重擊被打斷</td></tr>
+      <tr><td>💥 爆擊</td><td>看運氣（爆擊能力）</td><td><b>×1.5</b></td><td>—</td></tr>
+    </table></div>
+    <div class="calc" id="calc">
+      <h4>🧮 加成疊疊樂：算算看這一刀有多痛</h4>
+      <div class="combo">🔥 連續答對 <b id="cv">1</b> 題<input type="range" id="cr" min="1" max="10" value="1"></div>
+      <div class="tg" id="ctg">
+        <button data-m="1.5" data-n="先攻">🤫 先攻 ×1.5</button>
+        <button data-m="2" data-n="挑戰題">⭐ 挑戰題 ×2</button>
+        <button data-m="1.4" data-n="弱點">🎯 弱點 ×1.4</button>
+        <button data-m="1.2" data-n="神速">⚡ 神速 ×1.2</button>
+        <button data-m="1.3" data-n="打斷蓄力">💢 打斷蓄力 ×1.3</button>
+        <button data-m="1.5" data-n="爆擊">💥 爆擊 ×1.5</button>
+        <button data-m="1.3" data-n="鼓舞">💪 鼓舞 ×1.3</button>
+        <button data-m="1.4" data-n="魔物破甲">💔 魔物破甲 ×1.4</button>
+      </div>
+      <div class="out"><div class="big" id="cbig">×1.00</div><div class="bar"><i id="cbar"></i></div></div>
+      <div class="why" id="cwhy">點上面的按鈕，把加成疊起來！（以連擊能力 100 計算）</div>
+    </div>
+    <div class="tip"><b class="t">全部疊滿會怎樣？</b>理論上連擊 5 題＋挑戰題＋弱點＋神速＋打斷蓄力＋爆擊，一刀是平常的 <b>8.6 倍</b>！最容易湊到的是「弱點＋神速」：看到弱點科目就快速答對。</div>
+
+    <h3>小心！魔物也有戰術</h3>
+    <div class="grid" style="--w:250px">
+      <div class="card"><div class="ic">💢</div><b class="n">蓄力</b><div class="d">每 4 題的第 4 題（第 4、8、12 題），魔物會蓄力。<b>答對就打斷</b>它（還 ×1.3），<b>答錯會吃 1.8 倍重擊</b>。</div></div>
+      <div class="card"><div class="ic">😡</div><b class="n">怒氣</b><div class="d">連續答錯，魔物越打越痛：第 2 題 ×1.2、第 3 題 ×1.4、之後 ×1.6。答對一題就消氣。</div></div>
+      <div class="card"><div class="ic">☠️</div><b class="n">附帶狀態</b><div class="d">被打中時，有 45% 機率中魔物的招式狀態（首領 60%）。每種魔物都不一樣，看第 3 章。</div></div>
+      <div class="card"><div class="ic">💨</div><b class="n">題目用完</b><div class="d">題目全部答完還沒打倒，魔物會<b>逃走</b>，沒有獎勵。所以每一題都要拚！</div></div>
+    </div>
+
+    <h3>✨ 必殺技</h3>
+    <p>每答對一題，能量條會漲（能力 100 的勇者<b>答對 3 題就集滿</b>）。集滿後出現閃亮的「✨ 必殺技」按鈕，<b>每場只能用一次</b>，按了不用答題就直接放招！</p>
+    <div class="shotgrid">
+      <figure><img src="img/shot_ult_pick.webp" alt="選擇必殺技" loading="lazy"><figcaption>三招選一招；也可以「先不用」，能量會保留</figcaption></figure>
+      <figure><img src="img/shot_ult.webp" alt="曜夜・千刃嵐" loading="lazy"><figcaption>✨ 曜夜・千刃嵐！千把光刃，如暴雨落下</figcaption></figure>
+    </div>
+    <div class="tw"><table>
+      <tr><th>必殺技</th><th>威力</th><th>附加效果</th><th>什麼時候用</th></tr>
+      <tr><td><b>星痕・裂天斬</b><br><small class="mut">一道劍光，劈開夜空</small></td><td>×3.8（一擊最痛）</td><td>❄️ 魔物凍僵 3 回合：下次攻擊傷害減半</td><td>想一刀收尾、或怕下一題答錯</td></tr>
+      <tr><td><b>曜夜・千刃嵐</b><br><small class="mut">千把光刃，如暴雨落下</small></td><td>×3.1，五連擊</td><td>💔 魔物破甲 2 回合：之後你的攻擊 +40%</td><td>魔物血還很多，要接著打</td></tr>
+      <tr><td><b>蒼焰・龍息破</b><br><small class="mut">蒼藍火焰，化作龍形</small></td><td>×2.6</td><td>🔥 之後再燒 2 回合</td><td>長期戰、首領戰</td></tr>
+    </table></div>
+
+    <h3>10 種戰鬥狀態</h3>
+    <p>狀態用「回合」計算：<b>一題結束＝一回合</b>。中毒、灼傷<b>最多扣到剩 1 滴血</b>，不會被狀態直接打倒。</p>
+    <div class="grid" style="--w:250px" id="states"></div>
+
+    <h3>道具、逃跑、輸了怎麼辦</h3>
+    <div class="grid" style="--w:260px">
+      <div class="card"><div class="ic">🎒</div><b class="n">戰鬥中喝藥水</b><div class="d">每題最多一瓶，<b>喝藥水不用答題，魔物也不會趁機攻擊</b>。🪶 鴉羽提示會刪掉 2 個錯的選項；🌠 流星碎晶讓必殺技能量直接充滿。</div></div>
+      <div class="card"><div class="ic">🏃</div><b class="n">逃跑</b><div class="d">隨時可以按逃跑，沒有懲罰。打不贏就先跑，練強了再回來。</div></div>
+      <div class="card"><div class="ic">💫</div><b class="n">輸了（勇者力竭）</b><div class="d">HP 回到一半，<b>不會掉金幣也不會掉經驗</b>。勇者退後、3 秒無敵，魔物也會暈 3 秒。大膽挑戰！</div></div>
+      <div class="card"><div class="ic">🏆</div><b class="n">打贏的獎勵</b><div class="d">經驗 = 6 ＋ 4 × 魔物等級；金幣 = 5 ＋ 6 × 魔物等級；勝利還回 10% 血，並掉合成材料。</div></div>
+    </div>
+    <div class="tip"><b class="t">升級要多少經驗？</b>12 ＋ 8 × 目前等級。Lv1 → 2 要 20、Lv5 → 6 要 52。打一隻 Lv5 魔物就有 26 經驗、35 金幣。</div>
+
+    <h3>題目從哪裡來？</h3>
+    <div class="grid" style="--w:250px">
+      <div class="card"><div class="ic">📈</div><b class="n">魔物越強，題目越難</b><div class="d">Lv1～2 → 難度 2、Lv3～4 → 3、Lv5～6 → 4、Lv7 以上 → 5（最難）。首領固定難度 4，但有 3 題挑戰題。</div></div>
+      <div class="card"><div class="ic">🎭</div><b class="n">主題魔物</b><div class="d">裂晶算獸一半出數學、墨焰詩魄一半出國語古詩、幻音翼龍一半出英文。</div></div>
+      <div class="card"><div class="ic">📒</div><b class="n">錯題本</b><div class="d">答錯的題目會常常回來考你；答對後再隔 1、3、7、14、30 天複習一次，直到真的記住為止。</div></div>
+      <div class="card"><div class="ic">⚙️</div><b class="n">出題設定</b><div class="d">星落鎮左下角「⚙️ 出題設定」可以改年級和科目比例。想挑戰小四題目就去那裡！</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ════════ 第 3 章 ════════ -->
+<section class="chap rv" id="c3" style="--c:var(--c3)">
+  <div class="band"><div class="no">3</div><div><h2>魔物圖鑑</h2><p>知己知彼：每隻魔物的招式、弱點、出沒地點</p></div></div>
+  <div class="inner">
+    <p class="lead">每隻魔物都有<b>自己的招式</b>和<b>待機動作</b>。看牠在原地怎麼動，就知道等一下會怎麼打你。</p>
+    <div class="tip"><b class="t">圖鑑卡怎麼看</b>⭐ 越多越危險。「弱點」科目答對 ×1.4；「主題」代表一場有一半題目出這科。掉落的百分比是打贏時掉出來的機率，另外每隻都有 10% 機率掉<b>蒼穹星砂</b>，而且<b>每場至少掉 1 個材料</b>。</div>
+    <div class="mons" id="mons"></div>
+
+    <h3>👑 首領：星焰獅王</h3>
+    <div class="boss" id="boss">
+      <div class="top">
+        <img src="img/shot_boss_intro.webp" alt="星焰獅王登場" loading="lazy">
+        <div class="info">
+          <h4>星焰獅王</h4>
+          <p style="color:#ffd8a8;margin:2px 0 8px">守護星紋碎片的首領。鬃毛燒著星焰，一聲咆哮就能讓整片森林安靜下來。</p>
+          <p><span class="chip">👑 Lv12</span><span class="chip">📝 14 題</span><span class="chip">⭐ 挑戰題 3 題</span><span class="chip">🎯 弱點：英文</span></p>
+          <p style="font-size:16px">📍 晨星草原・晨星祭壇（高原上）<br>📍 迷霧森林・獅王巢穴（西南最深處）</p>
+          <p style="font-size:16px">🔓 出現條件：在<b>同一張地圖</b>先打倒 <b>4 隻</b>魔物。還不夠就靠近，牠會吼一聲把你推開，還告訴你差幾隻。</p>
+          <p style="font-size:16px">🏆 獎勵：經驗 +80、金幣 +200、星焰鬃毛、蒼穹星砂、<b>獅王焰心</b>（隱藏配方「星君斷空劍」要用！）</p>
+        </div>
+      </div>
+      <div style="padding:0 20px 6px"><p style="margin:12px 0 6px;font-size:17px;color:#ffd27a"><b>迷霧森林的獅王會變身三個階段</b>（血條上有兩條金線）：</p></div>
+      <div class="phases">
+        <div class="ph"><b>第一階段</b><div class="hpbar"><i style="left:66%;right:0"></i></div>血量 100% → 66%<br>招式輪流：🦁 烈焰飛撲（破甲）→ 📢 咆哮衝擊波（虛弱）</div>
+        <div class="ph"><b>第二階段・怒吼</b><div class="hpbar"><i style="left:33%;right:34%"></i></div>血量 66% → 33%<br>攻擊力 ×1.15；招式：咆哮 → 飛撲</div>
+        <div class="ph"><b>最終階段・星焰覺醒</b><div class="hpbar"><i style="left:0;right:67%"></i></div>血量剩 1/3<br>攻擊力 ×1.3；☄️ 星焰流星雨（灼傷）→ 飛撲 → 流星雨</div>
+      </div>
+      <div class="shotgrid" style="padding:0 20px 20px">
+        <figure><img src="img/shot_boss.webp" alt="首領戰" loading="lazy"><figcaption style="color:#ffd8a8">血條下面會預告「下一招」和答錯會中什麼狀態</figcaption></figure>
+        <figure><img src="img/shot_boss_hit.webp" alt="烈焰飛撲" loading="lazy"><figcaption style="color:#ffd8a8">🦁 烈焰飛撲！答錯時獅王會撲過來</figcaption></figure>
+      </div>
+    </div>
+    <div class="secret"><b class="t">打獅王的勇者祕技</b>
+      ① 先把必殺技能量留著，等「最終階段」再放，因為那時候牠最痛。<br>
+      ② 看預告：下一招是「星焰流星雨」時，先喝藥水把血補起來。<br>
+      ③ 弱點是<b>英文</b>，英文題要拚神速。挑戰題答錯只受一半傷害，別害怕。<br>
+      ④ 帶上🪶 鴉羽提示，遇到沒把握的難題用掉它。</div>
+  </div>
+</section>
+
+<!-- ════════ 第 4 章 ════════ -->
+<section class="chap rv" id="c4" style="--c:var(--c4)">
+  <div class="band"><div class="no">4</div><div><h2>地圖攻略</h2><p>上面是北方。寶箱、碎片、謎題答案，全部標出來了</p></div></div>
+  <div class="inner">
+    <div class="legend2">
+      <span>📦 寶箱</span><span>✨ 星紋碎片</span><span>🔥 星燈火種</span><span>🙂 村民</span>
+      <span><b style="color:#c53030">●</b> 魔物（數字是等級）</span><span><b style="color:#d4a017">┅┅</b> 建議路線</span><span>⛰ 坡道</span>
+    </div>
+
+    <h3>🏘️ 星落鎮（主城）</h3>
+    <div class="mapgrid">
+      <div class="mapwrap" id="mapTown"></div>
+      <div>
+        <p>城牆圍成 140 × 140 公尺的正方形，三個城門通往不同的地方：</p>
+        <ul>
+          <li><b>北門</b> → 晨星草原</li>
+          <li><b>西門</b> → 迷霧森林</li>
+          <li><b>南門</b> → 打開「冒險地圖」，<b>直接傳送</b>到草原或森林</li>
+        </ul>
+        <h4>📦 4 個寶箱，共 450 金</h4>
+        <ul class="check" data-g="town">
+          <li data-k="t1">住宅高台角落（西北）：120 金</li>
+          <li data-k="t2">鍛造坊後面（西）：80 金</li>
+          <li data-k="t3">東岸溪邊（東北）：100 金</li>
+          <li data-k="t4">旅店後面（東南角）：150 金</li>
+        </ul>
+        <div class="tip">4 個寶箱剛好 450 金，可以把武器店<b>全部買齊</b>！</div>
+      </div>
+    </div>
+    <h4>🔥 星燈火種 ×7（鎮上的隱藏收集）</h4>
+    <ul class="check" data-g="fire">
+      <li data-k="f1"><span><b>① 橋邊的石縫</b>：走到溪的西岸、石橋南邊，伸手進石縫。</span></li>
+      <li data-k="f2"><span><b>② 屋頂觀星台</b>：從住宅高台的鷹架一路往上跳到屋頂（西北角）。</span></li>
+      <li data-k="f3"><span><b>③ 四盞星燈</b>：照旗子上的星星數 1 → 2 → 3 → 4 點燈（南 → 東 → 北 → 西）。點錯會全部熄掉！全亮後火種掉在噴泉南邊。</span></li>
+      <li data-k="f4"><span><b>④ 智慧之碑</b>：觀測台西邊，答對 3 題。</span></li>
+      <li data-k="f5"><span><b>⑤ 城牆巡邏道</b>：從鍛造坊後面的長梯爬上西牆，走到西北角瞭望台。</span></li>
+      <li data-k="f6"><span><b>⑥ 夜光花</b>：先住旅店到<b>晚上</b>，勇者之泉的劍光會指路到東北角。</span></li>
+      <li data-k="f7"><span><b>⑦ 夜鴉的暗號</b>：問夜鴉 3 題，線索藏在星眠、薄荷、岩爺說的話裡。<details style="margin:6px 0 0;--c:var(--c4)"><summary style="font-size:15px;padding:4px 0">偷看答案</summary><div>紫色、咕咕、7</div></details></span></li>
+    </ul>
+    <div class="secret"><b class="t">七顆火種都找到之後……</b>到觀測塔下的<b>星門</b>連續答對 10 題，星門會永久打開，進入<b>星階試煉塔</b>：第 N 層出 N 年級的題目，從「你的年級 +1」那層開始越級挑戰。第一次通關可以拿到「越級勇者」稱號和披風！</div>
+
+    <h4>📜 鎮民任務</h4>
+    <div class="tw"><table>
+      <tr><th>任務</th><th>找誰</th><th>要做什麼</th><th>獎勵</th></tr>
+      <tr><td>🌾 金麥穗</td><td>市集・小麥</td><td>撿回被風吹散的 3 束金麥穗</td><td>50 金＋星星餅乾 ×3</td></tr>
+      <tr><td>🌿 月光草</td><td>藥水店・薄荷</td><td><b>晚上</b>才看得到的 3 株發藍光的草</td><td>30 金＋小藥水 ×2</td></tr>
+      <tr><td>🍲 熱湯</td><td>旅店・星眠</td><td>把熱湯送去北門給守衛隊長葛隆</td><td>40 金</td></tr>
+      <tr><td>⭐ 星鐵</td><td>武器商・鐵叔</td><td>找回掉在觀測塔附近的星鐵</td><td>60 金</td></tr>
+      <tr><td>🌾 森林的金麥穗</td><td>小麥</td><td>到迷霧森林打倒 3 隻草露史萊姆</td><td>80 金＋星星餅乾 ×5</td></tr>
+      <tr><td>⚒️ 星鐵劍刃</td><td>鐵叔</td><td>帶回強化石 ×2、霧嶺鐵砂 ×2（打岩甲龜）</td><td><b>所有勇者攻擊 +5%</b></td></tr>
+    </table></div>
+    <p class="mut">村民頭上：❗ 有任務可以接、❔ 任務進行中、⭐ 可以回報了。</p>
+
+    <h3>🌾 晨星草原（北門外）</h3>
+    <div class="mapwrap" id="mapMeadow"></div>
+    <div class="mapgrid">
+      <div>
+        <h4>🧭 建議路線</h4>
+        <div class="flow" style="--c:var(--c4)">
+          <div class="st"><span class="k">1</span><b>南邊草地</b><span>打史萊姆練等級</span></div>
+          <div class="st"><span class="k">2</span><b>十字路口</b><span>找石伯學先攻</span></div>
+          <div class="st"><span class="k">3</span><b>古代石環</b><span>小心墨焰詩魄 Lv8</span></div>
+          <div class="st"><span class="k">4</span><b>風之坡道</b><span>西北角，唯一能上高原的路</span></div>
+          <div class="st"><span class="k">5</span><b>晨星祭壇</b><span>挑戰星焰獅王</span></div>
+        </div>
+        <div class="warn"><b class="t">北邊是 12 公尺高的懸崖</b>從正面爬不上去！要從<b>最西邊的風之坡道</b>繞上高原。</div>
+      </div>
+      <div>
+        <h4>📦 寶箱 ×7、✨ 碎片 ×1</h4>
+        <ul class="check" data-g="meadow">
+          <li data-k="m1">南邊草地：40 金</li>
+          <li data-k="m2">花海南邊：晨露藥水 ×2</li>
+          <li data-k="m3">湖邊草地：80 金</li>
+          <li data-k="m4">古樹之丘：100 金</li>
+          <li data-k="m5">🔒 湖心小島：晨露短劍（先完成漁夫任務）</li>
+          <li data-k="m6">🔒 風車後面：麥穗護符（先完成農夫任務）</li>
+          <li data-k="m7">🔒 高原東北角：晨星之盾（上了高原往東走到底）</li>
+          <li data-k="m8">✨ 星紋碎片：<b>晨曦瀑布的水後面</b>！沿著崖壁走進凹洞</li>
+        </ul>
+      </div>
+    </div>
+    <div class="tw"><table>
+      <tr><th>村民</th><th>任務</th><th>獎勵</th></tr>
+      <tr><td>路標老爺爺・石伯</td><td>教你先攻，提醒要先打倒 4 隻魔物</td><td>—</td></tr>
+      <tr><td>農夫・阿穗</td><td>找回 3 隻走失的雞（花海、湖邊、古樹之丘），走到雞旁邊按「抓雞」</td><td>風車倉庫鑰匙 🔑</td></tr>
+      <tr><td>漁夫・湖伯</td><td>帶 3 顆蘋果來（到蘋果樹旁按「搖樹」）</td><td>湖上的<b>踏腳石浮起來</b>，可以走到小島</td></tr>
+      <tr><td>迷路的小孩・小葵</td><td>找星星髮夾（在古樹根部）</td><td>告訴你<b>碎片在瀑布後面</b></td></tr>
+    </table></div>
+
+    <h3>🌲 迷霧森林（西門外）</h3>
+    <div class="mapwrap" id="mapForest"></div>
+    <div class="mapgrid">
+      <div>
+        <h4>🧭 兩條路都能到獅王巢穴</h4>
+        <p><b>西線（數學）</b>：入口 → 霧之林道 → 分岔路 → <b>裂晶石林</b> → 西坡道 → 懸崖 → 泉水 → 巢穴</p>
+        <p><b>東線（國語）</b>：分岔路 → <b>墨色詩碑林</b> → 東坡道 → 懸崖 → 泉水 → 巢穴</p>
+        <div class="tip"><b class="t">林間泉水＋存檔石</b>就在巢穴前面：泉水<b>免費回滿血</b>，存檔石可以手動存檔。打獅王前一定要先來這裡！森林也會每 5 秒自動存檔。</div>
+      </div>
+      <div>
+        <h4>📦 寶箱 ×8、✨ 碎片 ×1</h4>
+        <ul class="check" data-g="forest">
+          <li data-k="w1">入口草地：40 金</li>
+          <li data-k="w2">分岔路西邊：星露小藥水 ×2</li>
+          <li data-k="w3">石林西邊：70 金</li>
+          <li data-k="w4">詩碑林東北：70 金</li>
+          <li data-k="w5">懸崖上：100 金</li>
+          <li data-k="w6">🌫️ 霧中寶箱：<b>霧行斗篷</b>（霧變淡時才出現）</li>
+          <li data-k="w7">💎 石林深處：<b>裂晶護符</b>（數字水晶謎題）</li>
+          <li data-k="w8">🖋️ 大詩碑旁：詩劍墨玉＋強化石 ×2（詩碑謎題）</li>
+          <li data-k="w9">✨ 星紋碎片：<b>空心老樹的樹洞</b>（松鼠奶奶會告訴你）</li>
+        </ul>
+      </div>
+    </div>
+    <h4>🧩 森林謎題（先自己想，真的卡住再看答案）</h4>
+    <div class="grid" style="--w:280px">
+      <div class="card"><div class="ic">💎</div><b class="n">數字水晶</b><div class="d">石林裡有 5 顆刻著數字的水晶，要照「某個規律」的順序碰。順序錯了會全部暗掉。<details style="--c:var(--c4)"><summary>看答案</summary><div>2 → 4 → 6 → 8 → 10（每次 +2）。打開石林深處的寶箱，拿到<b>裂晶護符：攻擊 +5%</b>。</div></details></div></div>
+      <div class="card"><div class="ic">🖋️</div><b class="n">墨字詩碑</b><div class="d">大詩碑上的〈靜夜思〉少了兩個字，森林裡散落著 3 個發橘光的墨字，其中一個是假的。<details style="--c:var(--c4)"><summary>看答案</summary><div>「床前明<b>月</b>光，疑是地上<b>霜</b>」。「日」是假字！</div></details></div></div>
+      <div class="card"><div class="ic">🍄</div><b class="n">星光菇</b><div class="d">採菇少女小苔只要「3 的倍數」的星光菇。菇上寫著 12、14、15、16、20、21。<details style="--c:var(--c4)"><summary>看答案</summary><div>12、15、21。（14、16、20 不是 3 的倍數，採錯 6 秒後會長回來。）獎勵 50 金＋星辰大藥水。</div></details></div></div>
+      <div class="card"><div class="ic">🌫️</div><b class="n">霧中寶箱</b><div class="d">霧之林道中段，有一個寶箱只在霧變淡時才看得到。<details style="--c:var(--c4)"><summary>看答案</summary><div>霧大約每 19 秒變淡一次、持續 7 秒，在林道中段等一下就會出現。裡面是<b>霧行斗篷：戰鬥閃避 +5%</b>。</div></details></div></div>
+    </div>
+    <div class="tw"><table>
+      <tr><th>村民</th><th>任務</th><th>獎勵</th></tr>
+      <tr><td>松鼠奶奶</td><td>抱回 3 隻走失的小松鼠</td><td>120 金＋碎片線索</td></tr>
+      <tr><td>小獵人・阿竹</td><td>打倒 3 隻草露史萊姆</td><td>40 金＋小藥水 ×2</td></tr>
+      <tr><td>迷路的旅人・霧生</td><td>① 點亮林道上的 3 盞霧燈　② 沿著 14 顆藍色發光石找到他的背包</td><td>60 金；背包裡有流星碎晶＋蒼穹星砂，回報再拿 100 金</td></tr>
+      <tr><td>水晶學者・算爺</td><td>數字水晶謎題</td><td>裂晶護符寶箱</td></tr>
+      <tr><td>吟遊詩人・墨白</td><td>詩碑缺字</td><td>詩劍墨玉寶箱</td></tr>
+      <tr><td>採菇少女・小苔</td><td>只採 3 的倍數的星光菇</td><td>50 金＋星辰大藥水</td></tr>
+    </table></div>
+  </div>
+</section>
+
+<!-- ════════ 第 5 章 ════════ -->
+<section class="chap rv" id="c5" style="--c:var(--c5)">
+  <div class="band"><div class="no">5</div><div><h2>裝備與道具</h2><p>金幣要花在刀口上</p></div></div>
+  <div class="inner">
+    <h3>⚔️ 武器店（鐵叔）</h3>
+    <div class="grid" style="--w:200px">
+      <div class="card" style="text-align:center"><img src="img/wpn_sword.webp" alt="" style="height:130px;margin:0 auto;object-fit:contain" loading="lazy"><b class="n">斬星・流光聖劍</b><div class="d">💰 150｜攻擊 +5</div></div>
+      <div class="card" style="text-align:center"><img src="img/wpn_shield.webp" alt="" style="height:130px;margin:0 auto;object-fit:contain" loading="lazy"><b class="n">星紋聖盾</b><div class="d">💰 90｜按住 J 舉盾</div></div>
+      <div class="card" style="text-align:center"><img src="img/wpn_bow.webp" alt="" style="height:130px;margin:0 auto;object-fit:contain" loading="lazy"><b class="n">破曉之弦（弓）</b><div class="d">💰 120｜自動瞄準 30 公尺</div></div>
+      <div class="card" style="text-align:center"><img src="img/wpn_boomerang.webp" alt="" style="height:130px;margin:0 auto;object-fit:contain" loading="lazy"><b class="n">星環飛刃（迴旋鏢）</b><div class="d">💰 60｜丟出去會飛回來</div></div>
+      <div class="card" style="text-align:center"><img src="img/wpn_bomb.webp" alt="" style="height:130px;margin:0 auto;object-fit:contain" loading="lazy"><b class="n">超新星核心（炸彈）</b><div class="d">💰 30｜2 秒後爆炸，不會炸到自己</div></div>
+    </div>
+    <div class="shotgrid">
+      <figure><img src="img/shot_bomb.webp" alt="炸彈" loading="lazy"><figcaption>💣 炸裂岩：每個 +20 金（鎮上 3 處）</figcaption></figure>
+      <figure><img src="img/shot_shield.webp" alt="盾牌" loading="lazy"><figcaption>🛡️ 把星砲台的星球彈反彈回去：每次 +10 金</figcaption></figure>
+      <figure><img src="img/shot_bow.webp" alt="弓" loading="lazy"><figcaption>🏹 射星靶：每次 +5 金；迴旋鏢拿星光寶石：每顆 +10 金</figcaption></figure>
+    </div>
+
+    <h3>🛡️ 防具鋪（岩爺）</h3>
+    <p>答錯時受到的傷害 ÷（1 ＋ 防禦%）。穿上還會<b>換勇者的外觀</b>！</p>
+    <div class="grid" style="--w:200px">
+      <div class="card" style="text-align:center"><img src="img/armor_a1.webp" alt="" style="height:170px;margin:0 auto;object-fit:contain" loading="lazy"><b class="n">霧嶺皮甲 ★★★</b><div class="d">💰 150｜防禦 +10%<br><small class="mut">輕得讓你忘了自己穿著它</small></div></div>
+      <div class="card" style="text-align:center"><img src="img/armor_a2.webp" alt="" style="height:170px;margin:0 auto;object-fit:contain" loading="lazy"><b class="n">晨星騎士鎧 ★★★★</b><div class="d">💰 400｜防禦 +25%<br><small class="mut">胸口那顆星會在黎明前發光</small></div></div>
+      <div class="card" style="text-align:center"><img src="img/armor_a3.webp" alt="" style="height:170px;margin:0 auto;object-fit:contain" loading="lazy"><b class="n">星君星冠鎧 ★★★★★</b><div class="d">💰 900｜防禦 +45%<br><small class="mut">只認可真正不放棄的人</small></div></div>
+      <div class="card" style="text-align:center"><img src="img/armor_a4.webp" alt="" style="height:170px;margin:0 auto;object-fit:contain" loading="lazy"><b class="n">天璇星神鎧 ★★★★★★</b><div class="d">💰 1800｜防禦 +70%<br><small class="mut">頭頂浮現星環的最終之鎧</small></div></div>
+    </div>
+
+    <h3>🧪 藥水與戰鬥道具</h3>
+    <div class="tw"><table>
+      <tr><th>道具</th><th>哪裡買</th><th>價錢</th><th>效果</th></tr>
+      <tr><td>🍪 星星餅乾</td><td>市集・小麥</td><td>12</td><td>回 20% HP</td></tr>
+      <tr><td>🧪 星露小藥水</td><td>藥水店・薄荷</td><td>30</td><td>回 40% HP</td></tr>
+      <tr><td>⚗️ 星辰大藥水</td><td>藥水店・薄荷</td><td>80</td><td>HP 全部回滿</td></tr>
+      <tr><td>🪶 鴉羽提示</td><td>稀有商人・夜鴉</td><td>45</td><td>刪掉 2 個錯的選項</td></tr>
+      <tr><td>🌠 流星碎晶</td><td>稀有商人・夜鴉</td><td>90</td><td>必殺技能量直接充滿</td></tr>
+      <tr><td>🛏️ 住旅店</td><td>星眠旅店</td><td>20</td><td>HP 全滿，白天和晚上互換</td></tr>
+    </table></div>
+
+    <h3>📚 秘笈書庫（墨老）：買了永久有效</h3>
+    <div class="grid" style="--w:240px">
+      <div class="card"><div class="ic">📘</div><b class="n">疾風之書・150</b><div class="d">先攻機率 +10%。古代勇者練習腳步的筆記。</div></div>
+      <div class="card"><div class="ic">📗</div><b class="n">星智之書・200</b><div class="d">必殺技能量累積 +25%。每一頁都畫滿星座。</div></div>
+      <div class="card"><div class="ic">📕</div><b class="n">幸運之書・200</b><div class="d">多拿金幣的機率 +10%。夾著一片四葉草。</div></div>
+      <div class="card"><div class="ic">📒</div><b class="n">錯題複習</b><div class="d">在墨老那裡把錯過的題目再答對，可以拿金幣（每天最多 60 金）。</div></div>
+    </div>
+
+    <h3>⚒️ 合成材料（鍛造坊・岩爺，Lv10 開放）</h3>
+    <p>打魔物掉的材料可以拿去合成藥水和裝備，也可以賣給市集小麥（一階 6 金、二階 15 金、三階 35 金）。合成<b>失敗不扣材料</b>，連續失敗 2 次，下一次一定成功。</p>
+    <div class="tw"><table>
+      <tr><th>材料</th><th>誰會掉</th><th>機率</th></tr>
+      <tr><td>草藥、晨露珠</td><td>草露史萊姆</td><td>45%</td></tr>
+      <tr><td>狼牙、松脂塊／楓火木芯</td><td>裂影狼</td><td>45%／18%</td></tr>
+      <tr><td>強化石、霧嶺鐵砂</td><td>岩甲龜</td><td>18%</td></tr>
+      <tr><td>風羽、雲羽鱗片</td><td>疾風翼獸</td><td>18%</td></tr>
+      <tr><td>琥珀碎片／機械機核</td><td>裂晶算獸</td><td>18%／8%</td></tr>
+      <tr><td>詩劍墨玉</td><td>墨焰詩魄</td><td>8%</td></tr>
+      <tr><td>河光貝殼／風羽</td><td>幻音翼龍</td><td>45%／18%</td></tr>
+      <tr><td>蒼穹星砂</td><td>所有魔物</td><td>10%</td></tr>
+      <tr><td>星焰鬃毛、蒼穹星砂、獅王焰心</td><td>星焰獅王</td><td>打贏一定掉</td></tr>
+    </table></div>
+  </div>
+</section>
+
+<!-- ════════ 第 6 章 ════════ -->
+<section class="chap rv" id="c6" style="--c:var(--c6)">
+  <div class="band"><div class="no">6</div><div><h2>題型挑戰區</h2><p>24 道題庫真題：先自己答，再看解題絕招</p></div></div>
+  <div class="inner">
+    <p class="lead">這些題目都是遊戲題庫裡<b>真的會出現</b>的題目（難度 4～5 級，有些是小四的超前題）。點一個選項作答，答完就會看到解題絕招。</p>
+    <div class="score" id="score">🎯 答對 0 / 0</div>
+    <div class="tabs" id="qtabs">
+      <button data-f="all" class="on">全部</button>
+      <button data-f="math">🔢 數學</button>
+      <button data-f="chinese">📖 國語</button>
+      <button data-f="poetry">🏮 古詩</button>
+      <button data-f="english">🔤 英文</button>
+    </div>
+    <div class="qs" id="qs"></div>
+
+    <h3>題庫裡有哪些單元？</h3>
+    <div class="grid" style="--w:250px">
+      <div class="card"><span class="chip math">🔢 數學・525 題</span><div class="d">加法、減法、位值、乘法、除法、時間與錢幣、三位數加減、分數、小數、周長與面積、單位換算、幾何與空間、規律與推理</div></div>
+      <div class="card"><span class="chip chinese">📖 國語・491 題</span><div class="d">形近字、多音字、近反義詞、標點、關聯詞、成語、病句、譬喻、擬人、誇飾、閱讀理解（30 篇文章）</div></div>
+      <div class="card"><span class="chip poetry">🏮 古詩・56 題</span><div class="d">〈春曉〉〈憫農〉〈江雪〉〈靜夜思〉〈望廬山瀑布〉〈出塞〉〈題西林壁〉〈登鸛雀樓〉……</div></div>
+      <div class="card"><span class="chip english">🔤 英文・469 題</span><div class="d">所有格、can／like 句型、比較級、第三人稱、過去式、be 動詞、代名詞、疑問句、排句子、閱讀</div></div>
+    </div>
+    <div class="tip"><b class="t">遊戲裡還有一種「排句題」</b>：把單字卡依序點下去排成句子，點錯可以按「↺ 重排」。小心！裡面常常藏著一張<b>多出來的干擾卡</b>。</div>
+    <div class="secret"><b class="t">數學答錯時的祕密武器</b>加、減、乘的題目答錯，解說裡會畫出<b>直式</b>，一步一步告訴你哪裡進位、哪裡借位（連遇到 0 的連續借位都會畫）。看懂它，下次就不會錯了。</div>
+  </div>
+</section>
+
+<!-- ════════ 第 7 章 ════════ -->
+<section class="chap rv" id="c7" style="--c:var(--c7)">
+  <div class="band"><div class="no">7</div><div><h2>勇者祕技</h2><p>高手才知道的小祕密</p></div></div>
+  <div class="inner">
+    <div class="secrets">
+      <div class="sk" data-n="01"><b>🤫 從背後用「走」的</b><p>魔物只看得到前方左右各 65 度。從背後慢慢走過去不會被發現；在背後<b>跑步</b>、又離牠 6 公尺內，會被聽到！</p></div>
+      <div class="sk" data-n="02"><b>⚔ 被發現也能先攻</b><p>就算魔物已經在追你，只要在牠面前 3.4 公尺內按 <b>J 揮劍</b>打中，一樣算先攻。</p></div>
+      <div class="sk" data-n="03"><b>❗ 紅色驚嘆號</b><p>魔物頭上跳出紅色 ❗ ＝牠發現你了。跑到牠看得到的距離 1.9 倍以外，牠就會放棄回家。</p></div>
+      <div class="sk" data-n="04"><b>🔴 紅色名牌</b><p>魔物名牌變紅色，代表牠比你高 5 級以上。先去別的地方練等級吧！</p></div>
+      <div class="sk" data-n="05"><b>⏱ 魔物會重生</b><p>打倒的魔物 45 秒後會在原地重生，但你要先離開 25 公尺以上。想刷材料就在附近繞一圈。</p></div>
+      <div class="sk" data-n="06"><b>💢 第 4 題一定要對</b><p>每 4 題的第 4 題魔物會蓄力。答對反而 ×1.3，答錯卻要吃 1.8 倍。這題慢慢想沒關係。</p></div>
+      <div class="sk" data-n="07"><b>💚 答錯後馬上答對</b><p>答錯一題後，下一題答對會得到「再生」：之後 2 回合每回合回 6% 血。</p></div>
+      <div class="sk" data-n="08"><b>🛡️ 連對 5 題送盾牌</b><p>每連續答對 5 題，得到「守護」：完整擋下魔物一次攻擊。連對第 3、8 題還有「鼓舞」攻擊 +30%。</p></div>
+      <div class="sk" data-n="09"><b>⭐ 挑戰題不用怕</b><p>發金光的挑戰題答對傷害 ×2；就算答錯，也只受一半傷害。放心挑戰！</p></div>
+      <div class="sk" data-n="10"><b>✨ 必殺技可以先存著</b><p>按了必殺技還能選「先不用」，能量會保留。留到首領最後階段再放最划算。</p></div>
+      <div class="sk" data-n="11"><b>🧪 喝藥水不會被打</b><p>戰鬥中喝藥水不用答題，魔物也不會攻擊。血少時先喝再答題。</p></div>
+      <div class="sk" data-n="12"><b>💫 輸了不會掉東西</b><p>勇者力竭只會 HP 回到一半，金幣和經驗一點都不會少。勇敢挑戰比你強的魔物！</p></div>
+      <div class="sk" data-n="13"><b>🌙 晚上才找得到的東西</b><p>住一晚旅店（20 金）會變成晚上，月光草和夜光花只在晚上出現。</p></div>
+      <div class="sk" data-n="14"><b>📋 每日委託</b><p>星落鎮廣場東邊、森林存檔石旁的告示板，每天 3 個任務。3 個都領完，加碼 50 金＋流星碎晶！</p></div>
+      <div class="sk" data-n="15"><b>🗺️ 南門是傳送門</b><p>從星落鎮南門出去會打開冒險地圖，可以直接選要去草原還是森林，不用走路。</p></div>
+      <div class="sk" data-n="16"><b>🦁 先打 4 隻再找獅王</b><p>在同一張地圖打倒第 4 隻魔物時會跳出提示，那時候獅王才會接受你的挑戰。</p></div>
+    </div>
+
+    <h3>✅ 我的冒險進度</h3>
+    <p class="mut">打勾會記在這台裝置上，下次打開攻略書還在。</p>
+    <ul class="check" data-g="prog" id="prog">
+      <li data-k="p1">跟鎮長・星語婆婆說話，聽星核的故事</li>
+      <li data-k="p2">第一次「偷偷靠近成功」先攻</li>
+      <li data-k="p3">第一次用出必殺技</li>
+      <li data-k="p4">在冒險手冊裡看過全部 7 種魔物</li>
+      <li data-k="p5">買下第一件防具</li>
+      <li data-k="p6">打倒晨星草原的星焰獅王</li>
+      <li data-k="p7">打倒迷霧森林的星焰獅王（3 階段）</li>
+      <li data-k="p8">找到 2 片星紋碎片（草原瀑布後、森林老樹洞）</li>
+      <li data-k="p9">集滿 7 顆星燈火種，打開星門</li>
+      <li data-k="p10">做完一天的 3 個每日委託</li>
+    </ul>
+    <div style="text-align:center;margin-top:20px"><a class="go" href="../星落鎮格局/" style="display:inline-block;text-decoration:none;font-weight:900;font-size:20px;color:#3a2200;padding:12px 32px;border-radius:40px;background:linear-gradient(#ffe9a0,#f0a020);box-shadow:0 5px 0 #a86a00">⚔️ 回到星落鎮，出發冒險！</a></div>
+  </div>
+</section>
+</main>
+
+<footer><div class="disc">星塵勇者 3D・勇者冒險攻略書<br>內容依照遊戲目前版本整理；遊戲更新後，數字可能會有一點不一樣。</div></footer>
+<button class="totop" id="totop" title="回到最上面">▲</button>
+
+<script src="data.js"></script>
+<script src="maps.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
