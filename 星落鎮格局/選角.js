@@ -587,5 +587,8 @@ function playIntro(done) {
 if (S.intro && /[?&]from=/.test(location.search)) {   // 從森林、草原回來：直接用原本的勇者進城，不再跳選角畫面
   document.getElementById('boot')?.remove(); sel = Math.max(0, HEROES.findIndex(h => h.id === S.cur));
   const h = slots[sel].h; apply(h.id); inGame = true;
-} else if (S.intro) openHall(false); else { playIntro(() => openHall(false)); }
+} else {   // 打開遊戲：先播片頭動畫，再進旁白（第一次）或勇者殿堂
+  const go = () => S.intro ? openHall(false) : playIntro(() => openHall(false));
+  import('./片頭.js').then(m => m.playOpening(go)).catch(go);
+}
 window.__HEROSEL = { HEROES, S, FORMS, playIntro, apply, openHall, gainExp, pick, enter, slots, cycleForm, snap: () => { snap = true; } };   // 測試用
