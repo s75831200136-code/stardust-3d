@@ -275,6 +275,10 @@ css.textContent = `
 @keyframes lvUp{0%{opacity:0;transform:scale(.4)}100%{opacity:1;transform:none}}
 #bt-result>div.lvup{animation:lvGlow 1s ease-out}@keyframes lvGlow{0%{box-shadow:0 0 0 #ffd84a}30%{box-shadow:0 0 70px #ffd84a,0 0 0 6px #ffe27a inset}100%{box-shadow:0 0 36px #ffd84a66}}
 @media (max-height:520px){.rs-exp{margin:4px auto 2px}.rs-exp .lv b{font-size:17px}.rs-lvup b{font-size:20px}.rs-lvup span{font-size:11.5px;padding:1px 8px}}
+/* 選了答案後，確定鈕亮起來提醒「檢查好再按確定」 */
+#battle .bt-go.ready:not(:disabled){animation:goRdy 1.2s ease-in-out infinite;box-shadow:0 0 0 3px #ffe27a,0 0 18px #ffd34a}
+@keyframes goRdy{50%{box-shadow:0 0 0 3px #fff3c0,0 0 30px #ffd34a;transform:scale(1.06)}}
+#battle .bt-opts button.sel{outline:3px solid #ffe27a;outline-offset:1px}
 `;
 document.head.appendChild(css);
 
@@ -592,7 +596,8 @@ async function run({ type, lv, boss = false, first = false, why = '', reward = '
       PANEL.innerHTML = meta + tags + pass + `<div class="bt-q">${esc(q.q)}</div>
         <div class="bt-opts${B.st.h.fog ? ' fog' : ''}">${opts.map((o, i) => `<button data-o="${i}"><i class="on">${i + 1}</i>${esc(o)}</button>`).join('')}</div>
         <div class="bt-row">${potBtns()}${B.energy >= 100 && !B.ultUsed ? '<button class="bt-ult" data-ult>✨ 必殺技</button>' : ''}<button class="bt-run" data-run>🏃 逃跑</button><button class="bt-go" data-go disabled>✔ 確定</button></div>`;
-      PANEL.querySelectorAll('[data-o]').forEach(b => b.onclick = () => { if (sel === +b.dataset.o) { PANEL.querySelector('[data-go]')?.click(); return; } sel = +b.dataset.o; PANEL.querySelectorAll('[data-o]').forEach(x => x.classList.toggle('sel', x === b)); PANEL.querySelector('[data-go]').disabled = false; });
+      PANEL.querySelectorAll('[data-o]').forEach(b => b.onclick = () => { sel = +b.dataset.o;   // 點答案只是「選」，一定要按 ✔ 確定 才送出（養成檢查再送出的習慣）
+        PANEL.querySelectorAll('[data-o]').forEach(x => x.classList.toggle('sel', x === b)); const go = PANEL.querySelector('[data-go]'); go.disabled = false; go.classList.remove('ready'); void go.offsetWidth; go.classList.add('ready'); });
       PANEL.querySelector('[data-run]').onclick = () => res({ run: true });
       PANEL.querySelector('[data-ult]')?.addEventListener('click', () => res({ ult: true }));
       PANEL.querySelector('[data-go]').onclick = () => {

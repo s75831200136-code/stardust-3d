@@ -53,6 +53,8 @@ css.textContent = `
 #evoT .opts{display:grid;grid-template-columns:1fr 1fr;gap:9px}
 #evoT .opts button{text-align:left;display:flex;gap:10px;align-items:center;border-color:#c9a22799;background:linear-gradient(#26366e,#172352)}
 #evoT .opts button i{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:#ffe27a;color:#2a1a00;font-style:normal;font-size:14px}
+#evoT .opts button.sel{outline:3px solid #ffe27a;outline-offset:1px;background:linear-gradient(#3a4a8a,#24306a)}
+#evoT .cf{margin-top:8px}#evoT .cf .go:not(:disabled){box-shadow:0 0 0 3px #ffe27a,0 0 16px #ffd34a}
 #evoT .opts button.ok{background:#1f6a44;border-color:#7cffb0}#evoT .opts button.no{background:#6a1f2a;border-color:#ff7a8a}
 #evoT .score{text-align:center;font-size:15px;color:#ffe27a;margin-top:8px}
 #evoT .exp{margin-top:10px;background:#0008;border-radius:10px;padding:8px 12px;font-size:14.5px;color:#dde}
@@ -109,22 +111,25 @@ export function openTrial(o) {
   }
   function ask(q, gi, qi, sets, right, total, R) {
     return new Promise(res => {
-      const opts = [...q.options].sort(() => Math.random() - 0.5), t0 = performance.now(); let over = false; window.__EVOT_ANS = q.answer;   // 測試用
+      const opts = [...q.options].sort(() => Math.random() - 0.5), t0 = performance.now(); let over = false, cur = -1; window.__EVOT_ANS = q.answer;   // 測試用
       el.innerHTML = `<div class="box"><div class="gates">${GATES.map((g, i) => `<div class="gate ${i === gi ? 'cur' : i < gi ? (right[i] >= Math.ceil(sets[i].length / 2) ? 'done' : 'bad') : ''}"><b>${g.ic} ${g.n}</b>${i < gi ? `答對 ${right[i]}/${sets[i].length}` : i === gi ? `第 ${qi + 1}/${sets[i].length} 題・對 ${right[i]}` : `${sets[i].length} 題`}</div>`).join('')}</div>
         <div class="tm"><i></i></div><div class="q">${esc(q.q)}</div>
         <div class="opts">${opts.map((x, i) => `<button data-i="${i}"><i>${i + 1}</i>${esc(x)}</button>`).join('')}</div>
+        <div class="row cf"><button class="go" disabled>✔ 確定</button></div>
         <div class="score">總共答對 ${total} 題・過關要 ${R.pass}/${R.n}</div></div>`;
       const bar = el.querySelector('.tm i');
-      const tick = () => { if (over) return; const k = 1 - (performance.now() - t0) / 1000 / LIMIT; bar.style.transform = `scaleX(${Math.max(0, k)})`; if (k <= 0) pickIt(-1); else requestAnimationFrame(tick); };
+      const tick = () => { if (over) return; const k = 1 - (performance.now() - t0) / 1000 / LIMIT; bar.style.transform = `scaleX(${Math.max(0, k)})`; if (k <= 0) pickIt(cur); else requestAnimationFrame(tick); };   // 時間到：送出已選的答案（沒選就算錯）
       const pickIt = async i => {
-        if (over) return; over = true; const ok = i >= 0 && opts[i] === q.answer;
+        if (over) return; over = true; el.querySelector('.cf')?.remove(); const ok = i >= 0 && opts[i] === q.answer;
         el.querySelectorAll('.opts button').forEach((b, j) => { b.disabled = true; if (opts[j] === q.answer) b.classList.add('ok'); else if (j === i) b.classList.add('no'); });
         QE.record(q, ok, performance.now() - t0, '進化試煉');
         if (!ok) { el.querySelector('.box').insertAdjacentHTML('beforeend', `<div class="exp"><b>${i < 0 ? '⏱ 時間到！' : '❌ 答錯了'}</b>　正確答案：${esc(q.answer)}<br>${q.exp || q.hint || ''}</div><div class="row"><button class="nx">繼續 ▶</button></div>`);
           el.querySelector('.nx').onclick = () => res(false); }
         else { await wait(700); res(true); }
       };
-      el.querySelectorAll('.opts button').forEach(b => b.onclick = () => pickIt(+b.dataset.i));
+      const go = el.querySelector('.cf .go');   // 點答案只是「選」，按 ✔ 確定 才送出
+      el.querySelectorAll('.opts button').forEach(b => b.onclick = () => { if (over) return; cur = +b.dataset.i; el.querySelectorAll('.opts button').forEach(x => x.classList.toggle('sel', x === b)); go.disabled = false; });
+      go.onclick = () => { if (cur >= 0) pickIt(cur); };
       requestAnimationFrame(tick);
     });
   }
