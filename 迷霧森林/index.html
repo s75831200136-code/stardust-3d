@@ -187,6 +187,7 @@ function cyl(rt, rb, h, mat, x, y, z, seg = 20) {
   const m = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg), mat);
   m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; scene.add(m); return m;
 }
+const FADE_LB = [];   // 小名牌（NPC、魔物）：離遠了淡出，畫面不會一堆名字疊在一起；地標大字不淡出
 function label(text, x, y, z, color = '#ffffff', size = 1) {
   const c = document.createElement('canvas'); const g = c.getContext('2d');
   g.font = 'bold 44px "Microsoft JhengHei","PingFang TC",sans-serif';
@@ -196,8 +197,9 @@ function label(text, x, y, z, color = '#ffffff', size = 1) {
   g.fillStyle = color; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, w / 2, 37);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false }));
-  s.scale.set(w / 72 * 1.1 * size, 1.1 * size, 1); s.position.set(x, y, z); s.renderOrder = 10; scene.add(s); return s;
+  s.scale.set(w / 72 * 1.1 * size, 1.1 * size, 1); s.position.set(x, y, z); s.renderOrder = 10; scene.add(s); if (size < 0.75) FADE_LB.push(s); return s;
 }
+function fadeLabels() { for (const s of FADE_LB) { const d = Math.hypot(s.position.x - P.x, s.position.z - P.z); s.material.opacity = d < 20 ? 1 : Math.max(0, 1 - (d - 20) / 12); } }
 
 
 // ════════════════════════════════════════════════════════════════
@@ -436,7 +438,17 @@ label('獅王巢穴', ALTAR.x, ALTAR_Y + 10, ALTAR.z, '#ffb27a', 1.0);
 { const { x, z } = HOLLOW, y = H(x, z);
   const trunk = new THREE.Mesh(new THREE.CylinderGeometry(2.4, 3.4, 9, 12, 1, true), MAT.wood); trunk.position.set(x, y + 4.5, z); trunk.castShadow = true; scene.add(trunk);
   const hole = new THREE.Mesh(new THREE.CircleGeometry(1.1, 16), MAT.dark); hole.position.set(x + 3.0, y + 1.3, z); hole.rotation.y = Math.PI / 2; scene.add(hole);
-  for (let i = 0; i < 6; i++) { const a = i * 1.05, c = new THREE.Mesh(new THREE.IcosahedronGeometry(2.6 + (i % 3) * 0.6, 0), i % 2 ? MAT.leaf : MAT.leaf2); c.position.set(x + Math.cos(a) * 2.6, y + 9.5 + (i % 3) * 1.2, z + Math.sin(a) * 2.6); c.castShadow = true; scene.add(c); }
+  // 樹冠：14 團「細分＋隨機凹凸」的葉團（不是一顆顆方正多面體），深淺兩色交錯、外圈往下垂
+  const lump = (r, seed) => { const g = new THREE.IcosahedronGeometry(r, 2), p = g.attributes.position, v = new THREE.Vector3();
+    for (let k = 0; k < p.count; k++) { v.fromBufferAttribute(p, k); const n = Math.sin(v.x * 1.7 + seed) * Math.cos(v.y * 2.1 - seed) * Math.sin(v.z * 1.9 + seed * 2);
+      v.multiplyScalar(1 + n * 0.22); v.y *= 0.78; p.setXYZ(k, v.x, v.y, v.z); } g.computeVertexNormals(); return g; };
+  const LV = [0x2f7a3a, 0x3f8c3e, 0x4e9a44].map(c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.9, flatShading: true }));   // 比路邊草地暗一點，跟周圍的森林大樹同色系
+  for (let i = 0; i < 14; i++) { const ring = i < 6 ? 0 : i < 12 ? 1 : 2, a = i * 2.39996, rr = [1.6, 4.0, 0][ring], r = [3.0, 2.4, 3.4][ring] + (i % 3) * 0.35;
+    const c = new THREE.Mesh(lump(r, i * 1.3), LV[i % 3]); c.position.set(x + Math.cos(a) * rr, y + [10.6, 9.0, 12.6][ring] + (i % 2) * 0.5, z + Math.sin(a) * rr);
+    c.rotation.set(i * 0.7, i * 1.1, 0); c.castShadow = true; scene.add(c); }
+  // 垂下來的藤蔓
+  for (let i = 0; i < 9; i++) { const a = i * 0.7 + 0.3, len = 2.2 + (i % 4) * 0.9, v = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.08, len, 4), LV[0]);
+    v.position.set(x + Math.cos(a) * 4.6, y + 8.4 - len / 2, z + Math.sin(a) * 4.6); scene.add(v); }
   for (let i = 0; i < 5; i++) { const a = i * 1.26, r = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.6, 4, 6), MAT.wood); r.position.set(x + Math.cos(a) * 3.4, y + 0.5, z + Math.sin(a) * 3.4); r.rotation.z = Math.cos(a) * 1.1; r.rotation.x = -Math.sin(a) * 1.1; scene.add(r); }
   solidCirc(x, z, 3.2); }
 
@@ -1350,6 +1362,7 @@ function tick() {
   if (an && an !== curArea) { curArea = an; areaEl.innerHTML = `${an}<small>${sub}</small>`; areaEl.style.opacity = 1; clearTimeout(areaEl.h); areaEl.h = setTimeout(() => areaEl.style.opacity = 0, 2400); }
   if (!an) curArea = '';
   drawMini();
+  fadeLabels();
   renderer.render(scene, camera);
   requestAnimationFrame(tick);
 }
