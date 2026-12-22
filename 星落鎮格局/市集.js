@@ -38,7 +38,7 @@ function render(msg) {
   el.innerHTML = `<div class="box"><span class="gold">💰 ${g}</span><h2>🌾 星落市集</h2>
     <div class="say">小麥：「${msg || LINES[Math.floor(Math.random() * LINES.length)]}」</div>
     <h3>🛒 買東西</h3>
-    <div class="row"><div class="ic">${itemIcon(cookie.id, 64)}</div><div class="t"><b>${cookie.name}</b><span class="own">背包裡 ${have.cookie} 片</span>
+    <div class="row"><div class="ic">${itemIcon(cookie.name, 64)}</div><div class="t"><b>${cookie.name}</b><span class="own">背包裡 ${have.cookie} 片</span>
       <div class="d">${cookie.desc}・戰鬥中使用</div><div class="l">${cookie.lore}</div></div>
       <button class="buy" data-buy="cookie" ${g < cookie.price ? 'disabled' : ''}>💰 ${cookie.price}</button></div>
     <h3>💰 賣材料</h3>

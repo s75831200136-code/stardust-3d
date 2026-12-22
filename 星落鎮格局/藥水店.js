@@ -51,7 +51,7 @@ function renderPot(msg) {
   const g = G.getGold(), have = potions();
   pot.innerHTML = `<div class="box"><span class="gold">💰 ${g}</span><h2>🧪 藥草園・藥水店</h2>
     <div class="say">薄荷：「${msg || POT_LINES[Math.floor(Math.random() * POT_LINES.length)]}」</div>
-    ${POTIONS.filter(p => !p.shop).map(p => `<div class="row"><div class="ic">${itemIcon(p.id, 64)}</div><div class="t"><b>${p.name}</b><span class="own">背包裡 ${have[p.id]} 瓶</span>
+    ${POTIONS.filter(p => !p.shop).map(p => `<div class="row"><div class="ic">${itemIcon(p.name, 64)}</div><div class="t"><b>${p.name}</b><span class="own">背包裡 ${have[p.id]} 瓶</span>
       <div class="d">${p.desc}・戰鬥中使用</div><div class="l">${p.lore}</div></div>
       <button class="buy" data-buy="${p.id}" ${g < p.price ? 'disabled' : ''}>💰 ${p.price}</button></div>`).join('')}
     <button class="close">離開（Esc）</button></div>`;

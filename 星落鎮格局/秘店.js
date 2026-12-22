@@ -46,7 +46,7 @@ function renderR(msg) {
   const g = G.getGold(), have = potions();
   R.el.innerHTML = `<div class="box"><span class="gold">💰 ${g}</span><h2>🦉 夜鴉的稀有商店</h2>
     <div class="say">夜鴉：「${msg || RL[Math.floor(Math.random() * RL.length)]}」</div>
-    ${POTIONS.filter(p => p.shop === 'raven').map(p => `<div class="row"><div class="ic">${itemIcon(p.id, 64)}</div><div class="t"><b>${p.name}</b><span class="own">背包裡 ${have[p.id]} 個</span>
+    ${POTIONS.filter(p => p.shop === 'raven').map(p => `<div class="row"><div class="ic">${itemIcon(p.name, 64)}</div><div class="t"><b>${p.name}</b><span class="own">背包裡 ${have[p.id]} 個</span>
       <div class="d">${p.desc}・戰鬥中選擇題使用</div><div class="l">${p.lore}</div></div>
       <button class="buy" data-buy="${p.id}" ${g < p.price ? 'disabled' : ''}>💰 ${p.price}</button></div>`).join('')}
     <button class="close">離開（Esc）</button></div>`;
@@ -73,7 +73,7 @@ function renderL(msg) {
       <div class="d">先出你答錯過的題目；每答對一題 💰 ${PER}</div><div class="l">今天還能從書庫拿到 💰 ${left}（每天最多 60）</div></div></div>
     <button class="big" data-start>開始複習 ▶</button>
     <h3 style="margin:14px 0 4px;color:#ffe27a">📚 古代勇者的秘笈（買了永久有效）</h3>
-    ${BOOKS.map(k => `<div class="row"><div class="ic">${itemIcon(k.id, 64)}</div><div class="t"><b>${k.name}</b>${own[k.id] ? '<span class="own got">✔ 已學會</span>' : ''}
+    ${BOOKS.map(k => `<div class="row"><div class="ic">${itemIcon(k.name, 64)}</div><div class="t"><b>${k.name}</b>${own[k.id] ? '<span class="own got">✔ 已學會</span>' : ''}
       <div class="d">${k.desc}・戰鬥開打時生效</div><div class="l">${k.lore}</div></div>
       ${own[k.id] ? '<button class="buy" disabled>已學會</button>' : `<button class="buy" data-book="${k.id}" ${g < k.price ? 'disabled' : ''}>💰 ${k.price}</button>`}</div>`).join('')}
     <button class="close">離開（Esc）</button></div>`;

@@ -8,6 +8,7 @@ import { workOut, WS_CSS } from '../資料/直式步驟.js';   // 答錯時：�
 import { ST, MON_AIL, BOSS_AIL, AIL_RATE, WEAK } from '../資料/戰鬥狀態.js';   // 10 種戰鬥狀態
 import { wornArmor } from '../資料/防具資料.js';
 import { battleMods, curHero } from '../資料/勇者能力.js';
+import { itemIcon } from '../資料/道具圖示.js';   // 道具圖示（藥水選單用）
 import { POTIONS, potions, addPotion, hpFrac, setHpFrac, applyBooks, relicAtk } from '../資料/背包.js';   // 藥水、跨地圖血量   // 勇者 10 項能力
 window.QE = QE;
 
@@ -129,6 +130,8 @@ css.textContent = `
 .bt-items:not(:has([data-pot])){display:none}
 .bt-items>i{font-style:normal;font-size:13px;color:#ffe27a;white-space:nowrap}
 #battle .bt-row .bt-items button{font-size:14px;padding:6px 11px;white-space:nowrap}
+#battle .bt-items .bt-pi{width:24px;height:24px;vertical-align:-7px;margin:-3px 3px -3px -2px;filter:drop-shadow(0 1px 2px #0008)}
+#battle .bt-items button:disabled .bt-pi{filter:grayscale(.7);opacity:.6}
 .bt-judge{position:absolute;right:14px;top:6px;z-index:3;font:900 26px "Microsoft JhengHei",sans-serif;padding:4px 16px;border-radius:30px;pointer-events:none;animation:btj .45s cubic-bezier(.2,1.6,.4,1) both;box-shadow:0 4px 14px #0008}
 .bt-judge.ok{background:linear-gradient(#5ae89a,#1f9a5a);color:#fff}
 .bt-judge.no{background:linear-gradient(#ff8a8a,#c53030);color:#fff}
@@ -139,7 +142,7 @@ css.textContent = `
 @media (max-height:520px){.bt-sk-tag{font-size:11px;margin-top:3px}#battle .bt-skills button{padding:6px}}
 #battle .panel:has(.bt-judge) .bt-meta span:last-child{visibility:hidden}
 #battle .panel:has(.bt-judge) > .bt-row{display:none}   /* 答完就收起道具／確定列，解說不會把面板撐高 */
-@media (max-height:520px){#battle .bt-row .bt-items button{font-size:12px;padding:4px 7px}.bt-items{gap:3px;padding:2px 6px}.bt-items>i{font-size:11px}.bt-judge{font-size:18px;padding:2px 12px;top:3px}}
+@media (max-height:520px){#battle .bt-items .bt-pi{width:18px;height:18px;vertical-align:-5px;margin:-2px 2px -2px -1px}#battle .bt-row .bt-items button{font-size:12px;padding:4px 7px}.bt-items{gap:3px;padding:2px 6px}.bt-items>i{font-size:11px}.bt-judge{font-size:18px;padding:2px 12px;top:3px}}
 /* ── 首領戰：血量數字＋下一階段提示、招式名稱、出場可跳過 ── */
 .bt-boss .sub{margin-top:4px;font-size:14px;color:#ffe9c8;text-shadow:0 1px 3px #000}
 .bt-boss .sub b{font-size:14px;letter-spacing:0;color:#fff}.bt-boss .sub em{font-style:normal;color:#ffb06a;margin-left:10px}
@@ -460,7 +463,7 @@ async function run({ type, lv, boss = false, first = false, why = '', reward = '
   // 🧪 戰鬥中喝藥水：每題最多喝一瓶，不用回答、魔物也不會趁機攻擊
   const potBtns = () => { const have = potions(), H = HERO(); if (B.potQ === B.i) return '';
     const list = POTIONS.filter(p => have[p.id] > 0); if (!list.length) return '';
-    return '<span class="bt-items"><i>🎒 道具</i>' + list.map(p => `<button class="bt-run bt-pot" data-pot="${p.id}" title="${p.name}：${p.desc}" ${(p.kind === 'ult' ? B.energy >= 100 || B.ultUsed : p.kind === 'hint' ? false : H.hp >= maxHp()) ? 'disabled' : ''}>${p.icon} ${POT_SHORT[p.id] || p.name} ×${have[p.id]}</button>`).join('') + '</span>'; };
+    return '<span class="bt-items"><i>🎒 道具</i>' + list.map(p => `<button class="bt-run bt-pot" data-pot="${p.id}" title="${p.name}：${p.desc}" ${(p.kind === 'ult' ? B.energy >= 100 || B.ultUsed : p.kind === 'hint' ? false : H.hp >= maxHp()) ? 'disabled' : ''}>${itemIcon(p.name, 24, 'bt-pi')}${POT_SHORT[p.id] || p.name} ×${have[p.id]}</button>`).join('') + '</span>'; };
   const onPot = e => { const b = e.target.closest('[data-pot]'); if (!b || b.disabled) return;
     const p = POTIONS.find(q => q.id === b.dataset.pot), H = HERO(); if (!p || potions()[p.id] <= 0 || B.potQ === B.i) return;
     if (p.kind === 'hint') {   // 鴉羽提示：刪掉 2 個錯的選項
