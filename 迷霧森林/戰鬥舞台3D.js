@@ -251,13 +251,13 @@ function cutPlate(gl, cutX) {
 // ── 特效 ──
 function spark(pos, col, n = 18, spd = 6, sz = 0.5, life = 0.6) {
   for (let i = 0; i < n; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: GLOW, color: col, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
-    s.position.copy(pos); s.scale.setScalar(sz * (0.6 + Math.random())); scene.add(s);
+    s.position.copy(pos).add(new THREE.Vector3((Math.random() - 0.5) * 0.5, (Math.random() - 0.5) * 0.5, (Math.random() - 0.5) * 0.3)); s.scale.setScalar(sz * (0.45 + Math.random() * 0.8)); scene.add(s);   // 起點散開、顆粒小一點：火花，不是一團白光
     const v = new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.2, Math.random() - 0.5).normalize().multiplyScalar(spd * (0.4 + Math.random()));
     FX.push({ o: s, v, life, max: life, g: -6 }); }
 }
 function flashRing(pos, col, r = 3) {
-  const m = new THREE.Mesh(new THREE.RingGeometry(0.2, 0.45, 48), new THREE.MeshBasicMaterial({ color: col, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
-  m.position.copy(pos); m.lookAt(cam.position); scene.add(m); FX.push({ o: m, life: 0.4, max: 0.4, grow: r });
+  const m = new THREE.Mesh(new THREE.RingGeometry(0.36, 0.45, 48), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));   // 細細一圈衝擊波，不再是一整團光球蓋住角色
+  m.position.copy(pos); m.lookAt(cam.position); scene.add(m); FX.push({ o: m, life: 0.4, max: 0.4, upd: k => { m.scale.setScalar(1 + k * r * 3); m.material.opacity = 0.8 * (1 - k) ** 1.5; } });
 }
 // 從 a 飛到 b 的物體；到達時 onHit
 function fly(obj, a, b, dur, onHit, arc = 0, spin = 0) {
@@ -409,7 +409,7 @@ const STAGE = {
     h.rotation.z = -0.1; h.position.y = 0; play('slash', 0.03); h.position.x = toX;
     await wait(170);
     const c = crescent(0xfff2b0, 1.5); c.position.copy(center(mon)); c.rotation.y = Math.PI / 2; scene.add(c); FX.push({ o: c, life: 0.28, max: 0.28, upd: k => { c.scale.setScalar(0.6 + k * 1.2); c.children[0].material.opacity = 1 - k; } });
-    spark(center(mon), 0xffe27a, 28, 9); flashRing(center(mon), 0xffe27a); hurt(mon, 1); onHit?.(); shake = 0.55; hitStop(90);
+    spark(center(mon), 0xffe27a, 20, 9, 0.4); flashRing(center(mon), 0xffe27a, 2.2); hurt(mon, 1); onHit?.(); shake = 0.55; hitStop(90);
     await wait(320);
     // ④ 後空翻跳回原位
     if (A?.run) A.run.timeScale = 1.4; play('idle', 0.1); camAim = 0;

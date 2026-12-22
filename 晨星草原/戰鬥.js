@@ -120,6 +120,20 @@ css.textContent = `
 #battle .panel:has(.bt-judge) .bt-meta span:last-child{visibility:hidden}
 #battle .panel:has(.bt-judge) > .bt-row{display:none}   /* 答完就收起道具／確定列，解說不會把面板撐高 */
 @media (max-height:520px){#battle .bt-row .bt-items button{font-size:12px;padding:4px 7px}.bt-items{gap:3px;padding:2px 6px}.bt-items>i{font-size:11px}.bt-judge{font-size:18px;padding:2px 12px;top:3px}}
+/* ── 血條：滑順下降＋殘血慢慢消失、低血量警示；傷害數字：粗外框、彈出飄走、爆擊更大 ── */
+#battle .bt-hp,#battle .bt-boss .bar{position:relative}
+#battle .bt-hp i,#battle .bt-boss .bar i{transition:width .35s cubic-bezier(.3,.8,.4,1)}
+.bt-ghost{position:absolute;top:0;bottom:0;background:linear-gradient(90deg,#fff6c8,#ffd27a);opacity:.85;text-decoration:none;transition:width .55s ease-in .45s;z-index:1}
+.bt-bar.bt-hero.low{border-color:#ff5a5a;animation:btlow 1s ease-in-out infinite}
+.bt-bar.bt-hero.low .bt-hp i{background:linear-gradient(90deg,#c53030,#ff9a3a)}
+@keyframes btlow{50%{box-shadow:0 0 16px #ff3a3a,inset 0 0 10px #ff3a3a55}}
+.bt-pop{-webkit-text-stroke:0;text-shadow:2px 2px 0 #1a0f20,-2px 2px 0 #1a0f20,2px -2px 0 #1a0f20,-2px -2px 0 #1a0f20,0 2px 0 #1a0f20,2px 0 0 #1a0f20,-2px 0 0 #1a0f20,0 5px 0 #1a0f20,0 0 18px rgba(255,255,255,.35);
+  animation:btpop2 1.1s cubic-bezier(.2,.9,.3,1) forwards;white-space:nowrap}
+.bt-pop.onhero{font-size:38px}
+.bt-pop.crit{font-size:60px;text-shadow:3px 3px 0 #3a1200,-3px 3px 0 #3a1200,3px -3px 0 #3a1200,-3px -3px 0 #3a1200,0 6px 0 #3a1200,0 0 26px #ff8a2a;animation:btcrit 1.25s cubic-bezier(.2,.9,.3,1) forwards}
+@keyframes btpop2{0%{transform:translate(0,0) scale(.3);opacity:0}12%{transform:translate(0,-16px) scale(1.3);opacity:1}28%{transform:translate(calc(var(--dx) * .3),-22px) scale(1)}75%{opacity:1}100%{transform:translate(var(--dx),-85px) scale(.9);opacity:0}}
+@keyframes btcrit{0%{transform:scale(.2) rotate(-8deg);opacity:0}10%{transform:scale(1.5) rotate(4deg);opacity:1}16%{transform:translateX(-6px) scale(1.15)}22%{transform:translateX(6px) scale(1.15)}30%{transform:translate(0,-12px) scale(1.1)}80%{opacity:1}100%{transform:translate(var(--dx),-95px) scale(1);opacity:0}}
+@media (max-height:520px){.bt-pop{font-size:32px}.bt-pop.onhero{font-size:28px}.bt-pop.crit{font-size:44px}}
 `;
 document.head.appendChild(css);
 
@@ -146,10 +160,23 @@ const HCV = () => document.getElementById('bhero'), MCV = () => document.getElem
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const esc = s => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
 
+// 血條動畫：從上一次的長度滑到新長度；扣血時留一段淡金色「殘血」慢慢縮掉，一眼看出這一下扣多少
+const BARPREV = {};
+function animBars(root, heroFrac, reset) {
+  if (reset) for (const k in BARPREV) delete BARPREV[k];
+  [['h', '.bt-hero .bt-hp i', 1], ['m', '.bt-mon .bt-hp i', 1], ['b', '.bt-boss .bar i', 1], ['e', '.bt-hero .bt-en i', 0]].forEach(([k, sel, ghost]) => {
+    const el = root.querySelector(sel); if (!el) return; const to = parseFloat(el.style.width) || 0, from = BARPREV[k] ?? to; BARPREV[k] = to;
+    if (Math.abs(from - to) < 0.05) return;
+    el.style.transition = 'none'; el.style.width = from + '%'; let g = null;
+    if (ghost && to < from) { g = document.createElement('s'); g.className = 'bt-ghost'; g.style.left = Math.max(0, to) + '%'; g.style.width = (from - Math.max(0, to)) + '%'; el.after(g); }
+    requestAnimationFrame(() => requestAnimationFrame(() => { el.style.transition = ''; el.style.width = to + '%'; if (g) g.style.width = '0%'; }));
+  });
+  root.querySelector('.bt-hero')?.classList.toggle('low', heroFrac > 0 && heroFrac <= 0.3);
+}
 function pop(who, text, color) {   // who：'hero' | 'mon'（位置跟著 3D 角色）
-  const r = STAGE.screen(who), p = document.createElement('div'); p.className = 'bt-pop'; p.textContent = text; p.style.color = color;
+  const r = STAGE.screen(who), p = document.createElement('div'); p.className = 'bt-pop' + (/爆擊/.test(text) ? ' crit' : '') + (who === 'hero' ? ' onhero' : ''); p.textContent = text; p.style.color = color; p.style.setProperty('--dx', (Math.random() * 50 - 25) + 'px');
   p.style.left = (r.x - 40 + Math.random() * 30) + 'px'; p.style.top = (r.y - 30) + 'px';
-  document.body.appendChild(p); setTimeout(() => p.remove(), 1000);
+  document.body.appendChild(p); setTimeout(() => p.remove(), 1300);
 }
 // 全螢幕技能影片：播完／點畫面／逾時 6.5 秒都會繼續，絕不卡住
 function playVideo(file, title) {
@@ -239,8 +266,9 @@ async function run({ type, lv, boss = false, first = false, why = '', reward = '
         <span>💥 爆擊率 <b>${pc(MD.crit)}</b></span><span>🌀 閃避率 <b>${pc(MD.dodge)}</b></span>
         <span>📈 連擊加成 <b>+${pc(MD.comboCap)}</b></span><span>✨ 每題能量 <b>+${Math.round(MD.energy)}</b></span></div>` : ''}</div>
       <div class="bt-bar bt-mon"><div class="bh-top"><b>${name}</b><span class="bh-lv">Lv${lv}</span><span class="bh-hp">❤️ ${Math.max(0, Math.ceil(B.hp))}/${B.max}</span></div><div class="bt-hp"><i style="width:${Math.max(0, B.hp) / B.max * 100}%"></i></div></div>`;
+    animBars(bars, H.hp / maxHp(), !bars.__animed); bars.__animed = true;
   }
-  drawBars();
+  bars.__animed = false; drawBars();   // 每場新戰鬥：血條從滿的開始，不接上一場
 
   // 勇者攻擊
   function dealer(mult, hits = 1, color = '#ffe27a') {   // 每打中一下扣一次血
