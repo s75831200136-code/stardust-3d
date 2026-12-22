@@ -203,22 +203,28 @@ const TEX = (() => {
   };
 })();
 // 世界座標投影：依面朝向選 XZ／XY／ZY 平面取樣（tile = 每張貼圖幾公尺）
+// 雲影（2026-12-23）：大片柔和的影子慢慢飄過地面（地面、道路、廣場、石階、牆、草都用同一個公式，所以對得上）
+const CLOUD_T = { value: 0 };
+const CLOUD_GLSL = `uniform float uCT;
+float cloudSh(vec2 wp) { vec2 q = wp * 0.02 + vec2(uCT * 0.024, uCT * 0.009);
+  float n = sin(q.x * 3.1 + sin(q.y * 2.3) * 1.7) * sin(q.y * 2.7 + sin(q.x * 1.9) * 1.3) + 0.45 * sin(q.x * 5.3 + q.y * 4.1 + 1.0);
+  return 1.0 - 0.22 * smoothstep(0.05, 0.75, n); }`;
 function worldMat(tex, tile, tint = 0xffffff, opt = {}) {
   const m = new THREE.MeshLambertMaterial({ color: tint, map: tex, transparent: !!opt.mode, depthWrite: !opt.mode });
   const mode = opt.mode === 'rect' ? 1 : opt.mode === 'disc' ? 2 : 0;
   m.customProgramCacheKey = () => 'wm' + mode;
   m.onBeforeCompile = sh => {
-    sh.uniforms.uTile = { value: 1 / tile }; sh.uniforms.uSize = { value: new THREE.Vector2(...(opt.size || [1, 1])) };
+    sh.uniforms.uTile = { value: 1 / tile }; sh.uniforms.uSize = { value: new THREE.Vector2(...(opt.size || [1, 1])) }; sh.uniforms.uCT = CLOUD_T;
     sh.fragmentShader = '#define WM_MODE ' + mode + '\n' + sh.fragmentShader;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP; varying vec3 vWN;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWP = (modelMatrix * vec4(transformed, 1.0)).xyz; vWN = normalize(mat3(modelMatrix) * objectNormal);');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP; varying vec3 vWN; uniform float uTile; uniform vec2 uSize;')
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP; varying vec3 vWN; uniform float uTile; uniform vec2 uSize;\n' + CLOUD_GLSL)
       .replace('#include <map_fragment>', `vec3 an = abs(vWN); vec2 wuv = an.y > max(an.x, an.z) ? vWP.xz : (an.x > an.z ? vWP.zy : vWP.xy);
         vec2 u1 = wuv * uTile, u2 = mat2(0.8, -0.6, 0.6, 0.8) * wuv * uTile * 0.71 + 0.37;
         float k = smoothstep(-0.35, 0.35, sin(wuv.x * 0.083 + sin(wuv.y * 0.061) * 2.3) * sin(wuv.y * 0.071 + 1.3));
         vec4 sampledDiffuseColor = mix(texture2D(map, u1), texture2D(map, u2), k);
         float mac = 0.86 + 0.22 * (0.5 + 0.5 * sin(wuv.x * 0.037 + 2.0 * sin(wuv.y * 0.029)) * sin(wuv.y * 0.043 + 0.7));
-        sampledDiffuseColor.rgb *= mac; diffuseColor *= sampledDiffuseColor;
+        sampledDiffuseColor.rgb *= mac; diffuseColor *= sampledDiffuseColor; diffuseColor.rgb *= cloudSh(vWP.xz);
         float jit = (sampledDiffuseColor.r - 0.5) * 1.6;
         #if WM_MODE == 1
           float ed = min(min(vMapUv.x, 1.0 - vMapUv.x) * uSize.x, min(vMapUv.y, 1.0 - vMapUv.y) * uSize.y);
@@ -899,7 +905,7 @@ const sparkGeo = new THREE.BufferGeometry(); sparkGeo.setAttribute('position', n
 const SPARKS = new THREE.Points(sparkGeo, new THREE.PointsMaterial({ map: (() => { const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d'), r = g.createRadialGradient(16, 16, 0, 16, 16, 16); r.addColorStop(0, '#fff'); r.addColorStop(0.35, 'rgba(255,255,255,.85)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 32, 32); return new THREE.CanvasTexture(c); })(), color: 0xffe9a0, size: 0.32, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false }));
 scene.add(SPARKS);
 function animHero(t, dt) {
-  GRASS_T.value = t;
+  GRASS_T.value = t; CLOUD_T.value = t;
   BANNERS.forEach(b => { const p = b.cloth.geometry.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i), k = (2.2 - y) / 4.4; p.setZ(i, Math.sin(t * 2.4 + b.ph + y * 1.3) * 0.28 * k); } p.needsUpdate = true; });
   sparkSeed.forEach((s, i) => { s.h += s.sp * dt; if (s.h > 16) s.h = 0; s.a += dt * 0.3;
     sparkPos[i * 3] = s.cx + Math.cos(s.a) * s.r; sparkPos[i * 3 + 1] = s.base + s.h; sparkPos[i * 3 + 2] = s.cz + Math.sin(s.a) * s.r; });
@@ -968,10 +974,11 @@ const GRASS_T = { value: 0 }, GUST = { value: 0 }, GUSTX = { value: -999 };   //
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); geo.setIndex(idx);
   const mat = new THREE.MeshLambertMaterial({ map: tex, alphaTest: 0.45, side: THREE.DoubleSide, emissive: 0x1a3a12 });
-  mat.onBeforeCompile = sh => { sh.uniforms.uT = GRASS_T; sh.uniforms.uG = GUST; sh.uniforms.uGX = GUSTX;
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uT; uniform float uG; uniform float uGX;')
+  mat.onBeforeCompile = sh => { sh.uniforms.uT = GRASS_T; sh.uniforms.uG = GUST; sh.uniforms.uGX = GUSTX; sh.uniforms.uCT = CLOUD_T;
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vCW;\n' + CLOUD_GLSL).replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb *= cloudSh(vCW);');
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uT; uniform float uG; uniform float uGX; varying vec2 vCW;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
-        vec2 ip = vec2(instanceMatrix[3].x, instanceMatrix[3].z);
+        vec2 ip = vec2(instanceMatrix[3].x, instanceMatrix[3].z); vCW = ip;
         float sw = sin(uT * 1.8 + ip.x * 0.35 + ip.y * 0.21) * 0.5 + sin(uT * 3.1 + ip.x * 0.8) * 0.18;
         float gb = uG * exp(-pow((ip.x - uGX) / 15.0, 2.0)); sw = sw * (1.0 + 2.0 * gb) + gb * (0.72 + 0.25 * sin(uT * 9.0 + ip.y));   // 陣風經過：擺得更大、整片往東倒
         transformed.x += sw * 0.22 * uv.y * uv.y; transformed.z += sw * 0.12 * uv.y * uv.y;`); };
@@ -2784,7 +2791,7 @@ P.y = ground(P.x, P.z);
 camera.position.set(P.x, 8, P.z + 11);
 tick();
 window.__P = P; window.__TRUNKS = TRUNKS; window.__TREES = PROPS.大樹; window.__blk = blockedAt; window.__hero = hero; window.__heroAnim = () => heroAnim; // 測試用
-window.__G = { bakeStatic, scene, camera, ground, P, PADS, renderer, toast, label, NPCS, hero, DUMMIES, getGold: () => gold, addGold: v => { gold = Math.max(0, gold + v); goldHud(); saveProg(); }, MAT, CREEK, BRIDGE, PLATS, BOXES, CIRCS, ACTS, TICKS, MINIS };
+window.__G = { bakeStatic, CLOUD_T, scene, camera, ground, P, PADS, renderer, toast, label, NPCS, hero, DUMMIES, getGold: () => gold, addGold: v => { gold = Math.max(0, gold + v); goldHud(); saveProg(); }, MAT, CREEK, BRIDGE, PLATS, BOXES, CIRCS, ACTS, TICKS, MINIS };
 Object.assign(window.__G, { wearOutfit, setAttack: a => { ATTACK = a; }, slashHit, heroBusy: () => !!heroAnim?.busy });   // 選角.js 用
 window.__cam = () => camYaw; window.__setCam = v => { camYaw = v; lastLook = performance.now(); }; window.__blk = blockedAt; window.__ground = ground;
 </script>
