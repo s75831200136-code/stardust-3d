@@ -27,7 +27,7 @@ let R = null, scene, cam, clock = new THREE.Clock(), running = false;
 const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
 const texL = new THREE.TextureLoader();
 const FX = [];          // 特效粒子／飛行物 { o, v, life, max, upd }
-let hero = null, heroAnim = null, mon = null, shake = 0, camPush = 0, camX = 0, camAim = 0;
+let hero = null, heroAnim = null, mon = null, shake = 0, camPush = 0, camX = 0, camAim = 0, camHold = 0, camHoldT = 0;   // camHold：勝利特寫時鏡頭慢慢推近勇者
 
 function glowTex(c1, c2) {
   const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
@@ -267,8 +267,8 @@ function loop() {
   scene.getObjectByName('dust').rotation.y = t * 0.02;
   // 鏡頭：側面、跟著戰況微推、受擊震動
   const base = cam.userData.base || new THREE.Vector3(0, 2.6, 13.5);
-  camX += (camAim - camX) * Math.min(1, dt * 7);
-  cam.position.set(base.x + camX + Math.sin(t * 0.3) * 0.4 + (Math.random() - 0.5) * shake, base.y + (Math.random() - 0.5) * shake, base.z - camPush);
+  camX += (camAim - camX) * Math.min(1, dt * 7); camHold += (camHoldT - camHold) * Math.min(1, dt * 2.2);
+  cam.position.set(base.x + camX + Math.sin(t * 0.3) * 0.4 + (Math.random() - 0.5) * shake, base.y - camHold * 0.12 + (Math.random() - 0.5) * shake, base.z - camPush - camHold);
   cam.lookAt(camX * 0.8, 1.9, 0); { const f = dt * 60; shake *= Math.pow(0.86, f); camPush *= Math.pow(0.96, f); }   // 依時間衰減
   R.render(scene, cam);
 }
@@ -276,7 +276,7 @@ function loop() {
 // ── 對外 API ──
 const STAGE = {
   async open(type) {
-    if (!R) init(); R.setPixelRatio(Math.min(window.__AQ?.pr ?? 1.25, 1.25)); size(); FX.length = 0; camX = camAim = 0;   // 跟草原的自動畫質同步
+    if (!R) init(); R.setPixelRatio(Math.min(window.__AQ?.pr ?? 1.25, 1.25)); size(); FX.length = 0; camX = camAim = 0; camHold = camHoldT = 0;   // 跟草原的自動畫質同步
     if (hero) scene.remove(hero); if (mon) scene.remove(mon);
     const [h, m] = await Promise.all([makeHero().catch(e => { console.warn('3D 勇者載入失敗', e); return new THREE.Group(); }), makeMon(type).catch(() => new THREE.Group())]);
     hero = h; mon = m; hero.position.set(HX, 0, 0); mon.position.set(MX + 4, 0, 0); scene.add(hero, mon);
@@ -393,7 +393,7 @@ const STAGE = {
     FX.push({ o: null, life: 0.55, max: 0.55, upd: k => { mon.scale.setScalar(Math.max(0.001, 1 - k)); mon.position.y = k * 1.2; } });
     for (let i = 0; i < 7; i++) setTimeout(() => { if (!running || !hero) return; const a = p.clone().add(new V((Math.random() - 0.5) * 1.6, Math.random() * 1.6, (Math.random() - 0.5) * 1.2));
       fly(glowBall(i % 2 ? 0xffe27a : 0x9ae8ff, 0.55), a, center(hero, 1.3), 0.42, () => spark(center(hero, 1.3), 0xffe27a, 6, 3, 0.3, 0.35), 0.8); }, 300 + i * 70);
-    await wait(500); camAim = 0; play('slash', 0.05); await wait(800); play('idle', 0.2);
+    await wait(500); camAim = -0.6; camHoldT = 4.5; play('slash', 0.05); await wait(800); play('idle', 0.2);   // 勝利特寫：鏡頭推近勇者，勇者在畫面左三分之一（結算卡在中間）
   },
   async heroDown() { FX.push({ o: null, life: 0.6, max: 0.6, upd: k => { hero.rotation.z = -k * 0.4; } }); await wait(700); hero.rotation.z = 0; }
 };

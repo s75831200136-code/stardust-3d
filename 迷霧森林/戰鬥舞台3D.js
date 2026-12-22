@@ -27,7 +27,7 @@ let R = null, scene, cam, clock = new THREE.Clock(), running = false;
 const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
 const texL = new THREE.TextureLoader();
 const FX = [];          // 特效粒子／飛行物 { o, v, life, max, upd }
-let hero = null, heroAnim = null, mon = null, shake = 0, camPush = 0, camX = 0, camAim = 0;
+let hero = null, heroAnim = null, mon = null, shake = 0, camPush = 0, camX = 0, camAim = 0, camHold = 0, camHoldT = 0;   // camHold：勝利特寫時鏡頭慢慢推近勇者
 let NORMAL = null, BOSSSET = null, bgNormal = null, isBoss = false, camOv = null, bossAura = null, phaseN = 1;
 let MXc = MX;   // 這一場魔物的站位（首領比較大，站遠一點）
 
@@ -374,8 +374,8 @@ function loop() {
     const dm = scene.getObjectByName('dust').material; dm.opacity = 0.65 + Math.sin(t * 2.3) * 0.3; }
   // 鏡頭：側面、跟著戰況微推、受擊震動
   const base = cam.userData.base || new THREE.Vector3(0, 2.6, 13.5);
-  camX += (camAim - camX) * Math.min(1, dt * 7);
-  cam.position.set(base.x + camX + Math.sin(t * 0.3) * 0.4 + (Math.random() - 0.5) * shake, base.y + (Math.random() - 0.5) * shake, base.z - camPush);
+  camX += (camAim - camX) * Math.min(1, dt * 7); camHold += (camHoldT - camHold) * Math.min(1, dt * 2.2);
+  cam.position.set(base.x + camX + Math.sin(t * 0.3) * 0.4 + (Math.random() - 0.5) * shake, base.y - camHold * 0.12 + (Math.random() - 0.5) * shake, base.z - camPush - camHold);
   cam.lookAt(camX * 0.8, 1.9, 0);
   if (camOv) { camOv.k = Math.min(1, (camOv.k || 0) + dt * camOv.spd); const e = camOv.k * camOv.k * (3 - 2 * camOv.k);   // 首領對峙等特寫鏡頭
     cam.position.lerp(camOv.pos, e); cam.position.x += (Math.random() - 0.5) * shake; cam.position.y += (Math.random() - 0.5) * shake; cam.lookAt(camOv.look); }
@@ -387,7 +387,7 @@ function loop() {
 let introSkip = null;   // 首領出場：點畫面跳過
 const STAGE = {
   async open(type, opt = {}) {
-    if (!R) init(); R.setPixelRatio(Math.min(window.__AQ?.pr ?? 1.25, 1.25)); size(); FX.length = 0; camX = camAim = 0;   // 跟草原的自動畫質同步
+    if (!R) init(); R.setPixelRatio(Math.min(window.__AQ?.pr ?? 1.25, 1.25)); size(); FX.length = 0; camX = camAim = 0; camHold = camHoldT = 0;   // 跟草原的自動畫質同步
     isBoss = !!opt.boss; phaseN = 1; camOv = null; shake = 0;
     if (isBoss) BOSSSET ||= bossArena();
     NORMAL.visible = !isBoss; if (BOSSSET) BOSSSET.visible = isBoss;
@@ -568,7 +568,7 @@ const STAGE = {
     FX.push({ o: null, life: 0.55, max: 0.55, upd: k => { mon.scale.setScalar(Math.max(0.001, 1 - k)); mon.position.y = k * 1.2; } });
     for (let i = 0; i < 7; i++) setTimeout(() => { if (!running || !hero) return; const a = p.clone().add(new V((Math.random() - 0.5) * 1.6, Math.random() * 1.6, (Math.random() - 0.5) * 1.2));
       fly(glowBall(i % 2 ? 0xffe27a : 0x9ae8ff, 0.55), a, center(hero, 1.3), 0.42, () => spark(center(hero, 1.3), 0xffe27a, 6, 3, 0.3, 0.35), 0.8); }, 300 + i * 70);
-    await wait(500); camAim = 0; play('slash', 0.05); await wait(800); play('idle', 0.2);
+    await wait(500); camAim = -0.6; camHoldT = 4.5; play('slash', 0.05); await wait(800); play('idle', 0.2);   // 勝利特寫：鏡頭推近勇者，勇者在畫面左三分之一（結算卡在中間）
   },
   async heroDown() { FX.push({ o: null, life: 0.6, max: 0.6, upd: k => { hero.rotation.z = -k * 0.4; } }); await wait(700); hero.rotation.z = 0; }
 };
