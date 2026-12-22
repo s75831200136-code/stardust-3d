@@ -639,6 +639,7 @@ const NPCS = [];
 function npc(x, z, color, name, line, face = 0) {
   const y = ground(x, z), g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = face;
   g.add(villager({ color, name }));   // 村民造型（資料/村民.js）
+  g.traverse(o => { if (o.isMesh) nearFade(o.material); });   // 村民貼近鏡頭或擋到勇者時溶掉
   scene.add(g); const circ = { x, z, r: 0.9 }; CIRCS.push(circ);
   const lb = name ? label(name, x, y + 3.6, z, '#ffffff', 0.75) : null;
   const n = { g, x, z, name, line, lb, circ }; NPCS.push(n); return n;
