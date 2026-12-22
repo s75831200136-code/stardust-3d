@@ -1602,7 +1602,7 @@ label('練習靶', 8.5, 3.6, 28, '#ffe27a', 0.8);
   for (const z of [-0.72, 0.1, 0.72]) { const r = new THREE.Mesh(new THREE.TorusGeometry(z > 0.5 ? 0.15 : 0.13, 0.025, 6, 14), brass); r.position.z = z; head.add(r); }
   const eye = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 0.25, 8), brass); eye.rotation.x = Math.PI / 2; eye.position.z = -0.85; head.add(eye);
   const lens = new THREE.Mesh(new THREE.CircleGeometry(0.14, 14), new THREE.MeshBasicMaterial({ color: 0x9ae8ff })); lens.position.z = 0.76; head.add(lens);
-  solidCirc(TX, TZ, 0.8);
+  solidCirc(TX, TZ, 0.8); bakeStatic([scope]);
   const C = [
     { n: '北斗七星（大熊座）', s: [['天樞', .33, .50], ['天璇', .36, .63], ['天璣', .52, .67], ['天權', .55, .54], ['玉衡', .67, .52], ['開陽', .77, .48], ['搖光', .88, .55], ['北極星', .24, .14, 1]],
       l: [[0, 1], [1, 2], [2, 3], [3, 0], [3, 4], [4, 5], [5, 6]], dash: [[1, 7]], f: '把勺口的「天璇」和「天樞」連起來，往外延長大約 5 倍，就會找到北極星。北極星幾乎不會移動，古時候的人靠它在夜裡認方向。' },
@@ -1639,14 +1639,15 @@ label('練習靶', 8.5, 3.6, 28, '#ffe27a', 0.8);
   ACTS.push({ x: TX, z: TZ, r: 2.3, btn: '🔭 看望遠鏡', act: open });
 }
 // ════════ 小溪釣魚台（2026-12-23）：東岸小木棧板＋釣竿；按「釣魚」→ 等浮標往下沉 → 趕快按「拉起來」；4 種魚收集 ════════
-{ const DZ = 24, WY = -0.7, bx = 36.0;   // 浮標位置
+{ const DK = new THREE.Group(); DK.add(DK); const DZ = 24, WY = -0.7, bx = 36.0;   // 浮標位置
   const plankM = new THREE.MeshLambertMaterial({ color: 0x8a6440 }), darkM = new THREE.MeshLambertMaterial({ color: 0x5a3e26 });
-  for (let i = 0; i < 6; i++) { const pl = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.08, 2.1), i % 2 ? plankM : darkM); pl.position.set(40.6 - i * 0.47, 0.06, DZ + (i % 2 ? 0.03 : -0.03)); pl.receiveShadow = true; scene.add(pl); }
-  for (const [x, z] of [[38.4, DZ - 0.95], [38.4, DZ + 0.95]]) { const po = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 1.6, 6), darkM); po.position.set(x, -0.6, z); scene.add(po); }
-  const holder = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 0.5, 6), darkM); holder.position.set(38.6, 0.3, DZ + 0.7); scene.add(holder);
+  for (let i = 0; i < 6; i++) { const pl = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.08, 2.1), i % 2 ? plankM : darkM); pl.position.set(40.6 - i * 0.47, 0.06, DZ + (i % 2 ? 0.03 : -0.03)); pl.receiveShadow = true; DK.add(pl); }
+  for (const [x, z] of [[38.4, DZ - 0.95], [38.4, DZ + 0.95]]) { const po = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 1.6, 6), darkM); po.position.set(x, -0.6, z); DK.add(po); }
+  const holder = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 0.5, 6), darkM); holder.position.set(38.6, 0.3, DZ + 0.7); DK.add(holder);
   const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.035, 2.8, 5), new THREE.MeshLambertMaterial({ color: 0x3a2a1a }));
-  rod.geometry.translate(0, 1.4, 0); rod.position.set(38.6, 0.45, DZ + 0.7); rod.rotation.z = 0.95; scene.add(rod);
-  const tip = new THREE.Vector3(); const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]), new THREE.LineBasicMaterial({ color: 0xeeeeee, transparent: true, opacity: 0.7 })); scene.add(line);
+  rod.geometry.translate(0, 1.4, 0); rod.position.set(38.6, 0.45, DZ + 0.7); rod.rotation.z = 0.95; DK.add(rod);
+bakeStatic([DK]);
+    const tip = new THREE.Vector3(); const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]), new THREE.LineBasicMaterial({ color: 0xeeeeee, transparent: true, opacity: 0.7 })); scene.add(line);
   const bob = new THREE.Group(); bob.add(new THREE.Mesh(new THREE.SphereGeometry(0.14, 10, 8, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0xff3a30, emissive: 0x501008 })));
   { const lo = new THREE.Mesh(new THREE.SphereGeometry(0.14, 10, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0xffffff })); bob.add(lo); }
   scene.add(bob);
@@ -1689,7 +1690,7 @@ label('練習靶', 8.5, 3.6, 28, '#ffe27a', 0.8);
     const door = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.55), new THREE.MeshBasicMaterial({ color: 0x1a120a })); door.position.set(0, 0.75, 0.76); coop.add(door);
     const ramp = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.05, 1.0), woodM); ramp.position.set(0, 0.28, 1.15); ramp.rotation.x = 0.55; coop.add(ramp);
     const straw = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 1.1, 0.06, 12), strawM); straw.position.set(0, 0.03, 1.9); coop.add(straw);
-    solidCirc(hx, hz, 1.4); }
+    solidCirc(hx, hz, 1.4); bakeStatic([coop]); }
   const whiteM = new THREE.MeshLambertMaterial({ color: 0xf4efe4 }), brownM = new THREE.MeshLambertMaterial({ color: 0xb06a32 }), redM = new THREE.MeshLambertMaterial({ color: 0xd8302a }), yelM = new THREE.MeshLambertMaterial({ color: 0xf0b030 }), eyeM = new THREE.MeshBasicMaterial({ color: 0x111111 });
   const HENS = [];
   for (let i = 0; i < 5; i++) { const bodyM = i % 3 === 2 ? brownM : whiteM;
@@ -1741,8 +1742,9 @@ label('練習靶', 8.5, 3.6, 28, '#ffe27a', 0.8);
   const stoneM = new THREE.MeshLambertMaterial({ color: 0x7c7c8a }), keyM = new THREE.MeshLambertMaterial({ color: 0xc9a227, emissive: 0x3a2a00 });
   const barM = new THREE.MeshLambertMaterial({ color: 0x6a6a7c }), barG = new THREE.CylinderGeometry(0.05, 0.05, 1, 6);
   const blockG = new THREE.BoxGeometry(0.62, 0.55, 0.36);
+  const CULV = [];
   for (const zf of [-69, 69, -71, 71]) { const out = Math.sign(zf) * (Math.abs(zf) > 70 ? 1 : -1);   // 牆面朝哪邊
-    const g = new THREE.Group(); g.position.set(cx, 0, zf + out * 0.015); g.rotation.y = out > 0 ? 0 : Math.PI; scene.add(g);
+    const g = new THREE.Group(); g.position.set(cx, 0, zf + out * 0.015); g.rotation.y = out > 0 ? 0 : Math.PI; scene.add(g); CULV.push(g);
     const hole = new THREE.Mesh(holeG, holeM); g.add(hole);
     for (let i = 0; i <= 10; i++) { const a = i / 10 * Math.PI, b = new THREE.Mesh(i === 5 ? new THREE.BoxGeometry(0.7, 0.75, 0.42) : blockG, i === 5 ? keyM : stoneM);
       b.position.set(Math.cos(a) * (R + 0.28), 0.2 + Math.sin(a) * (R + 0.28), 0.12); b.rotation.z = a - Math.PI / 2; g.add(b); }
@@ -1751,19 +1753,22 @@ label('練習靶', 8.5, 3.6, 28, '#ffe27a', 0.8);
       const bar = new THREE.Mesh(barG, barM); bar.scale.y = len; bar.position.set(x, base + len / 2, 0.08); g.add(bar); }
     for (const y of [0.6, 1.7]) { const w = 2 * Math.sqrt(Math.max(0, R * R - (y - 0.2) ** 2)); const cross = new THREE.Mesh(new THREE.BoxGeometry(w, 0.08, 0.08), barM); cross.position.set(0, y, 0.08); g.add(cross); }
   }
+  bakeStatic(CULV);   // 水門全是不會動的零件 → 合併
 }
 // ════════ 西區老水井（2026-12-23）：石砌井、小木屋頂、轆轤和水桶；按「搖井繩打水」→ 水桶降下去、噗通、再搖上來 ════════
 { const WX = -38, WZ = 24.5, wy = ground(WX, WZ);
   const stoneM = new THREE.MeshLambertMaterial({ color: 0x8a8a96 }), woodM = new THREE.MeshLambertMaterial({ color: 0x6b4a2a }), roofM = new THREE.MeshLambertMaterial({ color: 0x8a3a2a });
-  const well = new THREE.Group(); well.position.set(WX, wy, WZ); scene.add(well);
-  const ring = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.25, 1.0, 16, 1, true), stoneM); ring.position.y = 0.5; ring.material.side = THREE.DoubleSide; well.add(ring);
-  const lip = new THREE.Mesh(new THREE.TorusGeometry(1.15, 0.14, 6, 18), stoneM); lip.rotation.x = Math.PI / 2; lip.position.y = 1.0; well.add(lip);
-  for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; const st = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.26, 0.2), new THREE.MeshLambertMaterial({ color: [0x7a7a86, 0x9696a2, 0x84848f][i % 3] }));
-    st.position.set(Math.cos(a) * 1.27, 0.25 + (i % 2) * 0.4, Math.sin(a) * 1.27); st.rotation.y = -a + Math.PI / 2; well.add(st); }
-  const water = new THREE.Mesh(new THREE.CircleGeometry(1.05, 18), new THREE.MeshLambertMaterial({ color: 0x1a4a6a, emissive: 0x08223a })); water.rotation.x = -Math.PI / 2; water.position.y = 0.35; well.add(water);
-  for (const sx of [-1.05, 1.05]) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.16, 2.4, 0.16), woodM); p.position.set(sx, 1.2, 0); well.add(p); }
-  const roof = new THREE.Mesh(new THREE.ConeGeometry(1.65, 0.9, 4), roofM); roof.position.y = 2.75; roof.rotation.y = Math.PI / 4; roof.scale.z = 0.7; well.add(roof);
-  const axle = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 2.3, 8), woodM); axle.rotation.z = Math.PI / 2; axle.position.y = 1.95; well.add(axle);
+  const well = new THREE.Group(); well.position.set(WX, wy, WZ); scene.add(well); const WS = new THREE.Group(); WS.position.copy(well.position); scene.add(WS);
+  const ring = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.25, 1.0, 16, 1, true), stoneM); ring.position.y = 0.5; ring.material.side = THREE.DoubleSide; WS.add(ring);
+  const lip = new THREE.Mesh(new THREE.TorusGeometry(1.15, 0.14, 6, 18), stoneM); lip.rotation.x = Math.PI / 2; lip.position.y = 1.0; WS.add(lip);
+  const SMS = [0x7a7a86, 0x9696a2, 0x84848f].map(c => new THREE.MeshLambertMaterial({ color: c }));
+  for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; const st = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.26, 0.2), SMS[i % 3]);
+    st.position.set(Math.cos(a) * 1.27, 0.25 + (i % 2) * 0.4, Math.sin(a) * 1.27); st.rotation.y = -a + Math.PI / 2; WS.add(st); }
+  const water = new THREE.Mesh(new THREE.CircleGeometry(1.05, 18), new THREE.MeshLambertMaterial({ color: 0x1a4a6a, emissive: 0x08223a })); water.rotation.x = -Math.PI / 2; water.position.y = 0.35; WS.add(water);
+  for (const sx of [-1.05, 1.05]) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.16, 2.4, 0.16), woodM); p.position.set(sx, 1.2, 0); WS.add(p); }
+  const roof = new THREE.Mesh(new THREE.ConeGeometry(1.65, 0.9, 4), roofM); roof.position.y = 2.75; roof.rotation.y = Math.PI / 4; roof.scale.z = 0.7; WS.add(roof);
+  const axle = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 2.3, 8), woodM); axle.rotation.z = Math.PI / 2; axle.position.y = 1.95; WS.add(axle);
+bakeStatic([WS]);
   const crank = new THREE.Group(); crank.position.set(1.2, 1.95, 0); well.add(crank);
   { const arm = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.45, 0.06), woodM); arm.position.y = -0.2; crank.add(arm); const h = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.25, 6), woodM); h.rotation.z = Math.PI / 2; h.position.set(0.12, -0.42, 0); crank.add(h); }
   const rope = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 1, 5), new THREE.MeshLambertMaterial({ color: 0xc8b088 })); well.add(rope);
@@ -1821,7 +1826,7 @@ label('練習靶', 8.5, 3.6, 28, '#ffe27a', 0.8);
   });
 }
 // ════════ 星靶練習場的場地（2026-12-23）：踩實的泥土地、射擊白線、靶後面的稻草堆、裝箭的木桶 ════════
-{ let sd = 4417; const rr = () => ((sd = (sd * 16807) % 2147483647) - 1) / 2147483646;
+{ const RG = new THREE.Group(); scene.add(RG); let sd = 4417; const rr = () => ((sd = (sd * 16807) % 2147483647) - 1) / 2147483646;
   const dirt = (() => { const c = document.createElement('canvas'); c.width = 128; c.height = 256; const g = c.getContext('2d');
     g.save(); g.translate(64, 128); g.scale(1, 2);   // 橢圓形淡出，邊緣不會是硬直線
     const gr = g.createRadialGradient(0, 0, 10, 0, 0, 64); gr.addColorStop(0, 'rgba(150,118,78,0.95)'); gr.addColorStop(0.65, 'rgba(140,110,72,0.8)'); gr.addColorStop(1, 'rgba(140,110,72,0)');
@@ -1838,19 +1843,20 @@ label('練習靶', 8.5, 3.6, 28, '#ffe27a', 0.8);
   const hayG = new THREE.BoxGeometry(0.9, 0.75, 1.6), bandG = new THREE.BoxGeometry(0.92, 0.77, 0.08);
   for (const [tx, tz] of [[16, 23], [19, 29], [16.5, 35]]) { const x = tx + 1.6;
     for (const [dy, dz, rot] of [[0, -0.85, 0.05], [0, 0.85, -0.04], [0.75, 0, 0.02]]) { const y = ground(x, tz) + 0.375 + dy;
-      const b = new THREE.Mesh(hayG, hayM); b.position.set(x, y, tz + dz); b.rotation.y = rot; b.castShadow = b.receiveShadow = true; scene.add(b);
-      for (const o of [-0.45, 0.45]) { const k = new THREE.Mesh(bandG, bandM); k.position.set(x, y, tz + dz + o); k.rotation.y = rot; scene.add(k); } }
+      const b = new THREE.Mesh(hayG, hayM); b.position.set(x, y, tz + dz); b.rotation.y = rot; b.castShadow = b.receiveShadow = true; RG.add(b);
+      for (const o of [-0.45, 0.45]) { const k = new THREE.Mesh(bandG, bandM); k.position.set(x, y, tz + dz + o); k.rotation.y = rot; RG.add(k); } }
     solidBox(x, tz, 1.1, 3.4); }
   // 裝箭的木桶（射擊線旁）
   const bx = 11.4, bz = 20.8, by = ground(bx, bz);
-  const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.36, 0.9, 12), new THREE.MeshLambertMaterial({ color: 0x6b4a2a })); barrel.position.set(bx, by + 0.45, bz); barrel.castShadow = true; scene.add(barrel);
-  const hoop = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.03, 6, 16), new THREE.MeshLambertMaterial({ color: 0x3a3a40 })); hoop.rotation.x = Math.PI / 2; hoop.position.set(bx, by + 0.75, bz); scene.add(hoop);
+  const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.36, 0.9, 12), new THREE.MeshLambertMaterial({ color: 0x6b4a2a })); barrel.position.set(bx, by + 0.45, bz); barrel.castShadow = true; RG.add(barrel);
+  const hoop = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.03, 6, 16), new THREE.MeshLambertMaterial({ color: 0x3a3a40 })); hoop.rotation.x = Math.PI / 2; hoop.position.set(bx, by + 0.75, bz); RG.add(hoop);
   const shaftM = new THREE.MeshLambertMaterial({ color: 0xc8a070 }), fletchM = new THREE.MeshLambertMaterial({ color: 0x7ce8ff, side: THREE.DoubleSide });
   for (let i = 0; i < 7; i++) { const a = rr() * 6.28, r = rr() * 0.25, tilt = 0.12 + rr() * 0.2;
     const ar = new THREE.Group(); ar.position.set(bx + Math.cos(a) * r, by + 0.5, bz + Math.sin(a) * r); ar.rotation.set(Math.sin(a) * tilt, 0, -Math.cos(a) * tilt);
     const sh = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 1.2, 4), shaftM); sh.position.y = 0.5; ar.add(sh);
-    const f = new THREE.Mesh(new THREE.PlaneGeometry(0.12, 0.2), fletchM); f.position.y = 1.0; ar.add(f); scene.add(ar); }
+    const f = new THREE.Mesh(new THREE.PlaneGeometry(0.12, 0.2), fletchM); f.position.y = 1.0; ar.add(f); RG.add(ar); }
   solidCirc(bx, bz, 0.6);
+  bakeStatic([RG]);
 }
 let dummyHits = 0;
 function slashHit() {
