@@ -119,6 +119,7 @@ css.textContent = `
 @keyframes btj{from{transform:scale(.3) rotate(-12deg);opacity:0}to{transform:none;opacity:1}}
 #battle .panel{position:relative}
 .bt-sk-tag{display:inline-block;margin-top:6px;font-style:normal;font-size:13px;padding:1px 10px;border-radius:10px;background:#ffe27a22;color:#ffe27a;border:1px solid #ffe27a66}
+@media (max-height:520px){#battle .panel:has(.bt-exp) [data-o]:not(.ok):not(.sel){display:none}}   /* 手機看解說時，沒選、也不是正解的選項先收起來，讓題目和解說都看得到 */
 @media (max-height:520px){.bt-sk-tag{font-size:11px;margin-top:3px}#battle .bt-skills button{padding:6px}}
 #battle .panel:has(.bt-judge) .bt-meta span:last-child{visibility:hidden}
 #battle .panel:has(.bt-judge) > .bt-row{display:none}   /* 答完就收起道具／確定列，解說不會把面板撐高 */
