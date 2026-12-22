@@ -1506,6 +1506,25 @@ for (const [x, z] of [[8.5, 31], [8.5, 25]]) {
   DUMMIES.push({ g, x, z, wob: 0 });
 }
 label('練習靶', 8.5, 3.6, 28, '#ffe27a', 0.8);
+// ════════ 旅店的石頭煙囪＋炊煙（2026-12-23）：旅店屋頂西側加一根煙囪，飄著淡淡的白煙（有人在煮晚餐） ════════
+{ const CX = 52.6, CZ = 59.5;
+  const roofY = 13.2;   // 旅店模型屋頂在這裡的高度（從上往下量的）；模型是慢慢載入的，所以直接寫死
+  const ch = new THREE.Group(); ch.position.set(CX, roofY - 0.6, CZ); scene.add(ch);
+  const brick = new THREE.MeshLambertMaterial({ color: 0x8a6a5a }), cap = new THREE.MeshLambertMaterial({ color: 0x5a4a44 });
+  const body = new THREE.Mesh(new THREE.BoxGeometry(0.9, 3.0, 0.9), brick); body.position.y = 1.5; ch.add(body);
+  const lip = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.22, 1.15), cap); lip.position.y = 3.05; ch.add(lip);
+  const hole = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.6), new THREE.MeshBasicMaterial({ color: 0x140c08 })); hole.rotation.x = -Math.PI / 2; hole.position.y = 3.17; ch.add(hole);
+  for (let i = 0; i < 4; i++) { const ln = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.04, 0.92), cap); ln.position.y = 0.6 + i * 0.6; ch.add(ln); }   // 磚縫
+  ch.traverse(o => { if (o.isMesh) o.castShadow = true; });
+  const c = document.createElement('canvas'); c.width = c.height = 64; { const g = c.getContext('2d'), r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    r.addColorStop(0, 'rgba(225,220,228,0.8)'); r.addColorStop(1, 'rgba(205,200,210,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); }
+  const tex = new THREE.CanvasTexture(c), TOP = new THREE.Vector3(CX, roofY - 0.6 + 3.25, CZ), SMK = [];
+  for (let i = 0; i < 10; i++) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false })); sp.renderOrder = 2; scene.add(sp); SMK.push({ sp, t: i / 10 * 7, life: 7 }); }
+  TICKS.push((t, dt) => { if (Math.hypot(P.x - CX, P.z - CZ) > 120) return;
+    for (const m of SMK) { m.t += dt; if (m.t > m.life) m.t -= m.life; const k = m.t / m.life;
+      m.sp.position.set(TOP.x - k * 2.6 + Math.sin(t * 0.6 + m.life * k * 2) * 0.35, TOP.y + k * 6.5, TOP.z + k * 1.2); m.sp.scale.setScalar(0.8 + k * 3.6);
+      m.sp.material.opacity = Math.sin(Math.PI * Math.min(1, k * 1.5)) * 0.7 * (1 - k * 0.55); } });
+}
 // ════════ 天上的雲和流星（2026-12-23）：「星落鎮」的天空偶爾劃過流星；地平線上有慢慢飄的晚霞雲 ════════
 { let sd = 7717; const rr = () => ((sd = (sd * 16807) % 2147483647) - 1) / 2147483646;
   // ① 雲：canvas 畫幾團圓球疊成一朵，上半淡紫白、下緣被夕陽染成橘粉
