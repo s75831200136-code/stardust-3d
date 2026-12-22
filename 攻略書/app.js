@@ -37,7 +37,10 @@
       <div class="row"><i>📍 出沒</i><span>${m.where.map(w => `${w[0]}・${w[1]} <b>${w[2]}</b>`).join('<br>')}</span></div>
       <div class="row"><i>🎒 掉落</i><span>${m.drop.map(d => `${d[0]} <small class="mut">${d[1]}%</small>`).join('、')}</span></div>
       <div class="how">🗝️ ${m.how}</div>
-    </div></article>`).join('');
+    </div></article>`).join('') + `<article class="quick"><h4>🎯 弱點速查表</h4><p style="font-size:15px;margin:0 0 6px;color:#d8e2ff">遇到牠，就用這一科狠狠打！</p>
+    <table>${G.mons.map(m => `<tr><td><b>${m.n}</b></td><td><span class="chip ${m.weak}">${SUBJ[m.weak]}</span></td><td>${m.ail[0]} ${m.ail[1]}</td></tr>`).join('')}
+    <tr><td><b>👑 星焰獅王</b></td><td><span class="chip english">英文</span></td><td>💔🥀🔥</td></tr></table>
+    <p style="font-size:14.5px;color:#d8e2ff;margin:10px 0 0">第三欄是牠會讓你中的壞狀態。</p></article>`;
 
   // 加成計算機
   const cr = $('#cr'), on = new Set();
@@ -84,12 +87,14 @@
   const rd = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
   const st = rd();
   document.querySelectorAll('.check li').forEach(li => {
+    if (!(li.childNodes.length === 1 && li.firstElementChild?.tagName === 'SPAN')) { const sp = document.createElement('span'); sp.append(...li.childNodes); li.appendChild(sp); }   // 勾選框旁的文字包成一塊，粗體才不會被拆開
     if (st[li.dataset.k]) li.classList.add('done');
     li.addEventListener('click', e => { if (e.target.closest('details')) return; li.classList.toggle('done');
       const s = rd(); s[li.dataset.k] = li.classList.contains('done') ? 1 : 0; try { localStorage.setItem(KEY, JSON.stringify(s)); } catch {} });
   });
 
   // 進場動畫、目前章節、回到頂端
+  { const o = new URLSearchParams(location.search).get('only'); if (o) document.querySelectorAll('header.cover,section.chap').forEach(s => { if (!o.split(',').includes(s.id)) s.style.display = 'none'; }); }   // 截圖檢查用：只看某幾章
   if (/noanim/.test(location.search)) document.documentElement.classList.add('noanim'), document.querySelectorAll('.rv').forEach(el => el.classList.add('in'));   // 截圖檢查用
   const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: 0.04 });
   document.querySelectorAll('.rv').forEach(el => io.observe(el));

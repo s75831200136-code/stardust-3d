@@ -3,6 +3,7 @@
   const F = 'font-family="Microsoft JhengHei,PingFang TC,sans-serif" font-weight="bold"';
   const txt = (x, z, s, size = 4.2, col = '#2a1d0c', anchor = 'middle', extra = '') =>
     `<text x="${x}" y="${z}" font-size="${size}" fill="${col}" text-anchor="${anchor}" ${F} paint-order="stroke" stroke="#fff" stroke-width="${size * 0.28}" stroke-linejoin="round" ${extra}>${s}</text>`;
+  const gate = (x, z, s, size = 3.6) => `<text x="${x}" y="${z}" font-size="${size}" fill="#fff" text-anchor="middle" ${F}>${s}</text>`;
   const emo = (x, z, e, size = 6) => `<text x="${x}" y="${z + size * 0.35}" font-size="${size}" text-anchor="middle">${e}</text>`;
   const chest = (x, z, hidden) => `<g><rect x="${x - 2.6}" y="${z - 2.2}" width="5.2" height="4.4" rx="0.8" fill="#e0a020" stroke="${hidden ? '#7a2ad8' : '#6a3a00'}" stroke-width="${hidden ? 1 : 0.6}" ${hidden ? 'stroke-dasharray="1.2 0.8"' : ''}/><rect x="${x - 2.6}" y="${z - 0.6}" width="5.2" height="0.9" fill="#6a3a00"/></g>`;
   const star = (x, z, col = '#ffd34a', r = 4.2) => { let p = ''; for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, rr = k % 2 ? r * 0.45 : r; p += `${x + Math.cos(a) * rr},${z + Math.sin(a) * rr} `; }
@@ -21,20 +22,20 @@
   {
     let b = `<defs><pattern id="tg" width="8" height="8" patternUnits="userSpaceOnUse"><rect width="8" height="8" fill="#cfe8b0"/><circle cx="2" cy="3" r=".5" fill="#b8d898"/></pattern></defs>`;
     b += `<rect x="-76" y="-76" width="152" height="152" fill="#8a7a5a" rx="4"/><rect x="-70" y="-70" width="140" height="140" fill="url(#tg)"/>`;
-    b += `<rect x="-68" y="-68" width="40" height="42" fill="#e8d8b0" stroke="#b89a60" stroke-width=".6" rx="2"/>${txt(-48, -30, '住宅高台', 3.6, '#7a5a20')}`;
+    b += `<rect x="-68" y="-68" width="40" height="42" fill="#e8d8b0" stroke="#b89a60" stroke-width=".6" rx="2"/>${txt(-40, -62, '住宅高台', 3.6, '#7a5a20')}`;
     b += `<rect x="-24" y="-68" width="48" height="36" fill="#dcd0f0" stroke="#9a80c8" stroke-width=".6" rx="2"/>${txt(0, -60, '🔭 星辰觀測塔', 4)}${txt(0, -41, '✦ 星門', 3.6, '#6a3aa8')}`;
     b += `<rect x="34" y="-70" width="6" height="140" fill="#7cc4f0"/><rect x="31" y="-3.5" width="12" height="7" fill="#c8b89a" stroke="#8a7a5a" stroke-width=".5"/>${txt(37, -8, '小溪', 3.2, '#1a5a8a')}`;
-    b += `<path d="M0 70 V-32 M-70 0 H70 M0 -70 V-68" stroke="#e8d0a0" stroke-width="7" fill="none" stroke-linecap="round"/>`;
-    b += `<circle cx="0" cy="0" r="22" fill="#f6e8c8" stroke="#c9a227" stroke-width="1"/><circle cx="0" cy="0" r="6" fill="#8ad0ff" stroke="#fff" stroke-width="1"/>${txt(0, -9, '星落廣場', 4.2)}${txt(0, 15, '勇者之泉', 3.4, '#1a5a8a')}`;
+    b += `<path d="M0 68 V-32 M-68 0 H68" stroke="#e8d0a0" stroke-width="7" fill="none" stroke-linecap="round"/>`;
+    b += `<circle cx="0" cy="0" r="22" fill="#f6e8c8" stroke="#c9a227" stroke-width="1"/><circle cx="0" cy="0" r="6" fill="#8ad0ff" stroke="#fff" stroke-width="1"/>${txt(0, -14, '星落廣場', 4.2)}${txt(0, -7.6, '勇者之泉', 3.4, '#1a5a8a')}`;
     [['⚒️', -54, -12, '鍛造坊・岩爺'], ['🗡️', -46, 50, '武器店・鐵叔'], ['🛏️', 56, 56, '星眠旅店'], ['⛺', 61, 0, '稀有商人・夜鴉'], ['🧪', 57, -52, '藥水店・薄荷'], ['📚', -40, -40, '秘笈書庫・墨老'], ['🎯', 10, 28, '練習靶'], ['📋', 14, 0, ''], ['💥', -25, -32, '星砲台']]
       .forEach(([e, x, z, n]) => { b += emo(x, z, e, 7); if (n) b += txt(x, z + 7.5, n, 3.4); });
     b += txt(19, 1.2, '每日委託', 3, '#5a3a00', 'start');
     [[-65, -65], [-64, -14], [43.5, -60], [66, 66]].forEach(([x, z]) => b += chest(x, z));
     [[35, -5], [-59.6, -59.8], [0, 11], [-18, -46], [-66.2, -67], [62.5, -63.5], [52.6, 1.8]].forEach(([x, z], i) => { b += emo(x, z, '🔥', 5.2); b += txt(x + 3.4, z - 2.4, i + 1, 3.2, '#c53030', 'start'); });
     b += npc(-7, 12.5, '鎮長・星語婆婆', 0, 5.5) + npc(5, 12, '小麥', 3, 5);
-    b += `<g>${txt(0, 75, '▼ 南門：冒險地圖（傳送）', 4, '#fff', 'middle', 'stroke-width="0"')}${txt(0, -72, '▲ 北門：往晨星草原', 4, '#fff', 'middle', 'stroke-width="0"')}</g>`;
-    b += `<text x="-73" y="0" font-size="4" fill="#fff" text-anchor="middle" ${F} transform="rotate(-90 -73 0)">◀ 西門：往迷霧森林</text>`;
-    b += north(62, -62);
+    b += `<g>${gate(0, 74.6, '▼ 南門：冒險地圖（傳送）', 3.6)}${gate(0, -71.6, '▲ 北門：往晨星草原', 3.6)}</g>`;
+    b += `<text x="-73" y="1.2" font-size="3.6" fill="#fff" text-anchor="middle" ${F} transform="rotate(-90 -73 0)">◀ 西門：往迷霧森林</text>`;
+    b += north(55, -28);
     wrap('mapTown', svg('-78 -78 156 156', b, 520), '<span>📦 寶箱 ×4</span><span>🔥① ～ ⑦ 星燈火種</span><span><b style="color:#ffd34a">●</b> 村民</span>');
   }
 
@@ -65,7 +66,7 @@
       ['狼', [[-50, 10, 5], [-82, -28, 6], [-44, -24, 6]]], ['算', [[58, 86, 6], [78, 90, 7], [40, 78, 7]]], ['詩', [[-6, -54, 8], [-28, -32, 8]]], ['龍', [[12, -62, 9], [46, -60, 10]]]]
       .map(([k, L]) => L.map(([x, z, lv]) => mon(x, z, lv, MC[k])).join('')).join('');
     b += npc(8, 10, '石伯', 5, 1) + npc(60, 46, '農夫阿穗', 0, -3.5) + npc(14, 16, '漁夫湖伯', 0, 5) + npc(-26, 52, '小葵', 6, 1);
-    b += txt(0, 112, '▼ 回星落鎮（北門）', 4, '#fff', 'middle', 'stroke-width="0"') + north(100, 100);
+    b += gate(0, 116.4, '▼ 回星落鎮（北門）', 4) + north(100, 100);
     wrap('mapMeadow', svg('-118 -118 236 236', b), legendMon + '<span>📦 虛線框＝隱藏寶箱</span>');
   }
 
@@ -96,7 +97,7 @@
       ['算', [[-44, -36, 5], [-58, -24, 5], [-34, -42, 6]]], ['詩', [[50, 30, 5], [36, 24, 6], [56, 18, 6]]], ['龍', [[-14, 40, 8], [-30, 52, 9]]]]
       .map(([k, L]) => L.map(([x, z, lv]) => mon(x, z, lv, MC[k])).join('')).join('');
     b += npc(92, -56, '獵人阿杉', 0, 5) + npc(78, -50, '松鼠奶奶', 0, -3.5) + npc(-36, -20, '算爺', 0, -3.5) + npc(34, 12, '墨白', -4.5, 0) + npc(30, -34, '霧生', 0, -3.5) + npc(-26, 50, '小苔', 5, -2);
-    b += `<text x="113" y="-60" font-size="4" fill="#fff" text-anchor="middle" ${F} transform="rotate(90 113 -60)">回星落鎮西門 ▶</text>` + north(-100, -100);
+    b += `<text x="115" y="-60" font-size="4" fill="#fff" text-anchor="middle" ${F} transform="rotate(90 113 -60)">回星落鎮西門 ▶</text>` + north(-100, -100);
     wrap('mapForest', svg('-118 -118 236 236', b), legendMon + '<span><b style="color:#d4a017">┅</b> 西線（數學）</span><span><b style="color:#e07a20">┅</b> 東線（國語）</span><span>💎 數字水晶 2～10</span>');
   }
 })();
