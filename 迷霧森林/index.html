@@ -409,7 +409,8 @@ for (let t = 0; t < 400 && CRYS_ALL.length < 30; t++) { const a = rnd() * 6.28, 
 const NUM_CRYS = [];
 { const spots = [[-38, -40], [-60, -38], [-62, -20], [-42, -16], [-30, -32]], nums = [6, 10, 2, 8, 4];
   spots.forEach(([x, z], i) => { const mat = CRYS_MAT.clone(); mat.emissiveIntensity = 0.25; const g = crystal(x, z, 6.5, mat);
-    const lb = label(`${nums[i]}`, x, H(x, z) + 8, z, '#e8dcff', 1.3); NUM_CRYS.push({ x, z, n: nums[i], g, mat, lb, lit: false }); }); }
+    const lb = label(`${nums[i]}`, x, H(x, z) + 8, z, '#e8dcff', 1.3); lb.material.depthTest = true; lb.renderOrder = 0;   // 數字會被樹擋住，不會隔著樹梢飄在天上
+    NUM_CRYS.push({ x, z, n: nums[i], g, mat, lb, lit: false }); }); }
 const CRYS_Q = { next: 2, done: false };
 // 石林裡閃爍的小光點＋水晶微微呼吸發光
 const CRYS_SPK = (() => { const n = 90, a = new Float32Array(n * 3), ph = []; for (let i = 0; i < n; i++) { const r = Math.sqrt(rnd()) * (CRYS.r + 4), t = rnd() * 6.28, x = CRYS.x + Math.cos(t) * r, z = CRYS.z + Math.sin(t) * r;
