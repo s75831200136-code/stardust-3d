@@ -858,6 +858,11 @@ const BOSS = { lv: 12, x: ALTAR.x, z: ALTAR.z, g: null, a: 0, beaten: false, cd:
 
 // ════════ 勇者狀態（3D 版新存檔：Lv1 起；目前只在記憶體，存檔下一步接 stardust3d-save-v1） ════════
 const HERO = { lv: 1, exp: 0, gold: 0, beaten: 0, items: [], frag: 0, opened: 0 };
+// 草原進度存檔（2026-12-22）：擊敗數、守護者是否已打倒——中途回星落鎮或重新整理都還在
+const MEADOW_KEY = 'stardust3d-meadow';
+const saveMeadow = () => { try { localStorage.setItem(MEADOW_KEY, JSON.stringify({ beaten: HERO.beaten, boss: BOSS.beaten })); } catch {} };
+try { const d = JSON.parse(localStorage.getItem(MEADOW_KEY)) || {}; HERO.beaten = Math.max(0, d.beaten | 0);
+  if (d.boss) { BOSS.beaten = true; setTimeout(() => { BARRIER.visible = false; if (EXIT_LABEL) EXIT_LABEL.visible = false; label('往風語森境（下一張地圖）', 0, H(0, -101) + 13, -101, '#ffe27a', 0.8); }, 0); } } catch {}
 const WALLET_KEY = 'stardust3d-progress-v1';   // 金幣和星落鎮共用（資料/背包.js 同一份）
 try { HERO.gold = Math.max(0, (JSON.parse(localStorage.getItem(WALLET_KEY)) || {}).gold | 0); } catch {}
 const saveGold = () => { try { const p = JSON.parse(localStorage.getItem(WALLET_KEY)) || {}; if (p.gold !== HERO.gold) { p.gold = HERO.gold; localStorage.setItem(WALLET_KEY, JSON.stringify(p)); } } catch {} };
@@ -1151,9 +1156,9 @@ function endBattle(res) {
   const win = res === true || res === 'win';
   const { m } = battle; BTL.style.display = 'none'; window.__BGM_BATTLE?.(false); window.__BGM_FIELD?.(true);
   if (win) {
-    if (m === BOSS) { BOSS.beaten = true; BARRIER.visible = false; EXIT_LABEL.visible = false; label('往風語森境（下一張地圖）', 0, H(0, -101) + 13, -101, '#ffe27a', 0.8);
+    if (m === BOSS) { BOSS.beaten = true; saveMeadow(); BARRIER.visible = false; EXIT_LABEL.visible = false; label('往風語森境（下一張地圖）', 0, H(0, -101) + 13, -101, '#ffe27a', 0.8);
       const up = gainExp(80); HERO.gold += 200; hud(); flash(`🏆 打倒守護者！EXP +80、💰 +200${up ? `　⭐ 升到 Lv${HERO.lv}！` : ''}`, '#ffe27a'); lootDrop('星焰獅王', true, BOSS); }
-    else { m.dead = true; m.respawn = performance.now() + 45000; monVisible(m, false); HERO.beaten++;
+    else { m.dead = true; m.respawn = performance.now() + 45000; monVisible(m, false); HERO.beaten++; saveMeadow();
       const e = 6 + m.lv * 4, gld = 5 + m.lv * 6, up = gainExp(e); HERO.gold += gld; hud();
       toast(`勝利！EXP +${e}、💰 +${gld}${up ? `　⭐ 升到 Lv${HERO.lv}！` : ''}`);
       lootDrop(m.type, false, m);

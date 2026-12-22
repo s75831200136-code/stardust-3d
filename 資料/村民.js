@@ -65,7 +65,8 @@ export function villager({ color = 0x8a6a4a, name = '', hat = null } = {}) {
   return g;
 }
 
-export function villagerTick(t) {
+export function villagerTick(t, px, pz) {
+  npcModelTick(t, px, pz);
   for (const g of ALL) { const v = g.userData.vil; if (!g.visible || !g.parent) continue;
     const s = Math.sin(t * 2 + v.ph);
     v.body.scale.y = 1 + s * 0.012; v.body.position.y = s * 0.008;                 // 呼吸
@@ -74,3 +75,54 @@ export function villagerTick(t) {
 }
 
 function hashStr(s) { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) | 0; return h; }
+
+// ════════ Tripo 村民模型（2026-12-22）════════
+// 有名字的 NPC 換成 Tripo 3D 模型＋骨架動作（模型/角色/村民_*.glb，每檔含 idle＋招呼兩段動作）
+// lazyNpcModel(n, 檔名, { h: 身高, rot: 模型轉向, load, fade })：勇者走近 R 公尺內才下載（手機省流量）
+//   載入成功 → 藏起程式做的村民、換上模型；失敗 → 維持程式村民
+// 動作：平常播待機；勇者走近時轉身看勇者並打招呼（揮手／鞠躬／點頭），走遠再慢慢轉回原本方向
+const NPC3D = [], PEND = [];
+export const NPC_MODELS = NPC3D;
+const R_LOAD = 48;
+export function lazyNpcModel(n, file, opt) { if (n) PEND.push({ n, file, opt }); }
+function wear(n, gl, { h = 2.5, rot = 0, fade } = {}) {
+  const m = gl.scene; m.rotation.y = rot; m.updateMatrixWorld(true);
+  let bb = new THREE.Box3().setFromObject(m); m.scale.multiplyScalar(h / bb.getSize(new THREE.Vector3()).y); m.updateMatrixWorld(true);
+  bb = new THREE.Box3().setFromObject(m); const c = bb.getCenter(new THREE.Vector3()); m.position.set(-c.x, -bb.min.y, -c.z);
+  m.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; if (fade) fade(o.material); } });
+  n.g.children.forEach(o => o.visible = false);
+  n.g.add(m);
+  const mixer = new THREE.AnimationMixer(m), cl = gl.animations;
+  const idleC = cl.find(c => /idle/i.test(c.name)) || cl[0], greetC = cl.find(c => c !== idleC);
+  const idle = idleC && mixer.clipAction(idleC), greet = greetC && mixer.clipAction(greetC);
+  if (idle) { idle.play(); idle.time = Math.random() * idleC.duration; idle.timeScale = 0.9 + Math.random() * 0.2; }   // 每個人節奏錯開
+  if (greet) { greet.setLoop(THREE.LoopOnce, 1); greet.clampWhenFinished = true; }
+  mixer.addEventListener('finished', e => { if (e.action === greet && idle) { idle.reset().play(); greet.crossFadeTo(idle, 0.45, false); } });
+  const M = { n, mixer, idle, greet, base: n.g.rotation.y, yaw: n.g.rotation.y, near: false, cd: 0 };
+  NPC3D.push(M); n.model = M; return M;
+}
+function greetNow(M) {
+  if (!M.greet || !M.idle) return;
+  M.greet.reset().setEffectiveWeight(1).play(); M.idle.crossFadeTo(M.greet, 0.3, false);
+}
+export function npcGreet(n) { if (n && n.model) greetNow(n.model); }
+let lastT = 0;
+function npcModelTick(t, px, pz) {
+  const dt = lastT ? Math.min(0.05, t - lastT) : 0; lastT = t;
+  if (px == null) return;
+  for (let i = PEND.length - 1; i >= 0; i--) { const q = PEND[i];
+    if (Math.hypot(q.n.x - px, q.n.z - pz) > R_LOAD) continue;
+    PEND.splice(i, 1);
+    q.opt.load(q.file).then(gl => wear(q.n, gl, q.opt)).catch(e => console.warn('村民模型載入失敗，維持程式造型', q.file, e)); }
+  for (const M of NPC3D) {
+    const dx = px - M.n.x, dz = pz - M.n.z, d = Math.hypot(dx, dz);
+    if (d > 60) continue;   // 太遠：不算動作（省效能）
+    M.mixer.update(dt); M.cd -= dt;
+    const near = d < 5.5;
+    if (near && !M.near && M.cd <= 0) { greetNow(M); M.cd = 10; }
+    if (d > 7) M.near = false; else if (near) M.near = true;
+    const want = d < 7 ? Math.atan2(dx, dz) : M.base;
+    let da = want - M.yaw; da = Math.atan2(Math.sin(da), Math.cos(da));
+    M.yaw += da * Math.min(1, dt * 4); M.n.g.rotation.y = M.yaw;
+  }
+}

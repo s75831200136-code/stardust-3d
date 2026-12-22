@@ -79,7 +79,7 @@ window.__showErr=show;})();</script>
 import * as THREE from 'three';
 import { GLTFLoader } from '../模型/three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from '../模型/three/examples/jsm/libs/meshopt_decoder.module.js';
-import { villager, villagerTick } from '../資料/村民.js';
+import { villager, villagerTick, lazyNpcModel } from '../資料/村民.js';
 const grab = from => scene.children.slice(from).filter(o => !o.isSprite);
 
 // ════════ 基本場景 ════════
@@ -1127,6 +1127,12 @@ loadChar('武器店老闆_動作').then(gl => {
   const mx = new THREE.AnimationMixer(gl.scene); if (gl.animations[0]) mx.clipAction(gl.animations[0]).play(); ANIM_MIXERS.push(mx);
   console.log('角色 武器商・鐵叔 已換上');
 }).catch(e => console.warn('鐵叔模型載入失敗，維持膠囊', e));
+// 有名字的鎮民：Tripo 3D 模型＋待機／打招呼動作（資料/村民.js，勇者走近才下載；載入失敗就維持程式村民）
+// [檔名, 身高, 模型轉向]
+const NPC_FILES = {
+  '鎮長・星語婆婆': ['村民_鎮長', 2.3],
+};
+for (const [nm, [f, h, rot = 0]] of Object.entries(NPC_FILES)) lazyNpcModel(NPCS.find(q => q.name === nm), f, { h, rot, load: loadChar, fade: nearFade });
 
 // ════════ 主迴圈 ════════
 function resize() { renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
@@ -1216,7 +1222,7 @@ function tick() {
     if (hitD < camDist) { cx = tx + vx * hitD; cy = ty + vy * hitD; cz = tz + vz * hitD;
       const cur = camera.position.distanceTo(new THREE.Vector3(tx, ty, tz)); if (cur > hitD) camera.position.set(cx, cy, cz); } }
   camera.position.lerp(new THREE.Vector3(cx, cy, cz), Math.min(1, dt * 10));
-  camera.lookAt(tx, ty, tz); villagerTick(performance.now() / 1000); FADE_U.uCam.value.copy(camera.position); FADE_U.uTgt.value.set(P.x, P.y + 1.3, P.z);
+  camera.lookAt(tx, ty, tz); villagerTick(performance.now() / 1000, P.x, P.z); FADE_U.uCam.value.copy(camera.position); FADE_U.uTgt.value.set(P.x, P.y + 1.3, P.z);
   // 動畫
   animHero(t, dt);
   for (const f of TICKS) f(t, dt);
