@@ -954,8 +954,8 @@ const WEAPON_SHOW = [];
   const stand = (x, z, w) => {
     const g = new THREE.Group(); g.position.set(x, ground(x, z), z); scene.add(g);
     const base = new THREE.Mesh(new THREE.BoxGeometry(w, 0.9, 1.6), MAT.stone); base.position.y = 0.45; base.castShadow = base.receiveShadow = true; g.add(base);
-    const top = new THREE.Mesh(new THREE.BoxGeometry(w + 0.2, 0.12, 1.8), M(0x1a2a4a)); top.position.y = 0.96; g.add(top);
-    for (const zz of [-0.92, 0.92]) { const t = new THREE.Mesh(new THREE.BoxGeometry(w + 0.24, 0.08, 0.06), M(0xc9a227)); t.position.set(0, 1.0, zz); g.add(t); }
+    const top = new THREE.Mesh(new THREE.BoxGeometry(w + 0.2, 0.12, 1.8), M(0x1a2a4a)); top.position.y = 0.96; g.add(top); nearFade(top.material);
+    for (const zz of [-0.92, 0.92]) { const t = new THREE.Mesh(new THREE.BoxGeometry(w + 0.24, 0.08, 0.06), M(0xc9a227)); t.position.set(0, 1.0, zz); g.add(t); nearFade(t.material); }
     solidBox(x, z, w + 0.3, 2); BOXES[BOXES.length - 1].h = 1.2;   // 台子只有 1 公尺高，鏡頭可以從上面越過
   };
   // 左台：劍、盾；右台：弓、迴旋鏢、炸彈（門在中間 x=-46）
@@ -972,7 +972,7 @@ const WEAPON_SHOW = [];
     const bb = new THREE.Box3().setFromObject(m), sz = bb.getSize(new THREE.Vector3()), c = bb.getCenter(new THREE.Vector3());
     const k = it.h / (it.fit === 'h' ? sz.y : Math.max(sz.x, sz.y, sz.z));
     m.position.set(-c.x * k, -c.y * k, -c.z * k); m.scale.setScalar(k);
-    m.traverse(o => { if (o.isMesh) o.castShadow = true; });
+    m.traverse(o => { if (o.isMesh) { o.castShadow = true; nearFade(o.material); } });   // 展示的武器擋到勇者時溶掉
     const pivot = new THREE.Group(); pivot.add(m);
     const y0 = ground(it.x, it.z) + 1.0 + it.h / 2 + 0.12; pivot.position.set(it.x, y0, it.z); scene.add(pivot);
     const glow = new THREE.PointLight(0x7ce8ff, 6, 3.5); glow.position.set(it.x, y0, it.z + 0.6); scene.add(glow);
