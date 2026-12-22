@@ -293,6 +293,13 @@ css.textContent = `
 @media (max-height:520px){.bt-bonus{top:31%;gap:5px}.bt-bonus span{font-size:12.5px;padding:3px 8px}.bt-bonus span b{font-size:14px}.bt-bonus em{font-size:15px;padding:3px 9px}}
 .bt-hurt{position:fixed;inset:0;z-index:34;pointer-events:none;box-shadow:inset 0 0 120px 30px rgba(255,30,30,var(--a));animation:hurtF .55s ease-out forwards}
 @keyframes hurtF{0%{opacity:1}100%{opacity:0}}
+/* 神速倒數條 */
+.bt-spd{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:#9ae8ff;font-weight:bold;transition:opacity .4s}
+.bt-spd i{display:block;width:90px;height:7px;border-radius:4px;background:#0b1230;border:1px solid #3a6a8a;overflow:hidden}
+.bt-spd u{display:block;height:100%;background:linear-gradient(90deg,#3ab8ff,#9ae8ff);transform-origin:left;animation:spdD linear forwards}
+@keyframes spdD{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+.bt-spd.over{opacity:.35}.bt-spd.over b{text-decoration:line-through}
+@media (max-height:520px){.bt-spd{font-size:11px}.bt-spd i{width:60px;height:5px}}
 `;
 document.head.appendChild(css);
 
@@ -494,6 +501,12 @@ async function run({ type, lv, boss = false, first = false, why = '', reward = '
   function danger() {   // 勇者血量低：畫面四周紅色危機框＋心跳
     const lo = H.hp > 0 && H.hp / maxHp() <= 0.3; BTL.classList.toggle('danger', lo);
   }
+  // ── 神速倒數條：在這段時間內答對 ×1.2（時間和 bonus() 的 lim 一樣）；面板重畫也接著倒數，不會重來 ──
+  function spdBar(q) {
+    if (B.qI !== B.i) { B.qI = B.i; B.qT0 = performance.now(); }
+    const lim = Math.min(15000, 5000 + 90 * String(q.q || '').length), gone = performance.now() - B.qT0;
+    return `<span class="bt-spd${gone >= lim ? ' over' : ''}"><b>⚡ 神速</b><i><u style="animation-duration:${lim}ms;animation-delay:${-gone}ms" onanimationend="this.closest('.bt-spd').classList.add('over')"></u></i></span>`;
+  }
   // ── 連擊計數器（BTL 上，不跟著血條重畫） ──
   var cmbEl, cmbLast;   // var：第一次畫血條時就會用到
   function cmbRender() {
@@ -595,7 +608,7 @@ async function run({ type, lv, boss = false, first = false, why = '', reward = '
   // 一題：回傳 true＝答對
   function ask(q) {
     return new Promise(async res => {
-      const meta = `<div class="bt-meta"><span class="bt-mi"><span class="bt-prog" title="第 ${B.i + 1} / ${qs.length} 題">${qs.map((_, k) => `<i class="${k < B.i ? ((B.hist || [])[k] ? 'ok' : 'no') : k === B.i ? 'cur' : ''}"></i>`).join('')}</span><span class="bt-subj s-${q.subj}">${SUBJ[q.subj] || q.subj}</span><span class="bt-unit">${esc((q.tag || "").split("・")[1] || q.unit)}・第 ${B.i + 1}/${qs.length} 題</span></span><span>${B.combo >= 2 ? `🔥 連對 ${B.combo}（傷害 +${Math.round(Math.min(MD.comboCap, (B.combo - 1) * 0.08) * 100)}%）` : ''}</span></div>`;
+      const meta = `<div class="bt-meta"><span class="bt-mi"><span class="bt-prog" title="第 ${B.i + 1} / ${qs.length} 題">${qs.map((_, k) => `<i class="${k < B.i ? ((B.hist || [])[k] ? 'ok' : 'no') : k === B.i ? 'cur' : ''}"></i>`).join('')}</span><span class="bt-subj s-${q.subj}">${SUBJ[q.subj] || q.subj}</span><span class="bt-unit">${esc((q.tag || "").split("・")[1] || q.unit)}・第 ${B.i + 1}/${qs.length} 題</span></span>${spdBar(q)}</div>`;
       const tags = qTags(q);
       const pass = q.passage ? `<details class="bt-pass"><summary>📖 閱讀文章（點開）</summary>${esc(await passage(q.passage))}</details>` : '';
       const t0 = performance.now(); window.__BQ = q;   // 除錯／錄影用
