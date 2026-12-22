@@ -1538,6 +1538,27 @@ for (const [x, z] of [[8.5, 31], [8.5, 25]]) {
   DUMMIES.push({ g, x, z, wob: 0 });
 }
 label('練習靶', 8.5, 3.6, 28, '#ffe27a', 0.8);
+// ════════ 泥土路上的腳印（2026-12-23）：勇者走在泥土路／靶場泥地上會留下左右交錯的小腳印，約 9 秒慢慢淡掉 ════════
+{ const N = 48, c = document.createElement('canvas'); c.width = 32; c.height = 64;
+  { const g = c.getContext('2d'); g.fillStyle = '#fff'; g.beginPath(); g.ellipse(16, 22, 10, 17, 0, 0, Math.PI * 2); g.fill(); g.beginPath(); g.ellipse(16, 51, 8, 10, 0, 0, Math.PI * 2); g.fill(); }
+  const mat = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), color: 0x4a3420, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
+  const geo = new THREE.PlaneGeometry(0.2, 0.38); geo.rotateX(-Math.PI / 2);
+  const AL = new THREE.InstancedBufferAttribute(new Float32Array(N), 1); geo.setAttribute('aAlpha', AL);
+  mat.onBeforeCompile = sh => { sh.vertexShader = 'attribute float aAlpha;\nvarying float vAl;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvAl = aAlpha;');
+    sh.fragmentShader = 'varying float vAl;\n' + sh.fragmentShader.replace('#include <opaque_fragment>', '#include <opaque_fragment>\ngl_FragColor.a *= vAl;'); };
+  const IM = new THREE.InstancedMesh(geo, mat, N); IM.frustumCulled = false; IM.renderOrder = 1; scene.add(IM);
+  const M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0), V = new THREE.Vector3(), S1 = new THREE.Vector3(1, 1, 1), HIDE = new THREE.Vector3(0, -50, 0);
+  for (let i = 0; i < N; i++) { M4.compose(HIDE, Q, S1); IM.setMatrixAt(i, M4); }
+  const age = new Float32Array(N).fill(99); let k = 0, lx = P.x, lz = P.z, side = 1, acc = 0;
+  const dirt = (x, z) => ROADS.some(r => inR(r, x, z)) || ((x - 16.5) / 5.4) ** 2 + ((z - 29) / 10.6) ** 2 < 1;
+  TICKS.push((t, dt) => { const dx = P.x - lx, dz = P.z - lz, d = Math.hypot(dx, dz); lx = P.x; lz = P.z;
+    if (d < 1.5 && P.onGround) { acc += d;
+      if (acc > 0.62) { acc = 0; side = -side; const h = Math.atan2(dx, dz), px = P.x + Math.cos(h) * 0.13 * side, pz = P.z - Math.sin(h) * 0.13 * side;
+        if (dirt(px, pz) && Math.abs(P.y - ground(px, pz)) < 0.3) { V.set(px, ground(px, pz) + 0.04, pz); M4.compose(V, Q.setFromAxisAngle(UP, h), S1); IM.setMatrixAt(k, M4); age[k] = 0; k = (k + 1) % N; IM.instanceMatrix.needsUpdate = true; } } }
+    else if (d >= 1.5) acc = 0;
+    let ch = false; for (let i = 0; i < N; i++) { if (age[i] > 9.5) continue; age[i] += dt; const a = age[i] > 9 ? 0 : 0.62 * Math.min(1, (9 - age[i]) / 4); if (AL.array[i] !== a) { AL.array[i] = a; ch = true; } }
+    if (ch) AL.needsUpdate = true; });
+}
 // ════════ 勇者之泉池底的許願金幣（2026-12-23）：池底散著一些金幣，水面上偶爾閃一下 ════════
 { let sd = 6101; const rr = () => ((sd = (sd * 16807) % 2147483647) - 1) / 2147483646;
   const N = 26, geo = new THREE.CylinderGeometry(0.09, 0.09, 0.02, 12), mat = new THREE.MeshLambertMaterial({ color: 0xe8d860, emissive: 0x7a6010, emissiveIntensity: 1, transparent: true, opacity: 0.7, depthWrite: false });   // 畫在水面之後（水面不寫深度）→ 像透過清水看到池底
