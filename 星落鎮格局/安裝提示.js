@@ -30,8 +30,12 @@
 #sdIns .sm{font-size:13px;color:#aab4d8;margin-top:8px}
 #sdIns .sh{display:inline-block;vertical-align:-5px;width:22px;height:22px}
 #sdIns .ok{font-size:46px;line-height:1}
+#sdIns .tag{display:inline-block;margin:2px 0 8px;padding:8px 18px;border-radius:999px;font-size:21px;font-weight:bold}
+#sdIns .tag.y{background:#2e9d5a;color:#fff;box-shadow:0 0 0 3px #7ff0a855}#sdIns .tag.n{background:#c9a227;color:#16204a}#sdIns .tag.q{background:#3a5ab8;color:#fff}
+#sdIns .home{display:inline-flex;flex-direction:column;align-items:center;gap:4px;margin:6px 0;padding:10px 16px;border-radius:14px;background:#ffffff14}
+#sdIns .home img{width:60px;height:60px;border-radius:14px;box-shadow:0 3px 10px #0008}#sdIns .home span{font-size:14px;color:#fff}
 #sdArrow{position:fixed;z-index:99991;font-size:46px;color:#ffe27a;text-shadow:0 0 10px #000;animation:sdb 1s ease-in-out infinite;pointer-events:none}
-@media (max-height:520px){#sdIns .cd{padding:12px 16px 10px;width:min(560px,94vw)}#sdIns img.ic{width:42px;height:42px;border-radius:10px;float:left;margin:0 10px 0 0}#sdIns h2{font-size:19px;margin:4px 0 2px;text-align:left}#sdIns .cd>p{font-size:14px;text-align:left}#sdIns .cd>p br{display:none}#sdIns ol{clear:both;margin-top:6px}#sdIns ol li{padding:5px 8px 5px 38px;margin:4px 0;font-size:14.5px}#sdIns ol li::before{top:5px}#sdIns .bt{padding:9px;font-size:16px;margin-top:7px}#sdIns .bt.g{padding:7px;font-size:14px}#sdIns .sm{margin-top:4px;font-size:12px}#sdIns .ok{font-size:34px}}
+@media (max-height:520px){#sdIns .cd{padding:12px 16px 10px;width:min(560px,94vw)}#sdIns img.ic{width:42px;height:42px;border-radius:10px;float:left;margin:0 10px 0 0}#sdIns h2{font-size:19px;margin:4px 0 2px;text-align:left}#sdIns .cd>p{font-size:14.5px}#sdIns .cd>p br{display:none}#sdIns ol{clear:both;margin-top:6px}#sdIns .tag{font-size:18px;padding:5px 14px;margin:0 0 4px}#sdIns .home{flex-direction:row;padding:6px 12px;margin:2px 0}#sdIns .home img{width:40px;height:40px;border-radius:9px}#sdIns ol li{padding:5px 8px 5px 38px;margin:4px 0;font-size:14.5px}#sdIns ol li::before{top:5px}#sdIns .bt{padding:9px;font-size:16px;margin-top:7px}#sdIns .bt.g{padding:7px;font-size:14px}#sdIns .sm{margin-top:4px;font-size:12px}#sdIns .ok{font-size:34px}}
 @keyframes sdb{50%{transform:translateY(var(--d,12px))}}`;
   document.head.appendChild(css);
 
@@ -49,26 +53,34 @@
     const later = `<button class="bt g" data-x>${kind === 'line' || kind === 'inapp' ? '先在這裡玩' : '先在瀏覽器裡玩'}</button>`;
     const have = '<button class="bt g" data-have>我已經安裝過了</button>';
     const never = '<div class="sm"><a href="#" data-never style="color:#aab4d8">不要再問我</a></div>';
-    if (kind === 'done') h = `<div class="ok">✅</div><h2>已經安裝好了！</h2><p>手機主畫面上有<b>「星落鎮 3D」</b>的圖示，<br>下次直接點圖示就能全螢幕玩。</p><button class="bt" data-x>好，繼續玩</button>`;
-    else if (kind === 'installed') h = `${ICON}<h2>你已經安裝過了 ✅</h2><p>這台裝置的主畫面已經有<b>「星落鎮 3D」</b>，<br>從主畫面點圖示打開，畫面更大、更順。</p><button class="bt" data-x>知道了，在這裡繼續玩</button>`;
-    else if (kind === 'line') h = `${ICON}<h2>先換到瀏覽器打開</h2><p>LINE 裡面的瀏覽器不能安裝 App，<br>按下面的按鈕，改用手機的瀏覽器開啟。</p>
+    const tag = (cls, t) => `<div class="tag ${cls}">${t}</div>`;
+    const HOME = '<div class="home"><img src="icons/icon-192.png" alt=""><span>星落鎮 3D</span></div>';
+    if (kind === 'done') h = `${tag('y', '✅ 安裝完成')}${HOME}<p>回到手機主畫面，<b>點這個圖示</b>就能全螢幕玩。</p><button class="bt" data-x>好，繼續玩</button>`;
+    else if (kind === 'installed') h = `${tag('y', '✅ 這台已經安裝過了')}<p><b>不用再安裝。</b></p>${HOME}<p>回到手機主畫面，<b>點這個圖示</b>就能開始玩。</p>
+      <button class="bt" data-x>知道了，先在這裡玩</button>${iOS ? '' : '<div class="sm"><a href="#" data-man style="color:#aab4d8">主畫面找不到這個圖示？教我安裝</a></div>'}`;
+    else if (kind === 'line') h = `${tag('q', '先換到瀏覽器打開')}<p>LINE 裡面不能安裝遊戲，<br>按下面的按鈕，改用手機的瀏覽器開啟。</p>
       <a class="bt" href="${location.href.split('#')[0] + (location.search ? '&' : '?')}openExternalBrowser=1">🌐 用瀏覽器開啟</a>
       <p class="sm">打開後會再問你要不要安裝</p>${later}`;
-    else if (kind === 'inapp') h = `${ICON}<h2>先換到瀏覽器打開</h2><p>這個 App 裡的瀏覽器不能安裝遊戲。</p>
+    else if (kind === 'inapp') h = `${tag('q', '先換到瀏覽器打開')}<p>這個 App 裡面不能安裝遊戲。</p>
       <ol><li>點右上角的 <b>⋯</b>（或 <b>⋮</b>）</li><li>選<b>「在瀏覽器中開啟」</b>${iOS ? '（Safari）' : '（Chrome）'}</li></ol>${later}`;
-    else if (kind === 'ios') h = `${ICON}<h2>把遊戲裝到主畫面？</h2><p>裝好以後點圖示就能全螢幕玩，<br>不用每次找連結。</p>
+    else if (kind === 'iosAsk') h = `${tag('q', '這台安裝過遊戲了嗎？')}${HOME}<p>看一下手機主畫面，<b>有沒有這個圖示？</b></p>
+      <button class="bt" data-ios>還沒有，教我安裝</button><button class="bt g" data-have>有，已經安裝過了</button>${never}`;
+    else if (kind === 'ios') h = `${tag('n', '這台還沒安裝')}<p>跟著做三步，就能把遊戲放到主畫面：</p>
       <ol><li>點${iPad ? '右上角' : '畫面最下面'}的分享鈕 ${SHARE}</li><li>往下滑，點<b>「加入主畫面」</b></li><li>點右上角<b>「新增」</b>，完成！</li></ol>
       ${iosOther ? '<p class="sm">找不到分享鈕？在網址列右邊。還是找不到的話，請改用 Safari 打開這個連結。</p>' : ''}
-      ${have}${later}${never}`;
-    else if (kind === 'android') h = `${ICON}<h2>把遊戲裝到主畫面？</h2><p>裝好以後點圖示就能全螢幕玩，<br>不用每次找連結。</p>
+      <button class="bt g" data-done>我裝好了</button>${later}`;
+    else if (kind === 'android') h = `${tag('n', '這台還沒安裝')}<p>裝到主畫面以後，點圖示就能全螢幕玩，不用每次找連結。</p>
       <button class="bt" data-ins>📲 安裝到主畫面</button><p class="sm">按下去後，系統會再問一次，按「安裝」就好</p>${later}${never}`;
-    else if (kind === 'manual') h = `${ICON}<h2>把遊戲裝到主畫面？</h2>
+    else if (kind === 'manual') h = `${tag('n', '這台還沒安裝')}<p>這個瀏覽器要手動安裝：</p>
       <ol><li>點瀏覽器右上角的 <b>⋮</b>（選單）</li><li>選<b>「安裝應用程式」</b>或<b>「加到主畫面」</b></li><li>按<b>「安裝」</b>，完成！</li></ol>
-      <p class="sm">選單裡找不到的話，代表這台已經裝過了，或這個瀏覽器不支援，請改用 Chrome。</p>${have}${later}${never}`;
+      <p class="sm">選單裡沒有這個選項的話，請改用 Chrome 打開這個連結。</p><button class="bt g" data-done>我裝好了</button>${later}${never}`;
     card.innerHTML = `<div class="cd">${h}</div>`;
     arrow(kind === 'ios' && !iosOther);
     card.querySelectorAll('[data-x]').forEach(b => b.onclick = close);
     card.querySelector('[data-have]')?.addEventListener('click', () => { ls.set(K_DONE, '1'); show('installed'); });
+    card.querySelector('[data-done]')?.addEventListener('click', () => { ls.set(K_DONE, '1'); show('done'); });
+    card.querySelector('[data-ios]')?.addEventListener('click', () => show('ios'));
+    card.querySelector('[data-man]')?.addEventListener('click', e => { e.preventDefault(); try { localStorage.removeItem(K_DONE); } catch {} bip ? show('android') : show('manual'); });
     card.querySelector('[data-never]')?.addEventListener('click', e => { e.preventDefault(); ls.set(K_SKIP, '1'); close(); });
     card.querySelector('[data-ins]')?.addEventListener('click', async () => { if (!bip) return show('manual');
       bip.prompt(); const r = await bip.userChoice.catch(() => null); bip = null; if (r?.outcome === 'accepted') { ls.set(K_DONE, '1'); show('done'); } else close(); });
@@ -79,10 +91,11 @@
     let has = ls.get(K_DONE) === '1';
     try { if (!has && navigator.getInstalledRelatedApps) has = (await navigator.getInstalledRelatedApps()).length > 0; } catch {}
     if (has) return show('installed');
-    if (iOS) return show('ios');
+    if (iOS) return show('iosAsk');   // iPhone 網站查不到有沒有裝，直接問清楚
     if (bip) return show('android');
     state = 'wait'; card = null;
-    setTimeout(() => { if (state === 'wait') { if (bip) show('android'); else show('manual'); } }, 2500);   // 等瀏覽器說「可以安裝」，等不到就教手動
+    const chromeLike = /Chrome\/|Edg\//.test(ua) && !/SamsungBrowser|OPR\/|Firefox/.test(ua);
+    setTimeout(() => { if (state !== 'wait') return; if (bip) show('android'); else if (chromeLike) { ls.set(K_DONE, '1'); show('installed'); } else show('manual'); }, 3000);   // Chrome／Edge 沒有提供安裝＝這台已經裝過了
   }
   window.__sdInstall = { show, start };   // 測試用
   if (document.readyState === 'loading') addEventListener('DOMContentLoaded', start); else start();
