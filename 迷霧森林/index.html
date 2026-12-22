@@ -745,6 +745,95 @@ function forestTick(dt, t) {
   if (FRAG.visible) { FRAG.rotation.y += dt * 1.4; FRAG.position.y = FRAG.userData.y + Math.sin(t * 2) * 0.2; }
 }
 
+// ════════ 森林村民小任務（第二批）：小獵人阿竹、迷路的旅人霧生、採菇少女小苔 ════════
+// 狀態存在 FQ（_forest2.js 的 saveForest 一起存進 stardust3d-forest-v1 的 fq）
+const FQ = { hunt: { s: 'none', n: 0 }, lamp: { s: 'none', lit: [] }, mush: { s: 'none', got: [] } };   // s：none／on／ready／done
+function fqSpot(x, z) {   // 從指定位置往外找一塊空地（不在路中間、不在懸崖、不撞樹）
+  for (let r = 0; r < 16; r += 1.5) for (let a = 0; a < 6.28; a += 0.6) { const px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r;
+    if (freeSpot(px, pz, 1.2) && H(px, pz) < BASE + 5) return [px, pz]; }
+  return [x, z];
+}
+const FQ_REWARD = (gold, pot) => { HERO.gold += gold; if (pot) addPot(...pot); hud(); };
+
+// ① 小獵人・阿竹（森林入口）：打倒 3 隻草露史萊姆
+{ const [x, z] = fqSpot(66, -50);
+  const n = npc(x, z, 0x6a8a3a, '小獵人・阿竹', () => {
+    const q = FQ.hunt;
+    if (q.s === 'none') { q.s = 'on'; saveForest(); toast('📜 接下任務：史萊姆練習 0/3'); return ['你好！我是獵人阿杉的徒弟，阿竹。', '師父說，真正的獵人要先學會「看清楚再出手」。', '幫我一起練習吧！去草地打倒 <b>3 隻草露史萊姆</b>。', '小提示：從魔物<b>背後</b>慢慢靠近，就可以先攻喔！']; }
+    if (q.s === 'on') return [`史萊姆打倒 ${q.n} / 3 隻了！牠們在草地上曬太陽。`];
+    if (q.s === 'ready') { q.s = 'done'; FQ_REWARD(40, ['small', 2]); saveForest(); toast('🎉 任務完成：史萊姆練習'); return ['3 隻都打倒了！你比我厲害多了……', '這是師父給我的 <b>🧪 星露小藥水 ×2</b>，還有 <b>💰 40</b>，送你！', '等我長大，也要跟你一起去打星焰獅王！']; }
+    return ['我每天都在練習。總有一天，我也要當上真正的獵人！'];
+  }, Math.PI * 0.7, 0x4a6a2a);
+  n.need = () => FQ.hunt.s === 'none' || FQ.hunt.s === 'ready'; }
+function fqKill(type) {
+  const q = FQ.hunt; if (q.s !== 'on' || type !== '草露史萊姆') return;
+  q.n++; toast(`🎯 史萊姆練習 ${q.n} / 3`);
+  if (q.n >= 3) { q.s = 'ready'; setTimeout(() => toast('✔ 練習完成！回去找小獵人阿竹吧'), 1800); }
+  saveForest();
+}
+
+// ② 迷路的旅人・霧生（霧之林道）：點亮 3 盞霧燈，讓他找到回星落鎮的路
+const LAMPS = [];
+{ const [x, z] = fqSpot(30, -34);
+  const n = npc(x, z, 0x7a7a9a, '迷路的旅人・霧生', () => {
+    const q = FQ.lamp;
+    if (q.s === 'none') { q.s = 'on'; saveForest(); toast('📜 接下任務：點亮霧燈 0/3'); return ['你……你是星落鎮來的勇者嗎？', '我是住在<b>星眠旅店</b>的旅人。深淵惡魔醒來那晚，我在森林裡迷路了，一直走不出去……', '林道上有 <b>3 盞霧燈</b>，以前是給旅人指路用的，現在全熄了。', '可以幫我把它們點亮嗎？有了燈光，我就能自己走回去了。']; }
+    if (q.s === 'on') return [`霧燈點亮 ${q.lit.length} / 3 盞了……剩下的在林道的霧裡。`];
+    if (q.s === 'ready') { q.s = 'done'; FQ_REWARD(60); saveForest(); toast('🎉 任務完成：點亮霧燈'); return ['看！燈光把霧照開了，我看到路了！', '這是我身上僅剩的 <b>💰 60</b>，請收下。', '回到星落鎮的話，幫我跟<b>星眠</b>說一聲：「霧生平安，馬上回去。」']; }
+    return ['謝謝你，勇者。等我休息一下，就沿著燈光回星落鎮。'];
+  }, -Math.PI * 0.4, 0x4a4a6a);
+  n.need = () => FQ.lamp.s === 'none' || FQ.lamp.s === 'ready';
+  [[12, -50], [40, -18], [54, -48]].forEach(([lx, lz], i) => {
+    const [px, pz] = fqSpot(lx, lz), y = H(px, pz), g = new THREE.Group(); g.position.set(px, y, pz);
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.16, 2.6, 8), M(0x4a3a2a)); post.position.y = 1.3; post.castShadow = true; g.add(post);
+    const mat = new THREE.MeshStandardMaterial({ color: 0xfff0c0, emissive: 0xffc860, emissiveIntensity: 0.05 });
+    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.38, 12, 10), mat); bulb.position.y = 2.85; g.add(bulb);
+    const cap = new THREE.Mesh(new THREE.ConeGeometry(0.5, 0.4, 8), M(0x3a2a1a)); cap.position.y = 3.35; g.add(cap);
+    const lt = new THREE.PointLight(0xffc860, 0, 14); lt.position.y = 2.9; g.add(lt);
+    scene.add(g); solidCirc(px, pz, 0.5);
+    const L = { i, x: px, z: pz, mat, lt }; LAMPS.push(L);
+    EXTRA.push({ x: px, z: pz, r: 3, txt: '🏮 點亮霧燈', ok: () => FQ.lamp.s === 'on' && !FQ.lamp.lit.includes(i), act: () => {
+      FQ.lamp.lit.push(i); lampOn(L); toast(`🏮 霧燈亮了！（${FQ.lamp.lit.length} / 3）`);
+      if (FQ.lamp.lit.length >= 3) { FQ.lamp.s = 'ready'; setTimeout(() => toast('✔ 3 盞霧燈都亮了！回去找旅人霧生吧'), 1600); }
+      saveForest(); } });
+  });
+}
+function lampOn(L) { L.mat.emissiveIntensity = 2.2; L.lt.intensity = 14; }
+
+// ③ 採菇少女・小苔（林間泉水旁）：只採「3 的倍數」的星光菇
+const MUSH = [];
+{ const [x, z] = fqSpot(-26, 50);
+  const n = npc(x, z, 0xc87aa8, '採菇少女・小苔', () => {
+    const q = FQ.mush;
+    if (q.s === 'none') { q.s = 'on'; saveForest(); toast('📜 接下任務：星光菇 0/3'); return ['你好～我是小苔，星落鎮藥水店<b>薄荷</b>是我的姐姐！', '姐姐要我來採<b>星光菇</b>做藥水。泉水附近的菇頭上都有一個數字……', '可是只有數字是 <b>3 的倍數</b> 的菇才能用！（3、6、9、12……）', '幫我採 <b>3 朵</b>對的菇好嗎？採錯的話，它會「噗」一聲縮回去喔。']; }
+    if (q.s === 'on') return [`星光菇採到 ${q.got.length} / 3 朵了。記得：<b>3 的倍數</b>才對喔！`];
+    if (q.s === 'ready') { q.s = 'done'; FQ_REWARD(50, ['big', 1]); saveForest(); toast('🎉 任務完成：星光菇'); return ['12、15、21……全部都是 3 的倍數！你好會算！', '姐姐做的 <b>⚗️ 星辰大藥水 ×1</b>，還有 <b>💰 50</b>，謝謝你！', '回星落鎮的時候，幫我跟姐姐說：「菇採到了！」']; }
+    return ['姐姐一定會做出最棒的藥水！'];
+  }, Math.PI * 0.2, 0x8a4a6a);
+  n.need = () => FQ.mush.s === 'none' || FQ.mush.s === 'ready';
+  const NUMS = [12, 14, 15, 16, 21, 20];
+  [[-44, 46], [-18, 64], [-30, 38], [-48, 60], [-14, 46], [-40, 70]].forEach(([mx, mz], i) => {
+    const [px, pz] = fqSpot(mx, mz), y = H(px, pz), num = NUMS[i], g = new THREE.Group(); g.position.set(px, y, pz);
+    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.22, 0.7, 8), M(0xf0e8d8)); stem.position.y = 0.35; g.add(stem);
+    const cap = new THREE.Mesh(new THREE.SphereGeometry(0.55, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x9a7aff, emissive: 0x6a4aff, emissiveIntensity: 0.9 }));
+    cap.position.y = 0.65; cap.scale.y = 0.75; g.add(cap);
+    scene.add(g);
+    const lb = label(String(num), px, y + 1.8, pz, '#e8dcff', 0.9); lb.visible = false;
+    const m = { i, num, g, lb, x: px, z: pz }; MUSH.push(m);
+    EXTRA.push({ x: px, z: pz, r: 2.6, txt: `🍄 採星光菇（${num}）`, ok: () => FQ.mush.s === 'on' && !FQ.mush.got.includes(i) && g.visible, act: () => {
+      if (num % 3) { g.visible = false; lb.visible = false; toast(`💨 噗！${num} 不是 3 的倍數，菇縮回去了`); setTimeout(() => { g.visible = true; lb.visible = FQ.mush.s === 'on'; }, 6000); return; }
+      FQ.mush.got.push(i); g.visible = false; lb.visible = false; toast(`🍄 採到星光菇 ${num}！（${FQ.mush.got.length} / 3）`);
+      if (FQ.mush.got.length >= 3) { FQ.mush.s = 'ready'; MUSH.forEach(o => o.lb.visible = false); setTimeout(() => toast('✔ 3 朵都採到了！回去找小苔吧'), 1600); }
+      saveForest(); } });
+  });
+}
+function fqApply() {   // 讀檔後、狀態改變後：更新場景
+  LAMPS.forEach(L => { if (FQ.lamp.lit.includes(L.i)) lampOn(L); });
+  MUSH.forEach(m => { if (FQ.mush.got.includes(m.i)) m.g.visible = false; m.lb.visible = FQ.mush.s === 'on' && m.g.visible; });
+}
+setInterval(() => MUSH.forEach(m => m.lb.visible = FQ.mush.s === 'on' && m.g.visible), 1000);   // 接任務後才顯示菇上的數字
+window.__FQ = { FQ, LAMPS, MUSH, NPCS };   // 測試用
+
 // ════════ 勇者狀態（3D 版新存檔：Lv1 起；目前只在記憶體，存檔下一步接 stardust3d-save-v1） ════════
 const HERO = { lv: 1, exp: 0, gold: 0, beaten: 0, items: [], frag: 0, opened: 0 };
 const WALLET_KEY = 'stardust3d-progress-v1';   // 金幣和星落鎮共用（資料/背包.js 同一份）
@@ -1011,7 +1100,7 @@ function endBattle(res) {
     else { m.dead = true; m.respawn = performance.now() + 45000; monVisible(m, false); HERO.beaten++;
       const e = 6 + m.lv * 4, gld = 5 + m.lv * 6, up = gainExp(e); HERO.gold += gld; hud();
       toast(`勝利！EXP +${e}、💰 +${gld}${up ? `　⭐ 升到 Lv${HERO.lv}！` : ''}`);
-      lootDrop(m.type, false); saveForest();
+      lootDrop(m.type, false); fqKill(m.type); saveForest();
       if (HERO.beaten === 4) setTimeout(() => flash('🦁 星焰獅王感受到你的實力了！去西南最深處的獅王巢穴吧', '#ffb27a'), 2000); }
   } else {   // 逃跑：往後退、短暫無敵
     P.inv = 3; if (m !== BOSS) m.stun = 3;
@@ -1185,7 +1274,7 @@ const FOREST_KEY = 'stardust3d-forest-v1';
 function addPot(id, n) { try { const b = JSON.parse(localStorage.getItem('stardust3d-bag-v1')) || {}; b.pot ||= {}; b.pot[id] = (b.pot[id] || 0) + n; localStorage.setItem('stardust3d-bag-v1', JSON.stringify(b)); } catch {} }
 function saveForest() {
   const d = { beaten: HERO.beaten, frag: HERO.frag, chests: CHESTS.map((c, i) => c.open ? i : -1).filter(i => i >= 0), items: HERO.items,
-    hen: Q.hen === 'done' ? 'done' : 'none', crys: CRYS_Q.done, ink: INK_Q.done, boss: BOSS.beaten, seen: NPCS.filter(n => n.seen).map(n => n.name) };
+    hen: Q.hen === 'done' ? 'done' : 'none', crys: CRYS_Q.done, ink: INK_Q.done, boss: BOSS.beaten, seen: NPCS.filter(n => n.seen).map(n => n.name), fq: FQ };
   try { localStorage.setItem(FOREST_KEY, JSON.stringify(d)); } catch {}
   saveLv();
 }
@@ -1199,6 +1288,7 @@ function saveForest() {
   if (d.ink) { INK_Q.done = true; INK_CHEST.locked = false; INK_CH.forEach(c => { c.got = true; c.sp.visible = false; }); }
   if (d.boss) { BOSS.beaten = true; BARRIER.visible = false; EXIT_LABEL.visible = false; label('往更深的森林（之後開放）', EXIT.x, H(EXIT.x, EXIT.z) + 13, EXIT.z, '#ffe27a', 0.8); }
   (d.seen || []).forEach(nm => { const n = NPCS.find(q => q.name === nm); if (n) n.seen = true; });
+  if (d.fq) { for (const k of Object.keys(FQ)) if (d.fq[k]) Object.assign(FQ[k], d.fq[k]); fqApply(); }
 })();
 setInterval(saveForest, 5000);   // 每 5 秒自動存一次（存檔石是「手動存＋回血」）
 addEventListener('pagehide', saveForest);
