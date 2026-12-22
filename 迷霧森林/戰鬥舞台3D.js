@@ -239,8 +239,18 @@ const RIM_C = new THREE.Color(0xbfe8ff);
 function addRim(root) { root.traverse(o => { if (!o.isMesh) return; (Array.isArray(o.material) ? o.material : [o.material]).forEach(mt => {
   if (!mt || mt.userData.rim || !('emissive' in mt)) return; mt.userData.rim = 1;
   mt.onBeforeCompile = sh => { sh.uniforms.uRimC = { value: RIM_C }; sh.fragmentShader = 'uniform vec3 uRimC;\n' + sh.fragmentShader.replace('#include <opaque_fragment>',
-    'outgoingLight += uRimC * 0.42 * pow(1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0), 2.6);\n#include <opaque_fragment>'); };
+    '{ float fr = pow(1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0), 3.0);\n'
+    + ' outgoingLight += diffuseColor.rgb * 0.16;\n'   // 補光：臉和暗部不再灰灰的
+    + ' float lu = dot(outgoingLight, vec3(0.299, 0.587, 0.114)); outgoingLight = max(mix(vec3(lu), outgoingLight, 1.2), 0.0);\n'   // 顏色更飽和（藍髮、藍圍巾更鮮明）
+    + ' outgoingLight += mix(uRimC, diffuseColor.rgb * 2.0, 0.35) * 0.5 * fr; }\n#include <opaque_fragment>'); };
   mt.customProgramCacheKey = () => 'heroRim'; mt.needsUpdate = true; }); }); }
+// 待機時抬頭挺胸：原本的待機動作頭太低、看不到臉 → 待機時頭往上抬一點（其他動作時慢慢放回）
+let headUpK = 0; const _q1 = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _ax = new THREE.Vector3();
+function heroHeadUp(dt) { const A = heroAnim; if (!A || !hero) return; if (A.head === undefined) { A.head = null; hero.traverse(o => { if (!A.head && o.isBone && o.name === 'Head') A.head = o; }); }
+  const hd = A.head; if (!hd || !hd.parent || (LOOK.id && LOOK.id !== 'sword')) return;
+  headUpK += ((A.cur === 'idle' ? 1 : 0) - headUpK) * Math.min(1, dt * 4); if (headUpK < 0.01) return;
+  hero.updateMatrixWorld(true); _ax.set(0, 0, 1).applyQuaternion(hero.getWorldQuaternion(_q2)).normalize();
+  hd.parent.getWorldQuaternion(_q2); _q1.setFromAxisAngle(_ax, 0.2 * headUpK); _q1.premultiply(_q2.clone().invert()).multiply(_q2); hd.quaternion.premultiply(_q1); }
 // 勇者手上的劍：有裝備就拿裝備的劍，沒有就拿星落之劍（模型的劍已拿掉，不掛會變空手揮）
 let swordSrc = null, LOOK = {};
 function holdSword(root) {
@@ -381,6 +391,7 @@ function loop() {
   if (mon?.userData.walk) { const v = Math.abs(mon.position.x - (mon.userData.lx ?? mon.position.x)) / Math.max(dt, 1e-3); mon.userData.lx = mon.position.x;
     const w = mon.userData.walk; w.timeScale += (Math.min(2.2, v * 0.45) - w.timeScale) * Math.min(1, dt * 10); }   // 不動就不踏步（不再原地太空漫步）
   heroAnim?.mixer.update(dt); mon?.userData.mixer?.update(dt);
+  heroHeadUp(dt);
   if (heroAnim?.hip && hero) { const h = heroAnim.hip; hero.updateMatrixWorld(true); const w = h.getWorldPosition(_hipV); w.x = hero.position.x; w.z = hero.position.z; h.position.copy(h.parent.worldToLocal(w)); }   // 身體不會自己衝到前面再彈回
   if (mon?.userData.tex) { mon.userData.f += dt * 12; const f = Math.floor(mon.userData.f) % 18; mon.userData.tex.offset.set((f % 6) / 6, 1 - (Math.floor(f / 6) + 1) / 3); }
   if (mon?.userData.body && (!mon.userData.mixer?._actions.length || mon.userData.walk) && !mon.userData.busy) idleMove(mon, t);   // 沒骨架的 3D 魔物：各自的待機個性
