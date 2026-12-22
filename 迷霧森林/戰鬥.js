@@ -4,6 +4,7 @@
 import QE from '../資料/出題引擎.js';
 import GEN from '../資料/題目產生器.js';   // 數學題無限產生（挑戰題、補題）
 import STAGE from './戰鬥舞台3D.js';
+import { workOut, WS_CSS } from '../資料/直式步驟.js';   // 答錯時：直式一步一步算
 import { ST, MON_AIL, BOSS_AIL, AIL_RATE, WEAK } from '../資料/戰鬥狀態.js';   // 10 種戰鬥狀態
 import { wornArmor } from '../資料/防具資料.js';
 import { battleMods, curHero } from '../資料/勇者能力.js';
@@ -303,7 +304,7 @@ css.textContent = `
 /* 勝利結算卡：橫向畫面時靠右，左邊不壓暗 → 看得到勇者的勝利特寫 */
 @media (min-aspect-ratio:4/3){#bt-result.side{justify-content:flex-end;padding-right:4vw;background:linear-gradient(90deg,#0000 0,#0002 30%,#000a 58%)}
 #bt-result.side>div.win::before{opacity:.6}}
-`;
+` + WS_CSS;
 document.head.appendChild(css);
 
 const BTL = document.getElementById('battle'), PANEL = BTL.querySelector('.panel');
@@ -653,7 +654,7 @@ async function run({ type, lv, boss = false, first = false, why = '', reward = '
   async function showExp(q) {   // 答錯：看解說再繼續
     return new Promise(res => {
       const box = document.createElement('div'); box.className = 'bt-exp';
-      box.innerHTML = `<b>正確答案：${esc(q.answer)}</b><br>${q.exp || q.hint || ''}<div class="bt-row"><button class="bt-go">我懂了，繼續 ▶</button></div>`;
+      box.innerHTML = `<b>正確答案：${esc(q.answer)}</b><br>${q.exp || q.hint || ''}${workOut(q.q)}<div class="bt-row"><button class="bt-go">我懂了，繼續 ▶</button></div>`;
       PANEL.appendChild(box); box.querySelector('button').onclick = res; PANEL.scrollTop = PANEL.scrollHeight;
     });
   }
