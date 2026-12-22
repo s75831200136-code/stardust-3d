@@ -402,7 +402,7 @@ const CREEK_FX = (() => { let sd = 4271; const rr = () => ((sd = (sd * 16807) % 
   frog.position.copy(FROG_HOME); scene.add(frog);   // 臉朝東（溪中央）
   let frogState = 'sit', frogT = 0, frogHops = 0;
   return (t, dt) => {
-    TSFX.creek(Math.max(0, Math.abs(P.x - cx) - 3)); rip.offset.y = (rip.offset.y - dt * 0.05) % 1; glint.offset.y = (glint.offset.y - dt * 0.032) % 1; glint.offset.x = Math.sin(t * 0.3) * 0.02;
+    TSFX.creek(Math.max(0, Math.min(Math.abs(P.x - cx) - 3, Math.hypot(P.x, P.z) - 6)));   // 小溪或勇者之泉，哪個近就聽哪個的水聲 rip.offset.y = (rip.offset.y - dt * 0.05) % 1; glint.offset.y = (glint.offset.y - dt * 0.032) % 1; glint.offset.x = Math.sin(t * 0.3) * 0.02;
     gl.material.opacity = 0.35 + Math.sin(t * 2.1) * 0.15; gl.position.y = water.position.y + 0.02;
     reedAcc += dt; if (reedAcc > 0.06 && Math.abs(P.x - cx) < 35) { reedAcc = 0; placeReeds(t); }   // 一秒約 16 次、離小溪遠就不動
     // 跳魚：只在勇者靠近溪邊（10 公尺內）時出現
@@ -1599,7 +1599,8 @@ label('練習靶', 8.5, 3.6, 28, '#ffe27a', 0.8);
         <div style="display:flex;gap:10px"><button class="nx" style="font:bold 17px inherit;padding:9px 18px;border:none;border-radius:14px;background:#1a3a5c;color:#ffe27a;cursor:pointer">✨ 看下一個星座</button><button class="cl" style="font:bold 17px inherit;padding:9px 18px;border:none;border-radius:14px;background:#c9a227;color:#2a1a00;cursor:pointer">✕ 離開望遠鏡</button></div>`;
       document.body.appendChild(ov);
       ov.querySelector('.nx').onclick = () => { idx = (idx + 1) % C.length; localStorage.setItem('stardust3d-scope', idx); draw(); };
-      ov.querySelector('.cl').onclick = () => { ov.style.display = 'none'; }; }
+      ov.querySelector('.cl').onclick = () => { ov.style.display = 'none'; };
+      addEventListener('keydown', e => { if (ov.style.display === 'flex' && (e.key === 'Escape' || e.key === 'e' || e.key === 'E')) { ov.style.display = 'none'; e.stopPropagation(); } }, true); }
     ov.style.display = 'flex'; draw(); };
   ACTS.push({ x: TX, z: TZ, r: 2.3, btn: '🔭 看望遠鏡', act: open });
 }
