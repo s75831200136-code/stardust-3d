@@ -291,6 +291,8 @@ css.textContent = `
 .bt-bonus em{background:linear-gradient(#fff3c0,#ffd34a);color:#4a2a00;border-color:#fff;font:italic 900 22px 'Arial Black','Microsoft JhengHei',sans-serif;box-shadow:0 0 20px #ffd34a}
 @keyframes bnIn{0%{opacity:0;transform:translateY(16px) scale(.5)}100%{opacity:1;transform:none}}
 @media (max-height:520px){.bt-bonus{top:31%;gap:5px}.bt-bonus span{font-size:12.5px;padding:3px 8px}.bt-bonus span b{font-size:14px}.bt-bonus em{font-size:15px;padding:3px 9px}}
+.bt-hurt{position:fixed;inset:0;z-index:34;pointer-events:none;box-shadow:inset 0 0 120px 30px rgba(255,30,30,var(--a));animation:hurtF .55s ease-out forwards}
+@keyframes hurtF{0%{opacity:1}100%{opacity:0}}
 `;
 document.head.appendChild(css);
 
@@ -362,6 +364,8 @@ function bonusRibbon(tags, m) {
   el.innerHTML = tags.map((t, i) => `<span class="${t[2]}" style="animation-delay:${i * 0.14}s">${t[0]}<b>${t[1]}</b></span>`).join('') + (tags.length > 1 ? `<em style="animation-delay:${tags.length * 0.14 + 0.05}s">＝ ×${Math.round(m * 100) / 100}</em>` : '');
   document.body.appendChild(el); setTimeout(() => el.classList.add('out'), 1700); setTimeout(() => el.remove(), 2200);
 }
+// 勇者受傷：畫面四周紅色閃一下（傷得越重越紅）
+function hurtFlash(frac) { const el = document.createElement('div'); el.className = 'bt-hurt'; el.style.setProperty('--a', Math.min(0.8, 0.25 + frac * 2.2)); document.body.appendChild(el); setTimeout(() => el.remove(), 600); }
 function pop(who, text, color) {   // who：'hero' | 'mon'（位置跟著 3D 角色）
   const r = STAGE.screen(who), p = document.createElement('div'); p.className = 'bt-pop' + (/爆擊/.test(text) ? ' crit' : '') + (who === 'hero' ? ' onhero' : ''); p.textContent = text; p.style.color = color; p.style.setProperty('--dx', (Math.random() * 50 - 25) + 'px');
   p.style.left = (r.x - 40 + Math.random() * 30) + 'px'; p.style.top = (r.y - 30) + 'px';
@@ -577,7 +581,7 @@ async function run({ type, lv, boss = false, first = false, why = '', reward = '
     const atk = boss ? (fn => STAGE.bossAttack(kind, fn)) : (fn => STAGE.monAttack(fn));
     if (B.st.h.shield) { delete B.st.h.shield; await atk(() => { pop('hero', '🛡️ 守護擋下！', '#7cc8ff'); STAGE.aura?.('hero', 0x7cc8ff); drawBars(); }); delete B.st.m.freeze; await wait(350); return; }   // 守護：整下擋掉
     if (Math.random() < MD.dodge) { await atk(() => { pop('hero', '🌀 閃避！', '#7ce8ff'); }); await wait(350); return; }   // 閃避能力
-    await atk(() => { SFX.hit(); H.hp = Math.max(0, H.hp - dmg); pop('hero', '-' + dmg + (blocked > 0 ? `（🛡 擋下 ${blocked}）` : ''), '#ff6a6a'); drawBars(); });
+    await atk(() => { SFX.hit(); H.hp = Math.max(0, H.hp - dmg); pop('hero', '-' + dmg + (blocked > 0 ? `（🛡 擋下 ${blocked}）` : ''), '#ff6a6a'); drawBars(); hurtFlash(dmg / maxHp()); });
     delete B.st.m.freeze;   // 魔物的凍僵用掉
     { const ail = boss ? BOSS_AIL[kind] : MON_AIL[type]; if (ail && H.hp > 0 && Math.random() < (boss ? AIL_RATE.boss : AIL_RATE.mon)) { await wait(250); addSt('h', ail[0], ail[1]); } }   // 魔物的招式附帶狀態
     await wait(350);

@@ -348,6 +348,10 @@ const STAGE = {
     } else {
       mon.userData.kb = 0.15;
       const from = center(mon, T.h * 0.55 + (T.fly || 0)), to = center(hero, 1.3);
+      // 蓄能：光球在魔物前方由小變大，周圍吸入光點（看得出「要發射了」）
+      { const orb = glowBall(T.col, 0.3); orb.position.copy(from); scene.add(orb); spark(from, T.col, 10, -3, 0.35, 0.35);
+        await tween(0.38, k => { orb.scale.setScalar(0.3 + 2.1 * k * k); orb.material.opacity = 0.5 + 0.5 * k; });
+        scene.remove(orb); flashRing(from, T.col, 0.6); }
       const ps = []; for (let k = 0; k < 3; k++) ps.push(wait(k * 130).then(() => fly(glowBall(T.col, 1.4), from, to, 0.42, k === 2 ? () => { spark(to, T.col, 26, 7); flashRing(to, T.col, 0.8); hurt(hero, -1); onHit?.(); shake = 0.6; } : () => spark(to, T.col, 6, 4), 1.2)));
       await Promise.all(ps);
     }
