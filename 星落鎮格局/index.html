@@ -1538,6 +1538,21 @@ for (const [x, z] of [[8.5, 31], [8.5, 25]]) {
   DUMMIES.push({ g, x, z, wob: 0 });
 }
 label('練習靶', 8.5, 3.6, 28, '#ffe27a', 0.8);
+// ════════ 勇者之泉池底的許願金幣（2026-12-23）：池底散著一些金幣，水面上偶爾閃一下 ════════
+{ let sd = 6101; const rr = () => ((sd = (sd * 16807) % 2147483647) - 1) / 2147483646;
+  const N = 26, geo = new THREE.CylinderGeometry(0.09, 0.09, 0.02, 12), mat = new THREE.MeshLambertMaterial({ color: 0xe8d860, emissive: 0x7a6010, emissiveIntensity: 1, transparent: true, opacity: 0.7, depthWrite: false });   // 畫在水面之後（水面不寫深度）→ 像透過清水看到池底
+  const IM = new THREE.InstancedMesh(geo, mat, N), M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), C = [];
+  for (let i = 0; i < N; i++) { const a = rr() * Math.PI * 2, r = 1.5 + rr() * 2.1, x = Math.cos(a) * r, z = Math.sin(a) * r; C.push([x, z]);
+    M4.compose(new THREE.Vector3(x, 1.575, z), Q.setFromEuler(E.set((rr() - 0.5) * 0.3, rr() * 6, (rr() - 0.5) * 0.3)), new THREE.Vector3(1, 1, 1)); IM.setMatrixAt(i, M4); }
+  IM.renderOrder = 2; scene.add(IM);
+  const sc = document.createElement('canvas'); sc.width = sc.height = 64; { const g = sc.getContext('2d'); g.translate(32, 32); g.fillStyle = 'rgba(255,245,200,1)';
+    for (let k = 0; k < 4; k++) { g.rotate(Math.PI / 4); g.beginPath(); g.moveTo(0, -30); g.lineTo(3, 0); g.lineTo(0, 30); g.lineTo(-3, 0); g.fill(); } }
+  const sm = new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(sc), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0 });
+  const SP = []; for (let i = 0; i < 4; i++) { const sp = new THREE.Sprite(sm.clone()); sp.scale.setScalar(0.5); scene.add(sp); SP.push({ sp, t: i * 0.9, d: 1.1 }); }
+  TICKS.push((t, dt) => { if (Math.hypot(P.x, P.z) > 40) return;
+    for (const s of SP) { s.t += dt; if (s.t > s.d + 1.2) { s.t = 0; const c = C[(Math.random() * N) | 0]; s.sp.position.set(c[0], 1.82, c[1]); s.d = 0.5 + Math.random() * 0.5; }
+      const k = s.t / s.d; s.sp.material.opacity = k < 1 ? Math.sin(Math.PI * k) * 0.9 : 0; s.sp.material.rotation = t * 1.5; s.sp.scale.setScalar(0.25 + Math.sin(Math.PI * Math.min(1, k)) * 0.35); } });
+}
 // ════════ 樹上的鳥叫聲（2026-12-23）：勇者在大樹附近時，偶爾從樹上傳來幾聲鳥叫（WebAudio 現場合成） ════════
 { let cd = 3;
   TICKS.push((t, dt) => { cd -= dt; if (cd > 0) return; cd = 3.5 + Math.random() * 5;
