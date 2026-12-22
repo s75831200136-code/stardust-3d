@@ -214,6 +214,15 @@ css.textContent = `
 #bt-result>div.lose{border-color:#8aa0d8;background:linear-gradient(#2a3256,#161c38)}#bt-result>div.lose h2{color:#c8d8ff}
 #bt-result>div.run,#bt-result>div.flee{border-color:#7cc8b0;background:linear-gradient(#1e3a44,#122430)}#bt-result>div.run h2,#bt-result>div.flee h2{color:#b0ffe0}
 @media (max-height:520px){.bt-prog i{width:7px;height:7px}.bt-subj,.bt-unit{font-size:11px}#battle .bt-opts button{gap:6px}#battle .bt-opts button .on{width:20px;height:20px;font-size:12px}#battle .bt-opts button.ok::after,#battle .bt-opts button.no::after{font-size:15px}#battle .bt-q{padding-left:8px;border-left-width:3px}}
+/* 首領：下一招預告、勇者危機框 */
+.bt-next{margin:5px auto 0;width:max-content;max-width:100%;font-size:13.5px;color:#ffe0c0;background:linear-gradient(90deg,#0000,#5a1a0acc 15%,#5a1a0acc 85%,#0000);padding:3px 26px;border-radius:6px}
+.bt-boss .bt-next b{color:#ffd27a;font-size:inherit;letter-spacing:0;margin:0}.bt-next em{font-style:normal;color:#ff8a6a;font-weight:bold}
+.bt-next.chg{animation:chgb3 .8s ease-in-out infinite}@keyframes chgb3{50%{background:linear-gradient(90deg,#0000,#a02a10ee 15%,#a02a10ee 85%,#0000)}}
+.bt-boss .bt-st{justify-content:center}.bt-boss .bt-weak{display:inline-block}
+#battle::after{content:"";position:absolute;inset:0;z-index:30;pointer-events:none;opacity:0;transition:opacity .5s;box-shadow:inset 0 0 120px 30px #d0101099}
+#battle.danger::after{opacity:1;animation:btheart 1.1s ease-in-out infinite}
+@keyframes btheart{0%,40%,100%{opacity:.55}15%{opacity:1}55%{opacity:.9}}
+@media (max-height:520px){.bt-boss .bt-weak{display:none}.bt-next{font-size:11px;padding:1px 16px;margin-top:2px}#battle::after{box-shadow:inset 0 0 70px 16px #d0101099}}
 `;
 document.head.appendChild(css);
 
@@ -316,6 +325,7 @@ async function drawQuestions(type, n, lv = 1, boss = false) {
   return qs;
 }
 
+const KIND_TXT = { pounce: '🦁 烈焰飛撲', roar: '📢 咆哮衝擊波', meteor: '☄️ 星焰流星雨' };   // 首領下一招預告
 async function run({ type, lv, boss = false, first = false, why = '', reward = '' }) {   // reward：勝利畫面上先預告這場拿到什麼
   import('../資料/冒險手冊.js').then(m => m.dexSeen(type)).catch(() => {});   // 圖鑑：見過
   inBattle = true;
@@ -372,6 +382,11 @@ async function run({ type, lv, boss = false, first = false, why = '', reward = '
   }
   bars.__animed = false; drawBars();   // 每場新戰鬥：血條從滿的開始，不接上一場
 
+  // ── 首領下一招預告（顯示在首領血條下，讓小朋友知道答錯會怎樣） ──
+  function nextKind() { return [['pounce', 'roar'], ['roar', 'pounce'], ['meteor', 'pounce', 'meteor']][B.phase - 1][(B.atkN || 0) % (B.phase === 3 ? 3 : 2)]; }
+  function danger() {   // 勇者血量低：畫面四周紅色危機框＋心跳
+    const lo = H.hp > 0 && H.hp / maxHp() <= 0.3; BTL.classList.toggle('danger', lo);
+  }
   // ── 戰鬥要素：⭐挑戰題、🎯弱點科目、⚡神速作答、💢魔物蓄力 ──
   function weakS() { return WEAK[name] || WEAK[type] || []; }
   function grpS(s) { return s === 'poetry' ? 'chinese' : s; }
@@ -420,6 +435,8 @@ async function run({ type, lv, boss = false, first = false, why = '', reward = '
     const hb = bars.querySelector('.bt-hero'), mb = bars.querySelector('.bt-mon') || bars.querySelector('.bt-boss');
     const hc = chips(B.st.h, 'h', 0), mc = chips(B.st.m, 'm', B.burn) + (B.charge ? '<span class="st-chip bad chg" style="--c:#ff5a2a" title="蓄力中：答錯會受到 1.8 倍傷害；答對可以打斷">💢<em>!</em></span>' : '') + (weakS().length ? `<span class="bt-weak">🎯 弱點：${weakS().map(k => SUBJ[k]).join('、')}</span>` : '');
     if (hb && hc) hb.insertAdjacentHTML('beforeend', `<div class="bt-st">${hc}</div>`);
+    danger();
+    if (boss && mb && B.hp > 0) { const k = nextKind(), a = BOSS_AIL[k], d = ST[a[0]]; mb.insertAdjacentHTML('beforeend', `<div class="bt-next${B.charge ? ' chg' : ''}">下一招：<b>${KIND_TXT[k]}</b>　答錯可能${d.i}${d.n}${B.charge ? '　<em>💢 蓄力中 ×1.8</em>' : ''}</div>`); }
     if (mb && mc) mb.insertAdjacentHTML('beforeend', `<div class="bt-st">${mc}</div>`);
     const more = hb?.querySelector('.bh-more'); if (more) for (const [k, n] of Object.entries(B.st.h)) if (ST[k]) more.insertAdjacentHTML('beforeend', `<span style="grid-column:1/-1">${ST[k].i} ${ST[k].n}：${ST[k].d}（還剩 ${n} 回合）</span>`);
     stShown = now;
@@ -437,7 +454,7 @@ async function run({ type, lv, boss = false, first = false, why = '', reward = '
     const raw = Math.min(baseHp() * 0.25, baseHp() * wrongPct * rage * (boss ? [1, 1, 1.15, 1.3][B.phase] : 1) * (1 + Math.max(0, lvGap) * 0.05)) * MD.taken;   // 防禦能力：少扣血
     const dmg = Math.max(1, Math.round(raw * stIn() / (1 + DEF / 100))), blocked = Math.round(raw) - dmg;   // 防具：傷害 ÷ (1 + 防禦%)
     if (rage > 1) pop('mon', `怒氣 ×${rage}`, '#ff9a6a');
-    const kind = boss ? [['pounce', 'roar'], ['roar', 'pounce'], ['meteor', 'pounce', 'meteor']][B.phase - 1][B.atkN++ % (B.phase === 3 ? 3 : 2)] : null;
+    const kind = boss ? nextKind() : null; if (boss) B.atkN++;
     if (kind) { const mv = document.createElement('div'); mv.className = 'bt-move'; mv.textContent = { pounce: '🦁 烈焰飛撲！', roar: '📢 咆哮衝擊波！', meteor: '☄️ 星焰流星雨！' }[kind]; document.body.appendChild(mv); setTimeout(() => mv.remove(), 1600); }
     const atk = boss ? (fn => STAGE.bossAttack(kind, fn)) : (fn => STAGE.monAttack(fn));
     if (B.st.h.shield) { delete B.st.h.shield; await atk(() => { pop('hero', '🛡️ 守護擋下！', '#7cc8ff'); STAGE.aura?.('hero', 0x7cc8ff); drawBars(); }); delete B.st.m.freeze; await wait(350); return; }   // 守護：整下擋掉
@@ -567,7 +584,7 @@ async function run({ type, lv, boss = false, first = false, why = '', reward = '
   rbox.style.display = 'flex'; countUp(rbox);
   await new Promise(r => rbox.querySelector('button').onclick = r);
   PANEL.removeEventListener('click', onPot); setHpFrac(HERO().hp / maxHp());
-  rbox.style.display = 'none'; bars.innerHTML = ''; PANEL.innerHTML = ''; STAGE.close(); BTL.classList.remove('bossfight');
+  rbox.style.display = 'none'; BTL.classList.remove('danger'); bars.innerHTML = ''; PANEL.innerHTML = ''; STAGE.close(); BTL.classList.remove('bossfight');
   if (result === 'lose') H.hp = maxHp() * 0.5;
   inBattle = false;
   return result;

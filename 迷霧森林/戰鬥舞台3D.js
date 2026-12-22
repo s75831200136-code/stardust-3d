@@ -158,6 +158,10 @@ function bossArena() {
   const N = 220, ep = new Float32Array(N * 3); for (let i = 0; i < N; i++) ep.set([(Math.random() - 0.5) * 30, Math.random() * 10, (Math.random() - 0.5) * 18 - 3], i * 3);
   const eg = new THREE.BufferGeometry(); eg.setAttribute('position', new THREE.BufferAttribute(ep, 3));
   const embers = new THREE.Points(eg, new THREE.PointsMaterial({ map: GLOW, color: 0xff9a40, size: 0.22, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); G.add(embers); G.userData.embers = embers;
+  // 第三階段：背景天空不斷落下的星焰流星
+  const mets = []; for (let i = 0; i < 7; i++) { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: GLOW, color: 0xffc060, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
+    m.scale.set(0.5, 3.2, 1); m.material.rotation = 0.6; m.userData.t = Math.random() * 3; G.add(m); mets.push(m); }
+  G.userData.mets = mets; G.userData.ground = ground; G.userData.rune = rune;
   return G;
 }
 function bossTick(dt, t) {
@@ -166,6 +170,15 @@ function bossTick(dt, t) {
   U.fireL.intensity = 36 + Math.sin(t * 7) * 6 + (phaseN - 1) * 18;
   const p = U.embers.geometry.attributes.position; for (let i = 0; i < p.count; i++) { let y = p.getY(i) + dt * (0.6 + (i % 5) * 0.25) * (1 + (phaseN - 1) * 0.5); if (y > 10) y = 0; p.setY(i, y); } p.needsUpdate = true;
   BOSSSET.getObjectByName('rune').rotation.z = t * 0.12 * phaseN;
+  // 場地跟著階段變：一階橘、二階赤紅、三階金焰（慢慢轉色）
+  const PH = [null, { r: 0xffb04a, ro: 0.55, g: 0x3a1206, f: 0x1a0c18, e: 0xff9a40, es: 0.22 }, { r: 0xff4a2a, ro: 0.8, g: 0x6a1406, f: 0x2c0a10, e: 0xff5a2a, es: 0.27 }, { r: 0xffe27a, ro: 1, g: 0x8a3a06, f: 0x3a1c08, e: 0xffd050, es: 0.34 }][phaseN];
+  const L = Math.min(1, dt * 1.5), tc = new THREE.Color();
+  U.rune.material.color.lerp(tc.set(PH.r), L); U.rune.material.opacity += (PH.ro + (phaseN > 1 ? Math.sin(t * 4) * 0.12 : 0) - U.rune.material.opacity) * L;
+  U.ground.material.emissive.lerp(tc.set(PH.g), L); scene.fog.color.lerp(tc.set(PH.f), L);
+  U.embers.material.color.lerp(tc.set(PH.e), L); U.embers.material.size += (PH.es - U.embers.material.size) * L;
+  U.mets.forEach((m, i) => { m.userData.t += dt; const k = (m.userData.t % 2.2) / 1.1;
+    if (k < 1 && phaseN === 3) { if (m.userData.k > k || m.userData.k == null) m.userData.x0 = -16 + Math.random() * 30; m.position.set(m.userData.x0 - k * 6, 14 - k * 13, -10 - (i % 3) * 2); m.material.opacity = 0.9 * Math.sin(k * Math.PI); }
+    else m.material.opacity = 0; m.userData.k = k; });
   if (bossAura && mon) { bossAura.position.set(mon.position.x, 0, 0); bossAura.children.forEach((s, i) => { const a = t * 2 + i; s.position.set(Math.cos(a) * 1.8, 0.5 + ((t * 1.5 + i * 0.37) % 1) * 4, Math.sin(a) * 1.2); s.material.opacity = 0.75 * (1 - ((t * 1.5 + i * 0.37) % 1)); }); }
 }
 let lastPh = -1;

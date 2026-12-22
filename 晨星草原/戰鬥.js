@@ -185,6 +185,10 @@ css.textContent = `
 #bt-result>div.lose{border-color:#8aa0d8;background:linear-gradient(#2a3256,#161c38)}#bt-result>div.lose h2{color:#c8d8ff}
 #bt-result>div.run,#bt-result>div.flee{border-color:#7cc8b0;background:linear-gradient(#1e3a44,#122430)}#bt-result>div.run h2,#bt-result>div.flee h2{color:#b0ffe0}
 @media (max-height:520px){.bt-prog i{width:7px;height:7px}.bt-subj,.bt-unit{font-size:11px}#battle .bt-opts button{gap:6px}#battle .bt-opts button .on{width:20px;height:20px;font-size:12px}#battle .bt-opts button.ok::after,#battle .bt-opts button.no::after{font-size:15px}#battle .bt-q{padding-left:8px;border-left-width:3px}}
+#battle::after{content:"";position:absolute;inset:0;z-index:30;pointer-events:none;opacity:0;transition:opacity .5s;box-shadow:inset 0 0 120px 30px #d0101099}
+#battle.danger::after{opacity:1;animation:btheart 1.1s ease-in-out infinite}
+@keyframes btheart{0%,40%,100%{opacity:.55}15%{opacity:1}55%{opacity:.9}}
+@media (max-height:520px){#battle::after{box-shadow:inset 0 0 70px 16px #d0101099}}
 `;
 document.head.appendChild(css);
 
@@ -338,6 +342,7 @@ async function run({ type, lv, boss = false, first = false, why = '', reward = '
   }
   bars.__animed = false; drawBars();   // 每場新戰鬥：血條從滿的開始，不接上一場
 
+  function danger() { BTL.classList.toggle('danger', H.hp > 0 && H.hp / maxHp() <= 0.3); }   // 勇者血量低：紅色危機框＋心跳
   // ── 戰鬥要素：⭐挑戰題、🎯弱點科目、⚡神速作答、💢魔物蓄力 ──
   function weakS() { return WEAK[name] || WEAK[type] || []; }
   function grpS(s) { return s === 'poetry' ? 'chinese' : s; }
@@ -386,6 +391,7 @@ async function run({ type, lv, boss = false, first = false, why = '', reward = '
     const hb = bars.querySelector('.bt-hero'), mb = bars.querySelector('.bt-mon') || bars.querySelector('.bt-boss');
     const hc = chips(B.st.h, 'h', 0), mc = chips(B.st.m, 'm', B.burn) + (B.charge ? '<span class="st-chip bad chg" style="--c:#ff5a2a" title="蓄力中：答錯會受到 1.8 倍傷害；答對可以打斷">💢<em>!</em></span>' : '') + (weakS().length ? `<span class="bt-weak">🎯 弱點：${weakS().map(k => SUBJ[k]).join('、')}</span>` : '');
     if (hb && hc) hb.insertAdjacentHTML('beforeend', `<div class="bt-st">${hc}</div>`);
+    danger();
     if (mb && mc) mb.insertAdjacentHTML('beforeend', `<div class="bt-st">${mc}</div>`);
     const more = hb?.querySelector('.bh-more'); if (more) for (const [k, n] of Object.entries(B.st.h)) if (ST[k]) more.insertAdjacentHTML('beforeend', `<span style="grid-column:1/-1">${ST[k].i} ${ST[k].n}：${ST[k].d}（還剩 ${n} 回合）</span>`);
     stShown = now;
@@ -514,7 +520,7 @@ async function run({ type, lv, boss = false, first = false, why = '', reward = '
   rbox.style.display = 'flex'; countUp(rbox);
   await new Promise(r => rbox.querySelector('button').onclick = r);
   PANEL.removeEventListener('click', onPot); setHpFrac(HERO().hp / maxHp());
-  rbox.style.display = 'none'; bars.innerHTML = ''; PANEL.innerHTML = ''; STAGE.close();
+  rbox.style.display = 'none'; BTL.classList.remove('danger'); bars.innerHTML = ''; PANEL.innerHTML = ''; STAGE.close();
   if (result === 'lose') H.hp = maxHp() * 0.5;
   inBattle = false;
   return result;
