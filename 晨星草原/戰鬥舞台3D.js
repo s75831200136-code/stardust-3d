@@ -271,6 +271,11 @@ function hurt(target, dir, power = 1) {   // power：1 一般、1.6 重擊（撲
   if (target === hero) sfx('受擊', Math.min(1.3, power)); else sfx('命中', power);
   mats.forEach(m => m.color?.setRGB(4, 4, 4)); setTimeout(() => mats.forEach(m => m.color?.setRGB(1, 1, 1)), 110);
   if (target === hero) {
+    // 真正的受擊動作（2026-12-22 Tripo hit_to_body_01，6 位勇者共用）：被打中縮身→回彈→站穩，播完回待機；施法、攻擊中不打斷
+    { const A = heroAnim, ha = A?.act.hurt; if (ha && !hero.userData.busy && A.cur !== 'cast') {
+      ha.reset(); ha.setLoop(THREE.LoopOnce); ha.clampWhenFinished = true; ha.time = 0.15; ha.timeScale = 1.25; ha.fadeIn(0.05).play();
+      if (A.cur && A.cur !== 'hurt') A.act[A.cur]?.fadeOut(0.05); A.cur = 'hurt';
+      clearTimeout(A.hurtT); A.hurtT = setTimeout(() => { if (A.cur === 'hurt') play('idle', 0.25); }, 900); } }
     // 受擊動作：瞬間被打得後仰、身體一縮，再搖晃著站穩
     const sy = hero.userData.sy ??= hero.scale.y, sx = hero.userData.sx ??= hero.scale.x, lean = 0.42 * power;
     if (!hero.userData.busy) FX.push({ o: null, life: 0.7, max: 0.7, upd: k => {
