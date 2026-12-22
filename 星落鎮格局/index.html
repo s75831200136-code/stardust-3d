@@ -2330,11 +2330,25 @@ bakeStatic([DK]);
 { const CX = -39.5, CZ = -51.5, RANGE = 5.5; let sd = 3301; const rr = () => ((sd = (sd * 16807) % 2147483647) - 1) / 2147483646;
   const woodM = new THREE.MeshLambertMaterial({ color: 0x7a5434 }), roofM = new THREE.MeshLambertMaterial({ color: 0x9a4a32 }), strawM = new THREE.MeshLambertMaterial({ color: 0xd8c070 });
   { const hx = -45, hz = -55, hy = ground(hx, hz); const coop = new THREE.Group(); coop.position.set(hx, hy, hz); coop.rotation.y = 0.5; scene.add(coop);
-    const body = new THREE.Mesh(new THREE.BoxGeometry(2.0, 1.3, 1.5), woodM); body.position.y = 0.95; coop.add(body);
+    const cv = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d')); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; };
+    const plankTex = cv(128, 128, g => { for (let r = 0; r < 8; r++) { const k = [0x86, 0x7a, 0x8e, 0x72][r % 4]; g.fillStyle = `rgb(${k + 26},${k - 20},${k - 60})`; g.fillRect(0, r * 16, 128, 16);
+        g.fillStyle = 'rgba(40,22,10,0.55)'; g.fillRect(0, r * 16 + 15, 128, 1.5); for (let i = 0; i < 6; i++) { g.fillStyle = 'rgba(60,34,16,0.25)'; g.fillRect((r * 37 + i * 23) % 128, r * 16 + 4 + (i % 3) * 3, 14, 1); }
+        g.fillStyle = '#2a1c10'; for (const x of [6, 120]) { g.beginPath(); g.arc(x, r * 16 + 8, 1.4, 0, 7); g.fill(); } } });   // 橫木板＋木紋＋釘子
+    const shingleTex = cv(128, 128, g => { g.fillStyle = '#8a3c28'; g.fillRect(0, 0, 128, 128);
+      for (let r = 0; r < 8; r++) for (let i = 0; i < 9; i++) { const x = i * 16 - (r % 2) * 8, y = r * 16; g.fillStyle = ['#a24a30', '#94422c', '#b0563a'][(r * 3 + i) % 3]; g.fillRect(x + 1, y + 1, 14, 13); g.fillStyle = 'rgba(30,10,6,0.45)'; g.fillRect(x, y + 14, 16, 2); } });
+    const body = new THREE.Mesh(new THREE.BoxGeometry(2.0, 1.3, 1.5), new THREE.MeshLambertMaterial({ map: plankTex })); body.position.y = 0.95; coop.add(body);
+    const trimM = new THREE.MeshLambertMaterial({ color: 0xe8dcc0 });
+    for (const [x, z] of [[-1, -0.75], [1, -0.75], [-1, 0.75], [1, 0.75]]) { const t = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1.34, 0.1), trimM); t.position.set(x, 0.95, z); coop.add(t); }   // 白色轉角柱
+    for (const sx of [-1, 1]) { const win = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.36), new THREE.MeshBasicMaterial({ color: 0x24180e })); win.position.set(sx * 1.006, 1.05, 0); win.rotation.y = sx * Math.PI / 2; coop.add(win);
+      for (const [w, h, y, z] of [[0.05, 0.5, 1.05, 0], [0.05, 0.05, 1.05 + 0.2, 0], [0.05, 0.05, 1.05 - 0.2, 0]]) { const f = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.04), trimM); f.position.set(sx * 1.02, y, z); f.rotation.y = Math.PI / 2; f.scale.set(h > 0.1 ? 1 : 10.4, 1, 1); coop.add(f); }
+      const bar = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.38, 0.03), trimM); bar.position.set(sx * 1.02, 1.05, 0); coop.add(bar); }   // 兩側小窗＋白框
     for (const [x, z] of [[-0.9, -0.65], [0.9, -0.65], [-0.9, 0.65], [0.9, 0.65]]) { const l = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.3, 0.12), woodM); l.position.set(x, 0.15, z); coop.add(l); }
-    const roof = new THREE.Mesh(new THREE.ConeGeometry(1.6, 0.8, 4), roofM); roof.rotation.y = Math.PI / 4; roof.scale.set(1, 1, 0.78); roof.position.y = 2.0; coop.add(roof);
+    shingleTex.wrapS = shingleTex.wrapT = THREE.RepeatWrapping; shingleTex.repeat.set(4, 2); const roof = new THREE.Mesh(new THREE.ConeGeometry(1.6, 0.8, 4, 1, true), new THREE.MeshLambertMaterial({ map: shingleTex, side: THREE.DoubleSide })); roof.rotation.y = Math.PI / 4; roof.scale.set(1, 1, 0.78); roof.position.y = 2.0; coop.add(roof);
     const door = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.55), new THREE.MeshBasicMaterial({ color: 0x1a120a })); door.position.set(0, 0.75, 0.76); coop.add(door);
     const ramp = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.05, 1.0), woodM); ramp.position.set(0, 0.28, 1.15); ramp.rotation.x = 0.55; coop.add(ramp);
+    for (const k of [0.2, 0.5, 0.8]) { const cl = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.04, 0.04), woodM); const d = (k - 0.5) * 0.9; cl.position.set(0, 0.28 + 0.035 * Math.cos(0.55) - d * Math.sin(0.55), 1.15 + 0.035 * Math.sin(0.55) + d * Math.cos(0.55)); cl.rotation.x = 0.55; coop.add(cl); }   // 斜板上防滑的橫條
+    const eggM = new THREE.MeshLambertMaterial({ color: 0xf6ead2 });
+    for (const [x, z, r] of [[0.35, 1.75, 0.3], [0.48, 1.9, 1.2], [-0.42, 2.15, 2.1]]) { const e = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 6), eggM); e.scale.set(1, 1.3, 1); e.rotation.z = 1.2; e.rotation.y = r; e.position.set(x, 0.1, z); coop.add(e); }   // 稻草上的蛋
     const straw = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 1.1, 0.06, 12), strawM); straw.position.set(0, 0.03, 1.9); coop.add(straw);
     solidCirc(hx, hz, 1.4); bakeStatic([coop]); }
   const whiteM = new THREE.MeshLambertMaterial({ color: 0xf4efe4 }), brownM = new THREE.MeshLambertMaterial({ color: 0xb06a32 }), redM = new THREE.MeshLambertMaterial({ color: 0xd8302a }), yelM = new THREE.MeshLambertMaterial({ color: 0xf0b030 }), eyeM = new THREE.MeshBasicMaterial({ color: 0x111111 });
