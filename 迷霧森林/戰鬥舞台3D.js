@@ -286,6 +286,17 @@ function attackPeak(root, action) {   // 找出攻擊動作裡右手移動最快
       if (prev && v.distanceTo(prev) < best * 0.3) { bt = t; break; } prev = (prev || new THREE.Vector3()).copy(v); } }
   action.stop(); return bt;
 }
+// 在動作之上把一隻手臂轉成朝天舉（世界座標對準，不管骨頭軸向）：0.3 秒舉起，換動作或下一場就失效
+function raiseArm(root, side) {
+  let up = null, fore = null, hand = null; root.traverse(o => { if (o.isBone && o.name === side + '_Upperarm') up = o; if (o.isBone && o.name === side + '_Forearm') fore = o; if (o.isBone && o.name === side + '_Hand') hand = o; });
+  if (!up || !fore || !hand) return null; const A = heroAnim, a = new THREE.Vector3(), b = new THREE.Vector3(), q = new THREE.Quaternion(), wq = new THREE.Quaternion(), pq = new THREE.Quaternion(); let w = 0;
+  const goal = new THREE.Vector3(side === 'L' ? 0.25 : -0.25, 1, 0.2).normalize();
+  return dt => { if (A.cur !== 'slash' || heroAnim !== A) { A.post = null; return; } w = Math.min(1, w + dt / 0.3); const e = 1 - (1 - w) ** 3;
+    for (const [bn, tip] of [[up, fore], [fore, hand]]) {   // 上臂對準、再把前臂打直
+      root.updateMatrixWorld(true); bn.getWorldPosition(a); tip.getWorldPosition(b); const dir = b.sub(a).normalize();
+      q.setFromUnitVectors(dir, goal); q.slerp(new THREE.Quaternion(), 1 - e); bn.getWorldQuaternion(wq); bn.parent.getWorldQuaternion(pq);
+      bn.quaternion.copy(pq.invert().multiply(q.multiply(wq))); } };
+}
 function attackRaise(root, action, peak) {   // 出手前「武器舉最高」的那一格：勝利姿勢用（每位勇者自動量）
   let hand = null; root.traverse(o => { if (!hand && o.isBone && /^R_?Hand$/i.test(o.name)) hand = o; });
   if (!hand || peak == null) return peak; const mixer = action.getMixer(), v = new THREE.Vector3(); let best = -1e9, bt = peak;
@@ -438,7 +449,7 @@ function loop() {
   const pn = box.querySelector('.panel'); if (pn && pn.offsetHeight !== lastPh) size();
   if (mon?.userData.walk) { const v = Math.abs(mon.position.x - (mon.userData.lx ?? mon.position.x)) / Math.max(dt, 1e-3); mon.userData.lx = mon.position.x;
     const w = mon.userData.walk; w.timeScale += (Math.min(2.2, v * 0.45) - w.timeScale) * Math.min(1, dt * 10); }   // 不動就不踏步（不再原地太空漫步）
-  heroAnim?.mixer.update(dt); mon?.userData.mixer?.update(dt);
+  heroAnim?.mixer.update(dt); heroAnim?.post?.(dt); mon?.userData.mixer?.update(dt);
   heroHeadUp(dt);
   if (heroAnim?.hip && hero) { const h = heroAnim.hip; hero.updateMatrixWorld(true); const w = h.getWorldPosition(_hipV); w.x = hero.position.x; w.z = hero.position.z; h.position.copy(h.parent.worldToLocal(w)); }   // 身體不會自己衝到前面再彈回
   if (mon?.userData.tex) { mon.userData.f += dt * 12; const f = Math.floor(mon.userData.f) % 18; mon.userData.tex.offset.set((f % 6) / 6, 1 - (Math.floor(f / 6) + 1) / 3); }
@@ -757,6 +768,7 @@ const STAGE = {
     await tween(0.6, k => { h.position.y = Math.sin(k * Math.PI) * 1.4; h.rotation.y = ry + Math.PI * 2 * (1 - (1 - k) ** 2); if (k > 0.3 && Math.random() < 0.5) spark(center(h, 1.2), 0xffe27a, 2, 2, 0.4, 0.3); });
     h.rotation.y = ry; h.position.y = 0;
     if (A?.act.slash && A.raise != null) { const a = A.act.slash.reset(); a.time = A.raise; a.timeScale = 0; a.fadeIn(0.12).play(); if (A.cur && A.cur !== 'slash') A.act[A.cur]?.fadeOut(0.12); A.cur = 'slash'; }
+    if (LOOK.id === 'archer' && A) A.post = raiseArm(h, 'L');   // 弓手：射箭動作手舉不高，勝利時把持弓的手直直舉過頭
     const foot = new THREE.Vector3(h.position.x, 0.1, 0); flashRing(foot, 0xffe27a, 2.6); spark(center(h, 1.6), 0xffe27a, 26, 5, 0.6, 0.9); spark(foot, 0xd9c9a0, 12, 3, 0.4, 0.4); shake = 0.25;
     const pil = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.55, 6, 24, 1, true), new THREE.MeshBasicMaterial({ color: 0xffe27a, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
     pil.position.set(h.position.x, 3, 0); scene.add(pil); FX.push({ o: pil, life: 1.6, max: 1.6, upd: k => { pil.material.opacity = 0.22 * Math.sin(k * Math.PI); pil.scale.set(1 + k * 0.4, 1, 1 + k * 0.4); } });
