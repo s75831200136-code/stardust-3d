@@ -1505,6 +1505,30 @@ for (const [x, z] of [[8.5, 31], [8.5, 25]]) {
   DUMMIES.push({ g, x, z, wob: 0 });
 }
 label('練習靶', 8.5, 3.6, 28, '#ffe27a', 0.8);
+// ════════ 廣場路口的木頭路標（2026-12-23）：每條路進廣場的地方插一根，箭頭木牌寫著往哪裡走 ════════
+{ const postM = new THREE.MeshLambertMaterial({ color: 0x5a3e26 }), RG = new THREE.Group(); scene.add(RG);
+  const board = (txt) => { const c = document.createElement('canvas'); c.width = 320; c.height = 64; const g = c.getContext('2d');
+    g.fillStyle = '#b8864e'; g.fillRect(0, 0, 320, 64); g.strokeStyle = 'rgba(80,50,20,.35)'; g.lineWidth = 2; for (let y = 12; y < 64; y += 14) { g.beginPath(); g.moveTo(0, y + Math.sin(y) * 2); g.lineTo(320, y - Math.sin(y) * 2); g.stroke(); }
+    let fs = 34; g.font = `bold ${fs}px "Microsoft JhengHei", sans-serif`; while (g.measureText(txt).width > 296 && fs > 16) { fs -= 2; g.font = `bold ${fs}px "Microsoft JhengHei", sans-serif`; }
+    g.fillStyle = '#3a2410'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, 160, 34); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return new THREE.MeshLambertMaterial({ map: t }); };
+  const woodM = new THREE.MeshLambertMaterial({ color: 0x9a6a3a });
+  const SIGNS = [
+    [-7.6, 22, [[0, -1, '星落廣場・勇者之泉'], [0, 1, '南門・冒險地圖'], [-1, 0, '武器店']]],
+    [21, 7.5, [[1, 0, '石橋・稀有商人'], [1, 0, '旅店（過橋往南）'], [1, 0, '藥草園（過橋往北）'], [-1, 0, '星落廣場']]],
+    [-24, -6.5, [[-1, 0, '西門・鍛造坊'], [-0.6, -1, '住宅高台・秘笈書庫'], [1, 0, '星落廣場']]],
+    [-6.5, -20, [[0, -1, '觀測塔・北門'], [0, 1, '星落廣場']]],
+  ];
+  for (const [x, z, list] of SIGNS) { const gy = ground(x, z);
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.11, 2.9, 7), postM); post.position.set(x, gy + 1.45, z); RG.add(post);
+    const cap = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.22, 7), postM); cap.position.set(x, gy + 3.0, z); RG.add(cap);
+    list.forEach(([dx, dz, txt], i) => { const L = Math.hypot(dx, dz), ux = dx / L, uz = dz / L, th = Math.atan2(-uz, ux), y = gy + 2.55 - i * 0.48;
+      const g = new THREE.Group(); g.position.set(x + ux * 0.85, y, z + uz * 0.85); g.rotation.y = th; RG.add(g);
+      const pl = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.36, 0.06), woodM); g.add(pl);
+      const tip = new THREE.Mesh(new THREE.CylinderGeometry(0.255, 0.255, 0.06, 3), woodM); tip.rotation.x = Math.PI / 2; tip.rotation.y = 0; tip.position.x = 0.8; tip.rotation.z = -Math.PI / 2; g.add(tip);
+      const m = board(txt); for (const side of [1, -1]) { const f = new THREE.Mesh(new THREE.PlaneGeometry(1.48, 0.33), m); f.position.z = 0.032 * side; if (side < 0) f.rotation.y = Math.PI; g.add(f); } });
+    solidCirc(x, z, 0.4); }
+  RG.traverse(o => { if (o.isMesh) { o.castShadow = true; } });
+}
 // ════════ 飄落的樹葉（2026-12-23）：勇者附近的大樹，偶爾飄下一片葉子，左右搖擺、打轉、落地後慢慢淡掉 ════════
 { const leafT = (() => { const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d'); g.fillStyle = '#fff';
     g.beginPath(); g.moveTo(16, 2); g.bezierCurveTo(29, 9, 28, 24, 16, 30); g.bezierCurveTo(4, 24, 3, 9, 16, 2); g.fill(); return new THREE.CanvasTexture(c); })();
