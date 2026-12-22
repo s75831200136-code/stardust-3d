@@ -51,6 +51,13 @@ const CSS = `
 #book .hd b{font-size:22px;flex:1}
 #book .tab{font:bold 16px inherit;border:none;border-radius:14px;padding:7px 14px;cursor:pointer;background:#8a5a2a;color:#ffe9b8}
 #book .tab.on{background:#ffe27a;color:#4a2a00}
+#book .gd{font-weight:bold;font-size:16px;border:none;border-radius:14px;padding:7px 14px;cursor:pointer;background:#c53030;color:#fff;font-family:inherit}
+#gbook{position:fixed;inset:0;z-index:95;display:none;flex-direction:column;background:#0b1530}
+#gbook .gbar{flex:none;display:flex;align-items:center;gap:10px;padding:6px 12px;background:#1a3a5c;color:#ffe27a;font:bold 16px "Microsoft JhengHei","PingFang TC",sans-serif}
+#gbook .gbar span{flex:1}
+#gbook .gbar button{font:bold 15px "Microsoft JhengHei",sans-serif;border:2px solid #ffe27a;border-radius:14px;padding:6px 14px;cursor:pointer;background:#c53030;color:#fff}
+#gbook iframe{flex:1;width:100%;border:0;background:#faf7f2}
+@media (max-height:520px){#gbook .gbar{padding:3px 10px;font-size:14px}#gbook .gbar button{padding:3px 12px;font-size:14px}}
 #book .x{font:bold 16px inherit;border:none;border-radius:14px;padding:7px 14px;cursor:pointer;background:#1a3a5c;color:#fff}
 #book .bd{flex:1;overflow:auto;padding:12px 14px}
 #book .sum{font-size:15px;margin-bottom:8px;color:#6a4a20}
@@ -72,6 +79,7 @@ const CSS = `
 #book .tag{flex:none;font-size:13.5px;font-weight:bold;padding:4px 10px;border-radius:10px}
 #book .t-done{background:#5ad48a;color:#0a3a1a}#book .t-on{background:#ffd25a;color:#4a2a00}#book .t-ready{background:#ff9a4a;color:#3a1400}#book .t-none{background:#d8d0c0;color:#5a4a30}#book .t-lock{background:#bbb;color:#555}
 @media (max-width:720px){#book .grid{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:520px){#book .hd{flex-wrap:wrap}#book .hd b{flex:1 0 calc(100% - 70px)}#book .x{order:1}#book .tab,#book .gd{order:2;flex:1;padding:7px 4px;font-size:15px;white-space:nowrap}}
 @media (max-height:520px){#book .box{height:96vh}#book .hd{padding:5px 10px}#book .hd b{font-size:17px}#book .tab,#book .x{font-size:14px;padding:5px 10px}#book .bd{padding:6px 10px}#book .grid{grid-template-columns:repeat(4,1fr);gap:6px}#book .pic{height:66px}#book .pic.ico{font-size:46px;line-height:66px}#book .det .pic.ico{font-size:90px;line-height:120px}#book .card{padding:4px}#book .card b{font-size:13.5px}#book .det .pic{height:120px}#book .det p{font-size:14px;margin:3px 0}#book .q{padding:5px 10px;margin:4px 0}}
 `;
 let el = null, tab = 'dex';
@@ -97,8 +105,9 @@ function draw(detail) {
     body = `<div class="sum">完成 <b>${done} / ${R.length}</b> 個任務</div>${R.slice().sort((a, b) => order[a.s] - order[b.s]).map(r => { const [c, t] = tg[r.s] || tg.none;
       return `<div class="q"><div class="n"><b>${r.s === 'lock' ? '？？？' : r.name}</b><small>${r.s === 'lock' ? '完成前一段任務後出現' : `${r.who}・${r.what}`}</small></div><span class="tag ${c}">${t}</span></div>`; }).join('')}`;
   }
-  el.innerHTML = `<div class="box"><div class="hd"><b>📖 冒險手冊</b><button class="tab ${tab === 'dex' ? 'on' : ''}" data-t="dex">🐾 魔物圖鑑</button><button class="tab ${tab === 'quest' ? 'on' : ''}" data-t="quest">📜 任務日誌</button><button class="x">✕</button></div><div class="bd">${body}</div></div>`;
+  el.innerHTML = `<div class="box"><div class="hd"><b>📖 冒險手冊</b><button class="tab ${tab === 'dex' ? 'on' : ''}" data-t="dex">🐾 魔物圖鑑</button><button class="tab ${tab === 'quest' ? 'on' : ''}" data-t="quest">📜 任務日誌</button><button class="gd">📕 攻略書</button><button class="x">✕</button></div><div class="bd">${body}</div></div>`;
   el.querySelector('.x').onclick = closeBook;
+  el.querySelector('.gd').onclick = openGuide;
   el.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { tab = b.dataset.t; draw(); });
   el.querySelectorAll('[data-m]').forEach(c => c.onclick = () => { if (c.dataset.m) draw(c.dataset.m); });
   el.querySelector('.back')?.addEventListener('click', () => draw());
@@ -107,6 +116,20 @@ export function openBook(t) {
   if (!el) { const s = document.createElement('style'); s.textContent = CSS; document.head.appendChild(s); el = document.createElement('div'); el.id = 'book'; document.body.appendChild(el); el.addEventListener('click', e => { if (e.target === el) closeBook(); }); }
   if (t) tab = t; draw(); el.style.display = 'flex';
 }
+// ── 攻略書：在遊戲裡用全畫面框架打開（不換頁，遊戲進度留著），右上「✕ 回到遊戲」關掉 ──
+let gd = null;
+export function openGuide() {
+  if (!gd) {
+    gd = document.createElement('div'); gd.id = 'gbook';
+    gd.innerHTML = `<div class="gbar"><span>📕 勇者冒險攻略書</span><button>✕ 回到遊戲</button></div><iframe title="勇者冒險攻略書" src="${new URL('../攻略書/', import.meta.url).href}"></iframe>`;
+    document.body.appendChild(gd);
+    gd.querySelector('button').onclick = closeGuide;
+    addEventListener('message', e => { if (e.data === 'closeGuide') closeGuide(); });
+  }
+  gd.style.display = 'flex';
+}
+export function closeGuide() { if (gd) gd.style.display = 'none'; }
+const guideOpen = () => gd && gd.style.display === 'flex';
 export function closeBook() { if (el) el.style.display = 'none'; }
 export const isOpen = () => el && el.style.display === 'flex';
 
@@ -119,7 +142,7 @@ export function mountButton(anchorFn, side = 'below') {
   const place = () => { const a = anchorFn?.(); if (a) { const r = a.getBoundingClientRect(); if (r.height) { if (side === 'right') { b.style.top = (r.top + (r.height - b.offsetHeight) / 2) + 'px'; b.style.left = (r.right + 8) + 'px'; } else { b.style.top = (r.bottom + 6) + 'px'; b.style.left = r.left + 'px'; } } } };
   const busy = () => { const bt = document.getElementById('battle'); return bt && getComputedStyle(bt).display !== 'none'; };   // 戰鬥中：藏起按鈕、B 鍵不作用
   setInterval(() => { b.style.display = busy() ? 'none' : ''; place(); }, 300); place();
-  addEventListener('keydown', e => { if (busy()) return; if (e.code === 'KeyB' && !e.repeat && !/INPUT|TEXTAREA/.test(document.activeElement?.tagName)) isOpen() ? closeBook() : openBook(); if (e.code === 'Escape') closeBook(); });
+  addEventListener('keydown', e => { if (busy()) return; if (guideOpen()) { if (e.code === 'Escape') closeGuide(); return; } if (e.code === 'KeyB' && !e.repeat && !/INPUT|TEXTAREA/.test(document.activeElement?.tagName)) isOpen() ? closeBook() : openBook(); if (e.code === 'Escape') closeBook(); });
   return b;
 }
 
@@ -133,7 +156,7 @@ export function mountTracker(live) {
   const draw = () => {
     const bt = document.getElementById('battle'), btn = document.getElementById('bookBtn');
     const dl = document.getElementById('dlg'), talking = dl && getComputedStyle(dl).display !== 'none' && innerHeight < 620;   // 矮螢幕：對話框出現時先藏起來，免得蓋到對話
-    if ((bt && getComputedStyle(bt).display !== 'none') || isOpen() || talking || document.querySelector('[data-inkpick]')) { box.style.display = 'none'; return; }
+    if ((bt && getComputedStyle(bt).display !== 'none') || isOpen() || guideOpen() || talking || document.querySelector('[data-inkpick]')) { box.style.display = 'none'; return; }
     const T = rd('stardust3d-townquest-v1'), F = rd('stardust3d-forest-v1'), Lv = live?.() || {}, fq = Lv.fq || F.fq || {}, q = Lv.q || {}, rows = [];
     const add = (s, txt, back) => { if (s === 'on') rows.push(`❔ ${txt}`); else if (s === 'ready') rows.push(`<span class="r">⭐ ${back}</span>`); };
     add(T.wheat2?.s, `🌾 打史萊姆搶金麥穗 ${Math.min(3, T.wheat2?.n | 0)}/3`, '🌾 金麥穗拿到了！回星落鎮找小麥');

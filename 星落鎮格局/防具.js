@@ -22,7 +22,7 @@ const saveHeroes = () => { try { localStorage.setItem('stardust3d-heroes-v1', JS
 // 讓形態系統知道「穿上第 i 階防具＝解鎖第 i 套外觀」
 H.FORMS.sword.forEach((fm, i) => { if (i > 0) fm.armor = i; });
 // 其他勇者的第 4 階：天璇星神鎧專屬 Tripo 模型（模型/角色/勇者_<勇者名>_天璇星神鎧_動作.glb）；有檔的才加進形態清單
-const TIANXUAN = { mage: '星辰法師', knight: '鋼盾騎士', assassin: '月影刺客', berserker: '狂焰鬥士' };
+const TIANXUAN = { mage: '星辰法師', knight: '鋼盾騎士', assassin: '月影刺客', archer: '疾風弓手', berserker: '狂焰鬥士' };
 for (const [id, nm] of Object.entries(TIANXUAN)) if (H.FORMS[id] && !H.FORMS[id].some(fm => fm.armor === 4))
   H.FORMS[id].push({ lv: 60, f: `勇者_${nm}_天璇星神鎧_動作`, name: '天璇星神鎧', armor: 4 });
 // 穿的防具有專屬模型 → 形態指到那一套；脫掉或換成沒有模型的防具 → 回到原本形態

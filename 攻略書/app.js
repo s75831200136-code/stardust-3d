@@ -67,6 +67,12 @@
     ${q.words ? `<div class="words">${q.words.map(w => `<span>${esc(w)}</span>`).join('')}</div><button class="reveal">想好了，看答案 ▶</button>`
       : `<div class="op">${q.o.map((o, k) => `<button data-n="${NUM[k]}" data-k="${k}">${esc(o)}</button>`).join('')}</div>`}
     <div class="res">${q.words ? `<div class="v">✅ 答案：${esc(q.ans)}</div>` : `<div class="v"></div>`}💡 ${esc(q.tip)}</div></div>`).join('');
+  // 列印／PDF 用：題目卡不洩答案，答案集中在書末「解答頁」
+  { const k = document.createElement('section'); k.className = 'chap printonly'; k.id = 'keys'; k.style.setProperty('--c', 'var(--c6)');
+    k.innerHTML = `<div class="band"><div class="no">✔</div><div><h2>題型挑戰區・解答與絕招</h2><p>先自己做完第 6 章，再翻到這裡對答案</p></div></div><div class="inner"><ol class="keys">${G.qs.map(q => `<li><b>${q.words ? esc(q.ans) : `(${NUM[q.a]}) ${esc(q.o[q.a])}`}</b><br><span>💡 ${esc(q.tip)}</span></li>`).join('')}</ol></div>`;
+    document.querySelector('footer').before(k); }
+  const openAll = () => document.querySelectorAll('details').forEach(d => d.open = true);
+  window.addEventListener('beforeprint', openAll); if (/print/.test(location.search)) openAll();
   $('#qs').addEventListener('click', e => {
     const card = e.target.closest('.q'); if (!card) return; const q = G.qs[+card.dataset.i];
     if (e.target.closest('.reveal')) { card.classList.add('show'); e.target.remove(); return; }
@@ -106,3 +112,10 @@
     links.forEach(a => { const o = a.getAttribute('href') === '#' + cur; if (o !== a.classList.contains('on')) { a.classList.toggle('on', o); if (o) a.scrollIntoView({ block: 'nearest', inline: 'center' }); } });
   }, { passive: true });
 })();
+
+// ── 在遊戲裡（冒險手冊的「📕 攻略書」）打開時：最後的按鈕改成「回到遊戲」，Esc 也能關 ──
+if (window.parent !== window) {
+  const back = () => window.parent.postMessage('closeGuide', '*');
+  const go = document.querySelector('#c7 a.go'); if (go) { go.textContent = '⚔️ 回到遊戲，繼續冒險！'; go.addEventListener('click', e => { e.preventDefault(); back(); }); }
+  addEventListener('keydown', e => { if (e.code === 'Escape') back(); });
+}

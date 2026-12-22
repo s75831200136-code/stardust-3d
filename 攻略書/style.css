@@ -264,4 +264,16 @@ html.noanim .rv{transition:none}
   .cover h1{font-size:44px}
   .cover .ring img{width:54px}
 }
-@media print{nav.top,.totop{display:none}section.chap{break-inside:auto;box-shadow:none}.rv{opacity:1;transform:none}.q .res{display:block}}
+.printonly{display:none}
+.keys{columns:2;column-gap:28px;font-size:15px;padding-left:26px;margin:0}.keys li{break-inside:avoid;margin:0 0 12px}.keys span{color:#5a4a30}
+@page{size:A4;margin:8mm}
+@media print{*{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  body{zoom:.72}
+  nav.top,.totop,.tabs,.reveal,#score,.calc input{display:none!important}
+  .printonly{display:block}
+  section.chap{break-inside:auto;box-shadow:none}.rv{opacity:1!important;transform:none!important}
+  .q .res{display:none!important}
+  .mon,.q,.sk,.boss .ph,.tip,.warn,.secret,.hero,figure,tr,.check li{break-inside:avoid}
+  .band{break-after:avoid}h3{break-after:avoid}
+  [id^=map] svg{min-width:0!important;width:100%}
+  header.cover{min-height:auto}}
