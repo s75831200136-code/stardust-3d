@@ -90,11 +90,31 @@ css.textContent = `
 #battle .bt-opts button,#battle .bt-words button{font-size:18px;padding:9px 12px}
 #battle .bt-row{margin-top:8px;gap:8px}
 #battle .bt-row button{font-size:17px;padding:9px 18px;margin:0}
-}`;
+}
+/* ── 勇者狀態：平常收起（只看名字、血、能量），點一下展開看能力細節 ── */
+.bt-bar.bt-hero,.bt-bar.bt-mon{width:auto;min-width:230px;max-width:300px}
+.bt-hero{pointer-events:auto;cursor:pointer;transition:max-width .2s}
+.bt-hero.open{max-width:360px}
+.bh-top{display:flex;align-items:center;gap:8px;white-space:nowrap}
+.bh-top b{overflow:hidden;text-overflow:ellipsis}
+.bh-lv{color:#9ae8ff;font-size:13px}.bh-hp{margin-left:auto;font-size:13px;color:#e8fff0}
+#battle .bt-bar .bh-tg{flex:none;width:auto;height:auto;min-width:0;min-height:0;box-shadow:none;border:1px solid #c9a227;background:#16204a;color:#ffe27a;border-radius:8px;font:bold 12px sans-serif;padding:1px 7px;cursor:pointer;margin:0;line-height:1.4}
+.bh-top b{min-width:0;flex:0 1 auto}
+.bh-more{display:grid;grid-template-columns:1fr 1fr;gap:3px 12px;margin-top:7px;padding-top:6px;border-top:1px dashed #c9a22766;font-size:13px;color:#dfe8ff;white-space:nowrap}
+.bh-more span b{color:#ffe27a;font-weight:bold}
+@media (max-height:520px){.bt-hero:not(.open) .bh-t{display:none}.bt-bar.bt-hero,.bt-bar.bt-mon{min-width:0;width:auto;max-width:205px}.bt-hero.open{max-width:250px}
+.bh-top{gap:5px}.bh-lv,.bh-hp{font-size:11px}#battle .bt-bar .bh-tg{font-size:10.5px;padding:0 5px}.bh-more{font-size:11px;gap:1px 8px;margin-top:4px;padding-top:3px}}
+@media (max-width:720px){.bt-bar.bt-hero,.bt-bar.bt-mon{min-width:0;max-width:46vw}}
+`;
 document.head.appendChild(css);
 
 const BTL = document.getElementById('battle'), PANEL = BTL.querySelector('.panel');
 const bars = document.createElement('div'); bars.className = 'bt-bars'; BTL.appendChild(bars);
+// 勇者狀態展開／收起（記住選擇）
+const STAT_KEY = 'stardust3d-btstat';
+const statOpen = () => localStorage.getItem(STAT_KEY) === '1';
+bars.addEventListener('click', e => { if (!e.target.closest('[data-stat]')) return; localStorage.setItem(STAT_KEY, statOpen() ? '0' : '1'); bars.__redraw?.(); });
+
 const vbox = document.createElement('div'); vbox.id = 'bt-video'; vbox.innerHTML = '<video playsinline webkit-playsinline preload="auto"></video><b></b><small>點畫面可以跳過</small>'; document.body.appendChild(vbox);
 const rbox = document.createElement('div'); rbox.id = 'bt-result'; document.body.appendChild(rbox);
 const HCV = () => document.getElementById('bhero'), MCV = () => document.getElementById('bmon');
@@ -184,9 +204,15 @@ async function run({ type, lv, boss = false, first = false, why = '', reward = '
   const ARM = wornArmor(), DEF = ARM ? ARM.def : 0;   // 開打時讀一次穿著的防具
 
   function drawBars() {
-    bars.innerHTML = `<div class="bt-bar bt-hero"><b>${HERO_NAME()}</b> Lv${H.lv}${ARM ? `　<span style="color:#9ae8ff">🛡 ${ARM.id} +${DEF}%</span>` : ''}　HP ${Math.ceil(H.hp)}/${maxHp()}
-      <div class="bt-hp"><i style="width:${H.hp / maxHp() * 100}%"></i></div><div class="bt-en"><i style="width:${B.energy}%"></i></div></div>
-      <div class="bt-bar bt-mon"><b>${name}</b> Lv${lv}　HP ${Math.max(0, Math.ceil(B.hp))}/${B.max}<div class="bt-hp"><i style="width:${Math.max(0, B.hp) / B.max * 100}%"></i></div></div>`;
+    const so = statOpen(), pc = v => Math.round(v * 100) + '%';
+    bars.__redraw = drawBars;
+    bars.innerHTML = `<div class="bt-bar bt-hero${so ? ' open' : ''}" data-stat title="點一下${so ? '收起' : '展開'}勇者狀態"><div class="bh-top"><b>${HERO_NAME().replace(/^(.*・)/, '<span class="bh-t">$1</span>')}</b><span class="bh-lv">Lv${H.lv}</span><span class="bh-hp">❤️ ${Math.ceil(H.hp)}/${maxHp()}</span><button class="bh-tg">${so ? '▴' : '▾'}</button></div>
+      <div class="bt-hp"><i style="width:${H.hp / maxHp() * 100}%"></i></div><div class="bt-en"><i style="width:${B.energy}%"></i></div>
+      ${so ? `<div class="bh-more"><span>⚡ 必殺能量 <b>${Math.min(100, Math.round(B.energy))}%</b></span><span>🔥 連續答對 <b>${B.combo}</b></span>
+        <span>🛡 ${ARM ? `${ARM.id} <b>+${DEF}%</b>` : '沒穿防具'}</span><span>🧱 答錯少扣 <b>${pc(Math.max(0, 1 - MD.taken))}</b></span>
+        <span>💥 爆擊率 <b>${pc(MD.crit)}</b></span><span>🌀 閃避率 <b>${pc(MD.dodge)}</b></span>
+        <span>📈 連擊加成 <b>+${pc(MD.comboCap)}</b></span><span>✨ 每題能量 <b>+${Math.round(MD.energy)}</b></span></div>` : ''}</div>
+      <div class="bt-bar bt-mon"><div class="bh-top"><b>${name}</b><span class="bh-lv">Lv${lv}</span><span class="bh-hp">❤️ ${Math.max(0, Math.ceil(B.hp))}/${B.max}</span></div><div class="bt-hp"><i style="width:${Math.max(0, B.hp) / B.max * 100}%"></i></div></div>`;
   }
   drawBars();
 
