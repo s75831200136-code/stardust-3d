@@ -185,13 +185,33 @@ function blade(col) {
 }
 
 // 受擊：白閃＋後退
-function hurt(target, dir) {
+function hurt(target, dir, power = 1) {   // power：1 一般、1.6 重擊（撲擊、飛撲）
   const mats = target === hero ? [] : target.userData.mats || [];
   mats.forEach(m => m.color?.setRGB(4, 4, 4)); setTimeout(() => mats.forEach(m => m.color?.setRGB(1, 1, 1)), 110);
-  if (target === hero && !hero.userData.busy) FX.push({ o: null, life: 0.45, max: 0.45, upd: k => { hero.rotation.z = Math.sin(k * Math.PI) * 0.28 * (1 - k * 0.5); }, end: () => { hero.rotation.z = 0; } });
-  if (target === hero) hero.traverse(o => { if (o.isMesh && o.material.emissive) { o.material.emissive.setRGB(1.2, 0.2, 0.2); setTimeout(() => o.material.emissive.setRGB(0, 0, 0), 140); } });
-  target.userData.kb = 0.5 * dir; shake = Math.max(shake, 0.35);
+  if (target === hero) {
+    // 受擊動作：瞬間被打得後仰、身體一縮，再搖晃著站穩
+    const sy = hero.userData.sy ??= hero.scale.y, sx = hero.userData.sx ??= hero.scale.x, lean = 0.42 * power;
+    if (!hero.userData.busy) FX.push({ o: null, life: 0.7, max: 0.7, upd: k => {
+        const a = k < 0.12 ? k / 0.12 : Math.exp(-(k - 0.12) * 7) * Math.cos((k - 0.12) * 16);   // 快速後仰→回彈小晃
+        hero.rotation.z = lean * a; const q = k < 0.12 ? k / 0.12 : Math.max(0, 1 - (k - 0.12) * 3.5);
+        hero.scale.set(sx * (1 + 0.06 * q), sy * (1 - 0.1 * q), hero.scale.z); },
+      end: () => { hero.rotation.z = 0; hero.scale.set(sx, sy, hero.scale.z); } });
+    hero.traverse(o => { if (o.isMesh && o.material.emissive) { o.material.emissive.setRGB(0.55, 0.06, 0.06); setTimeout(() => o.material.emissive.setRGB(0, 0, 0), 120); } });
+    // 命中點：白色衝擊星＋碎光
+    const at = center(hero, 1.0).add(new THREE.Vector3(0.45, 0, 0.5));
+    const st = new THREE.Sprite(new THREE.SpriteMaterial({ map: GLOW, color: 0xffffff, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+    st.position.copy(at); scene.add(st); FX.push({ o: st, life: 0.22, max: 0.22, upd: k => { st.scale.setScalar(0.35 + k * 1.5 * power); st.material.opacity = 0.8 * (1 - k); } });
+    spark(at, 0xffffff, Math.round(10 * power), 6, 0.5, 0.35);
+    hitStop(Math.round(55 * power));
+  }
+  target.userData.kb = 0.5 * dir * (target === hero ? power * 1.3 : 1); shake = Math.max(shake, 0.35 * power);
 }
+// 近身攻擊的落點：讓魔物身體最前端正好撞上勇者的身體（各隻體型不同，量實際模型）
+function contactX(gap = 0) { if (!mon || !hero) return HX + 2; const sx = mon.scale.x; mon.scale.setScalar(1); mon.updateMatrixWorld(true);
+  const bb = new THREE.Box3(), tb = new THREE.Box3();   // 只量身體，不算腳下那片扁扁的影子
+  mon.traverse(o => { if ((o.isMesh || o.isSprite) && o.visible) { tb.setFromObject(o); if (tb.max.y - tb.min.y > 0.15) bb.union(tb); } });
+  mon.scale.setScalar(sx); if (bb.isEmpty()) return HX + 2; const off = bb.min.x - mon.position.x;
+  return Math.max(HX + 0.7, HX + 0.25 + gap - off); }
 const wait = ms => new Promise(r => setTimeout(r, ms));
 let freezeUntil = 0; const hitStop = ms => { freezeUntil = performance.now() + ms; };   // 命中瞬間停格，打擊感
 function tween(dur, upd) { return new Promise(res => FX.push({ o: null, life: dur, max: dur, upd, end: res })); }
@@ -228,7 +248,7 @@ function loop() {
   if (mon?.userData.body && (!mon.userData.mixer?._actions.length || mon.userData.walk) && !mon.userData.busy) { const b = mon.userData.body, T = mon.userData.T; b.scale.y = 1 + Math.sin(t * 3) * 0.025; b.position.y = (T.fly || 0) + (T.fly ? Math.sin(t * 2.4) * 0.2 : 0); }   // 沒骨架的 3D 魔物：呼吸起伏
   if (mon?.userData.plane) { const T = mon.userData.T; mon.userData.plane.position.y = T.h / 2 + (T.fly || 0) + (T.fly ? Math.sin(t * 2.4) * 0.2 : 0); }
   for (const o of [hero, mon]) { if (!o) continue;
-    if (o.userData.kb) { o.position.x += o.userData.kb * dt * 10; o.userData.kb *= 0.8; if (Math.abs(o.userData.kb) < 0.01) o.userData.kb = 0; }
+    if (o.userData.kb) { o.position.x += o.userData.kb * dt * 10; o.userData.kb *= Math.pow(0.8, dt * 60); if (Math.abs(o.userData.kb) < 0.01) o.userData.kb = 0; }
     else if (!o.userData.busy && o.userData.home != null) o.position.x += (o.userData.home - o.position.x) * Math.min(1, dt * 4); }   // 被打退後慢慢走回原位
   for (let i = FX.length - 1; i >= 0; i--) { const p = FX[i]; p.life -= dt; const k = 1 - Math.max(0, p.life) / p.max;
     if (p.path) { const { a, b, arc } = p.path; p.o.position.lerpVectors(a, b, k); p.o.position.y += Math.sin(k * Math.PI) * arc;
@@ -322,12 +342,12 @@ const STAGE = {
       mon.userData.busy = true; const b = mon.userData.body, x0 = mon.position.x;
       await tween(0.28, k => { mon.position.x = x0 + 0.45 * Math.sin(k * Math.PI / 2); if (b) { b.scale.y = 1 - 0.12 * k; b.rotation.z = 0.1 * k; } });   // 蓄力：往後縮、壓低
       if (b) { b.scale.y = 1; b.rotation.z = 0; }
-      await hopX(mon, HX + 2.0, 0.34, 1, 1.0); spark(new THREE.Vector3(HX + 1.6, 0.2, 0), 0xd9c9a0, 12, 3, 0.5, 0.4); spark(center(hero), T.col, 24, 7); flashRing(center(hero), T.col); hurt(hero, -1); onHit?.(); shake = 0.6;
+      await hopX(mon, contactX(), 0.3, 1, 1.0); spark(new THREE.Vector3(HX + 0.6, 0.2, 0), 0xd9c9a0, 14, 3, 0.5, 0.4); spark(center(hero), T.col, 24, 7); flashRing(center(hero), T.col, 0.8); hurt(hero, -1, 1.5); onHit?.(); shake = 0.6;
       await wait(220); await hopX(mon, MX, 0.55, 2, 0.35); mon.userData.busy = false;
     } else {
       mon.userData.kb = 0.15;
       const from = center(mon, T.h * 0.55 + (T.fly || 0)), to = center(hero, 1.3);
-      const ps = []; for (let k = 0; k < 3; k++) ps.push(wait(k * 130).then(() => fly(glowBall(T.col, 1.4), from, to, 0.42, k === 2 ? () => { spark(to, T.col, 26, 7); flashRing(to, T.col); hurt(hero, -1); onHit?.(); shake = 0.6; } : () => spark(to, T.col, 6, 4), 1.2)));
+      const ps = []; for (let k = 0; k < 3; k++) ps.push(wait(k * 130).then(() => fly(glowBall(T.col, 1.4), from, to, 0.42, k === 2 ? () => { spark(to, T.col, 26, 7); flashRing(to, T.col, 0.8); hurt(hero, -1); onHit?.(); shake = 0.6; } : () => spark(to, T.col, 6, 4), 1.2)));
       await Promise.all(ps);
     }
   },
