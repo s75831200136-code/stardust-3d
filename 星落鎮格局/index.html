@@ -353,6 +353,11 @@ const TSFX = (() => { let A = null, noise = null, creekG = null;
     meow: () => { try { osc(0, 0.45, 620, 880, 'sine', 0.08); osc(0.18, 0.35, 880, 520, 'sine', 0.07); } catch (e) {} },
     purr: () => { try { for (let i = 0; i < 10; i++) nz(i * 0.11, 0.09, 180, 2, 0.16, 'lowpass'); } catch (e) {} },
     giggle: () => { try { [880, 990, 880, 1050].forEach((f, i) => osc(i * 0.09, 0.08, f, f * 1.1, 'triangle', 0.05)); } catch (e) {} },
+    // 陣風聲（2026-12-23）：濾波雜訊慢慢變大、再慢慢變小，約 3 秒
+    wind: v => { try { if (!A) return; const a = ctx(), sr = a.createBufferSource(), fl = a.createBiquadFilter(), g = a.createGain(), t = a.currentTime;
+        sr.buffer = noise; sr.loop = true; fl.type = 'bandpass'; fl.Q.value = 0.7; fl.frequency.setValueAtTime(320, t); fl.frequency.linearRampToValueAtTime(780, t + 1.2); fl.frequency.linearRampToValueAtTime(380, t + 3);
+        g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.1 * v, t + 1.0); g.gain.linearRampToValueAtTime(0.0001, t + 3.2);
+        sr.connect(fl).connect(g).connect(a.destination); sr.start(t, Math.random()); sr.stop(t + 3.3); } catch (e) {} },
     // 鳥叫（2026-12-23）：3 種叫法，v = 音量比例（看離樹多近）
     chirp: v => { try { if (!A) return; const k = (Math.random() * 3) | 0, b = 2600 + Math.random() * 900, vol = 0.035 * v;
         if (k === 0) for (let i = 0; i < 3; i++) osc(i * 0.12, 0.07, b, b * 1.35, 'sine', vol);                       // 啾啾啾
@@ -901,7 +906,7 @@ STALL_TMP.forEach(t => rec('市集攤位', t.x, t.z, { rot: t.rot }, t.g));
  [-9, 48], [9, 62], [-24, 14], [24, -6], [-51.5, -29], [-58, -50], [12, -48], [-12, -56]].forEach(([x, z], i) => rec('花叢', x, z, { s: 0.8 + (i % 4) * 0.15, rot: i * 2.1 }));
 
 // ════════ 立體草叢：交叉面片＋隨風擺動 ════════
-const GRASS_T = { value: 0 };
+const GRASS_T = { value: 0 }, GUST = { value: 0 }, GUSTX = { value: -999 };   // 陣風：強度、風頭的 x 位置（2026-12-23）
 {
   const c = document.createElement('canvas'); c.width = 128; c.height = 128; const g = c.getContext('2d');
   for (let i = 0; i < 26; i++) { const x = 10 + Math.random() * 108, h = 55 + Math.random() * 68, bend = (Math.random() - 0.5) * 30, w = 3 + Math.random() * 4;
@@ -916,11 +921,12 @@ const GRASS_T = { value: 0 };
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); geo.setIndex(idx);
   const mat = new THREE.MeshLambertMaterial({ map: tex, alphaTest: 0.45, side: THREE.DoubleSide, emissive: 0x1a3a12 });
-  mat.onBeforeCompile = sh => { sh.uniforms.uT = GRASS_T;
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uT;')
+  mat.onBeforeCompile = sh => { sh.uniforms.uT = GRASS_T; sh.uniforms.uG = GUST; sh.uniforms.uGX = GUSTX;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uT; uniform float uG; uniform float uGX;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         vec2 ip = vec2(instanceMatrix[3].x, instanceMatrix[3].z);
         float sw = sin(uT * 1.8 + ip.x * 0.35 + ip.y * 0.21) * 0.5 + sin(uT * 3.1 + ip.x * 0.8) * 0.18;
+        float gb = uG * exp(-pow((ip.x - uGX) / 15.0, 2.0)); sw = sw * (1.0 + 2.0 * gb) + gb * (0.72 + 0.25 * sin(uT * 9.0 + ip.y));   // 陣風經過：擺得更大、整片往東倒
         transformed.x += sw * 0.22 * uv.y * uv.y; transformed.z += sw * 0.12 * uv.y * uv.y;`); };
   const blocked = (x, z) => {
     if (Math.hypot(x, z) < 21) return true;
@@ -1538,6 +1544,23 @@ for (const [x, z] of [[8.5, 31], [8.5, 25]]) {
   DUMMIES.push({ g, x, z, wob: 0 });
 }
 label('練習靶', 8.5, 3.6, 28, '#ffe27a', 0.8);
+// ════════ 陣風（2026-12-23）：每 20～45 秒一陣風從西吹到東，草浪一路倒過去；經過勇者身邊時「呼——」一聲、捲起一把葉子 ════════
+{ const LN = 16, LC = [0x6a9a2a, 0x9ab83a, 0xd8a030, 0xc86a2a], lg = new THREE.PlaneGeometry(0.3, 0.19), L = [];
+  for (let i = 0; i < LN; i++) { const m = new THREE.Mesh(lg, new THREE.MeshLambertMaterial({ color: LC[i % 4], side: THREE.DoubleSide })); m.visible = false; scene.add(m); L.push({ m, life: 0, vx: 0, vy: 0, w: 0, ph: 0 }); }
+  let next = 14 + Math.random() * 10, on = false, hit = false;
+  window.__GUST = { GUST, GUSTX, L, go: () => { next = 0; } };   // 測試用
+  TICKS.push((t, dt) => {
+    if (!on) { next -= dt; if (next <= 0) { on = true; hit = false; GUSTX.value = Math.min(P.x - 60, -95); } }
+    if (on) { GUSTX.value += 15 * dt; GUST.value = Math.min(1, GUST.value + dt * 2);
+      if (!hit && GUSTX.value > P.x - 4) { hit = true; try { TSFX.wind(1); } catch (e) {}
+        for (const l of L) { l.life = 2 + Math.random() * 1.4; l.m.visible = true; l.m.position.set(P.x - 4 - Math.random() * 7, ground(P.x, P.z) + 0.2 + Math.random() * 0.6, P.z + (Math.random() - 0.5) * 9);
+          l.vx = 6 + Math.random() * 4; l.vy = 1.2 + Math.random() * 1.6; l.w = 4 + Math.random() * 8; l.ph = Math.random() * 6; } }
+      if (GUSTX.value > Math.max(P.x + 60, 95)) { on = false; GUST.value = 0; GUSTX.value = -999; next = 20 + Math.random() * 25; } }
+    for (const l of L) { if (l.life <= 0) continue; l.life -= dt; const m = l.m;
+      m.position.x += l.vx * dt; m.position.y += (l.vy + Math.sin(t * 5 + l.ph) * 1.2) * dt; l.vy -= 1.2 * dt; m.position.z += Math.sin(t * 3 + l.ph) * 1.5 * dt;
+      m.rotation.x += l.w * dt; m.rotation.y += l.w * 0.7 * dt; m.scale.setScalar(Math.min(1, l.life * 2));
+      if (l.life <= 0 || m.position.y < ground(m.position.x, m.position.z)) { l.life = 0; m.visible = false; } } });
+}
 // ════════ 廣場的木長椅（2026-12-23）：4 張面向噴泉；椅子上有人忘了東西（書、紅圍巾、紙袋麵包） ════════
 { const g0 = scene.children.length, wood = new THREE.MeshLambertMaterial({ color: 0x9a6a3e }), iron = new THREE.MeshLambertMaterial({ color: 0x2e2e36 });
   const add = (par, geo, m, x, y, z, rx = 0, ry = 0, rz = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.rotation.set(rx, ry, rz); par.add(o); return o; };
