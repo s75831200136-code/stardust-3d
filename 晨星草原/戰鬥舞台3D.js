@@ -303,9 +303,9 @@ function hurt(target, dir, power = 1) {   // power：1 一般、1.6 重擊（撲
     hitStop(Math.round(55 * power));
   } else if (target === mon && !mon.userData.busy) {   // 魔物受擊：被打得往後一退、身體一扁，再彈回原位
     const m = mon, hx = m.userData.home ?? m.position.x, kb = 0.38 * power;
-    FX.push({ o: null, life: 0.42, max: 0.42, upd: k => { if (m.userData.busy) return; const a = k < 0.15 ? k / 0.15 : Math.exp(-(k - 0.15) * 6) * Math.cos((k - 0.15) * 12);
+    FX.push({ o: null, life: 0.42, max: 0.42, upd: k => { if (m.userData.busy || m.userData.knock) return; const a = k < 0.15 ? k / 0.15 : Math.exp(-(k - 0.15) * 6) * Math.cos((k - 0.15) * 12);
         m.position.x = hx + kb * a; const q = Math.max(0, a); m.scale.set(1 + 0.08 * q, 1 - 0.12 * q, 1 + 0.08 * q); },
-      end: () => { if (!m.userData.busy) { m.position.x = hx; m.scale.setScalar(1); } } });
+      end: () => { if (!m.userData.busy) { if (!m.userData.knock) m.position.x = hx; m.scale.setScalar(1); } } });
   }
   target.userData.kb = 0.5 * dir * (target === hero ? power * 1.3 : 1); shake = Math.max(shake, 0.35 * power);
 }
@@ -317,6 +317,23 @@ function contactX(gap = 0) { if (!mon || !hero) return HX + 2; const sx = mon.sc
   return Math.max(HX + 0.7, HX + 0.25 + gap - off); }
 const wait = ms => new Promise(r => setTimeout(r, ms));
 let slow = 1; let freezeUntil = 0; const hitStop = ms => { freezeUntil = performance.now() + ms; };   // 命中瞬間停格，打擊感
+// ── 第二階段速度感（2026-12-22）──
+// 法師：化成光點瞬間移動（縮成一條光→出現在新位置）
+async function blink(toX, col) { const h = hero, sy = h.userData.sy ??= h.scale.y, sx = h.userData.sx ??= h.scale.x;
+  sfx('魔法', 0.45, 1.8); spark(center(h, 1.2), col, 18, 5, 0.4, 0.35); flashRing(new THREE.Vector3(h.position.x, 0.1, 0), col, 1.6);
+  await tween(0.08, k => h.scale.set(sx * (1 - 0.9 * k), sy * (1 + 0.6 * k), sx * (1 - 0.9 * k)));
+  const x0 = h.position.x; for (let i = 1; i <= 5; i++) spark(new THREE.Vector3(x0 + (toX - x0) * i / 5, 1.2, 0), col, 3, 1.5, 0.35, 0.3);   // 一路留下光點
+  h.position.x = toX; spark(center(h, 1.2), col, 20, 5, 0.45, 0.4); flashRing(new THREE.Vector3(toX, 0.1, 0), col, 1.8);
+  await tween(0.1, k => h.scale.set(sx * (0.1 + 0.9 * k), sy * (1.6 - 0.6 * k), sx * (0.1 + 0.9 * k))); h.scale.set(sx, sy, sx); }
+// 弓手：後空翻似的一跳拉開距離（dir -1 往後、+1 回原位）
+async function hop(toX, dur, hgt, dir) { const h = hero, x0 = h.position.x; let acc = 0;
+  await tween(dur, k => { h.position.x = x0 + (toX - x0) * (1 - (1 - k) ** 2); h.position.y = Math.sin(k * Math.PI) * hgt; h.rotation.z = 0.3 * dir * Math.sin(k * Math.PI); if (++acc % 2 === 0) dashFX(h, dir); });
+  h.position.y = 0; h.rotation.z = 0; spark(new THREE.Vector3(toX, 0.15, 0), 0xd9c9a0, 12, 3, 0.4, 0.35); }
+// 重擊把魔物打退：往後滑、身體後仰，再走回站位
+function knock(dist = 1, tilt = 0.25) { if (!mon || mon.userData.busy) return; const m = mon, hx = m.userData.home ?? MX; m.userData.knock = (m.userData.knock || 0) + 1;   // 擊退期間由這裡接手位置（一般受擊小退讓位）
+  FX.push({ o: null, life: 0.75, max: 0.75, upd: k => { const a = k < 0.18 ? 1 - (1 - k / 0.18) ** 2 : 1 - ((k - 0.18) / 0.82) ** 2 * (3 - 2 * (k - 0.18) / 0.82);
+      if (m.userData.busy) return; m.position.x = hx + dist * a; m.rotation.z = -tilt * a; spark && k < 0.18 && Math.random() < 0.6 && spark(new THREE.Vector3(m.position.x - 0.6, 0.12, (Math.random() - 0.5)), 0xd9c9a0, 2, 2, 0.35, 0.3); },
+    end: () => { m.userData.knock--; m.rotation.z = 0; if (!m.userData.busy) m.position.x = hx; } }); }
 function tween(dur, upd) { return new Promise(res => FX.push({ o: null, life: dur, max: dur, upd, end: res })); }
 // 衝刺特效：身後速度線、腳下揚塵、身體殘影
 function dashFX(o, dir = 1) {
@@ -404,11 +421,13 @@ const STAGE = {
   // 一般攻擊：衝過去揮劍
   async slash(onHit, tier = 1) {   // tier：連擊 5+ ＝十字雙斬、8+ ＝三連斬（最後一刀金色衝擊波）
     if (LOOK.ranged) {   // 法師、弓手：站在原地施法／射擊，光彈飛過去
-      hero.userData.busy = true; play('slash', 0.06); await wait(SWING_MS + 40); const shot = () => sfx(LOOK.id === 'archer' ? '放箭' : '魔法');
-      const col = LOOK.color || 0x9ae8ff;
+      hero.userData.busy = true; const shot = () => sfx(LOOK.id === 'archer' ? '放箭' : '魔法');
+      const col = LOOK.color || 0x9ae8ff, arch = LOOK.id === 'archer';
+      if (arch) await hop(HX - 1.3, 0.3, 0.9, -1); else await blink(HX + 2.2, col);   // 弓手後跳拉開、法師瞬移逼近
+      play('slash', 0.06); await wait(SWING_MS + 40);
       for (let i = 0; i < tier; i++) { const big = i === 2, cc = big ? 0xffd040 : col; if (i) { play('slash', 0.04); await wait(SWING_MS); }
-        shot(); await fly(glowBall(cc, big ? 1.9 : 1.3), center(hero, 1.5), center(mon), 0.32, () => { spark(center(mon), cc, big ? 40 : 28, big ? 11 : 8); flashRing(center(mon), cc, big ? 3.4 : 2.2); hurt(mon, 1); onHit?.(); shake = big ? 0.8 : 0.5; hitStop(big ? 140 : 80); }); }
-      await wait(380); play('idle', 0.2); hero.userData.busy = false; return;
+        shot(); await fly(glowBall(cc, big ? 1.9 : 1.3), center(hero, 1.5), center(mon), 0.32, () => { spark(center(mon), cc, big ? 40 : 28, big ? 11 : 8); flashRing(center(mon), cc, big ? 3.4 : 2.2); hurt(mon, 1); onHit?.(); if (big) knock(0.8); shake = big ? 0.8 : 0.5; hitStop(big ? 140 : 80); }); }
+      await wait(300); play('idle', 0.2); if (arch) await hop(HX, 0.32, 0.5, 1); else await blink(HX, col); hero.userData.busy = false; return;
     }
     const h = hero, A = heroAnim?.act, toX = monFront() - 1.5;   // 停在魔物身體最前緣前方一步，不穿進身體
     h.userData.busy = true;
@@ -427,7 +446,7 @@ const STAGE = {
       if (i) { play('slash', 0.03); await wait(SWING_MS - 90); sfx('揮劍', 1, 1.1); await wait(90); }
       const g = new THREE.Group(); g.position.copy(center(mon)); g.rotation.z = cuts[i]; const c = crescent(col, big ? 2.1 : 1.5); c.rotation.y = Math.PI / 2; g.add(c); scene.add(g);
       FX.push({ o: g, life: big ? 0.4 : 0.28, max: big ? 0.4 : 0.28, upd: k => { c.scale.setScalar(0.6 + k * (big ? 1.6 : 1.2)); c.children[0].material.opacity = 1 - k; } });
-      spark(center(mon), big ? 0xffd040 : 0xffe27a, big ? 34 : 20, big ? 12 : 9, 0.4); flashRing(center(mon), big ? 0xffd040 : 0xffe27a, big ? 3.6 : 2.2); hurt(mon, 1); onHit?.(); shake = big ? 0.85 : 0.55; hitStop(big ? 150 : 90); }
+      spark(center(mon), big ? 0xffd040 : 0xffe27a, big ? 34 : 20, big ? 12 : 9, 0.4); flashRing(center(mon), big ? 0xffd040 : 0xffe27a, big ? 3.6 : 2.2); hurt(mon, 1); onHit?.(); if (big) knock(0.8); shake = big ? 0.85 : 0.55; hitStop(big ? 150 : 90); }
     await wait(320);
     // ④ 後空翻跳回原位
     play('idle', 0.1); camAim = 0;
@@ -472,15 +491,15 @@ const STAGE = {
     h.position.y = 0; camAim = 0.6; camPush = 1.8; play('slash', 0.05); await wait(SWING_MS); sfx('必殺');
     const from = center(hero, 1.5), to = center(mon);
     if (i === 0) {
-      await fly(crescent(0xffe27a, 2.4), from, to, 0.45, () => { spark(to, 0xffe27a, 50, 10, 0.8); flashRing(to, 0xffffff, 5); hurt(mon, 1); onHit?.(0); shake = 0.7; });
+      await fly(crescent(0xffe27a, 2.4), from, to, 0.45, () => { spark(to, 0xffe27a, 50, 10, 0.8); flashRing(to, 0xffffff, 5); hurt(mon, 1); onHit?.(0); knock(1.5, 0.35); shake = 0.7; });
     } else if (i === 1) {
       const ps = [];
       for (let k = 0; k < 5; k++) { const b = blade(0xb0f0ff), a = from.clone().add(new THREE.Vector3(-0.5 + Math.random(), 1.5 + k * 0.5, (Math.random() - 0.5) * 2));
-        b.rotation.z = -0.3; ps.push(wait(k * 150).then(() => fly(b, a, to.clone().add(new THREE.Vector3(0, (Math.random() - 0.5), 0)), 0.3, () => { spark(to, 0xb0f0ff, 14, 6); hurt(mon, 1); onHit?.(k); }))); }
+        b.rotation.z = -0.3; ps.push(wait(k * 150).then(() => fly(b, a, to.clone().add(new THREE.Vector3(0, (Math.random() - 0.5), 0)), 0.3, () => { spark(to, 0xb0f0ff, 14, 6); hurt(mon, 1); onHit?.(k); if (k === 4) knock(1.1, 0.3); }))); }
       await Promise.all(ps);
     } else {
       const ps = [];
-      for (let k = 0; k < 26; k++) ps.push(wait(k * 35).then(() => fly(glowBall(k % 3 ? 0x4aa8ff : 0xb0e8ff, 1.0 + Math.random()), from, to.clone().add(new THREE.Vector3(0, (Math.random() - 0.5) * 1.2, (Math.random() - 0.5))), 0.4, k === 12 ? () => { hurt(mon, 1); onHit?.(0); flashRing(to, 0x4aa8ff, 5); } : () => spark(to, 0x4aa8ff, 3, 4), 0.6)));
+      for (let k = 0; k < 26; k++) ps.push(wait(k * 35).then(() => fly(glowBall(k % 3 ? 0x4aa8ff : 0xb0e8ff, 1.0 + Math.random()), from, to.clone().add(new THREE.Vector3(0, (Math.random() - 0.5) * 1.2, (Math.random() - 0.5))), 0.4, k === 12 ? () => { hurt(mon, 1); onHit?.(0); knock(1.6, 0.35); flashRing(to, 0x4aa8ff, 5); } : () => spark(to, 0x4aa8ff, 3, 4), 0.6)));
       await Promise.all(ps); STAGE.burn();
     }
     await wait(300); play('idle'); camAim = 0;
