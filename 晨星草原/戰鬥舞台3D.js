@@ -16,7 +16,21 @@ const MON = {   // h＝高度、col＝招式顏色、melee＝近身撲擊（否�
   星焰獅王: { h: 3.0, col: 0xffa030, melee: true, glb: '星焰獅王_動作', rot: -Math.PI / 2 }
 };
 const ATK_STYLE = { 草露史萊姆: 'bounce', 裂影狼: 'claw', 岩甲龜: 'quake', 疾風翼獸: 'gust', 裂晶算獸: 'shard', 墨焰詩魄: 'lob', 幻音翼龍: 'sonic' };   // 各魔物招式
-const HX = -3.1, MX = 3.1;   // 勇者／魔物站位
+const HX = -3.1, MX = 3.1;
+// 魔物待機個性（2026-12-22）：跟招式一致——史萊姆彈彈跳跳、狼壓低身體左右踱步、龜慢慢呼吸、翼獸快速振翅浮動、算獸偶爾抖晶刺、詩魄像火苗搖曳、翼龍大幅度盤旋
+function idleMove(m, t) {
+  const b = m.userData.body, T = m.userData.T, s = m.userData.sty ??= ATK_STYLE[Object.keys(MON).find(k => MON[k] === T)] || '', f = T.fly || 0, S = Math.sin;
+  b.rotation.set(0, 0, 0); b.scale.set(1, 1, 1); b.position.set(0, f, 0);
+  if (s === 'bounce') { const p = Math.abs(S(t * 3.2)); b.position.y = p * 0.35; const q = p < 0.15 ? 1 - (0.15 - p) * 1.6 : 1 + p * 0.05; b.scale.set(2 - q, q, 2 - q); }   // 落地壓扁、彈起拉長
+  else if (s === 'claw') { b.rotation.z = -0.05 + S(t * 1.7) * 0.03; b.position.x = S(t * 0.9) * 0.18; b.scale.y = 1 + S(t * 3.4) * 0.02; }   // 壓低前身、左右踱步
+  else if (s === 'quake') { b.scale.y = 1 + S(t * 1.3) * 0.022; b.scale.x = b.scale.z = 1 - S(t * 1.3) * 0.008; }   // 又慢又重的呼吸
+  else if (s === 'gust') { b.position.y = f + S(t * 4.2) * 0.22; b.rotation.z = S(t * 2.1) * 0.06; b.scale.x = 1 + S(t * 16) * 0.015; }   // 快速振翅浮動
+  else if (s === 'shard') { b.scale.y = 1 + S(t * 2.6) * 0.02; const k = t % 3.2; if (k < 0.35) { b.position.x = S(k * 90) * 0.05 * (1 - k / 0.35); b.rotation.z = S(k * 70) * 0.025; } }   // 偶爾抖一下晶刺
+  else if (s === 'lob') { b.position.y = f + S(t * 2) * 0.18 + S(t * 7.3) * 0.03; b.rotation.y = S(t * 0.9) * 0.18; b.scale.y = 1 + S(t * 5.1) * 0.03; }   // 像火苗一樣搖曳
+  else if (s === 'sonic') { b.position.y = f + S(t * 1.6) * 0.3; b.rotation.z = S(t * 0.8) * 0.08; b.rotation.x = S(t * 1.6 + 1) * 0.04; }   // 大幅度慢慢盤旋
+  else { b.scale.y = 1 + S(t * 3) * 0.025; if (f) b.position.y = f + S(t * 2.4) * 0.2; }
+}
+   // 勇者／魔物站位
 
 const box = document.getElementById('battle');
 const cv = document.createElement('canvas'); cv.id = 'bt3d';
@@ -257,7 +271,7 @@ function loop() {
   heroAnim?.mixer.update(dt); mon?.userData.mixer?.update(dt);
   if (heroAnim?.hip && hero) { const h = heroAnim.hip; hero.updateMatrixWorld(true); const w = h.getWorldPosition(_hipV); w.x = hero.position.x; w.z = hero.position.z; h.position.copy(h.parent.worldToLocal(w)); }   // 身體不會自己衝到前面再彈回
   if (mon?.userData.tex) { mon.userData.f += dt * 12; const f = Math.floor(mon.userData.f) % 18; mon.userData.tex.offset.set((f % 6) / 6, 1 - (Math.floor(f / 6) + 1) / 3); }
-  if (mon?.userData.body && (!mon.userData.mixer?._actions.length || mon.userData.walk) && !mon.userData.busy) { const b = mon.userData.body, T = mon.userData.T; b.scale.y = 1 + Math.sin(t * 3) * 0.025; b.position.y = (T.fly || 0) + (T.fly ? Math.sin(t * 2.4) * 0.2 : 0); }   // 沒骨架的 3D 魔物：呼吸起伏
+  if (mon?.userData.body && (!mon.userData.mixer?._actions.length || mon.userData.walk) && !mon.userData.busy) idleMove(mon, t);   // 沒骨架的 3D 魔物：各自的待機個性
   if (mon?.userData.plane) { const T = mon.userData.T; mon.userData.plane.position.y = T.h / 2 + (T.fly || 0) + (T.fly ? Math.sin(t * 2.4) * 0.2 : 0); }
   for (const o of [hero, mon]) { if (!o) continue;
     if (o.userData.kb) { o.position.x += o.userData.kb * dt * 10; o.userData.kb *= Math.pow(0.8, dt * 60); if (Math.abs(o.userData.kb) < 0.01) o.userData.kb = 0; }
