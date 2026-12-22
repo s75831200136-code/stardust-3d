@@ -209,6 +209,11 @@ function hurt(target, dir, power = 1) {   // power：1 一般、1.6 重擊（撲
     st.position.copy(at); scene.add(st); FX.push({ o: st, life: 0.22, max: 0.22, upd: k => { st.scale.setScalar(0.35 + k * 1.5 * power); st.material.opacity = 0.8 * (1 - k); } });
     spark(at, 0xffffff, Math.round(10 * power), 6, 0.5, 0.35);
     hitStop(Math.round(55 * power));
+  } else if (target === mon && !mon.userData.busy) {   // 魔物受擊：被打得往後一退、身體一扁，再彈回原位
+    const m = mon, hx = m.userData.home ?? m.position.x, kb = 0.38 * power;
+    FX.push({ o: null, life: 0.42, max: 0.42, upd: k => { if (m.userData.busy) return; const a = k < 0.15 ? k / 0.15 : Math.exp(-(k - 0.15) * 6) * Math.cos((k - 0.15) * 12);
+        m.position.x = hx + kb * a; const q = Math.max(0, a); m.scale.set(1 + 0.08 * q, 1 - 0.12 * q, 1 + 0.08 * q); },
+      end: () => { if (!m.userData.busy) { m.position.x = hx; m.scale.setScalar(1); } } });
   }
   target.userData.kb = 0.5 * dir * (target === hero ? power * 1.3 : 1); shake = Math.max(shake, 0.35 * power);
 }
