@@ -409,7 +409,7 @@ road(-4, 4, 18, 70);            // 南門 → 廣場
 road(-70, -18, -3, 3);          // 西門 → 廣場（經過鍛造坊）
 road(18, 31, -3, 3); road(43, 60, -3, 3);   // 廣場 → 石橋 → 稀有商人
 road(-46, -3.9, 38, 44);        // 南路 → 武器店
-road(49, 55, 3, 42);            // 稀有商人 → 旅店
+road(49, 55, 3, 47.5);          // 稀有商人 → 旅店（2026-12-23：原本停在 42，離旅店門口還有一段草地）
 road(-4, 4, -22, -18);          // 廣場 → 北石階
 road(-49, -43, -18, -3);        // 西路 → 住宅石階
 road(49, 55, -40, -3);          // 東岸 → 藥草園
@@ -444,6 +444,7 @@ road(-4, 4, -70, -40, 4.03);    // 觀測台 → 北門
 { const m = new THREE.Mesh(new THREE.CircleGeometry(20, 96), worldMat(TEX.plaza, 10, 0xffffff, { mode: 'disc', size: [20, 20] })); m.rotation.x = -Math.PI / 2; m.position.y = 0.04; m.receiveShadow = true; scene.add(m); }
 
 // ════════ 碰撞體 ════════
+let FLOWER_TICK = null;   // 藥草園花圃隨風擺（主迴圈呼叫）
 const BOXES = [], CIRCS = [], TRUNKS = [];   // TRUNKS：大樹樹幹的真正碰撞（2026-12-23，同迷霧森林的修法）
 function solidBox(cx, cz, w, d, y0 = 0) { BOXES.push({ x0: cx - w / 2, x1: cx + w / 2, z0: cz - d / 2, z1: cz + d / 2, y0 }); }
 function solidCirc(x, z, r) { CIRCS.push({ x, z, r }); }
@@ -533,7 +534,31 @@ slot('稀有商人帳篷', () => {
     label('🧪 藥草園・藥水店', 57, 8, -52, '#a8ffb0');
   });
   const fl = [0xff6a8a, 0xffd24a, 0xb08aff, 0xff9a4a];
-  for (let i = 0; i < 6; i++) box(5, 0.5, 2.4, M(fl[i % 4]), 48 + (i % 2) * 7, 0.25, -36 - Math.floor(i / 2) * 4, false);
+  // 花圃（2026-12-23 改）：原本是六塊純色方塊、還壓在路上 → 往兩側挪開，做成木框＋泥土＋一排排會隨風擺的花
+  { const frameM = M(0x8a5a32), soilM = M(0x5a3a22), stemM = M(0x4a9a3a), leafM = M(0x5aae48);
+    const BEDS = []; for (let i = 0; i < 6; i++) BEDS.push({ x: i % 2 ? 58.6 : 45.4, z: -36 - Math.floor(i / 2) * 4, c: fl[i % 4] });
+    const PL = [];
+    BEDS.forEach(b => {
+      for (const [w, d, ox, oz] of [[5.2, 0.18, 0, 1.2], [5.2, 0.18, 0, -1.2], [0.18, 2.58, 2.5, 0], [0.18, 2.58, -2.5, 0]]) box(w, 0.42, d, frameM, b.x + ox, 0.21, b.z + oz, false);
+      box(4.84, 0.34, 2.24, soilM, b.x, 0.17, b.z, false);
+      solidBox(b.x, b.z, 5.2, 2.6);
+      for (let r = 0; r < 3; r++) for (let k = 0; k < 7; k++) PL.push({ x: b.x - 2.05 + k * 0.68 + (Math.sin(k * 7.3 + r) * 0.08), z: b.z - 0.7 + r * 0.7, c: b.c, h: 0.45 + ((k * 13 + r * 7) % 5) * 0.06, ph: k * 0.7 + r * 1.9 + b.x });
+    });
+    const stemG = new THREE.CylinderGeometry(0.025, 0.03, 1, 5); stemG.translate(0, 0.5, 0);
+    const leafG = new THREE.SphereGeometry(0.16, 7, 5), headG = new THREE.SphereGeometry(0.13, 8, 6), coreG = new THREE.SphereGeometry(0.06, 6, 5);
+    const stems = new THREE.InstancedMesh(stemG, stemM, PL.length), leaves = new THREE.InstancedMesh(leafG, leafM, PL.length), heads = new THREE.InstancedMesh(headG, new THREE.MeshLambertMaterial({ color: 0xffffff }), PL.length), cores = new THREE.InstancedMesh(coreG, M(0xffe07a), PL.length);
+    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), sc = new THREE.Vector3(), col = new THREE.Color();
+    PL.forEach((p, i) => heads.setColorAt(i, col.setHex(p.c).offsetHSL(0, 0, ((i * 37) % 7 - 3) * 0.02)));
+    const place = t => PL.forEach((p, i) => { const sw = Math.sin(t * 1.8 + p.ph) * 0.12; e.set(sw * 0.4, 0, sw); q.setFromEuler(e);
+      stems.setMatrixAt(i, m4.compose(v.set(p.x, 0.34, p.z), q, sc.set(1, p.h, 1)));
+      const tx = p.x + Math.sin(-sw) * p.h * -1, ty = 0.34 + p.h * Math.cos(sw), tz = p.z + sw * 0.4 * p.h;
+      leaves.setMatrixAt(i, m4.compose(v.set(p.x, 0.42, p.z), q, sc.set(1.1, 0.55, 1.1)));
+      heads.setMatrixAt(i, m4.compose(v.set(tx, ty, tz), q, sc.set(1, 0.8, 1)));
+      cores.setMatrixAt(i, m4.compose(v.set(tx, ty + 0.08, tz), q, sc.set(1, 0.6, 1))); });
+    place(0); for (const im of [stems, leaves, heads, cores]) { im.castShadow = true; scene.add(im); }
+    let acc = 0; FLOWER_TICK = (t, dt) => { acc += dt; if (acc < 0.05) return; acc = 0;   // 一秒 20 次就夠順，省效能
+      if (Math.hypot(P.x - 52, P.z + 40) > 45) return; place(t); for (const im of [stems, leaves, heads, cores]) im.instanceMatrix.needsUpdate = true; };
+  }
 }
 // 西北：住宅高台（住宅 ×3＋秘笈書庫）
 slot('住宅1', () => house(-60, -60, 9, 8, 5, 0xf0e0c8, 0x3a6aa0, '', 2.5));
@@ -761,7 +786,7 @@ function fence(x0, z0, x1, z1) {
 }
 fence(46, -30, 68, -30); fence(-30, 36, -30, 58);
 STALL_TMP.forEach(t => rec('市集攤位', t.x, t.z, { rot: t.rot }, t.g));
-[[-16, 18], [16, 18], [-19, -15], [19, -13], [-9, 30], [9, 36], [-50, 8], [50, -10], [44, -34], [52, -36], [60, -34], [-36, 40], [-56, 40], [46, 44], [62, 44], [-26, -8],
+[[-16, 18], [16, 18], [-19, -15], [19, -13], [-9, 30], [9, 36], [-50, 8], [50, -10], [44, -31.5], [63, -40], [60, -31.5], [-36, 40], [-56, 40], [46, 44], [62, 44], [-26, -8],
  [-9, 48], [9, 62], [-24, 14], [24, -6], [-48, -30], [-58, -50], [12, -48], [-12, -56]].forEach(([x, z], i) => rec('花叢', x, z, { s: 0.8 + (i % 4) * 0.15, rot: i * 2.1 }));
 
 // ════════ 立體草叢：交叉面片＋隨風擺動 ════════
@@ -1505,7 +1530,7 @@ function tick() {
   STAR.rotation.y += dt * 0.8; STAR.position.y = 39 + Math.sin(t * 1.5) * 0.6;
   FOUNT.rotation.y -= dt * 2.5; FOUNT.position.y = 11.6 + Math.sin(t * 2) * 0.15;
   forge.intensity = 26 + Math.sin(t * 13) * 6 + Math.sin(t * 7) * 4;
-  water.position.y = -0.7 + Math.sin(t) * 0.04; CREEK_FX(t, dt); PLAZA_FX(t, dt);
+  water.position.y = -0.7 + Math.sin(t) * 0.04; CREEK_FX(t, dt); PLAZA_FX(t, dt); FLOWER_TICK?.(t, dt);
   CHESTS.forEach(c => { if (c.open && c.lid.rotation.x > -1.9) c.lid.rotation.x -= dt * 4; });
   WALKERS.forEach(w => {
     const [x, z] = w.path[w.i], n = w.n, dx = x - n.g.position.x, dz = z - n.g.position.z, d = Math.hypot(dx, dz);
