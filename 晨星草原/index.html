@@ -1108,7 +1108,7 @@ const MF = (() => {
   const spot = (x, z, pad = 1.5) => { for (let r = 0; r <= 16; r += 1) for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2 + r, px = x + Math.sin(a) * r, pz = z + Math.cos(a) * r; if (freeSpot(px, pz, pad)) return [px, pz]; } return [x, z]; };
   const canvasTex = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; };
   const face = (x, z, px, pz) => Math.atan2(px - x, pz - z);
-  const FKEYS = ['m_dandelion', 'm_bees', 'm_chrysalis', 'm_frog', 'm_fossil', 'm_sundial', 'm_crows'];
+  const FKEYS = ['m_dandelion', 'm_bees', 'm_chrysalis', 'm_frog', 'm_fossil', 'm_sundial', 'm_crows', 'm_ladybug', 'm_eagle', 'm_vane', 'm_mole', 'm_ducks'];
   const find = k => { try { const f = JSON.parse(localStorage.getItem('stardust3d-finds') || '{}'); if (f[k]) return; f[k] = 1; localStorage.setItem('stardust3d-finds', JSON.stringify(f));
     const n = FKEYS.filter(x => f[x]).length; setTimeout(() => toast(n >= FKEYS.length ? '🏅 晨星草原小發現全部找到了！（冒險手冊裡看得到）' : `✨ 新的小發現！晨星草原 ${n} / ${FKEYS.length}・冒險手冊裡看得到`), 300); } catch (e) {} };
   return { shade, tone, dist, cyc, say, spot, canvasTex, face, find };
@@ -1356,6 +1356,160 @@ const MF = (() => {
       else { const a = t * 0.9 + i * 1.57, R = 5 + i * 0.6; const tgt = st === 'fly' ? new THREE.Vector3(x + Math.sin(a) * R, y + 5 + Math.sin(t + i) * 0.6, z + Math.cos(a) * R) : C.home.clone();
         c.position.lerp(tgt, Math.min(1, dt * (st === 'fly' ? 1.6 : 1.2))); if (st === 'land') c.position.y = Math.max(c.position.y, H(c.position.x, c.position.z));
         c.rotation.y = st === 'fly' ? a + Math.PI / 2 : c.rotation.y; C.WG.forEach(w => { w.piv.rotation.set(0, 0, w.s * Math.sin(t * 14 + i) * 0.7); w.piv.scale.set(1, 1, 1); }); } }); });
+}
+
+
+// ════════ 草原小發現第二批（2026-12-23）：瓢蟲、高原老鷹巢、風向雞、鼴鼠丘、鴨子一家 ════════
+// ⑧ 入口小路旁的瓢蟲：大葉子上一隻七星瓢蟲慢慢爬，莖上有一群綠色小蚜蟲；按一下，瓢蟲打開硬殼、飛起來繞一圈再停回來
+{ const { shade, dist, cyc, say, spot } = MF; const [x, z] = spot(-3, 57), y = H(x, z);
+  const g = new THREE.Group(); g.position.set(x, y, z); scene.add(g);
+  const stM = M(0x5a8a30), lfM = new THREE.MeshLambertMaterial({ color: 0x3f7f2a, side: THREE.DoubleSide });
+  g.scale.setScalar(1.4);   // 整株放大，葉子比草高、顏色比草深，才看得出來
+  for (const [a, h, s] of [[0, 0.7, 1], [2.1, 0.5, 0.8], [4.2, 0.6, 0.9]]) { const st = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.03, h, 5), stM); st.position.set(Math.sin(a) * 0.15, h / 2, Math.cos(a) * 0.15); g.add(st); }
+  const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.5, 14, 6), lfM); leaf.scale.set(0.75, 0.05, 1.1); leaf.position.set(0, 0.72, 0.05); leaf.rotation.x = 0.12; g.add(leaf);
+  const vein = new THREE.Mesh(new THREE.BoxGeometry(0.015, 0.01, 1.0), M(0x4f8a2a)); vein.position.set(0, 0.75, 0.05); vein.rotation.x = 0.12; g.add(vein);
+  for (const [a, s] of [[2.1, 0.7], [4.2, 0.8]]) { const l2 = new THREE.Mesh(new THREE.SphereGeometry(0.35, 10, 5), lfM); l2.scale.set(0.6, 0.05, 1); l2.position.set(Math.sin(a) * 0.4, 0.5 + s * 0.05, Math.cos(a) * 0.4); l2.rotation.y = a; l2.rotateX(0.3); g.add(l2); }
+  const aph = M(0x9ad850); for (let i = 0; i < 9; i++) { const ap = new THREE.Mesh(new THREE.SphereGeometry(0.018, 5, 4), aph); const a = i * 2.4; ap.position.set(Math.sin(2.1) * 0.15 + Math.sin(a) * 0.03, 0.15 + i * 0.035, Math.cos(2.1) * 0.15 + Math.cos(a) * 0.03); g.add(ap); }
+  const lb = new THREE.Group(); g.add(lb); const red = new THREE.MeshStandardMaterial({ color: 0xd8201a, roughness: 0.35 }), blk = M(0x111111);
+  const EL = []; for (const s of [-1, 1]) { const piv = new THREE.Group(); lb.add(piv); const sh = new THREE.Mesh(new THREE.SphereGeometry(0.07, 12, 8, s > 0 ? 0 : Math.PI, Math.PI, 0, Math.PI / 2), red); sh.scale.set(1, 0.85, 1.2); piv.add(sh);
+    for (const [dx, dz] of [[0.035, 0.03], [0.04, -0.035], [0.02, -0.06]]) { const dot = new THREE.Mesh(new THREE.CircleGeometry(0.013, 8), blk); dot.position.set(s * dx, Math.sqrt(Math.max(0, 0.0049 - dx * dx - (dz / 1.2) ** 2)) * 0.85 + 0.002, dz); dot.lookAt(dot.position.clone().multiplyScalar(2)); piv.add(dot); }
+    EL.push({ piv, s }); }
+  const cdot = new THREE.Mesh(new THREE.CircleGeometry(0.014, 8), blk); cdot.position.set(0, 0.062, 0.05); cdot.rotation.x = -1.1; lb.add(cdot);   // 第 7 個點在正中間
+  const hd = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 6), blk); hd.position.set(0, 0.005, 0.085); lb.add(hd);
+  for (const s of [-1, 1]) { const ey = new THREE.Mesh(new THREE.SphereGeometry(0.01, 5, 4), M(0xffffff)); ey.position.set(s * 0.018, 0.02, 0.105); lb.add(ey); }
+  const wingM = new THREE.MeshBasicMaterial({ color: 0xddeeff, transparent: true, opacity: 0.55, side: THREE.DoubleSide }); const HW = [];
+  for (const s of [-1, 1]) { const w = new THREE.Mesh(new THREE.PlaneGeometry(0.1, 0.16), wingM); w.rotation.x = -Math.PI / 2; w.position.set(s * 0.05, 0.03, -0.04); w.visible = false; lb.add(w); HW.push(w); }
+  lb.scale.setScalar(1.6); shade(g); solidCirc(x, z, 0.6);
+  let st = 'walk', tm = 0, ang = 0;
+  const next = cyc(['🐞 數數看瓢蟲背上有幾個黑點？這是「<b>七星瓢蟲</b>」：左右各 3 個，中間再 1 個，剛好 7 個！',
+    '🐞 瓢蟲是農夫的好朋友：一隻瓢蟲一天可以吃掉<b>幾十隻蚜蟲</b>。看看莖上那一群綠色小點點，就是蚜蟲。',
+    '🐞 紅紅的硬殼其實是「前翅」，用來保護；真正拿來飛的，是藏在下面、薄薄透明的後翅。',
+    '🐞 鮮豔的紅色是在警告小鳥：「我很難吃喔！」瓢蟲被抓時，腳還會流出苦苦的黃色汁液。']);
+  EXTRA.push({ x: x + 1.3, z: z + 0.5, r: 2.8, txt: '🐞 看瓢蟲', ok: () => true, act: () => { MF.find('m_ladybug'); if (st === 'walk') { st = 'open'; tm = 0; } say('🐞 小路旁的瓢蟲', next()); } });
+  FX2.push((t, dt) => { if (dist(x, z) > 30) return;
+    if (st === 'walk') { ang += dt * 0.35; const r = 0.22; lb.position.set(Math.sin(ang) * r, 0.78 + Math.cos(ang) * r * 0.12, 0.05 + Math.cos(ang) * r); lb.rotation.set(0.12, ang + Math.PI / 2, 0); }
+    else { tm += dt;
+      if (st === 'open') { const k = Math.min(1, tm / 0.6); EL.forEach(e => e.piv.rotation.z = e.s * k * 0.9); HW.forEach(w => { w.visible = k > 0.5; w.rotation.y = Math.sin(t * 50) * 0.5; }); if (tm > 0.7) { st = 'fly'; tm = 0; } }
+      if (st === 'fly') { const a = tm * 1.6, r = 0.8; lb.position.set(Math.sin(a) * r, 1.3 + Math.sin(tm * 3) * 0.15, 0.05 + Math.cos(a) * r - r); lb.rotation.set(0, a + Math.PI / 2, 0); HW.forEach(w => w.rotation.y = Math.sin(t * 50) * 0.6);
+        if (tm > 6) { st = 'land'; tm = 0; } }
+      if (st === 'land') { const k = Math.min(1, tm / 1.2); lb.position.lerp(new THREE.Vector3(Math.sin(ang) * 0.22, 0.78, 0.05 + Math.cos(ang) * 0.22), k * 0.2); if (k >= 1) { EL.forEach(e => e.piv.rotation.z = 0); HW.forEach(w => w.visible = false); st = 'walk'; } } } });
+}
+
+// ⑨ 高原西角的老鷹巢：岩石上的大鳥巢裡有兩顆蛋；天上一隻老鷹乘著熱氣流一圈一圈盤旋；按一下牠會降低飛過來看你
+{ const { shade, tone, dist, cyc, say, spot } = MF; const [x, z] = spot(-90, -68), y = H(x, z);
+  const g = new THREE.Group(); g.position.set(x, y, z); scene.add(g);
+  const rk = new THREE.Mesh(new THREE.DodecahedronGeometry(1.2, 0), new THREE.MeshLambertMaterial({ color: 0x8a8274, flatShading: true })); rk.scale.set(1.2, 0.7, 1); rk.position.y = 0.6; g.add(rk);
+  const twig = M(0x6a4a2a), twig2 = M(0x8a6a40);
+  for (let i = 0; i < 26; i++) { const tw = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.9, 4), i % 2 ? twig : twig2); const a = i / 26 * Math.PI * 2;
+    tw.position.set(Math.sin(a) * 0.48, 1.32 + (i % 3) * 0.05, Math.cos(a) * 0.48); tw.rotation.set(Math.PI / 2 + (i % 4 - 1.5) * 0.15, a + 1.3, 0); g.add(tw); }
+  const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.3, 0.12, 14), M(0x9a8050)); bowl.position.y = 1.3; g.add(bowl);
+  const eggM = M(0xeee6d4); for (const [ex, ez] of [[-0.1, 0.02], [0.11, -0.04]]) { const e = new THREE.Mesh(new THREE.SphereGeometry(0.08, 10, 8), eggM); e.scale.y = 1.3; e.position.set(ex, 1.43, ez); e.rotation.z = ex * 3; g.add(e); }
+  shade(g); solidCirc(x, z, 1.6);
+  const eg = new THREE.Group(); scene.add(eg); const brM = M(0x5a3a22), whM = M(0xf4f0e8), ylM = M(0xf2b020);
+  const eb = new THREE.Mesh(new THREE.CapsuleGeometry(0.22, 0.6, 4, 8), brM); eb.rotation.x = Math.PI / 2; eg.add(eb);
+  const ehd = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 8), whM); ehd.position.set(0, 0.06, 0.48); eg.add(ehd);
+  const ebk = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.18, 6), ylM); ebk.rotation.x = Math.PI / 2 + 0.4; ebk.position.set(0, 0.02, 0.68); eg.add(ebk);
+  const etl = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.04, 0.4), whM); etl.position.set(0, 0, -0.55); eg.add(etl);
+  const EW = []; for (const s of [-1, 1]) { const piv = new THREE.Group(); piv.position.x = s * 0.18; eg.add(piv);
+    const w = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.04, 0.55), brM); w.position.x = s * 0.75; piv.add(w);
+    for (let k = 0; k < 4; k++) { const fth = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.03, 0.09), brM); fth.position.set(s * (1.55 + 0.05 * k), 0, 0.18 - k * 0.12); fth.rotation.y = -s * (0.15 + k * 0.1); piv.add(fth); }   // 翅膀尖端張開的「手指」羽毛
+    EW.push({ piv, s }); }
+  shade(eg);
+  let low = 0;
+  const next = cyc(['🦅 老鷹的眼睛超厲害：視力大約是人的 <b>4～8 倍</b>，在很高的天上，也看得到草地上的一隻小兔子。',
+    '🦅 看牠在天上一圈一圈地繞，翅膀幾乎不用拍：太陽把地面曬熱，熱空氣往上升，叫做「<b>熱氣流</b>」，老鷹就乘著它往上飄，很省力氣。',
+    '🦅 翅膀尖端那幾根張開的羽毛像手指一樣，可以減少亂流，讓牠飛得又穩又慢。滑翔機和飛機的翼尖也學了這個設計！',
+    '🥚 老鷹喜歡把巢蓋在高高的岩石或大樹上，而且同一個巢會一年一年加樹枝，越蓋越大，有的巢比一個人還重！']);
+  EXTRA.push({ x: x + 2.2, z: z + 0.6, r: 3.2, txt: '🦅 看鳥巢', ok: () => true, act: () => { MF.find('m_eagle'); low = 9; tone(1400, 900, 0.5, 'sine', 0.025); tone(1300, 800, 0.5, 'sine', 0.025, 0.6); say('🦅 高原上的老鷹巢', next()); } });
+  let ea = 0, eh = 22;
+  FX2.push((t, dt) => { if (dist(x, z) > 80) { eg.visible = false; return; } eg.visible = true; if (low > 0) low -= dt;
+    const want = low > 0 ? 7 : 22, R = low > 0 ? 9 : 16; eh += (want - eh) * Math.min(1, dt * 0.6); ea += dt * (low > 0 ? 0.5 : 0.28);
+    eg.position.set(x + Math.sin(ea) * R, y + eh + Math.sin(t * 0.7) * 0.6, z + Math.cos(ea) * R); eg.rotation.set(0, ea + Math.PI / 2, -0.35);
+    const flap = (Math.sin(t * 0.4) > 0.85) ? Math.sin(t * 9) * 0.35 : 0.05; EW.forEach(w => w.piv.rotation.z = w.s * flap); });
+}
+
+// ⑩ 風之坡道東段的風向雞：屋頂上的公雞轉向風吹來的方向，下面的風杯一直轉；按一下告訴你現在吹什麼風
+{ const { shade, dist, cyc, say, spot } = MF; const [x, z] = spot(-70, -43), y = H(x, z);
+  const g = new THREE.Group(); g.position.set(x, y, z); scene.add(g);
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.09, 3.2, 8), M(0x6a6a70)); pole.position.y = 1.6; g.add(pole);
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.5, 0.25, 10), M(0x9a948a)); base.position.y = 0.12; g.add(base);
+  const dirM = M(0x2a2a30), NM = new THREE.MeshBasicMaterial({ color: 0xc03030 });
+  const DIRS = [['北', 0, -1, NM], ['東', 1, 0, dirM], ['南', 0, 1, dirM], ['西', -1, 0, dirM]];
+  for (const [ch, dx, dz, m] of DIRS) { const arm = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(dx) * 0.8 + 0.03, 0.03, Math.abs(dz) * 0.8 + 0.03), dirM); arm.position.set(dx * 0.4, 2.7, dz * 0.4); g.add(arm);
+    const lt = MF.canvasTex(64, 64, (q) => { q.fillStyle = ch === '北' ? '#c03030' : '#2a2a30'; q.font = 'bold 50px sans-serif'; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillText(ch, 32, 34); });
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: lt, transparent: true })); sp.scale.setScalar(0.32); sp.position.set(dx * 0.95, 2.7, dz * 0.95); g.add(sp); }
+  const vane = new THREE.Group(); vane.position.y = 3.25; g.add(vane);
+  const cs = new THREE.Shape(); cs.moveTo(-0.5, 0); cs.lineTo(0.35, 0); cs.lineTo(0.42, 0.18); cs.lineTo(0.5, 0.22); cs.lineTo(0.44, 0.3); cs.lineTo(0.38, 0.42); cs.lineTo(0.3, 0.36); cs.lineTo(0.28, 0.2);
+  cs.lineTo(0.05, 0.25); cs.lineTo(-0.2, 0.2); cs.lineTo(-0.42, 0.55); cs.lineTo(-0.5, 0.45); cs.lineTo(-0.38, 0.15); cs.closePath();   // 公雞剪影：右邊是頭，左邊是翹起來的尾巴
+  const rooster = new THREE.Mesh(new THREE.ExtrudeGeometry(cs, { depth: 0.03, bevelEnabled: false }), new THREE.MeshStandardMaterial({ color: 0x2a2a30, metalness: 0.5, roughness: 0.4 }));
+  rooster.rotation.y = -Math.PI / 2; rooster.position.z = 0; vane.add(rooster);   // 頭朝 −z（迎著風）
+  const arrow = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.22, 6), M(0x2a2a30)); arrow.rotation.x = -Math.PI / 2; arrow.position.set(0, -0.05, -0.62); vane.add(arrow);
+  const cups = new THREE.Group(); cups.position.y = 2.25; g.add(cups); const cupM = new THREE.MeshLambertMaterial({ color: 0xd8d8d8, side: THREE.DoubleSide });
+  for (let i = 0; i < 3; i++) { const a = i / 3 * Math.PI * 2; const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.5, 4), M(0x8a8a90)); arm.rotation.z = Math.PI / 2; arm.position.set(Math.cos(a) * 0.25, 0, -Math.sin(a) * 0.25); arm.rotation.y = a; cups.add(arm);
+    const cup = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), cupM); cup.position.set(Math.cos(a) * 0.5, 0, -Math.sin(a) * 0.5); cup.rotation.set(0, a, Math.PI / 2); cups.add(cup); }
+  shade(g); solidCirc(x, z, 0.6);
+  const wind = t => { const dir = Math.sin(t * 0.021) * 2.2 + Math.sin(t * 0.0067) * 1.4 + 0.8, sp = 0.55 + Math.sin(t * 0.13) * 0.25 + Math.sin(t * 0.41) * 0.12; return { dir, sp }; };   // dir：風「從哪裡吹來」的方位角（0＝北，順時針）
+  const NAMES = ['北', '東北', '東', '東南', '南', '西南', '西', '西北'];
+  const next = cyc(['🐓 風向雞的頭會轉向<b>風吹來的方向</b>：大大的尾巴被風推到後面，頭自然就對著風。所以「北風」是從北邊吹過來的風。',
+    '🌀 下面那三個小杯子叫「<b>風杯</b>」，風越大轉得越快，氣象站就是用它來量風速的。',
+    '🌬️ 風是怎麼來的？太陽把地面曬得有的熱、有的冷：熱空氣往上升，旁邊的冷空氣就流過來補位，空氣在流動，就是風。',
+    '🌏 台灣冬天常吹「東北季風」，從寒冷的北方吹來，所以冬天比較冷；夏天吹西南季風，又溼又熱。']);
+  let T0 = 0;
+  EXTRA.push({ x: x + 1.5, z: z + 0.6, r: 2.8, txt: '🐓 看風向雞', ok: () => true, act: () => { MF.find('m_vane'); const w = wind(T0); let d = ((w.dir * 180 / Math.PI) % 360 + 360) % 360; const nm = NAMES[Math.round(d / 45) % 8];
+    say('🐓 坡道上的風向雞', `現在公雞的頭朝著<b>${nm}方</b>，所以吹的是<b>${nm}風</b>（風速${w.sp > 0.7 ? '有點強' : w.sp > 0.45 ? '普通' : '很小'}）。<br>` + next()); } });
+  FX2.push((t, dt) => { T0 = t; if (dist(x, z) > 45) return; const w = wind(t);
+    const want = -w.dir; let d = want - vane.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); vane.rotation.y += d * Math.min(1, dt * 1.5) + Math.sin(t * 3.1) * 0.004;   // 頭（−z）轉向風來的方向
+    cups.rotation.y -= dt * w.sp * 9; });
+}
+
+// ⑪ 十字路口南邊的鼴鼠丘：三個小土堆，鼴鼠會從其中一個探頭；按一下「趴下來看」，牠會探出來久一點
+{ const { shade, dist, cyc, say, spot } = MF; const [x, z] = spot(4, -12), y = H(x, z);
+  const g = new THREE.Group(); g.position.set(x, y, z); scene.add(g);
+  const dirtM = new THREE.MeshLambertMaterial({ color: 0x6a4a2e, flatShading: true }), holeM = M(0x1e140a);
+  const HOLES = [[0, 0], [1.4, 0.8], [-1.1, 1.2]].map(([hx, hz]) => { const m = new THREE.Mesh(new THREE.SphereGeometry(0.42, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), dirtM); m.scale.y = 0.55; m.position.set(hx, 0, hz); g.add(m);
+    const h = new THREE.Mesh(new THREE.CircleGeometry(0.12, 12), holeM); h.rotation.x = -Math.PI / 2; h.position.set(hx, 0.235, hz); g.add(h); return [hx, hz]; });
+  for (let i = 0; i < 10; i++) { const c = new THREE.Mesh(new THREE.DodecahedronGeometry(0.05, 0), dirtM); const [hx, hz] = HOLES[i % 3]; const a = i * 2.1; c.position.set(hx + Math.sin(a) * 0.5, 0.02, hz + Math.cos(a) * 0.5); g.add(c); }
+  const mole = new THREE.Group(); g.add(mole); const fur = M(0x2e2a2c), pink = M(0xf0a0a8);
+  const mb = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 8), fur); mb.scale.set(1, 1.2, 0.9); mole.add(mb);
+  const sn = new THREE.Mesh(new THREE.ConeGeometry(0.04, 0.12, 8), pink); sn.rotation.x = Math.PI / 2; sn.position.set(0, 0.04, 0.14); mole.add(sn);
+  const ns = new THREE.Mesh(new THREE.SphereGeometry(0.022, 6, 5), pink); ns.position.set(0, 0.04, 0.2); mole.add(ns);
+  for (const s of [-1, 1]) { const ey = new THREE.Mesh(new THREE.SphereGeometry(0.008, 4, 3), M(0x000000)); ey.position.set(s * 0.05, 0.08, 0.1); mole.add(ey);   // 眼睛很小很小
+    const paw = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 5), pink); paw.scale.set(1, 0.35, 1.1); paw.position.set(s * 0.13, -0.02, 0.08); paw.rotation.z = s * 0.6; mole.add(paw); }   // 像鏟子一樣的大手掌
+  shade(g); solidCirc(x, z, 0.5); solidCirc(x + 1.4, z + 0.8, 0.5); solidCirc(x - 1.1, z + 1.2, 0.5);
+  let hole = 0, up = 0, want = 0, tm = 2, stay = 0;
+  const next = cyc(['🐾 這是<b>鼴鼠</b>！牠一輩子幾乎都住在地底下，眼睛小到幾乎看不見，但鼻子和觸覺超靈敏。',
+    '🐾 看牠的前腳：又大又寬、向外翻，像兩支<b>鏟子</b>！鼴鼠一天可以挖出好幾十公尺長的隧道。',
+    '🪱 鼴鼠最愛吃<b>蚯蚓</b>。蚯蚓也是土裡的好幫手：吃下土和落葉，再排出肥沃的土，還鑽出小洞讓空氣和水流進土裡。',
+    '⛰️ 草地上的小土堆，就是鼴鼠挖隧道時推上來的土。看到一排小土堆，就知道底下有一條「地鐵」！']);
+  EXTRA.push({ x: x + 0.2, z: z - 1.4, r: 3.0, txt: '🐾 趴下來看土堆', ok: () => true, act: () => { MF.find('m_mole'); want = 1; stay = 6; say('🐾 小土堆', next()); } });
+  FX2.push((t, dt) => { const d = dist(x, z); if (d > 30) return;
+    if (stay > 0) stay -= dt; else { tm -= dt; if (tm <= 0) { if (want > 0) { want = 0; tm = 2 + Math.random() * 3; } else if (d > 2.5) { hole = (Math.random() * 3) | 0; want = 1; tm = 1.5 + Math.random() * 1.5; } else tm = 1; } }
+    if (d < 1.8 && stay <= 0) want = 0;   // 踩到土堆旁邊會嚇得縮回去
+    up += (want - up) * Math.min(1, dt * 6); if (up < 0.02 && want > 0) { const [hx, hz] = HOLES[hole]; mole.position.x = hx; mole.position.z = hz; }
+    mole.position.y = 0.05 + up * 0.2 - (1 - up) * 0.25; mole.visible = up > 0.03; mole.rotation.y = Math.atan2(P.x - (x + mole.position.x), P.z - (z + mole.position.z)) * 0.5 + Math.sin(t * 2) * 0.3; sn.rotation.z = Math.sin(t * 18) * 0.2; });
+}
+
+// ⑫ 湖上的鴨子一家：鴨媽媽帶著 4 隻小鴨排成一列，繞著湖游泳；按一下鴨媽媽會「呱呱」叫
+{ const { shade, tone, dist, cyc, say } = MF;
+  const mk = (s, mom) => { const d = new THREE.Group(); const body = new THREE.Mesh(new THREE.SphereGeometry(0.3, 10, 8), M(mom ? 0x8a6a48 : 0xf2d84a)); body.scale.set(0.85, 0.6, 1.25); body.position.y = 0.08; d.add(body);
+    const hd = new THREE.Mesh(new THREE.SphereGeometry(0.15, 10, 8), M(mom ? 0x7a5a3a : 0xf2d84a)); hd.position.set(0, 0.35, 0.28); d.add(hd);
+    const bk = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.035, 0.14), M(0xf09020)); bk.position.set(0, 0.32, 0.45); d.add(bk);
+    for (const sx of [-1, 1]) { const e = new THREE.Mesh(new THREE.SphereGeometry(0.022, 5, 4), M(0x111111)); e.position.set(sx * 0.08, 0.39, 0.38); d.add(e); }
+    if (mom) { const sp = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.06, 0.25), M(0x3a5aa8)); sp.position.set(0.24, 0.12, -0.05); d.add(sp); const sp2 = sp.clone(); sp2.position.x = -0.24; d.add(sp2); }   // 翅膀上的藍色斑
+    const tl = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.2, 5), M(mom ? 0x6a4a30 : 0xe8c830)); tl.rotation.x = -Math.PI / 2 - 0.5; tl.position.set(0, 0.18, -0.38); d.add(tl);
+    d.scale.setScalar(s); shade(d); scene.add(d); return d; };
+  const DK = [mk(1, true), mk(0.45), mk(0.45), mk(0.45), mk(0.45)];
+  const RX = 19, RZ = 13.5, path = u => new THREE.Vector3(LAKE.x + Math.cos(u) * RX, WATER + 0.02, LAKE.z + Math.sin(u) * RZ);
+  let u = 0, quack = 0;
+  const next = cyc(['🦆 小鴨子剛出生，會把<b>第一眼看到、會動的東西</b>當成媽媽，一直跟著走。這叫「<b>銘印</b>」，所以牠們才會排成一列跟在鴨媽媽後面。',
+    '🦆 鴨子在水裡游泳，羽毛卻不會濕：因為牠們會用嘴巴把尾巴附近分泌的<b>油</b>抹在羽毛上，像穿了一件防水外套。',
+    '🦆 鴨子的腳有「<b>蹼</b>」：腳趾之間連著一層皮，像船槳一樣往後一划，就能前進。蛙鞋就是學鴨子的腳做的！',
+    '🦆 鴨媽媽翅膀上那一塊亮藍色的羽毛叫「翼鏡」，飛起來的時候閃閃發亮，讓家人在空中也能認出彼此。']);
+  const it = { x: 14, z: 4, r: 6, txt: '🦆 看鴨子一家', ok: () => true, act: () => { MF.find('m_ducks'); quack = 1.5; tone(520, 380, 0.15, 'square', 0.035); tone(500, 360, 0.15, 'square', 0.035, 0.22); say('🦆 湖上的鴨子一家', next()); } };
+  EXTRA.push(it);
+  FX2.push((t, dt) => { u += dt * 0.045; if (quack > 0) quack -= dt;   // 繞湖一圈約 2 分 20 秒
+    DK.forEach((d, i) => { const ui = u - i * 0.1 - (i ? 0.06 : 0), p = path(ui), p2 = path(ui + 0.01); d.position.copy(p); d.position.y += Math.sin(t * 2 + i) * 0.03; d.rotation.y = Math.atan2(p2.x - p.x, p2.z - p.z) + Math.sin(t * 3 + i) * 0.08;
+      if (i === 0) d.children[1].rotation.x = quack > 0 ? -Math.abs(Math.sin(t * 16)) * 0.3 : 0; }); });
 }
 
 // ════════ 戰鬥：碰到魔物 → 星光碎裂轉場 → 側面戰鬥畫面（答題之後接舊版） ════════
