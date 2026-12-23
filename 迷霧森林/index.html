@@ -1545,8 +1545,8 @@ function interactables() {
 // ════════ 戰鬥：碰到魔物 → 星光碎裂轉場 → 側面戰鬥畫面（答題之後接舊版） ════════
 const BTL = document.getElementById('battle'), SHT = document.getElementById('shatter'), sg = SHT.getContext('2d');
 const BCV = document.getElementById('bmon'), bg2 = BCV.getContext('2d'), HCV = document.getElementById('bhero'), hg2 = HCV.getContext('2d');
-const HERO_ATLAS = new Image(); HERO_ATLAS.src = '../模型/晨星草原/勇者_戰鬥待機.webp';
-const MON_IMG = {}; for (const k in MON_TYPES) { MON_IMG[k] = new Image(); MON_IMG[k].src = `../模型/晨星草原/怪物/${encodeURIComponent(k)}_待機.webp`; }
+// 2026-12-23：舊版 2D 戰鬥畫面的圖（drawBattle 已經沒人呼叫，戰鬥改用 3D 舞台）→ 不再預先下載，省約 2.9 MB
+const HERO_ATLAS = null, MON_IMG = {};
 let battle = null, paused = false;
 function startBattle(m, first, why = '') {
   if (m === BOSS) BOSS.rematch = BOSS.beaten;   // 再戰：獎勵減半、首領材料少量
