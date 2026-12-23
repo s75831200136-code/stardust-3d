@@ -12521,7 +12521,7 @@ export default [
 "options": [
 "you",
 "yours",
-"your is",
+"you're",
 "your",
 "me"
 ],
@@ -12543,7 +12543,7 @@ export default [
 "options": [
 "hers",
 "him",
-"her is",
+"she's",
 "her",
 "she"
 ],
@@ -12563,7 +12563,7 @@ export default [
 "q": "She is ___ sister.（她是他的姐姐）",
 "answer": "his",
 "options": [
-"his is",
+"he is",
 "his",
 "him",
 "he",
@@ -12586,7 +12586,7 @@ export default [
 "answer": "our",
 "options": [
 "ours",
-"our is",
+"we're",
 "our",
 "us",
 "we"
@@ -12611,7 +12611,7 @@ export default [
 "them",
 "their",
 "theirs",
-"their is"
+"they're"
 ],
 "hint": "「他們的」用 their。",
 "exp": "答案：their。their dog，他們的狗。",
@@ -12632,7 +12632,7 @@ export default [
 "it's",
 "their",
 "its",
-"its is",
+"it is",
 "it"
 ],
 "hint": "「牠的」用 its。",
@@ -12651,7 +12651,7 @@ export default [
 "q": "___ name is Amy.（她的名字是 Amy）",
 "answer": "Her",
 "options": [
-"Her is",
+"Him",
 "Her",
 "Hers",
 "She",
@@ -12677,7 +12677,7 @@ export default [
 "Him",
 "His",
 "He",
-"His is"
+"He is"
 ],
 "hint": "句首「他的」用 His。",
 "exp": "答案：His。His father is a farmer.",
@@ -12827,7 +12827,7 @@ export default [
 "q": "She brushes ___ teeth every morning.（她每天早上刷她的牙）",
 "answer": "her",
 "options": [
-"her is",
+"him",
 "her",
 "hers",
 "she",
@@ -14305,7 +14305,7 @@ export default [
 "yours",
 "your",
 "you",
-"your is"
+"you're"
 ],
 "hint": "「你的」用 your。",
 "exp": "答案：your。「你的」用 your。",
@@ -14327,7 +14327,7 @@ export default [
 "his",
 "hers",
 "she",
-"her is"
+"him"
 ],
 "hint": "「她的」用 her。",
 "exp": "答案：her。「她的」用 her。",
@@ -14346,7 +14346,7 @@ export default [
 "answer": "his",
 "options": [
 "him",
-"his is",
+"he is",
 "her",
 "he",
 "his"
@@ -14367,7 +14367,7 @@ export default [
 "q": "We clean ___ classroom together.（我們一起打掃我們的教室）",
 "answer": "our",
 "options": [
-"our is",
+"we're",
 "our",
 "ours",
 "we",
@@ -14415,7 +14415,7 @@ export default [
 "mine",
 "my",
 "me",
-"my is"
+"I'm"
 ],
 "hint": "「我的」用 my。",
 "exp": "答案：my。「我的」用 my。",
@@ -14433,7 +14433,7 @@ export default [
 "q": "The rabbit eats ___ carrot slowly.（兔子慢慢吃牠的紅蘿蔔）",
 "answer": "its",
 "options": [
-"its is",
+"it is",
 "its",
 "it",
 "it's",
@@ -14525,7 +14525,7 @@ export default [
 "Her",
 "She",
 "His",
-"Her is"
+"Him"
 ],
 "hint": "句首「她的」用 Her。",
 "exp": "答案：Her。句首「她的」用 Her。",
@@ -14544,7 +14544,7 @@ export default [
 "answer": "His",
 "options": [
 "His",
-"His is",
+"He is",
 "Him",
 "He",
 "Her"
@@ -14610,7 +14610,7 @@ export default [
 "answer": "her",
 "options": [
 "her",
-"her is",
+"him",
 "she",
 "his",
 "hers"
@@ -15955,7 +15955,7 @@ export default [
 "hears",
 "hearing",
 "heared",
-"heard is"
+"to hear"
 ],
 "hint": "想想動詞表。",
 "exp": "答案：heard。hear 的過去式是 heard。",
@@ -15975,7 +15975,7 @@ export default [
 "options": [
 "held",
 "holds",
-"held is",
+"to hold",
 "holding",
 "holded"
 ],
@@ -16020,7 +16020,7 @@ export default [
 "paid",
 "paying",
 "pays",
-"paid is",
+"to pay",
 "payed"
 ],
 "hint": "想想動詞表。",
@@ -16043,7 +16043,7 @@ export default [
 "sayed",
 "said",
 "saying",
-"said is"
+"to say"
 ],
 "hint": "想想動詞表。",
 "exp": "答案：said。say 的過去式是 said。",
@@ -16064,7 +16064,7 @@ export default [
 "sells",
 "selling",
 "sold",
-"sold is",
+"to sell",
 "selled"
 ],
 "hint": "想想動詞表。",
@@ -16085,7 +16085,7 @@ export default [
 "options": [
 "sending",
 "sended",
-"sent is",
+"to send",
 "sent",
 "sends"
 ],
@@ -16306,7 +16306,7 @@ export default [
 "hers",
 "she",
 "her",
-"her is",
+"she's",
 "him"
 ],
 "hint": "名詞前用 her。",
@@ -16351,7 +16351,7 @@ export default [
 "They",
 "Them",
 "Their",
-"Their is"
+"They're"
 ],
 "hint": "句首「他們的」用 Their。",
 "exp": "答案：Their。Their house is near the park。",
@@ -16373,7 +16373,7 @@ export default [
 "it",
 "their",
 "its",
-"its is"
+"it is"
 ],
 "hint": "「牠的」用 its。",
 "exp": "答案：its。its tail，牠的尾巴。",

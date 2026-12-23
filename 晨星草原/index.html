@@ -603,9 +603,9 @@ chest(8, 80, 'open', { gold: 40, text: '💰 40 金幣' });
 chest(-18, 26, 'open', { gold: 0, pot: ['small', 2], text: '🧪 星露小藥水 ×2（放進背包了）' });
 chest(10, 28, 'open', { gold: 80, text: '💰 80 金幣' });
 chest(-62, -16, 'open', { gold: 100, text: '💰 100 金幣' });
-chest(ISLAND.x, ISLAND.z, 'hidden', { gold: 0, item: '晨露短劍', text: '⚔ 晨露短劍（攻擊 +6）' });
-const MILL_CHEST = chest(97, 40, 'hidden', { gold: 0, item: '麥穗護符', text: '🌾 麥穗護符（HP +30）' }, { locked: true });
-chest(94, -92, 'hidden', { gold: 0, item: '晨星之盾', text: '🛡 晨星之盾（防禦 +8）' });
+chest(ISLAND.x, ISLAND.z, 'hidden', { gold: 0, item: '晨露短劍', text: '⚔ 晨露短劍（帶在身上，戰鬥攻擊 +5%）' });
+const MILL_CHEST = chest(97, 40, 'hidden', { gold: 0, item: '麥穗護符', text: '🌾 麥穗護符（帶在身上，最大生命 +10%）' }, { locked: true });
+chest(94, -92, 'hidden', { gold: 0, item: '晨星之盾', text: '🛡 晨星之盾（帶在身上，答錯少扣 8% 血）' });
 function unlockMillChest() { MILL_CHEST.locked = false; }
 const TOTAL_CHESTS = CHESTS.length;
 // 星紋碎片（瀑布後面）

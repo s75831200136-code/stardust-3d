@@ -11468,7 +11468,7 @@ export default [
 "answer": "her",
 "options": [
 "hers",
-"her is",
+"him",
 "his",
 "her",
 "she"
@@ -11492,7 +11492,7 @@ export default [
 "he",
 "him",
 "her",
-"his is",
+"he is",
 "his"
 ],
 "hint": "「他的」用 his。",
@@ -11514,7 +11514,7 @@ export default [
 "ours",
 "us",
 "our",
-"our is",
+"we're",
 "we"
 ],
 "hint": "「我們的」用 our。",
@@ -11535,7 +11535,7 @@ export default [
 "options": [
 "it's",
 "their",
-"its is",
+"it is",
 "it",
 "its"
 ],
@@ -11578,7 +11578,7 @@ export default [
 "answer": "Her",
 "options": [
 "She",
-"Her is",
+"Him",
 "His",
 "Her",
 "Hers"
@@ -11601,7 +11601,7 @@ export default [
 "options": [
 "Him",
 "He",
-"His is",
+"He is",
 "His",
 "Her"
 ],
@@ -11668,7 +11668,7 @@ export default [
 "their",
 "they",
 "them",
-"their is",
+"they're",
 "theirs"
 ],
 "hint": "「他們的」用 their。",
@@ -11691,7 +11691,7 @@ export default [
 "my",
 "I",
 "me",
-"my is"
+"I'm"
 ],
 "hint": "「我的」用 my。",
 "exp": "答案：my。my new dress，我的新洋裝。",
@@ -12941,7 +12941,7 @@ export default [
 "q": "He showed ___ photos to the class.（他把他的照片給全班看）",
 "answer": "his",
 "options": [
-"his is",
+"he is",
 "he",
 "his",
 "her",
@@ -13031,7 +13031,7 @@ export default [
 "options": [
 "her",
 "his",
-"her is",
+"him",
 "she",
 "hers"
 ],
@@ -13162,7 +13162,7 @@ export default [
 "answer": "its",
 "options": [
 "it",
-"its is",
+"it is",
 "it's",
 "their",
 "its"
@@ -13185,7 +13185,7 @@ export default [
 "options": [
 "Hers",
 "His",
-"Her is",
+"Him",
 "She",
 "Her"
 ],
@@ -14133,7 +14133,7 @@ export default [
 "shut",
 "shuts",
 "shutted",
-"shut is"
+"to shut"
 ],
 "hint": "想想動詞表。",
 "exp": "答案：shut。shut 的過去式是 shut。",
@@ -14152,7 +14152,7 @@ export default [
 "answer": "spent",
 "options": [
 "spends",
-"spent is",
+"to spend",
 "spent",
 "spending",
 "spended"
@@ -14198,7 +14198,7 @@ export default [
 "telling",
 "telled",
 "tells",
-"told is",
+"to tell",
 "told"
 ],
 "hint": "想想動詞表。",
@@ -14221,7 +14221,7 @@ export default [
 "understood",
 "understanding",
 "understands",
-"understood is"
+"to understand"
 ],
 "hint": "想想動詞表。",
 "exp": "答案：understood。understand 的過去式是 understood。",
@@ -14261,7 +14261,7 @@ export default [
 "q": "把 win 變成過去式是哪一個？",
 "answer": "won",
 "options": [
-"won is",
+"to win",
 "winning",
 "wined",
 "won",
@@ -14284,7 +14284,7 @@ export default [
 "answer": "built",
 "options": [
 "building",
-"built is",
+"to build",
 "builds",
 "builded",
 "built"
@@ -14308,7 +14308,7 @@ export default [
 "cut",
 "cutting",
 "cuts",
-"cut is",
+"to cut",
 "cutted"
 ],
 "hint": "想想動詞表。",
@@ -14331,7 +14331,7 @@ export default [
 "reads",
 "readed",
 "reading",
-"read is"
+"to read"
 ],
 "hint": "想想動詞表。",
 "exp": "答案：read。read 的過去式是 read。",
@@ -14349,10 +14349,10 @@ export default [
 "q": "把 shine 變成過去式是哪一個？",
 "answer": "shone",
 "options": [
-"shone is",
+"to shine",
 "shines",
 "shining",
-"shined",
+"shoned",
 "shone"
 ],
 "hint": "想想動詞表。",
@@ -14505,7 +14505,7 @@ export default [
 "options": [
 "him",
 "he",
-"his is",
+"he is",
 "his",
 "himself"
 ],
@@ -14528,7 +14528,7 @@ export default [
 "Ours",
 "We",
 "Us",
-"Our is",
+"We're",
 "Our"
 ],
 "hint": "句首「我們的」用 Our。",
