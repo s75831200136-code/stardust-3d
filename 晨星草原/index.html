@@ -998,7 +998,10 @@ function cutPlate3D(gl, cutX) {
     for (let i = 0; i < idx.length; i += 3) if ((wx(idx[i]) + wx(idx[i + 1]) + wx(idx[i + 2])) / 3 <= cutX) keep.push(idx[i], idx[i + 1], idx[i + 2]);
     g.setIndex(keep); });
 }
+// debug 2026-12-24：只載草原真的會出現的魔物（原本 7 隻森林魔物的模型也全載，iPad 浪費記憶體和時間）
+const USED3D = new Set(MONS.map(m => m.type));
 for (const [type, C] of Object.entries(MON3D)) {
+  if (!USED3D.has(type)) continue;
   new Promise((ok, no) => loader.load(`../模型/怪物3D/${encodeURIComponent(type)}.glb`, ok, undefined, no)).then(gl => {
     if (C.cutX != null) cutPlate3D(gl, C.cutX);
     const proto = fitChar(gl, MON_TYPES[type].h * 0.85, C.face || 0, 'S');   // 'S'＝不另外轉
@@ -1173,6 +1176,7 @@ const MF = (() => {
   let zacc = 0; FX2.push((t, dt) => { zacc -= dt; if (zacc > 0) return; zacc = 0.4; for (const q of zones) q.G.visible = Math.hypot(P.x - q.x, P.z - q.z) < q.R; });
   return { shade, tone, dist, cyc, say, spot, canvasTex, face, find, zone };
 })();
+window.__MF = MF;   // debug 2026-12-24：下面一般 <script> 的小鳥叫聲要用（原本直接寫 MF，每 7～16 秒報錯、也沒有鳥叫）
 
 // ① 風之坡道的蒲公英：一叢白色絨球；吹一口氣，種子撐著小降落傘被風帶走，過一陣子又長出新的絨球
 { const { shade, dist, cyc, say, spot } = MF; const [x, z] = spot(-52, -42), y = H(x, z);
@@ -1923,7 +1927,7 @@ function areaAt(x, z) {
   if (Math.hypot(x - HILL.x, z - HILL.z) < 24) return ['古樹之丘', '風鈴雀在樹梢叮叮噹噹'];
   if (x > FARM.x0 - 8 && z > 38) return ['風車農地', '麥田影貓在麥穗間躲貓貓'];
   if (Math.hypot(x - RUINS.x, z - RUINS.z) < 16) return ['古代石環', '符紋石偶守著石環'];
-  if (Math.hypot(x - POOL.x, z - (POOL.z - 4)) < 15) return ['晨曦瀑布', '水聲轟隆隆……'];
+  if (Math.hypot(x - POOL.x, z - (POOL.z - 4)) < 20) return ['晨曦瀑布', '水聲轟隆隆……'];
   if (z < PLATEAU_Z - 2 && Math.hypot(x - ALTAR.x, z - ALTAR.z) < 16) return ['晨星祭壇', '守護者・古樹守衛'];
   if (z < PLATEAU_Z - 2) return ['星辰高原', ''];
   if (x < -84 && z < -44) return ['風之坡道', '往上就是星辰高原'];
@@ -2166,7 +2170,7 @@ addEventListener('keydown', e => { if (e.code === 'KeyF' && !e.repeat) isFS() ? 
   window.__BGM_FIELD = () => want(); window.__BGM_BATTLE = (on, boss) => { inBattle = on; won = false; if (on) { bossOn = !!boss; (bossOn ? bossM : fight).currentTime = 0; } want(); };
   // 草原環境音（2026-12-23）：野外時偶爾有小鳥叫兩三聲（程式合成、很小聲；靜音時不叫）
   (function chirp() { setTimeout(() => { if (started && !muted && !inBattle && !document.hidden) { const n = 2 + (Math.random() * 3 | 0), f = 2600 + Math.random() * 1400;
-    for (let i = 0; i < n; i++) MF.tone(f * (1 + i * 0.06), f * (1.25 + i * 0.05), 0.09, 'sine', 0.018, i * 0.13); } chirp(); }, 7000 + Math.random() * 9000); })();
+    for (let i = 0; i < n; i++) window.__MF?.tone(f * (1 + i * 0.06), f * (1.25 + i * 0.05), 0.09, 'sine', 0.018, i * 0.13); } chirp(); }, 7000 + Math.random() * 9000); })();
   // 勝利音樂（2026-12-22，ElevenLabs 生成）：打贏時戰鬥音樂淡出、播一段勝利號角；回到野外時自然接回野外音樂
   const winM = new Audio('../音樂/戰鬥_勝利.mp3'); winM.volume = 0.6;
   window.__BGM_WIN = () => { won = true; if (muted || !started) return; if (fight.ready) fade(fight, 0); if (bossM.ready) fade(bossM, 0); winM.currentTime = 0; winM.play().catch(() => {});
