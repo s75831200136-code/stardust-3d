@@ -15,7 +15,9 @@ window.QE = QE;
 
 const VID = '../模型/晨星草原/戰鬥/';
 const MON_VIDEO = { 草露史萊姆: 1, 裂影狼: 1, 岩甲龜: 1, 疾風翼獸: 1, 裂晶算獸: 1, 墨焰詩魄: 1, 幻音翼龍: 1 };
-const LION_VIDEOS = ['星焰獅王_技能1_咆哮', '星焰獅王_技能2_飛撲', '星焰獅王_技能3_流星'];
+const LION_VIDEOS = ['星焰獅王_全畫面_咆哮', '星焰獅王_全畫面_飛撲', '星焰獅王_全畫面_流星'];   // 2026-12-23 改用橫式全畫面版（Kling）；舊的直式技能1～3 保留檔案沒刪
+// 首領每次出招都播全畫面招式影片（2026-12-23 yi）
+const LION_KIND_VID = { roar: [LION_VIDEOS[0], '📢 咆哮衝擊波！'], pounce: [LION_VIDEOS[1], '🦁 烈焰飛撲！'], meteor: [LION_VIDEOS[2], '☄️ 星焰流星雨！'] };
 // 主題怪：一場裡有一半題目出自己的科目（舊版：今日怪物 數理／詩詞／語言）
 const THEME = { 裂晶算獸: ['math'], 墨焰詩魄: ['chinese', 'poetry'], 幻音翼龍: ['english'] };
 // 必殺三招（舊版數值）
@@ -70,6 +72,9 @@ css.textContent = `
 #bt-video{position:fixed;inset:0;z-index:45;background:#000d;display:none;align-items:center;justify-content:center;flex-direction:column;cursor:pointer}
 #bt-video video{max-height:78vh;max-width:94vw;border-radius:14px;box-shadow:0 0 40px #7ce8ff66}
 #bt-video b{color:#ffe27a;font-size:30px;margin-top:12px;text-shadow:0 2px 8px #000}#bt-video small{color:#ccc;font-size:14px;margin-top:4px}
+/* 2026-12-23 yi：首領進場、首領放招一律全畫面（影片鋪滿整個螢幕） */
+#bt-video.full{background:#000}#bt-video.full video{position:absolute;inset:0;width:100vw;height:100vh;max-width:none;max-height:none;object-fit:cover;border-radius:0;box-shadow:none}
+#bt-video.full b{position:absolute;z-index:2;left:0;right:0;bottom:9vh;text-align:center;font-size:clamp(28px,5vw,48px);letter-spacing:4px;text-shadow:0 0 18px #ff6a00,0 3px 10px #000}#bt-video.full small{position:absolute;z-index:2;bottom:4vh;color:#fffc;text-shadow:0 2px 6px #000}
 #bt-result{position:fixed;inset:0;z-index:46;display:none;align-items:center;justify-content:center;background:#000a}
 #bt-result>div{background:linear-gradient(#24305e,#16204a);border:3px solid #c9a227;border-radius:18px;padding:24px 30px;text-align:center;color:#fff;min-width:300px}
 #bt-result h2{margin:0 0 10px;font-size:32px;color:#ffe27a}#bt-result p{font-size:17px;margin:6px 0}
@@ -394,14 +399,14 @@ function pop(who, text, color) {   // who：'hero' | 'mon'（位置跟著 3D 角
   document.body.appendChild(p); setTimeout(() => p.remove(), 1300);
 }
 // 全螢幕技能影片：播完／點畫面／逾時 6.5 秒都會繼續，絕不卡住
-function playVideo(file, title) {
+function playVideo(file, title, full = false, maxMs = 6500) {
   return new Promise(res => {
     const v = vbox.querySelector('video'); let done = false;
     const fin = () => { if (done) return; done = true; vbox.style.display = 'none'; try { v.pause(); } catch (e) { } res(); };
-    vbox.querySelector('b').textContent = title; vbox.style.display = 'flex'; vbox.onclick = fin;
+    vbox.querySelector('b').textContent = title; vbox.classList.toggle('full', full); vbox.style.display = 'flex'; vbox.onclick = fin;
     v.onended = fin; v.onerror = fin; v.muted = localStorage.getItem('starfall3d-muted') === '1'; v.src = VID + encodeURIComponent(file) + '.mp4';
     v.play().catch(() => { v.muted = true; v.play().catch(fin); });
-    setTimeout(fin, 6500);
+    setTimeout(fin, maxMs);
   });
 }
 // 簡單音效（不用外部檔）
@@ -618,6 +623,7 @@ async function run({ type, lv, lv0, boss = false, first = false, why = '', rewar
     if (strongHit) pop('mon', `🛡 強項科目 ×${STRONG_MUL}`, '#8ab8ff');
     const kind = boss ? nextKind() : null; if (boss) B.atkN++;
     if (kind) { const mv = document.createElement('div'); mv.className = 'bt-move'; mv.textContent = { pounce: '🦁 烈焰飛撲！', roar: '📢 咆哮衝擊波！', meteor: '☄️ 星焰流星雨！' }[kind]; document.body.appendChild(mv); setTimeout(() => mv.remove(), 1600); }
+    if (kind && !counter && LION_KIND_VID[kind]) await playVideo(...LION_KIND_VID[kind], true);   // 全畫面招式影片（答錯時的正式出招才播；答對後的小反擊不播，免得每題都卡 6 秒）
     const atk = boss ? (fn => STAGE.bossAttack(kind, fn)) : (fn => STAGE.monAttack(fn));
     if (B.st.h.shield) { delete B.st.h.shield; await atk(() => { pop('hero', '🛡️ 守護擋下！', '#7cc8ff'); STAGE.aura?.('hero', 0x7cc8ff); drawBars(); }); delete B.st.m.freeze; await wait(350); return; }   // 守護：整下擋掉
     if (Math.random() < MD.dodge) { await atk(() => { pop('hero', '🌀 閃避！', '#7ce8ff'); }); await wait(350); return; }   // 閃避能力
@@ -717,13 +723,14 @@ async function run({ type, lv, lv0, boss = false, first = false, why = '', rewar
     const want = B.hp <= B.max / 3 ? 3 : B.hp <= B.max * 2 / 3 ? 2 : 1;
     while (B.phase < want) {
       B.phase++; drawBars(); PANEL.innerHTML = `<div class="bt-q" style="text-align:center;color:#ffb06a">⚠ ${name} 進入${PHASE_NAME[B.phase]}！</div>`;
-      await playVideo(B.phase === 2 ? LION_VIDEOS[0] : LION_VIDEOS[2], B.phase === 2 ? '星焰獅王・怒吼！' : '星焰覺醒・流星雨！');
+      await playVideo(B.phase === 2 ? LION_VIDEOS[0] : LION_VIDEOS[2], B.phase === 2 ? '星焰獅王・怒吼！' : '星焰覺醒・流星雨！', true);
       await STAGE.phase(B.phase); pop('mon', B.phase === 2 ? '😡 攻擊力上升！' : '🔥 星焰覺醒！', '#ff9a4a'); await wait(400);
     }
   }
   if (boss) { PANEL.innerHTML = ''; bars.style.visibility = 'hidden';
     const sk = document.createElement('div'); sk.className = 'bt-skip'; sk.textContent = '點畫面跳過 ▶▶'; document.body.appendChild(sk);
     const onSkip = () => STAGE.skipIntro(); BTL.addEventListener('click', onSkip); addEventListener('keydown', onSkip);
+    await playVideo('星焰獅王_登場', '👑 首領・星焰獅王', true, 8000);   // 全畫面進場影片（Kling 2026-12-23）
     await STAGE.intro(name, '迷霧森林深處的守護者');
     BTL.removeEventListener('click', onSkip); removeEventListener('keydown', onSkip); sk.remove(); bars.style.visibility = ''; }
 
