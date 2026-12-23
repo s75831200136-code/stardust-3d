@@ -720,7 +720,7 @@ export default [
 "go",
 "goes",
 "going",
-"gone to",
+"goed",
 "went"
 ],
 "hint": "先找關鍵字，再逐一排除。",

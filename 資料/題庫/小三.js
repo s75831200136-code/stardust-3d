@@ -826,7 +826,7 @@ export default [
 "q": "She ___ to school every day.",
 "answer": "goes",
 "options": [
-"goes to",
+"gos",
 "goes",
 "go",
 "going",
@@ -852,7 +852,7 @@ export default [
 "runs",
 "running",
 "ran",
-"runs to"
+"to run"
 ],
 "hint": "先找關鍵字，再逐一排除。",
 "exp": "答案：run。依主詞、時態與句意判斷。",
@@ -1071,7 +1071,7 @@ export default [
 "pencil",
 "pencilses",
 "a pencil",
-"pencil is",
+"pencil's",
 "pencils"
 ],
 "hint": "先找關鍵字，再逐一排除。",

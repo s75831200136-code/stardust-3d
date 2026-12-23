@@ -12500,7 +12500,7 @@ export default [
 "I",
 "me",
 "mine",
-"my book is",
+"myself",
 "my"
 ],
 "hint": "「我的」用 my。",
@@ -12696,7 +12696,7 @@ export default [
 "answer": "mine",
 "options": [
 "I",
-"my pen is",
+"myself",
 "mine",
 "my",
 "me"
@@ -12718,7 +12718,7 @@ export default [
 "answer": "yours",
 "options": [
 "yours",
-"your bike is",
+"yourself",
 "me",
 "your",
 "you"
@@ -12741,7 +12741,7 @@ export default [
 "options": [
 "she",
 "his",
-"her bag is",
+"herself",
 "hers",
 "her"
 ],
@@ -12785,7 +12785,7 @@ export default [
 "options": [
 "Whose",
 "What",
-"Which is",
+"Who's",
 "Who",
 "Whom"
 ],
@@ -12808,7 +12808,7 @@ export default [
 "my",
 "me",
 "mine",
-"my hands is",
+"myself",
 "I"
 ],
 "hint": "「我的」用 my。",
@@ -13511,7 +13511,7 @@ export default [
 "options": [
 "goes",
 "going",
-"gone to",
+"goed",
 "go",
 "went"
 ],
@@ -14458,7 +14458,7 @@ export default [
 "my",
 "I",
 "me",
-"my jacket is",
+"myself",
 "mine"
 ],
 "hint": "句尾「我的」用 mine。",
@@ -14478,9 +14478,9 @@ export default [
 "answer": "hers",
 "options": [
 "her",
-"his is",
+"his",
 "she",
-"her lunch is",
+"herself",
 "hers"
 ],
 "hint": "句尾「她的」用 hers。",
@@ -14653,7 +14653,7 @@ export default [
 "q": "The blue hat is ___.（藍色帽子是你的）",
 "answer": "yours",
 "options": [
-"your hat is",
+"yourself",
 "you",
 "your",
 "yours",
@@ -14676,7 +14676,7 @@ export default [
 "answer": "Whose",
 "options": [
 "Whom",
-"Which is",
+"Who's",
 "Whose",
 "Who",
 "What"
@@ -15753,7 +15753,7 @@ export default [
 "q": "動詞 begin 的過去式是哪一個？",
 "answer": "began",
 "options": [
-"begun is",
+"to begin",
 "began",
 "begins",
 "beginning",
@@ -15778,7 +15778,7 @@ export default [
 "breaked",
 "breaks",
 "breaking",
-"broken is",
+"to break",
 "broke"
 ],
 "hint": "想想動詞表。",
@@ -15801,7 +15801,7 @@ export default [
 "choosing",
 "chose",
 "choosed",
-"chosen is"
+"to choose"
 ],
 "hint": "想想動詞表。",
 "exp": "答案：chose。choose 的過去式是 chose。",
@@ -15822,7 +15822,7 @@ export default [
 "drinked",
 "drank",
 "drinks",
-"drunk is",
+"to drink",
 "drinking"
 ],
 "hint": "想想動詞表。",
@@ -15842,7 +15842,7 @@ export default [
 "answer": "drove",
 "options": [
 "drove",
-"driven is",
+"to drive",
 "drives",
 "drived",
 "driving"
@@ -15866,7 +15866,7 @@ export default [
 "falling",
 "falled",
 "fell",
-"fallen is",
+"to fall",
 "falls"
 ],
 "hint": "想想動詞表。",
@@ -15888,7 +15888,7 @@ export default [
 "forgot",
 "forgetting",
 "forgets",
-"forgotten is",
+"to forget",
 "forgeted"
 ],
 "hint": "想想動詞表。",
@@ -15907,7 +15907,7 @@ export default [
 "q": "把 get 變成過去式是哪一個？",
 "answer": "got",
 "options": [
-"gotten is",
+"to get",
 "getted",
 "gets",
 "getting",
@@ -15933,7 +15933,7 @@ export default [
 "grows",
 "growing",
 "growed",
-"grown is"
+"to grow"
 ],
 "hint": "想想動詞表。",
 "exp": "答案：grew。grow 的過去式是 grew。",
@@ -15999,7 +15999,7 @@ export default [
 "knowed",
 "knowing",
 "knew",
-"known is"
+"to know"
 ],
 "hint": "想想動詞表。",
 "exp": "答案：knew。know 的過去式是 knew。",
@@ -16109,7 +16109,7 @@ export default [
 "shows",
 "showd",
 "showed",
-"shown is"
+"to show"
 ],
 "hint": "想想動詞表。",
 "exp": "答案：showed。show 的過去式是 showed。",
@@ -16329,7 +16329,7 @@ export default [
 "we",
 "us",
 "ours",
-"our books are"
+"ourselves"
 ],
 "hint": "句尾用 ours。",
 "exp": "答案：ours。Those books are ours。",

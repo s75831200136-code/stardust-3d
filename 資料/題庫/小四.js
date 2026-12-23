@@ -11403,7 +11403,7 @@ export default [
 "options": [
 "our",
 "us",
-"our classroom is",
+"ourselves",
 "ours",
 "we"
 ],
@@ -11556,10 +11556,10 @@ export default [
 "answer": "yours",
 "options": [
 "your",
-"your pen is",
+"yourself",
 "you",
 "yours",
-"mine is"
+"mine"
 ],
 "hint": "句尾「你的」用 yours。",
 "exp": "答案：yours。Is this pen yours?",
@@ -11621,7 +11621,7 @@ export default [
 "q": "The blue bike is ___, not mine.（藍色腳踏車是他的，不是我的）",
 "answer": "his",
 "options": [
-"his bike is",
+"himself",
 "her",
 "his",
 "him",
@@ -12921,7 +12921,7 @@ export default [
 "options": [
 "me",
 "I",
-"my seat is",
+"myself",
 "mine",
 "my"
 ],
@@ -13009,8 +13009,8 @@ export default [
 "options": [
 "you",
 "yours",
-"your gloves are",
-"mine is",
+"yourself",
+"mine",
 "your"
 ],
 "hint": "句尾「你的」用 yours。",
@@ -13098,7 +13098,7 @@ export default [
 "his",
 "he",
 "him",
-"his bike is",
+"himself",
 "her"
 ],
 "hint": "句尾「他的」用 his。",
@@ -13142,7 +13142,7 @@ export default [
 "us",
 "our",
 "we",
-"our seats are",
+"ourselves",
 "ours"
 ],
 "hint": "句尾「我們的」用 ours。",
@@ -14174,7 +14174,7 @@ export default [
 "answer": "stole",
 "options": [
 "stole",
-"stolen is",
+"to steal",
 "stealing",
 "stealed",
 "steals"
@@ -14241,7 +14241,7 @@ export default [
 "options": [
 "weared",
 "wearing",
-"worn is",
+"to wear",
 "wears",
 "wore"
 ],
