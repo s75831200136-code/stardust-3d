@@ -921,7 +921,10 @@ function forestTick(dt, t) {
 const FX2 = [];   // 每幀動畫（forestTick 最後呼叫）
 const FF = (() => {
   const L = col => new THREE.MeshLambertMaterial({ color: col });
-  const shade = o => { o.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } }); return o; };
+  // 小零件不投影子（影子那一輪也要畫）；每個小發現放進自己的區域群組，離開 42 公尺就整組不畫（效能，2026-12-23）
+  const shade = o => { o.traverse(m => { if (m.isMesh) { if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere(); const sc = Math.max(m.scale.x, m.scale.y, m.scale.z); m.castShadow = m.geometry.boundingSphere.radius * sc > 0.2; m.receiveShadow = false; } }); return o; };
+  const zones = []; const zone = (x, z, R = 42) => { const G = new THREE.Group(); scene.add(G); zones.push({ G, x, z, R }); return G; };
+  let zacc = 0; FX2.push((t, dt) => { zacc -= dt; if (zacc > 0) return; zacc = 0.4; for (const q of zones) q.G.visible = Math.hypot(P.x - q.x, P.z - q.z) < q.R; });
   let AC = null; const ctx = () => { if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} } if (AC && AC.state === 'suspended') AC.resume(); return AC; };
   addEventListener('pointerdown', ctx, { once: true }); addEventListener('keydown', ctx, { once: true });
   const tone = (f0, f1, dur, type, vol, t0 = 0) => { const a = AC; if (!a || a.state !== 'running') return; const t = a.currentTime + t0, o = a.createOscillator(), g = a.createGain();
@@ -935,12 +938,13 @@ const FF = (() => {
   const FKEYS = ['f_woodpecker', 'f_fern', 'f_log', 'f_owl', 'f_deer', 'f_pillbug'];
   const find = k => { try { const f = JSON.parse(localStorage.getItem('stardust3d-finds') || '{}'); if (f[k]) return; f[k] = 1; localStorage.setItem('stardust3d-finds', JSON.stringify(f));
     const n = FKEYS.filter(x => f[x]).length; setTimeout(() => toast(n >= FKEYS.length ? '🏅 迷霧森林小發現全部找到了！（冒險手冊裡看得到）' : `✨ 新的小發現！迷霧森林 ${n} / ${FKEYS.length}・冒險手冊裡看得到`), 300); } catch (e) {} };
-  return { L, shade, tone, dist, cyc, say, spot, face, find };
+  return { L, shade, tone, dist, cyc, say, spot, face, find, zone };
 })();
 
 // ① 霧之林道的啄木鳥：枯樹幹上一排小洞，啄木鳥「篤篤篤」連啄一陣、停一下、換個地方再啄，木屑往下掉
 { const { L, shade, tone, dist, cyc, say, spot, face } = FF; const [x, z] = spot(46, -45), y = H(x, z), RY = face(x, z, 46, -45);
-  const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = RY; scene.add(g);
+  const ZN = FF.zone(x, z);
+  const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = RY; ZN.add(g);
   const barkM = L(0x6e6458), inM = L(0x2a1c10);
   const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.5, 6.2, 9), barkM); trunk.position.y = 3.1; g.add(trunk);
   const top = new THREE.Mesh(new THREE.ConeGeometry(0.34, 0.7, 9, 1, true), barkM); top.position.y = 6.5; top.rotation.z = 0.3; g.add(top);   // 斷掉的樹頂
@@ -980,6 +984,7 @@ const FF = (() => {
 
 // ② 西坡道的蕨類叢：大片羽狀葉＋一根捲成螺旋的嫩芽；摸一下，葉背的孢子會「噗」一團飄起來
 { const { L, shade, dist, cyc, say, spot, face } = FF; const [x, z] = spot(-54, 26), y = H(x, z);
+  const ZN = FF.zone(x, z);
   const leaf = (() => { const c = document.createElement('canvas'); c.width = 64; c.height = 256; const q = c.getContext('2d');
     q.strokeStyle = '#3f6a22'; q.lineWidth = 4; q.beginPath(); q.moveTo(32, 256); q.lineTo(32, 6); q.stroke();
     for (let yy = 248; yy > 10; yy -= 11) { const w = 28 * Math.sin((256 - yy) / 256 * Math.PI) ** 0.7 + 2; q.fillStyle = yy % 22 ? '#5f9a34' : '#4f8a2a';
@@ -988,14 +993,14 @@ const FF = (() => {
   const fm = new THREE.MeshLambertMaterial({ map: leaf, alphaTest: 0.4, side: THREE.DoubleSide });
   const fg = new THREE.PlaneGeometry(0.5, 1.9, 1, 4); fg.translate(0, 0.95, 0);
   { const p = fg.attributes.position; for (let i = 0; i < p.count; i++) { const v = p.getY(i) / 1.9; p.setZ(i, -v * v * 0.9); } fg.computeVertexNormals(); }   // 葉子往外彎垂
-  const CL = []; const g = new THREE.Group(); g.position.set(x, y, z); scene.add(g);
+  const CL = []; const g = new THREE.Group(); g.position.set(x, y, z); ZN.add(g);
   for (const [cx, cz, s] of [[0, 0, 1.15], [1.3, 0.6, 0.85], [-1.1, 0.9, 0.9], [0.4, -1.2, 0.8], [-0.9, -0.8, 0.7]]) { const cl = new THREE.Group(); cl.position.set(cx, 0, cz); cl.scale.setScalar(s); g.add(cl); CL.push(cl);
     for (let i = 0; i < 9; i++) { const f = new THREE.Mesh(fg, fm); f.rotation.y = i / 9 * Math.PI * 2 + cx; f.rotateX(-0.55 - (i % 3) * 0.12); cl.add(f); } }
   const curl = new THREE.Mesh(new THREE.TorusGeometry(0.09, 0.025, 6, 16, Math.PI * 1.6), L(0x7aa83a)); curl.position.set(0.15, 0.95, 0.2); curl.rotation.y = 0.8; g.add(curl);
   const st = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.028, 0.85, 5), L(0x6a9a32)); st.position.set(0.19, 0.45, 0.2); g.add(st);
   shade(g); solidCirc(x, z, 1.1);
   const SP = []; const spM = new THREE.MeshBasicMaterial({ color: 0xc8a050, transparent: true, opacity: 0.8, depthWrite: false }), spG = new THREE.SphereGeometry(0.03, 4, 3);
-  for (let i = 0; i < 40; i++) { const m = new THREE.Mesh(spG, spM); m.visible = false; scene.add(m); SP.push({ m, v: new THREE.Vector3(), life: 0 }); }
+  for (let i = 0; i < 40; i++) { const m = new THREE.Mesh(spG, spM); m.visible = false; ZN.add(m); SP.push({ m, v: new THREE.Vector3(), life: 0 }); }
   let shake = 0;
   const next = cyc(['🌿 蕨類<b>沒有花，也沒有種子</b>！翻過來看葉子背面，那些一點一點的棕色小顆粒，裡面裝滿了「孢子」，風一吹就飄到別的地方長大。',
     '🌿 蕨類是很老很老的植物：比恐龍出現得還要早！恐龍的時代，地上就長滿了比房子還高的大蕨類。',
@@ -1011,7 +1016,8 @@ const FF = (() => {
 
 // ③ 分岔口東邊的倒木：長滿青苔、側面長出層架菇；一隻獨角仙沿著樹幹慢慢爬來爬去
 { const { L, shade, dist, cyc, say, spot } = FF; const [x, z] = spot(14, 0), y = H(x, z), RY = 0.9;
-  const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = RY; scene.add(g);
+  const ZN = FF.zone(x, z);
+  const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = RY; ZN.add(g);
   const barkM = L(0x5e4630), endM = L(0xb08858), mossM = L(0x4f7f2e);
   const log = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.58, 4.6, 12), [barkM, endM, endM]); log.rotation.z = Math.PI / 2; log.position.y = 0.45; g.add(log);
   for (let i = 0; i < 9; i++) { const m = new THREE.Mesh(new THREE.SphereGeometry(0.25 + (i % 3) * 0.08, 8, 5), mossM); m.scale.y = 0.35; const a = -0.6 + (i % 4) * 0.4;
@@ -1040,7 +1046,8 @@ const FF = (() => {
 
 // ④ 東坡道的貓頭鷹：站在枯枝上，頭跟著勇者轉（最多左右各 135°，合起來 270°），偶爾眨眼；按一下會「呼—呼—」叫
 { const { L, shade, tone, dist, cyc, say, spot, face } = FF; const [x, z] = spot(20, 50), y = H(x, z), RY = face(x, z, 20, 50);
-  const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = RY; scene.add(g);
+  const ZN = FF.zone(x, z);
+  const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = RY; ZN.add(g);
   const barkM = L(0x5a4a3a);
   const post = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.3, 3.4, 8), barkM); post.position.y = 1.7; g.add(post);
   const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.1, 1.5, 6), barkM); arm.rotation.z = Math.PI / 2; arm.position.set(0.6, 3.0, 0); g.add(arm);
@@ -1077,7 +1084,8 @@ const FF = (() => {
 
 // ⑤ 南路的小鹿：在林間空地低頭吃草、抬頭張望；勇者走太近（5 公尺內）就跳著跑進樹林，過一陣子再回來
 { const { L, shade, dist, cyc, say, spot } = FF; const [hx, hz] = spot(-4, 41); let x = hx, z = hz, ry = 1.2;
-  const D = new THREE.Group(); scene.add(D); const fur = L(0xa8703c), lt = L(0xf0e4d0), dk = L(0x1a1410);
+  const ZN = FF.zone(x, z);
+  const D = new THREE.Group(); ZN.add(D); const fur = L(0xa8703c), lt = L(0xf0e4d0), dk = L(0x1a1410);
   const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.33, 0.72, 4, 10), fur); body.rotation.x = Math.PI / 2; body.position.y = 1.05; D.add(body);
   for (const [sx, sz] of [[-0.12, 0.3], [0.12, -0.1], [-0.1, -0.3], [0.14, 0.15]]) { const s = new THREE.Mesh(new THREE.CircleGeometry(0.04, 8), lt); s.position.set(sx > 0 ? 0.27 : -0.27, 1.12 + sz * 0.2, sz); s.rotation.y = sx > 0 ? Math.PI / 2 : -Math.PI / 2; D.add(s); }   // 背上的白斑
   const neck = new THREE.Group(); neck.position.set(0, 1.2, 0.42); D.add(neck);
@@ -1118,14 +1126,15 @@ const FF = (() => {
 
 // ⑥ 往觀景點路旁的石頭：翻開來，下面濕濕的土裡有一窩西瓜蟲，嚇得「捲成一顆球」，過一下又打開爬走；看完石頭會放回去
 { const { L, shade, dist, cyc, say, spot } = FF; const [x, z] = spot(-16, 37), y = H(x, z);
-  const soil = new THREE.Mesh(new THREE.CircleGeometry(0.75, 18), L(0x2e2216)); soil.rotation.x = -Math.PI / 2; soil.position.set(x, y + 0.03, z); scene.add(soil);
+  const ZN = FF.zone(x, z);
+  const soil = new THREE.Mesh(new THREE.CircleGeometry(0.75, 18), L(0x2e2216)); soil.rotation.x = -Math.PI / 2; soil.position.set(x, y + 0.03, z); ZN.add(soil);
   const rg = new THREE.DodecahedronGeometry(0.75, 1); { const p = rg.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, p.getY(i) * 0.42); rg.computeVertexNormals(); }
-  const piv = new THREE.Group(); piv.position.set(x - 0.7, y + 0.02, z); scene.add(piv);
+  const piv = new THREE.Group(); piv.position.set(x - 0.7, y + 0.02, z); ZN.add(piv);
   const rock = new THREE.Mesh(rg, new THREE.MeshLambertMaterial({ color: 0x7a7870, flatShading: true })); rock.position.set(0.7, 0.26, 0); piv.add(rock);
   const moss = new THREE.Mesh(new THREE.SphereGeometry(0.4, 8, 5), L(0x4f7f2e)); moss.scale.set(1, 0.25, 0.8); moss.position.set(0.8, 0.52, 0.1); piv.add(moss);
   shade(piv); solidCirc(x, z, 0.8);
   const bugM = L(0x5a5a62), bugM2 = L(0x6e6e76), BUGS = [];
-  for (let i = 0; i < 6; i++) { const b = new THREE.Group(); b.position.set(x + Math.cos(i) * 0.35 * (i % 2 + 0.5), y + 0.06, z + Math.sin(i * 1.7) * 0.3); b.rotation.y = i * 1.3; scene.add(b);
+  for (let i = 0; i < 6; i++) { const b = new THREE.Group(); b.position.set(x + Math.cos(i) * 0.35 * (i % 2 + 0.5), y + 0.06, z + Math.sin(i * 1.7) * 0.3); b.rotation.y = i * 1.3; ZN.add(b);
     for (let k = 0; k < 6; k++) { const seg = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 5, 0, Math.PI * 2, 0, Math.PI / 2), k % 2 ? bugM : bugM2); seg.scale.set(1.2, 0.8, 0.45); seg.position.z = (k - 2.5) * 0.028; b.add(seg); }
     b.visible = false; BUGS.push({ b, hx: b.position.x, hz: b.position.z, a: b.rotation.y }); }
   let st = 'closed', tm = 0, lift = 0;
