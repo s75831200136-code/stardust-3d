@@ -1152,7 +1152,7 @@ const MF = (() => {
   const spot = (x, z, pad = 1.5) => { for (let r = 0; r <= 16; r += 1) for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2 + r, px = x + Math.sin(a) * r, pz = z + Math.cos(a) * r; if (freeSpot(px, pz, pad)) return [px, pz]; } return [x, z]; };
   const canvasTex = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; };
   const face = (x, z, px, pz) => Math.atan2(px - x, pz - z);
-  const FKEYS = ['m_dandelion', 'm_bees', 'm_chrysalis', 'm_frog', 'm_fossil', 'm_sundial', 'm_crows', 'm_ladybug', 'm_eagle', 'm_vane', 'm_mole', 'm_ducks'];
+  const FKEYS = ['m_dandelion', 'm_bees', 'm_chrysalis', 'm_frog', 'm_fossil', 'm_sundial', 'm_crows', 'm_ladybug', 'm_eagle', 'm_vane', 'm_mole', 'm_ducks', 'm_rings', 'm_echo', 'm_rainbow2', 'm_mill', 'm_turtle', 'm_clover'];
   const find = k => { try { const f = JSON.parse(localStorage.getItem('stardust3d-finds') || '{}'); if (f[k]) return; f[k] = 1; localStorage.setItem('stardust3d-finds', JSON.stringify(f));
     const n = FKEYS.filter(x => f[x]).length; setTimeout(() => toast(n >= FKEYS.length ? '🏅 晨星草原小發現全部找到了！（冒險手冊裡看得到）' : `✨ 新的小發現！晨星草原 ${n} / ${FKEYS.length}・冒險手冊裡看得到`), 300); } catch (e) {} };
   // 效能：每個小發現放進自己的「區域」群組，勇者離開 42 公尺就整組不畫（2026-12-23 實測：不分區時 draw call 多了約 45%）
@@ -1545,6 +1545,119 @@ const MF = (() => {
     if (d < 1.8 && stay <= 0) want = 0;   // 踩到土堆旁邊會嚇得縮回去
     up += (want - up) * Math.min(1, dt * 6); if (up < 0.02 && want > 0) { const [hx, hz] = HOLES[hole]; mole.position.x = hx; mole.position.z = hz; }
     mole.position.y = 0.05 + up * 0.2 - (1 - up) * 0.25; mole.visible = up > 0.03; mole.rotation.y = Math.atan2(P.x - (x + mole.position.x), P.z - (z + mole.position.z)) * 0.5 + Math.sin(t * 2) * 0.3; sn.rotation.z = Math.sin(t * 18) * 0.2; });
+}
+
+// ⑬ 古樹之丘的年輪樹墩：被雷劈倒的老樹剩下的樹墩，看得到一圈圈年輪；樹洞裡的松鼠會探頭（2026-12-23）
+{ const { shade, dist, cyc, say, spot, canvasTex } = MF; const [x, z] = spot(HILL.x + 6, HILL.z + 5, 1.8), y = H(x, z);
+  const ZN = MF.zone(x, z); const g = new THREE.Group(); g.position.set(x, y, z); ZN.add(g);
+  const ringT = canvasTex(256, 256, (q) => { q.fillStyle = '#c9a26a'; q.fillRect(0, 0, 256, 256); q.translate(128, 128); for (let r = 6; r < 124; r += 5 + (r % 3)) { q.strokeStyle = r % 2 ? 'rgba(110,70,30,.55)' : 'rgba(140,95,45,.35)'; q.lineWidth = r % 4 ? 1.6 : 2.6; q.beginPath(); q.ellipse(4, 2, r, r * 0.94, 0, 0, 7); q.stroke(); } q.fillStyle = '#5a3a1a'; q.beginPath(); q.arc(4, 2, 4, 0, 7); q.fill(); });
+  const bark = new THREE.MeshLambertMaterial({ color: 0x5e4128, flatShading: true });
+  const st = new THREE.Mesh(new THREE.CylinderGeometry(1.25, 1.5, 0.9, 14), [bark, new THREE.MeshLambertMaterial({ map: ringT }), bark]); st.position.y = 0.45; g.add(st);
+  for (let i = 0; i < 5; i++) { const rt = new THREE.Mesh(new THREE.ConeGeometry(0.28, 1.4, 5), bark); const a = i * 1.26; rt.position.set(Math.sin(a) * 1.4, 0.15, Math.cos(a) * 1.4); rt.rotation.set(Math.cos(a) * 1.2, 0, -Math.sin(a) * 1.2); g.add(rt); }
+  const sq = new THREE.Group(); g.add(sq); const fur = M(0xb86a2a), cream = M(0xf2dcb8);
+  const sb = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8), fur); sb.scale.set(0.9, 1.15, 0.9); sq.add(sb);
+  const sh2 = new THREE.Mesh(new THREE.SphereGeometry(0.1, 10, 8), fur); sh2.position.set(0, 0.2, 0.06); sq.add(sh2);
+  const bl = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 6), cream); bl.position.set(0, 0.04, 0.09); sq.add(bl);
+  const tail = new THREE.Mesh(new THREE.SphereGeometry(0.15, 8, 6), fur); tail.scale.set(0.6, 1.4, 0.8); tail.position.set(0, 0.22, -0.16); sq.add(tail);
+  for (const s of [-1, 1]) { const e = new THREE.Mesh(new THREE.SphereGeometry(0.018, 5, 4), M(0x111111)); e.position.set(s * 0.045, 0.23, 0.14); sq.add(e); const ear = new THREE.Mesh(new THREE.ConeGeometry(0.03, 0.07, 5), fur); ear.position.set(s * 0.05, 0.31, 0.04); sq.add(ear); }
+  shade(g); solidCirc(x, z, 1.6);
+  let hop = 0;
+  const next = cyc(['🪵 數數看樹墩上的圈圈！一圈<b>年輪</b>代表樹長了一年。這棵樹大約活了 <b>20 幾年</b>。',
+    '🪵 年輪有寬有窄：雨水多、天氣好的那一年，樹長得快，年輪就<b>比較寬</b>；乾旱的那一年，年輪就<b>很窄</b>。',
+    '🧭 仔細看，年輪的中心有點偏一邊！通常是因為那一邊陽光比較多、長得比較快。',
+    '🐿️ 松鼠會把橡實埋在土裡過冬，可是常常忘記埋在哪裡——那些被忘記的種子，就長成了新的樹！']);
+  EXTRA.push({ x: x, z: z + 1.9, r: 3.0, txt: '🪵 看看樹墩', ok: () => true, act: () => { MF.find('m_rings'); hop = 2.5; say('🪵 古樹之丘的老樹墩', next()); } });
+  FX2.push((t, dt) => { if (dist(x, z) > 30) return; if (hop > 0) hop -= dt;
+    const run = hop > 0 ? (2.5 - hop) / 2.5 : 0; const a = t * 0.7 + run * 6;
+    sq.position.set(Math.sin(a) * 0.7, 0.9 + Math.abs(Math.sin(t * (hop > 0 ? 9 : 2.2))) * (hop > 0 ? 0.25 : 0.05), Math.cos(a) * 0.7); sq.rotation.y = a + Math.PI / 2; tail.rotation.x = Math.sin(t * 5) * 0.2; });
+}
+
+// ⑭ 古代石環的回音：站在石環中央的發光石板上喊一聲，聲音撞到一圈石柱再彈回來（2026-12-23）
+{ const { tone, dist, cyc, say } = MF; const x = RUINS.x, z = RUINS.z, y = H(x, z);
+  const ZN = MF.zone(x, z);
+  const pad = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.2, 0.12, 20), new THREE.MeshLambertMaterial({ color: 0xbdb6a2, emissive: 0x1a5a52 })); pad.position.set(x, y + 0.06, z); ZN.add(pad);
+  const ring = new THREE.Mesh(new THREE.RingGeometry(0.75, 0.9, 24), new THREE.MeshBasicMaterial({ color: 0x7af0d8, transparent: true, opacity: 0.5, side: THREE.DoubleSide, depthWrite: false })); ring.rotation.x = -Math.PI / 2; ring.position.set(x, y + 0.14, z); ZN.add(ring);
+  const waves = []; for (let i = 0; i < 3; i++) { const w = new THREE.Mesh(new THREE.RingGeometry(0.95, 1.05, 32), new THREE.MeshBasicMaterial({ color: 0xbffff0, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false })); w.rotation.x = -Math.PI / 2; w.position.set(x, y + 0.3, z); ZN.add(w); waves.push(w); }
+  let wt = -1;
+  const next = cyc(['🗿 「喂——！」……「喂……」聽到了嗎？這就是<b>回音</b>：聲音碰到石柱，又<b>反彈</b>回來你的耳朵。',
+    '🗿 聲音在空氣中每秒大約跑 <b>340 公尺</b>。如果喊完 1 秒才聽到回音，表示牆在大約 170 公尺外（來回剛好 340 公尺）。',
+    '🦇 蝙蝠和海豚會發出很高的聲音，靠回音知道前面有什麼東西、離多遠——這叫「<b>回聲定位</b>」。',
+    '🏛️ 有些古代的圓形劇場，舞台上小聲說話，最後一排也聽得到，就是靠石牆把聲音反射集中。']);
+  EXTRA.push({ x, z, r: 2.2, txt: '🗣️ 站在石板上喊一聲', ok: () => true, act: () => { MF.find('m_echo'); wt = 0;
+    tone(440, 440, 0.25, 'triangle', 0.08); [0.45, 0.9, 1.35].forEach((d, i) => tone(440, 440, 0.22, 'triangle', 0.05 / (i + 1), d)); say('🗿 古代石環的回音', next()); } });
+  FX2.push((t, dt) => { if (dist(x, z) > 40) return; ring.material.opacity = 0.35 + Math.sin(t * 2) * 0.15;
+    if (wt >= 0) { wt += dt; waves.forEach((w, i) => { const k = (wt - i * 0.45) / 1.2; w.visible = k > 0 && k < 1; if (w.visible) { w.scale.setScalar(1 + k * 10); w.material.opacity = 0.6 * (1 - k); } }); if (wt > 2.6) { wt = -1; waves.forEach(w => w.visible = false); } } });
+}
+
+// ⑮ 晨曦瀑布的彩虹：瀑布潭的水霧裡有一道淡淡的彩虹；靠近看會更清楚（2026-12-23）
+{ const { dist, cyc, say, canvasTex } = MF; const x = POOL.x, z = POOL.z + 4, y = H(POOL.x, POOL.z + 9);
+  const ZN = MF.zone(x, z, 60);
+  const rT = canvasTex(8, 128, (q) => { const c = ['#ff3b3b', '#ff9a2a', '#ffe24a', '#4cd26a', '#3a9aff', '#4a4ad8', '#9a4ad8']; c.forEach((col, i) => { q.fillStyle = col; q.fillRect(0, i * 18, 8, 18); }); });
+  const bow = new THREE.Mesh(new THREE.TorusGeometry(6, 0.55, 2, 48, Math.PI), new THREE.MeshBasicMaterial({ map: rT, transparent: true, opacity: 0.32, depthWrite: false, side: THREE.DoubleSide }));
+  bow.position.set(x, y + 0.5, z); bow.scale.z = 0.05; ZN.add(bow);
+  const next = cyc(['🌈 瀑布濺起好多好多<b>小水滴</b>，陽光照進水滴裡會轉彎、再分開，就變成紅橙黃綠藍靛紫。',
+    '🌈 彩虹其實是<b>一個完整的圓</b>！站在地上只看得到上面那一半；從飛機上往下看，有時候能看到整圈彩虹。',
+    '🌈 每個人看到的彩虹都不一樣：彩虹的位置跟著你的眼睛走，所以你永遠走不到彩虹的盡頭。',
+    '🌈 運氣好的時候，外面還會出現一道比較淡的「<b>副虹</b>」，它的顏色順序是倒過來的！']);
+  EXTRA.push({ x, z: z + 3, r: 5, txt: '🌈 看看水霧裡的彩虹', ok: () => true, act: () => { MF.find('m_rainbow2'); say('🌈 晨曦瀑布的彩虹', next()); } });
+  FX2.push((t) => { const d = dist(x, z); if (d > 60) return; bow.material.opacity = (d < 14 ? 0.5 : 0.28) + Math.sin(t * 0.8) * 0.06; });
+}
+
+// ⑯ 風車農地的麥袋與風車：磨坊門口堆著麥袋；風越大，風車轉越快（2026-12-23）
+{ const { dist, cyc, say } = MF; const x = 90 - 1, z = 44 + 6, y = H(x, z);
+  const ZN = MF.zone(x, z); const g = new THREE.Group(); g.position.set(x, y, z); ZN.add(g);
+  const sackM = new THREE.MeshLambertMaterial({ color: 0xd8c08a, flatShading: true }), ropeM = M(0x8a6a3a);
+  [[0, 0, 0], [0.7, 0, 0.2], [0.35, 0.55, 0.1], [-0.6, 0, -0.1]].forEach(([sx, sy, sz]) => { const s = new THREE.Mesh(new THREE.SphereGeometry(0.42, 8, 6), sackM); s.scale.set(1, 1.15, 0.85); s.position.set(sx, 0.42 + sy, sz); g.add(s);
+    const tie = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.12, 0.18, 6), ropeM); tie.position.set(sx, 0.95 + sy, sz); g.add(tie); });
+  MF.shade(g); solidCirc(x, z, 1.2);
+  let boost = 0;
+  const next = cyc(['🌬️ 風吹動風車的「<b>葉片</b>」，葉片帶著中間的軸轉動，軸再帶動磨坊裡的大石磨，把麥子磨成<b>麵粉</b>。',
+    '🌬️ 風越大，風車轉得越快！這是把「風的力量」變成「轉動的力量」，就跟現在的<b>風力發電</b>一樣。',
+    '🍞 一袋 25 公斤的麥子，大約可以磨出 18 公斤的麵粉，剩下的麥殼叫「麩皮」，可以餵雞。',
+    '🌾 以前的人會把風車葉片轉到特別的位置，當作暗號：讓遠方的鄰居知道「今天有喜事」或「快來幫忙」！']);
+  EXTRA.push({ x, z: z + 1.6, r: 3.0, txt: '🌾 看看麥袋和風車', ok: () => true, act: () => { MF.find('m_mill'); boost = 6; say('🌬️ 風車農地', next()); } });
+  FX2.push((t, dt) => { if (boost > 0) { boost -= dt; MILL.rotation.x += dt * 2.4 * Math.min(1, boost / 2); } });
+}
+
+// ⑰ 湖中小島的烏龜：三隻烏龜趴在石頭上曬太陽，靠太近會把頭縮進殼裡（2026-12-23）
+{ const { dist, cyc, say } = MF; const x = ISLAND.x + 2.4, z = ISLAND.z - 1.8, y = H(x, z);
+  const ZN = MF.zone(ISLAND.x, ISLAND.z, 60); const g = new THREE.Group(); g.position.set(x, y, z); ZN.add(g);
+  const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(0.9, 0), new THREE.MeshLambertMaterial({ color: 0x8a8a80, flatShading: true })); rock.scale.set(1.6, 0.45, 1.1); rock.position.y = 0.2; g.add(rock);
+  const shellM = new THREE.MeshLambertMaterial({ color: 0x4a6a2a, flatShading: true }), skin = M(0x7a8a4a);
+  const heads = [];
+  [[-0.6, 0.1, 1], [0.4, -0.2, 0.8], [0.9, 0.3, 0.6]].forEach(([tx, tz, s], i) => { const tt = new THREE.Group(); tt.position.set(tx, 0.45, tz); tt.rotation.y = i * 2.1 + 0.4; tt.scale.setScalar(s); g.add(tt);
+    const sh = new THREE.Mesh(new THREE.SphereGeometry(0.35, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), shellM); sh.scale.set(1, 0.7, 1.25); tt.add(sh);
+    const hd = new THREE.Mesh(new THREE.SphereGeometry(0.1, 8, 6), skin); hd.position.set(0, 0.06, 0.45); tt.add(hd); heads.push(hd);
+    for (const [lx, lz] of [[-0.25, 0.25], [0.25, 0.25], [-0.25, -0.25], [0.25, -0.25]]) { const l = new THREE.Mesh(new THREE.SphereGeometry(0.07, 6, 4), skin); l.position.set(lx, 0.01, lz); tt.add(l); } });
+  MF.shade(g);
+  const next = cyc(['🐢 烏龜是「<b>變溫動物</b>」：身體沒辦法自己產生足夠的熱，所以要趴在石頭上<b>曬太陽</b>，把身體曬暖才有力氣活動。',
+    '🐢 曬太陽還能讓烏龜的殼保持乾燥、不長青苔，也幫身體做出讓骨頭和殼變硬的<b>維生素 D</b>。',
+    '🐢 烏龜的殼是牠的<b>肋骨和脊椎</b>長在一起變成的，所以烏龜沒辦法從殼裡「搬出來」。',
+    '🐢 有些陸龜可以活超過 <b>150 歲</b>，是世界上最長壽的動物之一！']);
+  EXTRA.push({ x: x - 1.4, z: z + 1.4, r: 3.0, txt: '🐢 看看曬太陽的烏龜', ok: () => true, act: () => { MF.find('m_turtle'); say('🐢 小島上的烏龜', next()); } });
+  let hide = 0; FX2.push((t, dt) => { const d = dist(x, z); if (d > 30) return; hide += ((d < 2.2 ? 1 : 0) - hide) * Math.min(1, dt * 4);
+    heads.forEach((h, i) => { h.position.z = 0.45 - hide * 0.3; h.rotation.y = Math.sin(t * 0.7 + i) * 0.4 * (1 - hide); }); });
+}
+
+// ⑱ 花海中心的幸運草：找找看有沒有四片葉子的幸運草（每次翻找有機會找到）（2026-12-23）
+{ const { dist, cyc, say, spot, tone } = MF; const [x, z] = spot(FLOWERS.x + 2, FLOWERS.z - 2, 1.2), y = H(x, z);
+  const ZN = MF.zone(x, z); const g = new THREE.Group(); g.position.set(x, y, z); ZN.add(g);
+  const leafM = new THREE.MeshLambertMaterial({ color: 0x3f9a3a, side: THREE.DoubleSide }), stemM = M(0x4a8a2a);
+  const clover = (cx, cz, n, s) => { const c = new THREE.Group(); c.position.set(cx, 0, cz); c.scale.setScalar(s);
+    const st = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.012, 0.25, 4), stemM); st.position.y = 0.12; c.add(st);
+    for (let k = 0; k < n; k++) { const lf = new THREE.Mesh(new THREE.CircleGeometry(0.06, 8), leafM); lf.scale.set(1, 1.3, 1); const a = k / n * Math.PI * 2; lf.position.set(Math.sin(a) * 0.055, 0.25, Math.cos(a) * 0.055); lf.rotation.set(-Math.PI / 2 + 0.3, a, 0); c.add(lf); }
+    g.add(c); return c; };
+  for (let i = 0; i < 44; i++) { const a = i * 2.39996, r = Math.sqrt(i / 44) * 1.4; clover(Math.cos(a) * r, Math.sin(a) * r, 3, 0.9 + (i % 4) * 0.12); }
+  const lucky = clover(0.35, -0.2, 4, 1.25); lucky.visible = false;
+  let tries = 0, glow = 0;
+  const next = cyc(['🍀 一般的三葉草都是 <b>3 片葉子</b>。四片葉子的「幸運草」大約 <b>5,000 株才有 1 株</b>！',
+    '🍀 幸運草是三葉草的葉子在長大時「多分裂了一次」，有時候是天生的，有時候是被踩到、受傷才長出來的。',
+    '🌸 三葉草的根上有小小的<b>根瘤</b>，裡面住著細菌，能把空氣中的氮變成植物的肥料，所以農夫很喜歡它。',
+    '🐝 三葉草開的白色小花是蜜蜂的最愛，花海旁邊的蜂窩就是靠它們採蜜的！']);
+  EXTRA.push({ x, z: z + 1.8, r: 2.6, txt: '🍀 翻找幸運草', ok: () => true, act: () => { tries++;
+    if (!lucky.visible && (tries >= 3 || Math.random() < 0.3)) { lucky.visible = true; glow = 3; MF.find('m_clover'); tone(660, 990, 0.3, 'sine', 0.06); say('🍀 找到幸運草了！', '🍀 找到了！一株<b>四片葉子</b>的幸運草！傳說四片葉子分別代表：希望、信心、愛和幸運。'); }
+    else say('🍀 花海中心的三葉草', lucky.visible ? next() : '🍀 撥開草叢看了看……這些都是 3 片葉子的。再找找看！'); } });
+  FX2.push((t, dt) => { if (glow > 0) { glow -= dt; lucky.position.y = 0.05 + Math.sin(t * 6) * 0.03 * glow; } });
 }
 
 // ⑫ 湖上的鴨子一家：鴨媽媽帶著 4 隻小鴨排成一列，繞著湖游泳；按一下鴨媽媽會「呱呱」叫
