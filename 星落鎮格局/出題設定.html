@@ -180,9 +180,9 @@ async function renderParent() {
     <p class="hint">數學題自動分成下面幾個範圍。「加強」＝出現機率 ×3；「不出」＝這個範圍先不考；「只練這個」＝其他範圍全部不出。遊戲自動產生的數學題也照這裡的設定。</p>
     ${(() => { const mc = s.mathCat || {}, cnt = {}; bank.filter(q => q.subj === 'math').forEach(q => { const k = QE.mathCat(q); cnt[k] = (cnt[k] || 0) + 1; });
       const only = QE.MATH_CATS.filter(([k]) => mc[k] !== 'off');
-      return `<table><tr><th>範圍</th><th>${QE.GRADE_FILE[s.grade]} 題數</th><th>設定</th></tr>${QE.MATH_CATS.filter(([k]) => cnt[k] || ['add', 'sub', 'mul', 'div', 'mix', 'time', 'geo', 'logic'].includes(k)).map(([k, n]) => {
+      return `<table><tr><th>範圍</th><th>${QE.GRADE_FILE[s.grade]} 題數</th><th>設定</th></tr>${QE.MATH_CATS.filter(([k]) => cnt[k] || ['add', 'sub', 'mul', 'div', 'mix', 'time', 'money', 'unit', 'logic'].includes(k)).map(([k, n]) => {
         const p = mc[k] || 'normal';
-        return `<tr><td>${n}</td><td>${cnt[k] || 0}${['add', 'sub', 'mul', 'div', 'mix', 'time', 'geo', 'logic'].includes(k) ? '＋自動出題' : ''}</td><td class="pri">${['focus', 'normal', 'off'].map(x => `<button data-mc="${k}" data-k="${x}" class="${x} ${p === x ? 'on' : ''}">${{ focus: '加強', normal: '一般', off: '不出' }[x]}</button>`).join('')} <button data-mo="${k}" class="${only.length === 1 && only[0][0] === k ? 'on focus' : ''}">只練這個</button></td></tr>`;
+        return `<tr><td>${n}</td><td>${cnt[k] || 0}${['add', 'sub', 'mul', 'div', 'mix', 'time', 'money', 'unit', 'logic'].includes(k) ? '＋自動出題' : ''}</td><td class="pri">${['focus', 'normal', 'off'].map(x => `<button data-mc="${k}" data-k="${x}" class="${x} ${p === x ? 'on' : ''}">${{ focus: '加強', normal: '一般', off: '不出' }[x]}</button>`).join('')} <button data-mo="${k}" class="${only.length === 1 && only[0][0] === k ? 'on focus' : ''}">只練這個</button></td></tr>`;
       }).join('')}</table><p class="hint" style="margin-top:8px"><button class="btn" data-mall="1" style="padding:6px 12px;font-size:14px">全部恢復一般</button></p>`; })()}
   </section>
 

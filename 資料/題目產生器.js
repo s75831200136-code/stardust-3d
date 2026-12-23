@@ -37,7 +37,7 @@ const T = {
 // 題型與難度：難度越高可抽的題型越難
 const LV = { 加法進位: [1, 3], 減法借位: [2, 4], 乘法: [2, 4], 缺數: [2, 4], 單位換算: [3, 5], 有餘數除法: [4, 5], 找錢: [3, 5], 時間: [4, 5], 先乘除後加減: [5, 5], 數列規律: [5, 5] };
 // 題型 → 數學範圍（出題設定「數學範圍」關掉的範圍，遊戲自動出題也不出）
-const CAT = { 加法進位: 'add', 減法借位: 'sub', 乘法: 'mul', 缺數: 'add', 單位換算: 'geo', 有餘數除法: 'div', 找錢: 'time', 時間: 'time', 先乘除後加減: 'mix', 數列規律: 'logic' };
+const CAT = { 加法進位: 'add', 減法借位: 'sub', 乘法: 'mul', 缺數: 'add', 單位換算: 'unit', 有餘數除法: 'div', 找錢: 'money', 時間: 'time', 先乘除後加減: 'mix', 數列規律: 'logic' };
 export function make(diff = 3) {
   diff = Math.max(1, Math.min(5, Math.round(diff)));
   const ok = k => !globalThis.QE?.mathOK || globalThis.QE.mathOK(CAT[k]);

@@ -39,16 +39,21 @@ function applyS() {
   REVIEW = [0, 1, 3, 7, 14, 30].map(d => d * DAY * S.reviewSpeed);
 }
 // ── 數學範圍：依單元名稱＋題目算式自動分類 ──
-const MATH_CATS = [['add', '加法'], ['sub', '減法'], ['mul', '乘法'], ['div', '除法'], ['mix', '四則混合'], ['place', '位值與數感'], ['frac', '分數小數'], ['pct', '比與百分率'], ['geo', '圖形與測量'], ['time', '時間與錢幣'], ['logic', '規律與推理'], ['other', '其他']];
+const MATH_CATS = [['add', '加法'], ['sub', '減法'], ['mul', '乘法'], ['div', '除法'], ['mix', '四則混合'], ['place', '位值與數感'], ['frac', '分數'], ['dec', '小數'], ['pct', '比與百分率'], ['shape', '幾何圖形'], ['area', '周長面積體積'], ['unit', '單位換算'], ['time', '時間'], ['money', '錢幣'], ['logic', '規律與推理'], ['other', '其他']];
 function mathCat(q) {
   if (!q || q.subj !== 'math') return null;
   if (q.cat) return q.cat;
   const u = q.unit || '', t = (q.q || '') + ' ' + (q.answer || '');
   if (/規律|推理/.test(u)) return 'logic';
   if (/百分|比與|比例|比值|比率/.test(u)) return 'pct';
-  if (/分數|小數/.test(u)) return 'frac';
-  if (/周長|面積|體積|幾何|空間|單位/.test(u)) return 'geo';
-  if (/時間|錢/.test(u)) return 'time';
+  const t2 = q.q || '';
+  if (/分數|小數/.test(u)) { const F = /分之|\d\s*\/\s*\d|[½⅓¼⅔¾]|分數/.test(t2 + (q.answer || '')), Dc = /\d\.\d|小數/.test(t2 + (q.answer || ''));
+    if (/%|百分/.test(t2)) return 'pct'; if (/面積|體積|周長/.test(t2)) return 'area';
+    if (/小數/.test(u) && !/分數/.test(u)) return 'dec'; if (/分數/.test(u) && !/小數/.test(u)) return 'frac'; return F ? 'frac' : Dc ? 'dec' : 'other'; }
+  if (/周長|面積|體積/.test(u)) return 'area';
+  if (/幾何|空間|圖形/.test(u)) return 'shape';
+  if (/單位/.test(u)) return 'unit';
+  if (/時間|錢/.test(u)) { const Mo = /元|錢|硬幣|找回|塊/.test(t2), Ti = /點|分鐘|時|秒|日|週|月/.test(t2); if (/錢/.test(u) && !/時間/.test(u)) return 'money'; return Mo && !Ti ? 'money' : 'time'; }
   if (/位值/.test(u)) return 'place';
   const A = /[＋+]/.test(t), S = /[－−]|\d\s*-\s*\d/.test(t), M = /[×＊*]/.test(t), D = /[÷]/.test(t);
   if ((A || S) && (M || D)) return 'mix';
