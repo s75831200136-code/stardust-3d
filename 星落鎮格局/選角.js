@@ -145,6 +145,7 @@ function cycleForm() {
   const h = byId(S.cur), ok = openForms(h);
   if (ok.length < 2) { const nx = FORMS[h.id].find(fm => !isOpen(h, fm)); toast(nx ? (prog(h.id).lv >= nx.lv ? `到勇者殿堂（H）挑戰「${nx.name}」的進化試煉` : `下一個形態「${nx.name}」：Lv ${nx.lv} 後挑戰進化試煉`) : '這位勇者目前只有一套外觀'); return; }
   const i = ok[(ok.indexOf(formIdx(h)) + 1) % ok.length]; S.form[h.id] = i; save();
+  { let el = document.getElementById('outfitFlash'); if (!el) { el = document.createElement('div'); el.id = 'outfitFlash'; document.body.appendChild(el); } el.classList.remove('on'); void el.offsetWidth; el.classList.add('on'); }   // 換裝：1 秒閃光（問卷）
   wearForm(h, `🛡 換上「${FORMS[h.id][i].name}」`);
 }
 window.__FORM = { cycle: cycleForm };
@@ -238,6 +239,20 @@ css.textContent = `
 #heroChip b{color:#ffe27a}
 #evoFx{position:fixed;inset:0;z-index:400;pointer-events:none;display:flex;flex-direction:column;align-items:center;justify-content:center;opacity:0;font-family:'Microsoft JhengHei',sans-serif;background:radial-gradient(circle,#ffe27a66 0%,#ffcf4a22 35%,transparent 70%)}
 #evoFx.on{animation:evo 2.6s ease-out forwards}
+#hall.cine .info,#hall.cine .tabs,#hall.cine .top,#hall.cine .arr,#hall.cine .back{opacity:0!important;pointer-events:none!important;transition:opacity .4s}
+#evoCine{position:fixed;inset:0;z-index:420;pointer-events:none;font-family:'Microsoft JhengHei',sans-serif}
+#evoCine .fl{position:absolute;inset:0;background:#fff;opacity:0}
+#evoCine .skip{position:absolute;right:18px;bottom:18px;pointer-events:auto;font:bold 15px 'Microsoft JhengHei',sans-serif;color:#fff;background:#0008;border:1px solid #fff6;border-radius:20px;padding:7px 16px;cursor:pointer}
+#evoCine .card{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;align-items:center;opacity:0}
+#evoCine .card.on{animation:cineCard 1.6s cubic-bezier(.2,1.4,.4,1) forwards}
+#evoCine .card i{font-style:normal;font-size:20px;font-weight:900;letter-spacing:10px;color:#fff;text-shadow:0 0 10px var(--c),0 2px 4px #000}
+#evoCine .card b{font-size:64px;font-weight:900;letter-spacing:10px;line-height:1.15;background:linear-gradient(#fff,var(--c) 55%,#fff6d0);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 16px var(--c)) drop-shadow(0 4px 4px #000c)}
+#evoCine .card span{margin-top:4px;font-size:22px;font-weight:bold;color:#fff;text-shadow:0 0 12px var(--c),0 2px 4px #000}
+#evoCine .bar{position:absolute;left:0;right:0;height:13vh;background:#000;transition:transform .5s}#evoCine .bar.t{top:0;transform:translateY(-100%)}#evoCine .bar.b{bottom:0;transform:translateY(100%)}#evoCine.on .bar{transform:none}
+@keyframes cineCard{0%{opacity:0;transform:translateY(-50%) scale(2.2)}35%{opacity:1;transform:translateY(-50%) scale(1)}100%{opacity:1;transform:translateY(-50%) scale(1.04)}}
+@media (max-width:720px){#evoCine .card b{font-size:40px;letter-spacing:5px}#evoCine .card i{font-size:15px;letter-spacing:6px}#evoCine .card span{font-size:16px}}
+#outfitFlash{position:fixed;inset:0;z-index:300;pointer-events:none;background:radial-gradient(circle,#fff 0%,#fff8 30%,transparent 70%);opacity:0}
+#outfitFlash.on{animation:ofl 1s ease-out forwards}@keyframes ofl{0%{opacity:0}15%{opacity:1}100%{opacity:0}}
 #evoFx b{font-size:54px;font-weight:900;letter-spacing:8px;background:linear-gradient(#fff6c8,#ffd45a 50%,#c98a1a);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 18px #ffcf4a) drop-shadow(0 4px 4px #000a)}
 #evoFx span{margin-top:6px;font-size:24px;font-weight:bold;color:#fff;text-shadow:0 0 12px #ffcf4a,0 2px 4px #000}
 @keyframes evo{0%{opacity:0;transform:scale(.6)}15%{opacity:1;transform:scale(1.08)}25%{transform:scale(1)}80%{opacity:1}100%{opacity:0}}
@@ -472,6 +487,87 @@ function play(s, n, fade = 0.25) {
   a.reset().fadeIn(fade).play(); if (s.cur && s.act[s.cur]) s.act[s.cur].fadeOut(fade); s.cur = n;
   if (n === s.h.act.clip && s.h.act.from) a.time = s.h.act.from;
 }
+// ── 變身動畫（2026-12-23 yi 問卷）：光柱＋法陣＋鏡頭繞一圈＋大字卡；第 2～5 階 2／3／3／5 秒；可略過
+// 每位勇者顏色、粒子不同；第 2 階霧白＋自己的顏色、第 3 階自己的代表色、第 4 階全金、第 5 階七彩
+// 音樂：有 ../音樂/變身_勇者id.mp3（Suno）就放，沒有就用合成音效
+const CINE_DUR = [0, 2, 3, 3, 5];
+const HERO_COL = { sword: 0x5a9aff, mage: 0xb07aff, knight: 0xbcd6f0, assassin: 0xb05aff, archer: 0x5ae89a, berserker: 0xff5a3a };
+const TIER_TXT = ['', '第 二 階 ・ 霧 嶺', '第 三 階 ・ 晨 星', '第 四 階 ・ 星 冠', '第 五 階 ・ 天 璇'];
+const PART_SHAPE = { sword: '✦', mage: '✧', knight: '◆', assassin: '☾', archer: '➶', berserker: '✹' };
+let CINE = null;
+const whiteBeam = (() => { const c = document.createElement('canvas'); c.width = 4; c.height = 128; const x = c.getContext('2d'), g = x.createLinearGradient(0, 0, 0, 128);
+  g.addColorStop(0, '#fff0'); g.addColorStop(0.6, '#fff3'); g.addColorStop(1, '#fffc'); x.fillStyle = g; x.fillRect(0, 0, 4, 128); return new THREE.CanvasTexture(c); })();
+const glyphTex = {};
+function glyph(ch) { return glyphTex[ch] ||= (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d');
+  x.font = 'bold 52px serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#fff'; x.shadowColor = '#fff'; x.shadowBlur = 10; x.fillText(ch, 32, 34); return new THREE.CanvasTexture(c); })(); }
+const add = o => { o.material.transparent = true; o.material.blending = THREE.AdditiveBlending; o.material.depthWrite = false; o.material.fog = false; return o; };
+const cineG = new THREE.Group(); cineG.visible = false; S3.add(cineG);
+const cDisk = add(new THREE.Mesh(new THREE.CircleGeometry(1, 64), new THREE.MeshBasicMaterial({ map: RT, side: THREE.DoubleSide }))); cDisk.rotation.x = -Math.PI / 2; cDisk.position.y = 0.06;
+const cDisk2 = add(new THREE.Mesh(new THREE.RingGeometry(0.82, 1, 6, 1), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }))); cDisk2.rotation.x = -Math.PI / 2; cDisk2.position.y = 0.08;
+const cPillar = add(new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 16, 40, 1, true), new THREE.MeshBasicMaterial({ map: whiteBeam, side: THREE.DoubleSide }))); cPillar.position.y = 8;
+const cCore = add(new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, 16, 16, 1, true), new THREE.MeshBasicMaterial({ map: whiteBeam, side: THREE.DoubleSide }))); cCore.position.y = 8;
+const cWave = add(new THREE.Mesh(new THREE.RingGeometry(0.9, 1, 64), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }))); cWave.rotation.x = -Math.PI / 2; cWave.position.y = 0.1;
+const CP = 180, cpPos = new Float32Array(CP * 3), cpSeed = [...Array(CP)].map(() => ({ a: Math.random() * 7, r: 1.2 + Math.random() * 1.8, y: Math.random() * 5, v: 0.6 + Math.random() * 1.2 }));
+const cpGeo = new THREE.BufferGeometry(); cpGeo.setAttribute('position', new THREE.BufferAttribute(cpPos, 3));
+const cParts = add(new THREE.Points(cpGeo, new THREE.PointsMaterial({ size: 0.32, map: DOT })));
+cineG.add(cDisk, cDisk2, cPillar, cCore, cWave, cParts);
+const cLight = new THREE.PointLight(0xffffff, 0, 9); cineG.add(cLight);
+const cineEl = document.createElement('div'); cineEl.id = 'evoCine'; cineEl.style.display = 'none';
+cineEl.innerHTML = '<div class="bar t"></div><div class="bar b"></div><div class="fl"></div><div class="card"><i></i><b></b><span></span></div><button class="skip">略過 ⏭</button>'; document.body.appendChild(cineEl);
+cineEl.querySelector('.skip').onclick = () => { if (CINE) CINE.t = Math.max(CINE.t, CINE.D); };
+let AC = null;
+function cineSound(id, D) {
+  const a = new Audio(`../音樂/變身_${id}.mp3`); a.volume = 0.8;
+  a.play().then(() => { CINE && (CINE.audio = a); }).catch(() => { try {   // 還沒有 Suno 音樂 → 合成：上升音＋換裝時的和弦
+    AC ||= new AudioContext(); const t0 = AC.currentTime, o = AC.createOscillator(), g = AC.createGain();
+    o.type = 'sawtooth'; o.frequency.setValueAtTime(110, t0); o.frequency.exponentialRampToValueAtTime(880, t0 + D * 0.55);
+    g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.05, t0 + D * 0.5); g.gain.exponentialRampToValueAtTime(0.0001, t0 + D * 0.56);
+    o.connect(g).connect(AC.destination); o.start(t0); o.stop(t0 + D * 0.6);
+    for (const [i, fr] of [523.3, 659.3, 784, 1046.5].entries()) { const o2 = AC.createOscillator(), g2 = AC.createGain(), ts = t0 + D * 0.55 + i * 0.05;
+      o2.type = 'triangle'; o2.frequency.value = fr; g2.gain.setValueAtTime(0.0001, ts); g2.gain.exponentialRampToValueAtTime(0.09, ts + 0.03); g2.gain.exponentialRampToValueAtTime(0.0001, ts + 1.8);
+      o2.connect(g2).connect(AC.destination); o2.start(ts); o2.stop(ts + 2); }
+  } catch {} });
+}
+function evoCine(s, fm, k) {
+  const D = CINE_DUR[k] || 3, base = new THREE.Color(HERO_COL[s.h.id] || 0xffe27a);
+  const col = k === 4 ? new THREE.Color(0xffd040) : k === 2 ? base.clone().lerp(new THREE.Color(0xeef4ff), 0.55) : base;
+  fetch(`../模型/角色/${encodeURIComponent(fm.f)}.glb`).catch(() => {});   // 先載，換裝那一刻比較快
+  CINE = { s, fm, k, D, t: 0, col, swapped: false, a0: Math.atan2(F.x - s.x, F.z - s.z) };
+  cParts.material.map = glyph(PART_SHAPE[s.h.id] || '✦'); cParts.material.needsUpdate = true;
+  cineG.position.set(s.x, 0, s.z); cineG.visible = true; hall.classList.add('cine'); halo.visible = beam.visible = sparks.visible = false;
+  for (const o of slots) if (o !== s && o.g) o.g.visible = false;   // 鏡頭繞圈時旁邊的勇者會擋住 → 先藏起來
+  const card = cineEl.querySelector('.card'); card.classList.remove('on'); card.style.setProperty('--c', '#' + col.getHexString());
+  card.querySelector('i').textContent = TIER_TXT[k] || ''; card.querySelector('b').textContent = fm.name; card.querySelector('span').textContent = `${s.h.icon} ${s.h.name} 形態進化！`;
+  cineEl.style.display = 'block'; requestAnimationFrame(() => cineEl.classList.add('on')); cineSound(s.h.id, D);
+}
+function cineUpdate(dt, w, hh) {
+  const C = CINE; if (!C) return false; C.t += dt;
+  const { s, D, k } = C, p = Math.min(1, C.t / D), sw = 0.55, H = 2.6 * 1.12, rainbow = k === 4 ? new THREE.Color().setHSL((C.t * 0.6) % 1, 0.85, 0.65) : null;
+  const col = rainbow || C.col;
+  if (!C.swapped && p >= sw) { C.swapped = true; loadSlot(s); const fl = cineEl.querySelector('.fl'); fl.style.transition = 'none'; fl.style.opacity = '1'; requestAnimationFrame(() => { fl.style.transition = 'opacity .7s'; fl.style.opacity = '0'; }); cineEl.querySelector('.card').classList.add('on'); }
+  // 鏡頭：繞勇者一圈（越來越近、略微抬高）；全螢幕取景
+  cam.aspect = w / hh; cam.setViewOffset(w, hh, 0, 0, w, hh);
+  const e = p * p * (3 - 2 * p), ang = C.a0 + e * Math.PI * 2, r = (k === 4 ? 8.4 - 3.4 * e : 8 - 2 * e) * Math.max(1, 1.3 / cam.aspect);
+  cam.position.set(s.x + Math.sin(ang) * r, H * 0.5 + 0.6 + Math.sin(p * Math.PI) * 1.4, s.z + Math.cos(ang) * r);
+  look.set(s.x, H * 0.5, s.z); cam.lookAt(look);
+  // 法陣：轉著長大；光柱：前半慢慢升起，換裝那刻爆開
+  const build = Math.min(1, p / sw), after = Math.max(0, (p - sw) / (1 - sw));
+  cDisk.scale.setScalar(0.3 + 2.4 * Math.min(1, build * 1.5)); cDisk.rotation.z += dt * (1 + build * 5); cDisk.material.color.copy(col); cDisk.material.opacity = 0.9 * (1 - after * 0.6);
+  cDisk2.scale.setScalar(0.5 + 2.6 * build); cDisk2.rotation.z -= dt * 3; cDisk2.material.color.copy(col); cDisk2.material.opacity = 0.8 * (1 - after);
+  const pw = p < sw ? 0.3 + build * 0.7 : 1.8 - after * 1.2; cPillar.scale.set(pw, 1, pw); cPillar.material.color.copy(col); cPillar.material.opacity = p < sw ? build * 0.7 : 0.9 * (1 - after);
+  cCore.scale.set(pw, 1, pw); cCore.material.opacity = p < sw ? build * 0.5 : 1 - after;
+  cWave.visible = p >= sw; cWave.scale.setScalar(1 + after * 9); cWave.material.color.copy(col); cWave.material.opacity = 1 - after;
+  cParts.material.color.copy(col);
+  for (let i = 0; i < CP; i++) { const q = cpSeed[i]; q.y += q.v * dt * (1 + build * 2); if (q.y > 6) q.y = 0; const rr = p < sw ? q.r * (1 - build * 0.6) : q.r * (0.4 + after * 3); const a = q.a + C.t * (1.5 + build * 4);
+    cpPos.set([Math.cos(a) * rr, q.y, Math.sin(a) * rr], i * 3); }
+  cpGeo.attributes.position.needsUpdate = true;
+  cLight.color.copy(col); cLight.position.set(0, 2, 0); cLight.intensity = p < sw ? build * 30 : 30 * (1 - after);
+  if (p < sw) for (const mt of s.mats || []) mt.color.multiplyScalar(1 + build * 1.8);   // 勇者全身發亮
+  if (p >= 1) {   // 結束：卡片多留一下
+    C.end = (C.end || 0) + dt; if (C.end > 0.9) { CINE = null; cineG.visible = false; hall.classList.remove('cine'); halo.visible = beam.visible = sparks.visible = true; for (const o of slots) if (o.g) o.g.visible = true; cineEl.classList.remove('on'); setTimeout(() => { if (!CINE) cineEl.style.display = 'none'; }, 500); C.audio?.pause(); }
+  }
+  return true;
+}
 function showOff(s) {   // 被選中時秀一次招式
   if (!s.g) return; if (s.h.id === 'sword') { s.shown = clk.elapsedTime; if (s.act.flourish) play(s, 'flourish', 0.3); return; }   // 轉劍會砍到自己 → 暫停，等 Tripo 生成耍劍動作 play(s, s.h.act.clip, 0.15);
   clearTimeout(s.tEnd); if (s.h.act.end) s.tEnd = setTimeout(() => play(s, 'idle'), s.h.act.end + 400);
@@ -500,7 +596,7 @@ function render() {
   $('.go').onclick = enter;
   $('.forms').onclick = e => { const b = e.target.closest('.evo'); if (!b) return; const i = +b.dataset.f, fm = FORMS[h.id][i];
     import('./進化試煉.js').then(m => m.openTrial({ hero: h, form: fm, k: i, lv: prog(h.id).lv, needLv: fm.lv, onFail: render,
-      onPass: () => { S.evo[h.id] = i; S.form[h.id] = i; save(); if (h.id === S.cur && inGame) wearForm(h); const sl = slots.find(x => x.h === h); if (sl) loadSlot(sl); render(); evoFx('✨ 形態進化！', `${h.name} → ${fm.name}`); } })); };
+      onPass: () => { S.evo[h.id] = i; S.form[h.id] = i; save(); if (h.id === S.cur && inGame) wearForm(h); const sl = slots.find(x => x.h === h); render(); if (sl?.g) evoCine(sl, fm, i); else { if (sl) loadSlot(sl); evoFx('✨ 形態進化！', `${h.name} → ${fm.name}`); } } })); };
   $('.stats').onclick = e => { const r = e.target.closest('.row'); if (!r) return; $('.stats').querySelectorAll('.row').forEach(x => x.classList.toggle('pk', x === r));
     $('.stip').innerHTML = `<b style="color:#ffe27a">${r.querySelector('span').textContent}</b>：${r.title}`; };
 }
@@ -580,6 +676,7 @@ function loop() {
   }
   // 左右箭頭貼在空白區兩側
   const ak = `${fa.x}|${fa.w}|${fa.y}|${fa.h}`;
+  if (cineUpdate(dt, w, hh)) { R.render(S3, cam); return; }
   if (ak !== arrKey) { arrKey = ak; const [l, r] = hall.querySelectorAll('.arr'), cy = fa.y + fa.h * 0.5 + 'px';
     l.style.left = fa.x + 14 + 'px'; l.style.top = cy; r.style.left = fa.x + fa.w - 64 + 'px'; r.style.right = 'auto'; r.style.top = cy; }
   R.render(S3, cam);
@@ -614,4 +711,4 @@ if (S.intro && /[?&]from=/.test(location.search)) {   // 從森林、草原回�
   const go = () => S.intro ? openHall(false) : playIntro(() => openHall(false));
   import('./片頭.js').then(m => m.playOpening(go)).catch(go);
 }
-window.__HEROSEL = { HEROES, S, FORMS, playIntro, apply, openHall, gainExp, pick, enter, slots, cycleForm, snap: () => { snap = true; } };   // 測試用
+window.__HEROSEL = { HEROES, S, FORMS, evoCine, curForm, playIntro, apply, openHall, gainExp, pick, enter, slots, cycleForm, snap: () => { snap = true; } };   // 測試用
