@@ -156,6 +156,9 @@ async function renderParent() {
       ? `<p class="hint" style="margin-top:12px">固定在：</p><div class="presets">${['1 很簡單', '2 簡單', '3 普通', '4 難', '5 最難'].map((n, i) => `<button data-df="${i + 1}" class="${(s.diffFix || 3) === i + 1 ? 'on' : ''}">${n}</button>`).join('')}</div>`
       : `<p class="hint" style="margin-top:12px">再微調：</p><div class="presets">${[[-2, '簡單 2 級'], [-1, '簡單 1 級'], [0, '不調整'], [1, '難 1 級'], [2, '難 2 級']].map(([v, n]) => `<button data-ds="${v}" class="${(s.diffShift | 0) === v ? 'on' : ''}">${n}</button>`).join('')}</div>`}
     <p class="hint" style="margin-top:10px">目前：${diffNow(s)}</p></section>
+  <section><h2>錯題必回</h2><p class="hint">答錯的題，隔幾隻魔物一定再考一次；再考答對才算過關，又答錯就再排一次。每隻魔物最多插 1 題。</p>
+    <div class="presets">${[[0, '關閉'], [1, '隔 1 隻'], [2, '隔 2 隻'], [3, '隔 3 隻'], [4, '隔 4 隻'], [5, '隔 5 隻']].map(([v, n]) => `<button data-rg="${v}" class="${(s.retryGap ?? 3) === v ? 'on' : ''}">${n}</button>`).join('')}</div>
+    <p class="hint" style="margin-top:10px">${(s.retryGap ?? 3) ? `例：第 1 隻答錯 → 第 ${(s.retryGap ?? 3) + 2} 隻一定再考這題。` : '目前關閉：答錯的題只是比較常出現，不保證什麼時候再考。'}　等待重考：${QE.retryList().length} 題</p></section>
 
   <section><h2>快速模式</h2><p class="hint">一鍵套用；下面的細項可以再微調。</p>${presetHTML(s)}</section>
 
@@ -195,6 +198,7 @@ async function renderParent() {
   bindPresets();
   main.querySelectorAll('[data-dm]').forEach(b => b.onclick = () => { QE.setSettings({ diffMode: b.dataset.dm }); render(); });
   main.querySelectorAll('[data-df]').forEach(b => b.onclick = () => { QE.setSettings({ diffFix: +b.dataset.df }); render(); });
+  main.querySelectorAll('[data-rg]').forEach(b => b.onclick = () => { QE.setSettings({ retryGap: +b.dataset.rg }); render(); });
   main.querySelectorAll('[data-ds]').forEach(b => b.onclick = () => { QE.setSettings({ diffShift: +b.dataset.ds }); render(); });
   main.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { QE.setSettings({ grade: +b.dataset.g }); render(); });
   const sl = (id, key, fmt) => { const el = $('#' + id), o = $('#' + id + 'o'); const show = () => o.textContent = fmt(+el.value); show();

@@ -24,7 +24,8 @@ const DEFAULTS = {
   grade: 2,             // 目前年級（題庫依年級載入）
   diffMode: 'auto',     // 題目難度（2026-12-23 yi：隨時要能改）：auto 跟著魔物目前等級／map 看魔物原本等級（草原易、森林難）／fixed 固定
   diffFix: 3,           // fixed 時的難度 1~5
-  diffShift: 0          // auto／map 時再加減幾級（-2~+2）
+  diffShift: 0,         // auto／map 時再加減幾級（-2~+2）
+  retryGap: 3           // 錯題必回（2026-12-23 yi）：答錯的題隔幾隻魔物一定再考一次（0 = 關閉）
 };
 function loadS() { try { return Object.assign({}, DEFAULTS, JSON.parse(store.getItem(SKEY)) || {}); } catch (e) { return { ...DEFAULTS }; } }
 let S;
@@ -113,6 +114,7 @@ function record(q, ok, ms = 0, src = '') {
     const u = D.u[q.unit], slow = u && u.ms && ms > u.ms * 3;          // 答對但想很久（超過平常 3 倍）→ 不升盒，再練一次
     if (!slow) s.box = Math.min(5, s.box + 1);
   } else { s.w++; s.box = 0; }
+  retryMark(q, ok);
   const u = D.u[q.unit] ||= { subj: q.subj, n: 0, c: 0, r: [], ms: 0 };
   u.n++; if (ok) u.c++;
   u.r.push(ok ? 1 : 0); if (u.r.length > UNIT_WINDOW) u.r.shift();
@@ -121,6 +123,25 @@ function record(q, ok, ms = 0, src = '') {
   if (D.log.length > LOG_MAX) D.log.splice(0, D.log.length - LOG_MAX);
   save();
   import('./每日委託.js').then(m => m.onAnswer(q, ok)).catch(() => {});   // 每日委託：答題進度
+}
+// ── 錯題必回：答錯 → 隔 retryGap 隻魔物一定再考；再考答對才移出名單，又錯就重新排隊 ──
+// D.bn = 第幾場戰鬥；D.rq = [{ q: 題目, due: 第幾場要考 }]（存整題，連程式產生的數學題也能重考）
+function retryMark(q, ok) {
+  D.rq ||= []; const i = D.rq.findIndex(e => e.q.id === q.id);
+  if (i >= 0) D.rq.splice(i, 1);
+  if (!ok && (S.retryGap | 0) > 0) {
+    const { challenge, retry, ...qq } = q;
+    D.rq.push({ q: qq, due: (D.bn || 0) + (S.retryGap | 0) + 1 });
+    if (D.rq.length > 30) D.rq.shift();
+  }
+}
+// 每場戰鬥開始呼叫一次：場次 +1，回傳一題到期的錯題（沒有就 null）；每場最多 1 題
+function retryTake(opt = {}) {
+  D.bn = (D.bn || 0) + 1; D.rq ||= [];
+  const e = D.rq.find(e => e.due <= D.bn && (!opt.subj || [].concat(opt.subj).includes(e.q.subj)));
+  if (!e) { save(); return null; }
+  e.due = D.bn + 1;   // 這場沒作答（逃跑）就下一場再出；有作答時 record 會重新排或移出
+  save(); return { ...e.q, retry: true };
 }
 // 家長頁統計
 function report(now = Date.now()) {
@@ -165,6 +186,6 @@ function diffFor(lv = 1, lv0 = lv, boss = false) {
 function settings() { return JSON.parse(JSON.stringify(S)); }
 function setSettings(patch) { S = Object.assign({}, S, patch); applyS(); try { store.setItem(SKEY, JSON.stringify(S)); } catch (e) { } }
 function resetSettings() { S = { ...DEFAULTS }; applyS(); try { store.setItem(SKEY, JSON.stringify(S)); } catch (e) { } }
-const QE = { pick, draw, diffFor, loadBank, GRADE_FILE, record, report, weight, unitMult, settings, setSettings, resetSettings, DEFAULTS, KEY, SKEY, data: () => D, reset: () => { D = { v: 1, q: {}, u: {}, log: [] }; save(); }, reload: () => { D = load(); } };
+const QE = { pick, draw, diffFor, retryTake, retryList: () => (D.rq || []).slice(), battleNo: () => D.bn || 0, loadBank, GRADE_FILE, record, report, weight, unitMult, settings, setSettings, resetSettings, DEFAULTS, KEY, SKEY, data: () => D, reset: () => { D = { v: 1, q: {}, u: {}, log: [] }; save(); }, reload: () => { D = load(); } };
 if (typeof window !== 'undefined') window.QE = QE;
 export default QE;

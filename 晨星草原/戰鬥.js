@@ -391,6 +391,7 @@ async function passage(id) { PASSAGES ||= (await import('../資料/題庫/閱讀
 async function drawQuestions(type, n, lv = 1, boss = false, lv0 = lv) {
   const theme = THEME[type], diff = QE.diffFor(lv, lv0, boss);   // 難度由家長設定決定（出題設定頁：跟魔物等級／看地圖／固定）
   let qs = [];
+  const rq = QE.retryTake?.();   // 錯題必回：到期的錯題這場一定出（每場最多 1 題）
   if (theme) qs = await QE.draw(Math.ceil(n / 2), { subj: theme, diff });
   const rest = await QE.draw(n * 2, { diff });
   for (const q of rest) { if (qs.length >= n) break; if (!qs.some(x => x.id === q.id)) qs.push(q); }
@@ -400,6 +401,7 @@ async function drawQuestions(type, n, lv = 1, boss = false, lv0 = lv) {
   const hard = (await QE.draw(6, { diff: 5 })).filter(q => (q.diff ?? 3) >= cd && !q.words && !qs.some(x => x.id === q.id));
   const slots = [...Array(n).keys()].slice(2).sort(() => Math.random() - 0.5).slice(0, nc);   // 前兩題不放挑戰題
   for (const k of slots) qs[k] = { ...(Math.random() < 0.6 || !hard.length ? GEN.make(cd) : hard.shift()), challenge: true };
+  if (rq) { const j = qs.findIndex(x => x.id === rq.id); if (j >= 0) qs.splice(j, 1); else qs.splice(1, 1); qs.splice(Math.min(1, qs.length), 0, rq); }
   return qs;
 }
 
