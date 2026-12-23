@@ -1891,6 +1891,12 @@ addEventListener('keydown', e => { if (e.code === 'KeyF' && !e.repeat) isFS() ? 
   sync();
   // 音樂突然不見的保險（2026-12-23）：iPad 播影片或其他聲音時，系統會把背景音樂暫停且不會自己接回來 → 每 2 秒檢查，該播卻停了就接回
   setInterval(() => { if (!started || muted || document.hidden || !winM.paused || (inBattle && won)) return; const a = inBattle ? fight : field; if (a.ready && a.paused) want(); }, 2000);
+  // iPad 規定：音樂要在「手指點螢幕的那一下」才准開始播。戰鬥音樂第一次播放是碰到魔物時（沒有點螢幕）→ 被擋掉、整場沒音樂（2026-12-23）
+  // 解法：①點螢幕時先把還沒播過的音樂靜音試播一下，讓 iPad 放行；②之後每點一下（例如點答案）都檢查，該播沒播就在這一下接回
+  const unlock = () => { for (const a of [field, fight, winM]) { if (a.unlocked || (a !== winM && !a.ready)) continue; a.unlocked = true; if (!a.paused) continue;
+      a.muted = true; const p = a.play(); if (p && p.then) p.then(() => { a.pause(); a.muted = false; want(); }).catch(() => { a.muted = false; a.unlocked = false; }); else a.muted = false; } };
+  const tapFix = () => { started = true; unlock(); if (muted || document.hidden || !winM.paused || (inBattle && won)) return; const a = inBattle ? fight : field; if (a.ready && a.paused) want(); };
+  for (const ev of ['pointerdown', 'touchend', 'click']) addEventListener(ev, tapFix, true);
 })();
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.getRegistrations().then(rs => Promise.all(rs.filter(r => /星落鎮格局\/$/.test(decodeURIComponent(r.scope))).map(r => r.unregister()))).catch(() => {}).finally(() => navigator.serviceWorker.register('../sw.js', { scope: '../' }));   // v258：離線快取改由最上層管全部畫面（模型存檔更新也不刪）
