@@ -835,8 +835,10 @@ const texLoader = new THREE.TextureLoader(), ATLAS = {};
 const MONS = [];
 const SHADOW_TEX = glowTex('rgba(0,0,0,.45)', 'rgba(0,0,0,.3)');
 for (const [type, x, z, lv] of MON_SPAWNS) {
-  const T = MON_TYPES[type]; ATLAS[type] ||= texLoader.load(`../模型/晨星草原/怪物/${encodeURIComponent(type)}_待機.webp`, t => t.colorSpace = THREE.SRGBColorSpace);
+  const T = MON_TYPES[type]; ATLAS[type] ||= texLoader.load(`../模型/晨星草原/怪物/${encodeURIComponent(type)}_待機.webp`, t => { t.colorSpace = THREE.SRGBColorSpace; for (const c of t.userData.clones || []) c.needsUpdate = true; });
+  // 2026-12-23：圖還沒下載完就 clone → 每一幀都噴「no image data」警告。改成先不上傳，圖到了再通知每個 clone
   const tex = ATLAS[type].clone(); tex.colorSpace = THREE.SRGBColorSpace; tex.repeat.set(1 / 6, 1 / 3);
+  if (!ATLAS[type].image) { tex.version = 0; (ATLAS[type].userData.clones ||= []).push(tex); }
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, alphaTest: 0.35 })); sp.center.set(0.5, 0.02); sp.scale.set(T.h * T.asp, T.h, 1); scene.add(sp);
   const sh = new THREE.Mesh(new THREE.CircleGeometry(T.h * 0.32, 16), new THREE.MeshBasicMaterial({ map: SHADOW_TEX, transparent: true, depthWrite: false })); sh.rotation.x = -Math.PI / 2; scene.add(sh);
   const lb = label(`Lv${lv} ${type}`, x, 0, z, '#ffffff', 0.55), ex = label('❗', x, 0, z, '#ff5a3a', 0.7); ex.visible = false;
