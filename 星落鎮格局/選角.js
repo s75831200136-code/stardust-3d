@@ -447,7 +447,7 @@ let sel = Math.max(0, HEROES.findIndex(h => h.id === S.cur)), loaded = 0;
 const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
 let started = false;
 function loadStage() {
-  if (!started) { started = true; slots.forEach(loadSlot); return; }
+  if (!started) { started = true; slots.forEach(s => loadSlot(s)); return; }   // 2026-12-23 修：forEach 會把「第幾個」當第二個參數傳進去，被當成指定形態 → 第 2～6 位勇者載入 undefined.glb、殿堂台上空的（iPad 殿堂沒勇者的原因）
   for (const s of slots) if (s.file && s.file !== fkey(curForm(s.h))) loadSlot(s);   // 進化或換形態後，殿堂也換新外觀
 }
 function loadSlot(s, fmOver) {
