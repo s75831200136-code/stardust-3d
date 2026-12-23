@@ -1,7 +1,8 @@
 // ════════ 3D 戰鬥舞台：側面鏡頭、3D 勇者衝刺揮劍、技能真的飛過去打中魔物 ════════
 // 魔物目前用舊版待機動畫圖（立體看板），星焰獅王用 3D 模型；之後有 Tripo 魔物模型就換掉
 import * as THREE from 'three';
-import { applyLook } from '../資料/形態換色.js';   // 其他勇者第 2、4 階換色外觀（2026-12-23）
+import { applyLook } from '../資料/形態換色.js';
+import { formTier } from '../資料/勇者能力.js';   // 目前穿第幾階形態（形態專屬招式用）   // 其他勇者第 2、4 階換色外觀（2026-12-23）
 import { GLTFLoader } from '../模型/three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from '../模型/three/examples/jsm/libs/meshopt_decoder.module.js';
 
@@ -18,6 +19,75 @@ const MON = {   // h＝高度、col＝招式顏色、melee＝近身撲擊（否�
 };
 const ATK_STYLE = { 草露史萊姆: 'bounce', 裂影狼: 'claw', 岩甲龜: 'quake', 疾風翼獸: 'gust', 裂晶算獸: 'shard', 墨焰詩魄: 'lob', 幻音翼龍: 'sonic' };   // 各魔物招式
 const HX = -3.1, MX = 3.1;
+
+// ════════ 形態專屬招式（2026-12-23 yi 問卷：每個形態用自己的招式和特效）════════
+// 素材在 模型/形態技能/（模型房間交件）：動作檔只有骨架＋一個動作；特效圖黑底，用加法混合疊上去
+// t0＝從動作第幾秒開始播、peak＝出招瞬間（交件紀錄的「最激烈」時間）、ts＝播放速度；kind＝打法
+// 總傷害不變：連擊 tier 下就呼叫 tier 次 onHit（跟原本的普攻一樣，只是長相不同）
+const FORM_SKILL = {
+  mage: {
+    2: { fx: 'mage_t2_effect_霧星彈' },   // 第 2 階：沿用施法動作，光彈換成霧星彈
+    3: { glb: 'mage_t3_晨星法陣', fx: 'mage_t3_effect_晨星法陣', t0: 0, peak: 0.2, ts: 1.0, kind: 'circle' },
+    4: { glb: 'mage_t4_星冠流星雨', fx: 'mage_t4_effect_金色流星', t0: 1.5, peak: 2.7, ts: 1.4, kind: 'meteor' },
+    5: { glb: 'mage_t5_天璇星河爆', fx: 'mage_t5_effect_星河爆', t0: 0.4, peak: 2.8, ts: 1.6, kind: 'galaxy' },
+  },
+};
+let FS = null;   // 這一場勇者形態的專屬招式（makeHero 時決定）
+function formSkill() { const id = LOOK.id || 'sword'; return FORM_SKILL[id]?.[formTier(id) + 1] || null; }
+const fxTex = {};
+function fxMat(name, col = 0xffffff, Mat = THREE.SpriteMaterial) {
+  const map = fxTex[name] ||= (() => { const t = texL.load(`../模型/形態技能/${encodeURIComponent(name)}.webp`); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+  return new Mat({ map, color: col, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, ...(Mat === THREE.SpriteMaterial ? {} : { side: THREE.DoubleSide, depthTest: false }) });
+}
+const fxSprite = (name, s, col) => { const sp = new THREE.Sprite(fxMat(name, col)); sp.scale.setScalar(s); return sp; };
+const fxPlane = (name, col) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), fxMat(name, col, THREE.MeshBasicMaterial)); m.rotation.x = -Math.PI / 2; m.renderOrder = 5; return m; };
+function playForm() {   // 播形態動作，回傳離出招還有幾毫秒
+  const A = heroAnim, a = A?.act.form; if (!a || !FS) return 0;
+  a.reset(); a.time = FS.t0 || 0; a.timeScale = FS.ts || 1; a.fadeIn(0.08).play(); if (A.cur && A.cur !== 'form') A.act[A.cur]?.fadeOut(0.08); A.cur = 'form';
+  return Math.max(0, (FS.peak - (FS.t0 || 0)) / (FS.ts || 1) * 1000);
+}
+function screenFlash(col = '#fff', ms = 380) { const d = document.createElement('div'), r = cv.getBoundingClientRect();
+  d.style.cssText = `position:fixed;pointer-events:none;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;background:${col};opacity:.85;transition:opacity ${ms}ms ease-out;z-index:5`;
+  cv.after(d); requestAnimationFrame(() => requestAnimationFrame(() => d.style.opacity = '0')); setTimeout(() => d.remove(), ms + 60); }
+async function formAttack(onHit, tier) {
+  const h = hero, K = FS?.kind, V = THREE.Vector3; if (!K || !mon) return false;
+  h.userData.busy = true; const wt = playForm(), hit = (big) => { hurt(mon, big ? 1.6 : 1); onHit?.(); if (big) knock(1.1); shake = big ? 0.9 : 0.5; hitStop(big ? 160 : 90); };
+  if (K === 'circle') {   // 晨星法陣：魔物腳下展開星陣，光柱一道道沖天
+    const col = 0x9af6ff, p = fxPlane(FS.fx, 0xffffff), mx = mon.position.x; p.position.set(mx, 0.08, 0); p.scale.setScalar(0.1); scene.add(p);
+    sfx('魔法', 0.9, 0.8); camAim = 0.7;
+    await tween(Math.max(0.45, wt / 1000), k => { const e = 1 - (1 - k) ** 3; p.scale.setScalar(0.1 + 4.4 * e); p.rotation.z = k * 1.6; });
+    for (let i = 0; i < tier; i++) { const big = i === tier - 1 && tier > 1, c = center(mon);
+      const pl = fxSprite(FS.fx, 1.2, big ? 0xffe8a0 : 0xffffff); pl.position.copy(c); scene.add(pl);
+      FX.push({ o: pl, life: 0.45, max: 0.45, upd: k => { pl.scale.set(1.2 + k * 2.5, 1.2 + k * 6, 1); pl.material.opacity = 1 - k; } });
+      spark(c, big ? 0xffe27a : col, big ? 44 : 30, big ? 11 : 9, 0.5); flashRing(c, big ? 0xffe27a : col, big ? 3.6 : 2.4); sfx('魔法', 0.8, 1.3 + i * 0.15); hit(big);
+      if (i < tier - 1) await wait(230); }
+    FX.push({ o: p, life: 0.5, max: 0.5, upd: k => { p.material.opacity = 1 - k; p.rotation.z += 0.04; } });
+  } else if (K === 'meteor') {   // 星冠流星雨：天上落下一串金色流星，最後再追擊一顆大流星
+    sfx('魔法', 0.8, 0.7); camAim = 0.5;
+    await tween(Math.max(0.3, wt / 1000), k => { h.position.y = 0.3 * Math.sin(k * Math.PI); });
+    h.position.y = 0;
+    const n = 4 + tier * 2, hitIdx = new Set(); for (let k = 0; k < tier - 1; k++) hitIdx.add(Math.floor((k + 1) * n / tier) - 1);
+    const ps = [];
+    for (let i = 0; i < n; i++) { const c = center(mon), to = c.clone().add(new V((Math.random() - 0.5) * 1.6, (Math.random() - 0.3) * 1.2, (Math.random() - 0.5) * 1.2)),
+        from = to.clone().add(new V(3 + Math.random() * 1.5, 6 + Math.random() * 1.5, (Math.random() - 0.5) * 2)), m = fxSprite(FS.fx, 2 + Math.random() * 0.6);
+      ps.push(fly(m, from, to, 0.34, () => { spark(to, 0xffd040, 14, 6, 0.4); flashRing(to, 0xffe27a, 1.4); sfx('魔法', 0.5, 1.5 + Math.random() * 0.3); if (hitIdx.has(i)) hit(false); else shake = Math.max(shake, 0.25); }));
+      await wait(95); }
+    await Promise.all(ps); await wait(160);
+    { const to = center(mon), m = fxSprite(FS.fx, 5.2, 0xfff0b0); camPush = 1.6;   // 追擊：大流星
+      await fly(m, to.clone().add(new V(4.5, 9, 0)), to, 0.42, () => { screenFlash('rgba(255,220,120,.9)', 320); spark(to, 0xffd040, 64, 13, 0.7); flashRing(to, 0xffffff, 5); sfx('必殺', 0.9); hit(true); }); }
+  } else if (K === 'galaxy') {   // 天璇星河爆：鏡頭特寫勇者聚氣 → 魔物身上炸開一整片星河
+    sfx('魔法', 0.9, 0.55); let n = 0;
+    await tween(Math.max(0.6, wt / 1000), k => { camAim = -1.3; camPush = 3.2 * Math.min(1, k * 3);
+      if (++n % 3 === 0 && k < 0.85) { const a = Math.random() * Math.PI * 2, r = 2 + Math.random(); fly(glowBall(0xb48cff, 0.3 + Math.random() * 0.3), center(h, 1.4).add(new V(Math.cos(a) * r, (Math.random() - 0.3) * 2, Math.sin(a) * r)), center(h, 1.4), 0.3); } });
+    camAim = 1.2; camPush = 1.8; screenFlash('rgba(210,190,255,.95)', 420); sfx('必殺');
+    const c = center(mon), gx = fxSprite(FS.fx, 1); gx.position.copy(c); scene.add(gx);
+    FX.push({ o: gx, life: 1.1, max: 1.1, upd: k => { gx.scale.setScalar(1 + 8.5 * (1 - (1 - k) ** 3)); gx.material.rotation = -k * 2.2; gx.material.opacity = k < 0.6 ? 1 : (1 - k) / 0.4; } });
+    for (let i = 0; i < tier; i++) { const big = i === tier - 1;
+      spark(c, big ? 0xffffff : 0xb48cff, big ? 60 : 34, big ? 13 : 9, 0.6); flashRing(c, big ? 0xffffff : 0x9a7cff, big ? 5 : 3); hit(big);
+      if (i < tier - 1) await wait(200); }
+  }
+  await wait(380); play('idle', 0.2); camAim = 0; h.userData.busy = false; return true;
+}
 // 魔物待機個性（2026-12-22）：跟招式一致——史萊姆彈彈跳跳、狼壓低身體左右踱步、龜慢慢呼吸、翼獸快速振翅浮動、算獸偶爾抖晶刺、詩魄像火苗搖曳、翼龍大幅度盤旋
 function idleMove(m, t) {
   const b = m.userData.body, T = m.userData.T, s = m.userData.sty ??= ATK_STYLE[Object.keys(MON).find(k => MON[k] === T)] || '', f = T.fly || 0, S = Math.sin;
@@ -235,6 +305,9 @@ async function makeHero() {
   // 施法蓄力動作（2026-12-22 Tripo 替晨生成，骨架跟所有勇者對齊成同一套）：骨頭名稱全部對得上才掛上
   try { const ex = await loadChar('勇者_施法受擊'), bones = new Set(); gl.scene.traverse(o => o.isBone && bones.add(o.name));
     ex.animations.forEach(c => { if (!act[c.name] && c.tracks.every(t => bones.has(t.name.split('.')[0]))) act[c.name] = mixer.clipAction(c); }); } catch {}
+  // 形態專屬招式動作（2026-12-23）：骨頭名稱全部對得上才掛成 act.form（第 3、4 階骨架＝進階模型、第 5 階＝天璇模型）
+  FS = formSkill(); if (FS?.glb) try { const ex = await loadChar('../形態技能/' + FS.glb), bones = new Set(); gl.scene.traverse(o => o.isBone && bones.add(o.name));
+    const c = ex.animations[0]; if (c && c.tracks.every(t => bones.has(t.name.split('.')[0]))) { const a = mixer.clipAction(c); a.setLoop(THREE.LoopOnce); a.clampWhenFinished = true; act.form = a; } } catch {}
   let hip = null; gl.scene.traverse(o => { if (!hip && o.isBone && /hip|pelvis/i.test(o.name)) hip = o; });   // 動畫自帶根位移（Hip），每幀釘回原地
   const peak = act.slash ? attackPeak(gl.scene, act.slash) : null;
   heroAnim = { mixer, act, cur: null, hip, peak, raise: act.slash ? attackRaise(gl.scene, act.slash, peak) : null }; play('idle', 0);
@@ -540,13 +613,14 @@ const STAGE = {
     return { x: r.left + (p.x + 1) / 2 * r.width, y: r.top + (1 - p.y) / 2 * r.height }; },
   // 一般攻擊：衝過去揮劍
   async slash(onHit, tier = 1) {   // tier：連擊 5+ ＝十字雙斬、8+ ＝三連斬（最後一刀金色衝擊波）
+    if (FS?.kind && await formAttack(onHit, tier)) return;   // 形態專屬普攻（法師第 3～5 階…）
     if (LOOK.ranged) {   // 法師、弓手：站在原地施法／射擊，光彈飛過去
       hero.userData.busy = true; const shot = () => sfx(LOOK.id === 'archer' ? '放箭' : '魔法');
       const col = LOOK.color || 0x9ae8ff, arch = LOOK.id === 'archer';
       if (arch) await hop(HX - 1.3, 0.3, 0.9, -1); else await blink(HX + 2.2, col);   // 弓手後跳拉開、法師瞬移逼近
       play('slash', 0.06); await wait(SWING_MS + 40);
       for (let i = 0; i < tier; i++) { const big = i === 2, cc = big ? 0xffd040 : col; if (i) { play('slash', 0.04); await wait(SWING_MS); }
-        shot(); await fly(glowBall(cc, big ? 1.9 : 1.3), center(hero, 1.5), center(mon), 0.32, () => { spark(center(mon), cc, big ? 40 : 28, big ? 11 : 8); flashRing(center(mon), cc, big ? 3.4 : 2.2); hurt(mon, 1); onHit?.(); if (big) knock(0.8); shake = big ? 0.8 : 0.5; hitStop(big ? 140 : 80); }); }
+        shot(); await fly(FS?.fx && !FS.kind ? fxSprite(FS.fx, big ? 2.6 : 1.8, big ? 0xffe08a : 0xffffff) : glowBall(cc, big ? 1.9 : 1.3), center(hero, 1.5), center(mon), 0.32, () => { spark(center(mon), cc, big ? 40 : 28, big ? 11 : 8); flashRing(center(mon), cc, big ? 3.4 : 2.2); hurt(mon, 1); onHit?.(); if (big) knock(0.8); shake = big ? 0.8 : 0.5; hitStop(big ? 140 : 80); }); }
       await wait(300); play('idle', 0.2); if (arch) await hop(HX, 0.32, 0.5, 1); else await blink(HX, col); hero.userData.busy = false; return;
     }
     const h = hero, A = heroAnim?.act, toX = monFront() - 1.5;   // 停在魔物身體最前緣前方一步，不穿進身體

@@ -59,14 +59,14 @@ for (const h of HEROES) h.front = h.id === 'sword' ? 'N' : 'E';
 const FRONT_YAW = { S: 0, E: Math.PI / 2, N: Math.PI, W: -Math.PI / 2 };
 // ── 形態：等級到了自動進化外觀（之後防具階級也能解鎖：armor 欄位）──
 // main：三大形態（初始／進階／星神覺醒）；f 為 null＝模型還沒做（顯示製作中，等級到了也先維持上一個形態）
-const FORM_LV = { base: 1, adv: 30, god: 60 };
+const FORM_LV = { base: 1, adv: 20, god: 50 };   // 2026-12-23 yi 問卷：進化等級改成 Lv 10／20／35／50（原本 15／30／45／60）
 const FORMS = {
   sword: [
     { lv: 1, f: '勇者_動作', name: '星夜披風', main: '初始' },
-    { lv: 15, f: '勇者_霧嶺皮甲_動作', name: '霧嶺皮甲' },
-    { lv: 30, f: '勇者_晨星騎士鎧_動作', name: '晨星騎士鎧', main: '進階' },
-    { lv: 45, f: '勇者_星君星冠鎧_動作', name: '星君星冠鎧' },
-    { lv: 60, f: '勇者_天璇星神鎧_動作', name: '天璇星神鎧', main: '星神覺醒' }],
+    { lv: 10, f: '勇者_霧嶺皮甲_動作', name: '霧嶺皮甲' },
+    { lv: 20, f: '勇者_晨星騎士鎧_動作', name: '晨星騎士鎧', main: '進階' },
+    { lv: 35, f: '勇者_星君星冠鎧_動作', name: '星君星冠鎧' },
+    { lv: 50, f: '勇者_天璇星神鎧_動作', name: '天璇星神鎧', main: '星神覺醒' }],
 };
 // 其他 5 位：和晨一樣 5 階（2026-12-23 yi 定案方案 B）
 //   第 2 階霧嶺皮甲、第 4 階星君星冠鎧 = 換色＋肩甲／星冠（資料/形態換色.js），不用新模型
@@ -75,9 +75,9 @@ const TX_NAME = { mage: '星辰法師', knight: '鋼盾騎士', assassin: '月�
 const ADV = { mage: '星辰法師_進階_動作', knight: '鋼盾騎士_進階_動作', assassin: '月影刺客_進階_動作', archer: '疾風弓手_進階_動作', berserker: '狂焰鬥士_進階_動作' };   // 例：{ mage: '星辰法師_進階_動作' }
 for (const h of HEROES) FORMS[h.id] ||= [
   { lv: FORM_LV.base, f: h.f, name: '初始形態', main: '初始' },
-  { lv: 15, f: h.f, tint: 'leather', name: '霧嶺皮甲', armor: 1 },
+  { lv: 10, f: h.f, tint: 'leather', name: '霧嶺皮甲', armor: 1 },
   { lv: FORM_LV.adv, f: ADV[h.id] || null, name: '晨星騎士鎧', main: '進階', armor: 2 },
-  { lv: 45, f: ADV[h.id] || h.f, tint: 'gold', name: '星君星冠鎧', armor: 3 },
+  { lv: 35, f: ADV[h.id] || h.f, tint: 'gold', name: '星君星冠鎧', armor: 3 },
   { lv: FORM_LV.god, f: `勇者_${TX_NAME[h.id]}_天璇星神鎧_動作`, name: '天璇星神鎧', main: '星神覺醒', armor: 4 }];
 const fkey = fm => `${fm.f}|${fm.tint || ''}`;   // 同一個模型、不同換色也算不同外觀
 

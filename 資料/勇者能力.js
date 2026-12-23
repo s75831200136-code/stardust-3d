@@ -36,12 +36,17 @@ export function curHero() {
 }
 
 // 答題戰鬥用的倍率：只看「勇者特色」（基礎值 ÷ 100），等級成長另外由各地圖的等級公式負責，避免算兩次
+// 形態加成（2026-12-23 yi 問卷）：目前穿的形態每高一階，生命、攻擊、防禦 +3%（第 5 階 +12%）
+export function formTier(id = curHero().id) {
+  try { const S = JSON.parse(localStorage.getItem('stardust3d-heroes-v1')) || {}; return Math.max(0, Math.min(4, S.form?.[id] | 0, S.evo?.[id] ?? 4)); } catch { return 0; }
+}
+export const FORM_BONUS = 0.03;
 export function battleMods(id = curHero().id) {
-  const b = BASE[id] || BASE.sword, r = k => b[k] / 100;
+  const b = BASE[id] || BASE.sword, r = k => b[k] / 100, fb = 1 + FORM_BONUS * formTier(id);
   return {
-    hp: r('hp'),                                   // 最大血量倍率
-    atk: r('atk'),                                 // 答對傷害倍率
-    taken: 1 / (1 + (b.def - 100) / 150),          // 答錯受傷倍率（防禦 160 → ×0.71、55 → ×1.43）
+    hp: r('hp') * fb,                              // 最大血量倍率（含形態加成）
+    atk: r('atk') * fb,                            // 答對傷害倍率（含形態加成）
+    taken: 1 / (1 + (b.def - 100) / 150) / fb,     // 答錯受傷倍率（防禦 160 → ×0.71、55 → ×1.43；形態加成再減少）
     first: Math.max(0, Math.min(0.35, (b.spd - 80) / 200)),   // 沒偷襲時也先攻的機率（速度 140 → 30%）
     crit: 0.12 * r('crit'),                        // 爆擊率（100 → 12%）
     dodge: 0.08 * r('dodge'),                      // 閃避率（100 → 8%）
