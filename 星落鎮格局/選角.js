@@ -303,7 +303,7 @@ css.textContent = `
 #hall .codex .tip{text-align:center;margin-top:10px;font-size:14px;color:#9fb0e0}
 @media (max-width:720px){#hall .codexBtn{top:104px;font-size:13px;padding:4px 10px}}
 @media (max-width:960px),(max-height:520px){#hall .codex{padding:10px 8px}#hall .codex h2{font-size:21px;letter-spacing:3px}#hall .codex .sum{font-size:13px}#hall .codex .bar{margin-bottom:8px}#hall .codex table{border-spacing:5px}#hall .codex th{font-size:12px}#hall .codex th.hd{font-size:12.5px}#hall .codex td{width:auto;min-width:92px;font-size:11.5px;padding:5px 6px}#hall .codex td b{font-size:13px}#hall .codex td .st{font-size:11px}}
-#hall .fm{position:relative}#hall .fm .demo{position:absolute;top:-7px;right:-6px;width:22px;height:22px;border-radius:50%;border:1.5px solid #7ce8ff;background:#0b1430;color:#7ce8ff;font-size:10px;line-height:1;cursor:pointer;padding:0;box-shadow:0 0 6px #7ce8ff88}
+#hall .fm{position:relative}#hall .fm .cineB{right:19px;border-color:#ffb86a;color:#ffb86a;box-shadow:0 0 6px #ffb86a88;font-size:11px}#hall .fm .cineB:hover{background:#ffb86a;color:#0b1430}#hall .fm .demo{position:absolute;top:-7px;right:-6px;width:22px;height:22px;border-radius:50%;border:1.5px solid #7ce8ff;background:#0b1430;color:#7ce8ff;font-size:10px;line-height:1;cursor:pointer;padding:0;box-shadow:0 0 6px #7ce8ff88}
 #hall .fm .demo:hover{background:#7ce8ff;color:#0b1430}
 #demoCap{position:fixed;left:50%;top:84px;transform:translateX(-50%);z-index:410;pointer-events:none;text-align:center;font-family:'Microsoft JhengHei',sans-serif;opacity:0;transition:opacity .3s}
 #demoCap.on{opacity:1}#demoCap b{display:block;font-size:26px;font-weight:900;letter-spacing:4px;color:#ffe27a;text-shadow:0 0 12px #ffcf4a,0 2px 4px #000}#demoCap span{font-size:17px;font-weight:bold;color:#fff;text-shadow:0 0 8px #7ce8ff,0 2px 3px #000}
@@ -579,11 +579,11 @@ function cineSound(id, D) {
       o2.connect(g2).connect(AC.destination); o2.start(ts); o2.stop(ts + 2); }
   } catch {} });
 }
-function evoCine(s, fm, k) {
+function evoCine(s, fm, k, preview = false) {   // preview：只看動畫（🎬 鈕），不解鎖、看完換回原本外觀
   const D = CINE_DUR[k] || 3, base = new THREE.Color(HERO_COL[s.h.id] || 0xffe27a);
   const col = k === 4 ? new THREE.Color(0xffd040) : k === 2 ? base.clone().lerp(new THREE.Color(0xeef4ff), 0.55) : base;
   fetch(`../模型/角色/${encodeURIComponent(fm.f)}.glb`).catch(() => {});   // 先載，換裝那一刻比較快
-  CINE = { s, fm, k, D, t: 0, col, swapped: false, a0: Math.atan2(F.x - s.x, F.z - s.z) };
+  CINE = { s, fm, k, D, t: 0, col, swapped: false, preview, a0: Math.atan2(F.x - s.x, F.z - s.z) };
   const N = k + 1, id = s.h.id, C0 = CINE;
   cDisk.material.map = tfT(N === 3 ? `transform_t3_circle_${id}` : `transform_t${N}_circle`); cDisk.material.needsUpdate = true;
   cPillS.material.map = tfT(`transform_t${N}_pillar`); cPillS.material.needsUpdate = true;
@@ -601,7 +601,7 @@ function cineUpdate(dt, w, hh) {
   const { s, D, k } = C, p = Math.min(1, C.t / D), sw = 0.6, H = 2.6 * 1.12, rainbow = k === 4 ? new THREE.Color().setHSL((C.t * 0.6) % 1, 0.85, 0.65) : null;
   const col = rainbow || C.col;
   // 換裝白光那一刻播專屬變身音效（ElevenLabs，音樂/音效/transform_tN.mp3）
-  if (!C.swapped && p >= sw) { C.swapped = true; { const ts = new Audio(`../音樂/音效/transform_t${C.k + 1}.mp3`); ts.volume = 0.7; ts.play().catch(() => {}); } s.after = ns => { if (CINE !== C || !C.gl) return; const c = clipOn(C.gl, ns.g); if (c) playClip(ns, c, Math.min(c.duration * 0.6, c.duration * (C.t / D))); }; loadSlot(s); const fl = cineEl.querySelector('.fl'); fl.style.transition = 'none'; fl.style.opacity = '1'; requestAnimationFrame(() => { fl.style.transition = 'opacity .7s'; fl.style.opacity = '0'; }); cineEl.querySelector('.card').classList.add('on'); }
+  if (!C.swapped && p >= sw) { C.swapped = true; { const ts = new Audio(`../音樂/音效/transform_t${C.k + 1}.mp3`); ts.volume = 0.7; ts.play().catch(() => {}); } s.after = ns => { if (CINE !== C || !C.gl) return; const c = clipOn(C.gl, ns.g); if (c) playClip(ns, c, Math.min(c.duration * 0.6, c.duration * (C.t / D))); }; loadSlot(s, C.preview ? C.fm : undefined); const fl = cineEl.querySelector('.fl'); fl.style.transition = 'none'; fl.style.opacity = '1'; requestAnimationFrame(() => { fl.style.transition = 'opacity .7s'; fl.style.opacity = '0'; }); cineEl.querySelector('.card').classList.add('on'); }
   // 鏡頭：繞勇者一圈（越來越近、略微抬高）；全螢幕取景
   cam.aspect = w / hh; cam.setViewOffset(w, hh, 0, 0, w, hh);
   const e = p * p * (3 - 2 * p), ang = C.a0 + e * Math.PI * 2, r = (k === 4 ? 8.4 - 3.4 * e : 8 - 2 * e) * Math.max(1, 1.3 / cam.aspect);
@@ -623,7 +623,8 @@ function cineUpdate(dt, w, hh) {
   if (p < sw) for (const mt of s.mats || []) mt.color.multiplyScalar(1 + build * 1.8);   // 勇者全身發亮
   if (p >= 1) {   // 結束：卡片多留一下
     C.end = (C.end || 0) + dt; if (C.end > 0.9) { fadeAudio(C.audio);
-    CINE = null; cineG.visible = false; hall.classList.remove('cine'); halo.visible = beam.visible = sparks.visible = true; for (const o of slots) if (o.g) o.g.visible = true; cineEl.classList.remove('on'); setTimeout(() => { if (!CINE) cineEl.style.display = 'none'; }, 500); C.audio?.pause(); }
+    CINE = null; cineG.visible = false; hall.classList.remove('cine'); halo.visible = beam.visible = sparks.visible = true; for (const o of slots) if (o.g) o.g.visible = true; cineEl.classList.remove('on'); setTimeout(() => { if (!CINE) cineEl.style.display = 'none'; }, 500);
+    if (C.preview) setTimeout(() => { if (!CINE && !DEMO) loadSlot(C.s); }, 1800); }
   }
   return true;
 }
@@ -675,7 +676,7 @@ function render() {
     <h4>能力</h4><div class="stats">${STATS.map(([k, n, ic, c, tip]) => `<div class="row" title="${tip}"><span>${ic} ${n}</span><div class="bar"><i style="width:${Math.min(100, stat(h, k) / 1.8)}%;background:${c}"></i></div><em>${stat(h, k)}</em></div>`).join('')}</div>
     <div class="stip">點一下能力，看它在戰鬥中的用途</div>
     <h4>形態</h4><div class="forms">${FORMS[h.id].map((fm, i) => { const ok = fm.f && isOpen(h, fm), now = ok && i === formIdx(h);
-      return `<div class="fm ${ok ? 'ok' : ''} ${now ? 'now' : ''} ${fm.main ? '' : 'sub'}">${fm.f ? `<button class="demo" data-d="${i}" title="看這個形態的招式">▶</button>` : ''}<b>${now ? '★ ' : ok ? '✔ ' : !fm.f ? '🛠 ' : '🔒 '}${fm.main || fm.name}</b>${fm.main ? fm.name + '<br>' : ''}${!fm.f ? '製作中' : ok ? (now ? '穿著中' : '已解鎖') : canTry(h, i) ? (p.lv >= fm.lv ? `<button class="evo" data-f="${i}">⚔ 進化試煉</button>` : `Lv ${fm.lv} 可挑戰`) : `Lv ${fm.lv}＋試煉`}</div>`; }).join('')}</div>
+      return `<div class="fm ${ok ? 'ok' : ''} ${now ? 'now' : ''} ${fm.main ? '' : 'sub'}">${fm.f ? `<button class="demo" data-d="${i}" title="看這個形態的招式">▶</button>` : ''}${fm.f && i ? `<button class="demo cineB" data-c="${i}" title="看變身動畫">🎬</button>` : ''}<b>${now ? '★ ' : ok ? '✔ ' : !fm.f ? '🛠 ' : '🔒 '}${fm.main || fm.name}</b>${fm.main ? fm.name + '<br>' : ''}${!fm.f ? '製作中' : ok ? (now ? '穿著中' : '已解鎖') : canTry(h, i) ? (p.lv >= fm.lv ? `<button class="evo" data-f="${i}">⚔ 進化試煉</button>` : `Lv ${fm.lv} 可挑戰`) : `Lv ${fm.lv}＋試煉`}</div>`; }).join('')}</div>
     <h4>勇者能力</h4><div class="abil">
       <div><i>⚔ 答題戰鬥</i>${h.battle}</div><div><i>🧭 探索</i>${h.explore}</div><div><i>💥 必殺技</i>${h.ult}</div>
       <small>※ 答題、探索、必殺能力在戰鬥系統上線後生效</small></div>
@@ -684,7 +685,8 @@ function render() {
     <div class="note">遊戲進度會自動存檔・金幣共用、等級各自分開</div>`;
   $('.tabs').innerHTML = slots.map((s, i) => `<button class="tab ${i === sel ? 'on' : ''}" data-i="${i}" style="--c:${s.h.color}">${s.h.icon} ${s.h.name}<small>Lv ${prog(s.h.id).lv}${S.cur === s.h.id ? '・上次使用' : ''}</small></button>`).join('');
   $('.go').onclick = enter;
-  $('.forms').onclick = e => { const dm = e.target.closest('.demo'); if (dm) { const sl = slots.find(x => x.h === h); if (sl?.g) demoForm(sl, +dm.dataset.d); return; } const b = e.target.closest('.evo'); if (!b) return; const i = +b.dataset.f, fm = FORMS[h.id][i];
+  $('.forms').onclick = e => { const cb = e.target.closest('.cineB'); if (cb) { const sl = slots.find(x => x.h === h); if (sl?.g && !CINE) { if (DEMO) { DEMO = null; demoCap.className = ''; } evoCine(sl, FORMS[h.id][+cb.dataset.c], +cb.dataset.c, true); } return; }
+    const dm = e.target.closest('.demo'); if (dm) { const sl = slots.find(x => x.h === h); if (sl?.g) demoForm(sl, +dm.dataset.d); return; } const b = e.target.closest('.evo'); if (!b) return; const i = +b.dataset.f, fm = FORMS[h.id][i];
     import('./進化試煉.js').then(m => m.openTrial({ hero: h, form: fm, k: i, lv: prog(h.id).lv, needLv: fm.lv, onFail: render,
       onPass: () => { S.evo[h.id] = i; S.form[h.id] = i; save(); if (h.id === S.cur && inGame) wearForm(h); const sl = slots.find(x => x.h === h); render(); if (sl?.g) evoCine(sl, fm, i); else { if (sl) loadSlot(sl); evoFx('✨ 形態進化！', `${h.name} → ${fm.name}`); } } })); };
   $('.stats').onclick = e => { const r = e.target.closest('.row'); if (!r) return; $('.stats').querySelectorAll('.row').forEach(x => x.classList.toggle('pk', x === r));
