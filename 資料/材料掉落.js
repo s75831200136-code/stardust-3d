@@ -28,7 +28,8 @@ for (const [fam, list] of Object.entries(MATERIAL_FAMILIES)) for (const n of lis
 export const familyOf = n => FAMILY_OF[n] || '其他';
 
 // 擲骰：回傳 [[材料, 數量], ...]，至少 1 個
-export function rollDrops(type, { boss = false, rnd = Math.random } = {}) {
+export function rollDrops(type, { boss = false, rematch = false, rnd = Math.random } = {}) {
+  if (boss && rematch) return (BOSS_DROPS[type] || []).flatMap(([n, q], i, a) => i === a.length - 1 ? (rnd() < 0.25 ? [[n, 1]] : []) : [[n, Math.max(1, q >> 1)]]);   // 再戰：一般材料減半、首領之心 25%（2026-12-23）
   if (boss) return (BOSS_DROPS[type] || []).map(r => [...r]);
   const table = DROP_TABLE[type]; if (!table) return [];
   const got = {};

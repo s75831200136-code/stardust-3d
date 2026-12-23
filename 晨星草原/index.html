@@ -1048,6 +1048,7 @@ function doAct() {
   if (talk) { talk.i++; if (talk.i >= talk.lines.length) { talk = null; dlg.style.display = 'none'; } else showLine(); return; }
   if (!near) return;
   const n = near; near = null;   // 用過就清掉，避免同一幀連按重複計算
+  if (n.kind === 'boss') { startBattle(BOSS, false); return; }   // 打倒後可以再次挑戰（2026-12-23）
   if (n.kind === 'npc') { talk = { name: n.o.name, lines: n.o.talk(), i: 0 }; showLine(); return; }
   if (n.kind === 'sign') { talk = { name: n.o.name, lines: n.o.lines, i: 0 }; showLine(); return; }
   if (n.kind === 'chest') {
@@ -1074,6 +1075,7 @@ function findNear() {
 }
 function interactables() {
   const L = [];
+  if (BOSS.beaten && BOSS.g) L.push({ kind: 'boss', x: BOSS.x, z: BOSS.z, txt: '🦁 再次挑戰', r: 4.2 });   // 打倒後再戰：要按 E，不會自動開打
   NPCS.forEach(o => L.push({ kind: 'npc', o, x: o.x, z: o.z, txt: '💬 對話' }));
   SIGNS.forEach(o => L.push({ kind: 'sign', o, x: o.x, z: o.z, txt: '📜 看看' }));
   CHESTS.forEach(o => { if (!o.open) L.push({ kind: 'chest', o, x: o.x, z: o.z, txt: o.locked ? '🔒 寶箱' : '📦 打開' }); });
@@ -1092,6 +1094,7 @@ const HERO_ATLAS = new Image(); HERO_ATLAS.src = '../模型/晨星草原/勇者_
 const MON_IMG = {}; for (const k in MON_TYPES) { MON_IMG[k] = new Image(); MON_IMG[k].src = `../模型/晨星草原/怪物/${encodeURIComponent(k)}_待機.webp`; }
 let battle = null, paused = false;
 function startBattle(m, first, why = '') {
+  if (m === BOSS) BOSS.rematch = BOSS.beaten;   // 再戰：獎勵減半、首領材料少量
   if (battle || paused || P.inv > 0) return;
   paused = true; battle = { m, first, f: 0 }; talk = null; dlg.style.display = 'none';
   window.__BGM_FIELD?.(false);
@@ -1116,7 +1119,7 @@ function openBattle(why) {
   document.getElementById('bfirst').style.color = first ? '#ffe27a' : '#ffb0a0';
   BTL.style.display = 'flex'; for (const c of [BCV, HCV]) { c.width = c.clientWidth; c.height = c.clientHeight; } window.__BGM_BATTLE?.(true);
   // 答題戰鬥（戰鬥.js）：結果 win／lose／run／flee
-  window.BATTLE.run({ type: boss ? '星焰獅王' : m.type, lv: boss ? BOSS.lv : m.lv, boss, first, why, reward: boss ? '⭐ EXP +80　💰 +200　🎒 首領材料' : `⭐ EXP +${6 + m.lv * 4}　💰 +${5 + m.lv * 6}` }).then(r => endBattle(r));
+  window.BATTLE.run({ type: boss ? '星焰獅王' : m.type, lv: boss ? BOSS.lv : m.lv, boss, first, why, reward: boss ? (BOSS.rematch ? '⭐ EXP +40　💰 +60　🎒 首領材料（再戰）' : '⭐ EXP +80　💰 +200　🎒 首領材料') : `⭐ EXP +${6 + m.lv * 4}　💰 +${5 + m.lv * 6}` }).then(r => endBattle(r));
 }
 // ── 打倒魔物掉落合成材料（資料／材料掉落.js；放進鍛造坊共用的背包）──
 const FAM_COLOR = { 草藥類: '#7be06a', 水露類: '#5ab8ff', 礦石類: '#ff8a4a', 晶石類: '#c08bff', 星砂類: '#ffd84a', 獸羽類: '#f2f4ff', 地圖核心: '#9ff0ff', 首領之心: '#ff5a6a' };
@@ -1156,7 +1159,7 @@ function updateLoot(dt) {
 }
 function lootDrop(type, boss, at) {
   import('../資料/材料掉落.js').then(D => {
-    const got = D.rollDrops(type, { boss }); if (!got.length) return; const bag = D.addToBag(got);
+    const got = D.rollDrops(type, { boss, rematch: boss && BOSS.rematch }); if (!got.length) return; const bag = D.addToBag(got);
     got.forEach(([n, q], i) => {
       const fam = D.familyOf(n), c = FAM_COLOR[fam] || '#fff';
       const card = () => {
@@ -1174,8 +1177,8 @@ function endBattle(res) {
   const win = res === true || res === 'win';
   const { m } = battle; BTL.style.display = 'none'; window.__BGM_BATTLE?.(false); window.__BGM_FIELD?.(true);
   if (win) {
-    if (m === BOSS) { BOSS.beaten = true; saveMeadow(); BARRIER.visible = false; EXIT_LABEL.visible = false; label('往風語森境（下一張地圖）', 0, H(0, -101) + 13, -101, '#ffe27a', 0.8);
-      const up = gainExp(80); HERO.gold += 200; hud(); flash(`🏆 打倒守護者！EXP +80、💰 +200${up ? `　⭐ 升到 Lv${HERO.lv}！` : ''}`, '#ffe27a'); lootDrop('星焰獅王', true, BOSS); }
+    if (m === BOSS) { const again = BOSS.rematch; BOSS.beaten = true; saveMeadow(); BARRIER.visible = false; EXIT_LABEL.visible = false; if (!again) label('往風語森境（下一張地圖）', 0, H(0, -101) + 13, -101, '#ffe27a', 0.8);
+      const R = again ? [40, 60] : [80, 200], up = gainExp(R[0]); HERO.gold += R[1]; hud(); flash(`🏆 打倒守護者！EXP +${R[0]}、💰 +${R[1]}${up ? `　⭐ 升到 Lv${HERO.lv}！` : ''}`, '#ffe27a'); lootDrop('星焰獅王', true, BOSS); }
     else { m.dead = true; m.respawn = performance.now() + 45000; monVisible(m, false); HERO.beaten++; saveMeadow();
       const e = 6 + m.lv * 4, gld = 5 + m.lv * 6, up = gainExp(e); HERO.gold += gld; hud();
       toast(`勝利！EXP +${e}、💰 +${gld}${up ? `　⭐ 升到 Lv${HERO.lv}！` : ''}`);
