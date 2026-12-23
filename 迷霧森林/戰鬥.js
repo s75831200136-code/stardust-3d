@@ -126,6 +126,7 @@ css.textContent = `
 .bh-top{gap:5px}.bh-lv,.bh-hp{font-size:11px}#battle .bt-bar .bh-tg{font-size:10.5px;padding:0 5px}.bh-more{font-size:11px;gap:1px 8px;margin-top:4px;padding-top:3px}}
 @media (max-width:720px){.bt-bar.bt-hero,.bt-bar.bt-mon{min-width:0;max-width:46vw}}
 @media (max-width:600px){#battle .bt-opts{grid-template-columns:1fr 1fr!important}#battle .bt-opts button{font-size:16.5px}}   /* 2026-12-23：手機直拿會吃到 iPad 的三欄規則，第三個選項被切掉 → 兩欄 */
+@media (max-width:900px) and (min-height:921px){#battle .stage canvas{height:34vh!important}}   /* 2026-12-23：iPad 直拿（768×1024）舊 2D 戰鬥畫布還佔 52vh，答題面板被擠到要捲動 → 跟 iPad 橫拿一樣 34vh */
 /* ── 道具列：圖示＋短名字，一眼看懂；答題結果徽章 ── */
 .bt-items{display:inline-flex;align-items:center;gap:6px;padding:3px 8px 3px 10px;border:1px solid #c9a22766;border-radius:30px;background:#0a102888}
 .bt-items:not(:has([data-pot])){display:none}
