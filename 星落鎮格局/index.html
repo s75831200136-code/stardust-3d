@@ -31,6 +31,7 @@ window.__showErr=show;})();</script>
   #mini{top:12px;right:12px;width:170px;height:170px;border-radius:12px;border:2px solid #fff8;background:#0006}
   @media (max-height:520px){#mini{width:112px;height:112px;top:8px;right:8px}}   /* 手機橫拿：小地圖縮小，不要佔掉四分之一畫面 */
   @media (max-width:600px){#mini{width:118px;height:118px;top:8px;right:8px}#gold{font-size:13.5px;max-width:calc(100vw - 150px)}#help{white-space:normal!important;width:68vw;left:42%!important;text-align:center;bottom:190px!important;animation:helpOut 1s 8s forwards}}   /* 2026-12-23：手機直拿——小地圖縮小、狀態列不被蓋、操作說明移到按鈕上方 8 秒後淡出 */
+  @media (max-width:600px){#dlg{bottom:180px!important;width:92vw!important;font-size:16.5px!important}body:has(#dlg[style*="block"]) #fsBtn,body:has(#dlg[style*="block"]) #bgmBtn{display:none!important}}   /* 2026-12-23：手機直拿——對話框移到「繼續」按鈕上方、對話時藏起音樂／全螢幕鈕（原本蓋住字） */
   @media (max-height:520px){#bgmBtn{bottom:190px!important}#fsBtn{bottom:128px!important}#help{animation:helpOut 1s 10s forwards}}@keyframes helpOut{to{opacity:0;visibility:hidden}}   /* 2026-12-23：手機橫拿時音樂、全螢幕鈕往下移，不要蓋到小地圖 */
   #help{bottom:12px;left:50%;transform:translateX(-50%);color:#fff;font-size:13px;background:#0007;padding:6px 14px;border-radius:20px;white-space:nowrap}
   #act{bottom:110px;right:28px;pointer-events:auto;display:none;padding:16px 26px;font-size:20px;font-weight:bold;border:none;border-radius:40px;background:linear-gradient(#ffe27a,#f0a020);color:#4a2a00;box-shadow:0 4px 0 #a86a00,0 6px 16px #0006}
