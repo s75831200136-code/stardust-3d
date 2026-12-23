@@ -906,9 +906,10 @@ function steepUp(x, z) {
 }
 function move(dx, dz) {
   const fy = P.y + (P.onGround ? 0 : 0.6);
+  const EDGE = typeof HALF === 'number' ? HALF : Infinity;   // 2026-12-23：草原、森林沒有 HALF，原本卡進碰撞圈時會當掉、勇者整個走不動
   const bl = (x, z) => blockedAt(x, z, fy) || steepUp(x, z);   // 2026-12-23：陡山壁不能斜著爬（繞路時也算）
   if (!bl(P.x + dx, P.z + dz)) { P.x += dx; P.z += dz; return; }
-  if (blockedAt(P.x, P.z, fy) && !(Math.abs(P.x + dx) > HALF - 1.2 || Math.abs(P.z + dz) > HALF - 1.2)) { P.x += dx; P.z += dz; return; }   // 被別人擠進碰撞圈 → 讓勇者走得出來
+  if (blockedAt(P.x, P.z, fy) && !(Math.abs(P.x + dx) > EDGE - 1.2 || Math.abs(P.z + dz) > EDGE - 1.2)) { P.x += dx; P.z += dz; return; }   // 被別人擠進碰撞圈 → 讓勇者走得出來
   // 擋住時試著稍微偏一點方向繞過去（路燈、樹這類圓形障礙不會卡住），再不行才沿牆滑動
   for (const a of [0.35, -0.35, 0.7, -0.7, 1.05, -1.05, 1.4, -1.4, 1.75, -1.75]) {
     const c = Math.cos(a), sn = Math.sin(a), k = 0.85, rx = (dx * c - dz * sn) * k, rz = (dx * sn + dz * c) * k;
