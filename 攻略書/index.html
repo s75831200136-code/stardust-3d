@@ -39,7 +39,7 @@
     <div class="grid" style="--w:300px">
       <a class="card" href="#c1" style="text-decoration:none;border-color:var(--c1)"><div class="ic">🌟</div><b class="n">第 1 章　冒險出發</b><div class="d">星核的故事、怎麼操作、6 位勇者誰適合你</div></a>
       <a class="card" href="#c2" style="text-decoration:none;border-color:var(--c2)"><div class="ic">⚔️</div><b class="n">第 2 章　戰鬥大全</b><div class="d">答題攻擊的規則、傷害加成、必殺技、10 種狀態</div></a>
-      <a class="card" href="#c3" style="text-decoration:none;border-color:var(--c3)"><div class="ic">👾</div><b class="n">第 3 章　魔物圖鑑</b><div class="d">7 種魔物的招式、弱點、掉落，還有首領星焰獅王</div></a>
+      <a class="card" href="#c3" style="text-decoration:none;border-color:var(--c3)"><div class="ic">👾</div><b class="n">第 3 章　魔物圖鑑</b><div class="d">12 種魔物的招式、弱點、掉落，還有首領古樹守衛、星焰獅王</div></a>
       <a class="card" href="#c4" style="text-decoration:none;border-color:var(--c4)"><div class="ic">🗺️</div><b class="n">第 4 章　地圖攻略</b><div class="d">星落鎮、晨星草原、迷霧森林的路線、寶箱、謎題答案</div></a>
       <a class="card" href="#c5" style="text-decoration:none;border-color:var(--c5)"><div class="ic">🛡️</div><b class="n">第 5 章　裝備與道具</b><div class="d">武器、防具、藥水、秘笈、合成材料</div></a>
       <a class="card" href="#c6" style="text-decoration:none;border-color:var(--c6)"><div class="ic">🧠</div><b class="n">第 6 章　題型挑戰區</b><div class="d">24 道題庫真題，自己先答，再看解題絕招</div></a>
@@ -211,7 +211,32 @@
     <div class="tip"><b class="t">圖鑑卡怎麼看</b>⭐ 越多越危險。「弱點」科目答對 ×1.4；「主題」代表一場有一半題目出這科。掉落的百分比是打贏時掉出來的機率，另外每隻都有 10% 機率掉<b>蒼穹星砂</b>，而且<b>每場至少掉 1 個材料</b>。</div>
     <div class="mons" id="mons"></div>
 
-    <h3>👑 首領：星焰獅王</h3>
+    <h3>👑 草原首領：古樹守衛</h3>
+    <div class="boss" id="boss-treant">
+      <div class="top">
+        <img src="img/shot_treant_intro.webp" alt="古樹守衛登場" loading="lazy">
+        <div class="info">
+          <h4>古樹守衛</h4>
+          <p style="color:#d8ffc8;margin:2px 0 8px">從古樹之丘那棵千年古樹誕生的守護者。胸口的綠色星核一亮，整片草原的樹根都會跟著動起來。</p>
+          <p><span class="chip">👑 Lv14</span><span class="chip">📝 14 題</span><span class="chip">🎯 弱點：數學</span><span class="chip">🛡 強項：國語</span></p>
+          <p style="font-size:16px">📍 晨星草原・晨星祭壇（高原上，從最西邊的風之坡道上去）</p>
+          <p style="font-size:16px">🔓 出現條件：在草原先打倒 <b>4 隻</b>魔物，它才會醒來。</p>
+          <p style="font-size:16px">🏆 獎勵：強化石 ×2、蒼穹星砂 ×2、<b>星落星核</b>、<b>古樹心核</b>（首領專屬，第一次必掉）</p>
+        </div>
+      </div>
+      <div style="padding:0 20px 6px"><p style="margin:12px 0 6px;font-size:17px;color:#b8ff8a"><b>古樹守衛有三個階段</b>，每一招都會先播全畫面動畫：</p></div>
+      <div class="phases">
+        <div class="ph"><b>第一階段</b><div class="hpbar"><i style="left:66%;right:0"></i></div>血量 100% → 66%<br>🍂 落葉迷蹤（迷霧）→ 🌿 根鬚纏繞（麻痺）</div>
+        <div class="ph"><b>第二階段・秋風</b><div class="hpbar"><i style="left:33%;right:34%"></i></div>血量 66% → 33%<br>場地變成秋天；🌿 根鬚 → 🪵 巨木重擊（破甲）</div>
+        <div class="ph"><b>最終階段・千年神木甦醒</b><div class="hpbar"><i style="left:0;right:67%"></i></div>血量剩 1/3<br>場地變金色；重擊 → 落葉 → 根鬚輪流來</div>
+      </div>
+    </div>
+    <div class="secret"><b class="t">打古樹守衛的勇者祕技</b>
+      ① <b>根鬚纏繞</b>打中你的時候，它會<b>吸回 5% 生命</b>！看到預告是根鬚，那一題要特別認真。<br>
+      ② 弱點是<b>數學</b>，數學題答對 ×1.4；國語是它的強項，傷害會變少。<br>
+      ③ 先去古樹之丘幫<b>護林人松柏</b>點亮樹根，他會偷偷告訴你古樹守衛的弱點。</div>
+
+    <h3>👑 森林首領：星焰獅王</h3>
     <div class="boss" id="boss">
       <div class="top">
         <img src="img/shot_boss_intro.webp" alt="星焰獅王登場" loading="lazy">
@@ -219,7 +244,7 @@
           <h4>星焰獅王</h4>
           <p style="color:#ffd8a8;margin:2px 0 8px">守護星紋碎片的首領。鬃毛燒著星焰，一聲咆哮就能讓整片森林安靜下來。</p>
           <p><span class="chip">👑 Lv12</span><span class="chip">📝 14 題</span><span class="chip">⭐ 挑戰題 3 題</span><span class="chip">🎯 弱點：英文</span></p>
-          <p style="font-size:16px">📍 晨星草原・晨星祭壇（高原上）<br>📍 迷霧森林・獅王巢穴（西南最深處）</p>
+          <p style="font-size:16px">📍 迷霧森林・獅王巢穴（西南最深處）</p>
           <p style="font-size:16px">🔓 出現條件：在<b>同一張地圖</b>先打倒 <b>4 隻</b>魔物。還不夠就靠近，牠會吼一聲把你推開，還告訴你差幾隻。</p>
           <p style="font-size:16px">🏆 獎勵：經驗 +80、金幣 +200、星焰鬃毛、蒼穹星砂、<b>獅王焰心</b>（隱藏配方「星君斷空劍」要用！）</p>
         </div>
@@ -304,14 +329,14 @@
         <div class="flow" style="--c:var(--c4)">
           <div class="st"><span class="k">1</span><b>南邊草地</b><span>打史萊姆練等級</span></div>
           <div class="st"><span class="k">2</span><b>十字路口</b><span>找石伯學先攻</span></div>
-          <div class="st"><span class="k">3</span><b>古代石環</b><span>小心墨焰詩魄 Lv8</span></div>
+          <div class="st"><span class="k">3</span><b>古代石環</b><span>小心符紋石偶 Lv7～8</span></div>
           <div class="st"><span class="k">4</span><b>風之坡道</b><span>西北角，唯一能上高原的路</span></div>
-          <div class="st"><span class="k">5</span><b>晨星祭壇</b><span>挑戰星焰獅王</span></div>
+          <div class="st"><span class="k">5</span><b>晨星祭壇</b><span>挑戰古樹守衛</span></div>
         </div>
         <div class="warn"><b class="t">北邊是 12 公尺高的懸崖</b>從正面爬不上去！要從<b>最西邊的風之坡道</b>繞上高原。</div>
       </div>
       <div>
-        <h4>📦 寶箱 ×7、✨ 碎片 ×1</h4>
+        <h4>📦 寶箱 ×11、✨ 碎片 ×1</h4>
         <ul class="check" data-g="meadow">
           <li data-k="m1">南邊草地：40 金</li>
           <li data-k="m2">花海南邊：晨露藥水 ×2</li>
@@ -320,6 +345,10 @@
           <li data-k="m5">🔒 湖心小島：晨露短劍（先完成漁夫任務）</li>
           <li data-k="m6">🔒 風車後面：麥穗護符（先完成農夫任務）</li>
           <li data-k="m7">🔒 高原東北角：晨星之盾（上了高原往東走到底）</li>
+          <li data-k="m9">💧 晨曦瀑布水潭旁：霧海珍珠 ×2、80 金</li>
+          <li data-k="m10">🔒 古代石環中央：遺跡星紋片 ×2（先完成考古學家任務）</li>
+          <li data-k="m11">🔒 古樹之丘：星語羽、嵐心晶片、強化石 ×2（先完成護林人任務）</li>
+          <li data-k="m12">🔒 花海西北：星塵幻粉 ×2（解開謎語木牌：紅 → 黃 → 藍）</li>
           <li data-k="m8">✨ 星紋碎片：<b>晨曦瀑布的水後面</b>！沿著崖壁走進凹洞</li>
         </ul>
       </div>
@@ -330,6 +359,8 @@
       <tr><td>農夫・阿穗</td><td>找回 3 隻走失的雞（花海、湖邊、古樹之丘），走到雞旁邊按「抓雞」</td><td>風車倉庫鑰匙 🔑</td></tr>
       <tr><td>漁夫・湖伯</td><td>帶 3 顆蘋果來（到蘋果樹旁按「搖樹」）</td><td>湖上的<b>踏腳石浮起來</b>，可以走到小島</td></tr>
       <tr><td>迷路的小孩・小葵</td><td>找星星髮夾（在古樹根部）</td><td>告訴你<b>碎片在瀑布後面</b></td></tr>
+      <tr><td>考古學家・岩紋</td><td>找回 3 塊發藍光的符文石 ☀☾✦（瀑布水潭邊、風之坡道、花海北邊）</td><td>石環中央的寶箱解鎖</td></tr>
+      <tr><td>護林人・松柏</td><td>摸摸千年古樹周圍的 3 條大樹根，把它們點亮</td><td>古樹旁的寶箱解鎖＋古樹守衛的弱點情報</td></tr>
     </table></div>
 
     <h3>🌲 迷霧森林（西門外）</h3>
@@ -426,6 +457,11 @@
     <div class="tw"><table>
       <tr><th>材料</th><th>誰會掉</th><th>機率</th></tr>
       <tr><td>草藥、晨露珠</td><td>草露史萊姆</td><td>45%</td></tr>
+      <tr><td>晨露珠／星塵幻粉</td><td>星粉蛾</td><td>45%／18%</td></tr>
+      <tr><td>河光貝殼／霧海珍珠</td><td>湖光泡泡魚</td><td>45%／18%</td></tr>
+      <tr><td>松脂塊／影貓鬍鬚</td><td>麥田影貓</td><td>45%／18%</td></tr>
+      <tr><td>風羽／星語羽／嵐心晶片</td><td>風鈴雀</td><td>45%／18%／8%</td></tr>
+      <tr><td>霧嶺鐵砂／強化石、遺跡星紋片</td><td>符紋石偶</td><td>45%／18%</td></tr>
       <tr><td>狼牙、松脂塊／楓火木芯</td><td>裂影狼</td><td>45%／18%</td></tr>
       <tr><td>強化石、霧嶺鐵砂</td><td>岩甲龜</td><td>18%</td></tr>
       <tr><td>風羽、雲羽鱗片</td><td>疾風翼獸</td><td>18%</td></tr>
@@ -433,6 +469,7 @@
       <tr><td>詩劍墨玉</td><td>墨焰詩魄</td><td>8%</td></tr>
       <tr><td>河光貝殼／風羽</td><td>幻音翼龍</td><td>45%／18%</td></tr>
       <tr><td>蒼穹星砂</td><td>所有魔物</td><td>10%</td></tr>
+      <tr><td>強化石 ×2、蒼穹星砂 ×2、星落星核、古樹心核</td><td>古樹守衛</td><td>打贏一定掉</td></tr>
       <tr><td>星焰鬃毛、蒼穹星砂、獅王焰心</td><td>星焰獅王</td><td>打贏一定掉</td></tr>
     </table></div>
   </div>
@@ -485,7 +522,7 @@
       <div class="sk" data-n="13"><b>🌙 晚上才找得到的東西</b><p>住一晚旅店（20 金）會變成晚上，月光草和夜光花只在晚上出現。</p></div>
       <div class="sk" data-n="14"><b>📋 每日委託</b><p>星落鎮廣場東邊、森林存檔石旁的告示板，每天 3 個任務。3 個都領完，加碼 50 金＋流星碎晶！</p></div>
       <div class="sk" data-n="15"><b>🗺️ 南門是傳送門</b><p>從星落鎮南門出去會打開冒險地圖，可以直接選要去草原還是森林，不用走路。</p></div>
-      <div class="sk" data-n="16"><b>🦁 先打 4 隻再找獅王</b><p>在同一張地圖打倒第 4 隻魔物時會跳出提示，那時候獅王才會接受你的挑戰。</p></div>
+      <div class="sk" data-n="16"><b>👑 先打 4 隻再找首領</b><p>在同一張地圖打倒第 4 隻魔物時會跳出提示，那時候首領（草原的古樹守衛、森林的星焰獅王）才會接受你的挑戰。</p></div>
       <div class="sk" data-n="17"><b>💧 獅王巢穴前的泉水</b><p>迷霧森林的林間泉水<b>免費回滿血</b>，旁邊的存檔石可以存檔。打獅王前一定要先繞過來！</p></div>
       <div class="sk" data-n="18"><b>💰 開局先撿 450 金</b><p>星落鎮 4 個寶箱加起來 450 金，剛好把武器店全買齊。再用炸彈、迴旋鏢、弓、盾牌的小遊戲賺零用錢。</p></div>
     </div>
@@ -496,9 +533,9 @@
       <li data-k="p1">跟鎮長・星語婆婆說話，聽星核的故事</li>
       <li data-k="p2">第一次「偷偷靠近成功」先攻</li>
       <li data-k="p3">第一次用出必殺技</li>
-      <li data-k="p4">在冒險手冊裡看過全部 7 種魔物</li>
+      <li data-k="p4">在冒險手冊裡看過全部 12 種魔物</li>
       <li data-k="p5">買下第一件防具</li>
-      <li data-k="p6">打倒晨星草原的星焰獅王</li>
+      <li data-k="p6">打倒晨星草原的古樹守衛（3 階段）</li>
       <li data-k="p7">打倒迷霧森林的星焰獅王（3 階段）</li>
       <li data-k="p8">找到 2 片星紋碎片（草原瀑布後、森林老樹洞）</li>
       <li data-k="p9">集滿 7 顆星燈火種，打開星門</li>

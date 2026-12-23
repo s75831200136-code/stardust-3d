@@ -1791,7 +1791,7 @@ function openBattle(why) {
   document.getElementById('btitle').textContent = boss ? `守護者對決！Lv${BOSS.lv} 古樹守衛` : `遭遇！Lv${m.lv} ${m.type}`;
   document.getElementById('bfirst').textContent = first ? `${why || '🤫 偷偷靠近成功'}：勇者先攻！（第一題答對傷害加成）` : '被魔物發現了！正常開打';
   document.getElementById('bfirst').style.color = first ? '#ffe27a' : '#ffb0a0';
-  BTL.style.display = 'flex'; for (const c of [BCV, HCV]) { c.width = c.clientWidth; c.height = c.clientHeight; } window.__BGM_BATTLE?.(true);
+  BTL.style.display = 'flex'; for (const c of [BCV, HCV]) { c.width = c.clientWidth; c.height = c.clientHeight; } window.__BGM_BATTLE?.(true, boss);
   // 答題戰鬥（戰鬥.js）：結果 win／lose／run／flee
   window.BATTLE.run({ type: boss ? '古樹守衛' : m.type, lv: boss ? BOSS.lv : m.lv, lv0: boss ? 12 : m.lv0, boss, first, why, reward: boss ? (BOSS.rematch ? '⭐ EXP +40　💰 +60　🎒 首領材料（再戰）' : '⭐ EXP +80　💰 +200　🎒 首領材料') : `⭐ EXP +${monReward(m).e}　💰 +${monReward(m).gld}` }).then(r => endBattle(r));
 }
@@ -2113,8 +2113,11 @@ addEventListener('keydown', e => { if (e.code === 'KeyF' && !e.repeat) isFS() ? 
 // 音樂：野外〈冒險序曲〉、戰鬥〈Heavenly Strike〉；靜音設定和星落鎮共用
 (() => {
   const KEY = 'starfall3d-muted', bt = document.getElementById('bgmBtn');
-  const mk = src => { const a = new Audio(); a.loop = true; a.volume = 0; fetch(src).then(r => r.blob()).then(b => { a.src = URL.createObjectURL(b); a.ready = true; want(); }); return a; };
-  const field = mk('../音樂/星落鎮_冒險序曲.mp3'), fight = mk('../音樂/戰鬥_Heavenly%20Strike.mp3');
+  // 2026-12-23：草原專屬曲〈晨星草原_原野〉、古樹守衛首領曲〈首領_古樹守衛〉——yi 用 Suno 做好放進 音樂\ 就會自動換上；還沒有檔案時用原本的曲子
+  const mk = (src, alt) => { const a = new Audio(); a.loop = true; a.volume = 0;
+    fetch(src).then(r => r.ok ? r : alt ? fetch(alt) : Promise.reject()).then(r => r.ok ? r.blob() : Promise.reject()).then(b => { a.src = URL.createObjectURL(b); a.ready = true; want(); }).catch(() => {}); return a; };
+  const field = mk('../音樂/晨星草原_原野.mp3', '../音樂/星落鎮_冒險序曲.mp3'), fight = mk('../音樂/戰鬥_Heavenly%20Strike.mp3'), bossM = mk('../音樂/首領_古樹守衛.mp3', '../音樂/戰鬥_Heavenly%20Strike.mp3');
+  let bossOn = false;
   let muted = localStorage.getItem(KEY) === '1', started = false, inBattle = false;
   const fades = new Map();
   const fade = (a, to) => { clearInterval(fades.get(a)); if (to > 0 && a.paused) a.play().catch(() => {});
@@ -2122,12 +2125,15 @@ addEventListener('keydown', e => { if (e.code === 'KeyF' && !e.repeat) isFS() ? 
       if (Math.abs(a.volume - v0) < 0.001) { clearInterval(fades.get(a)); if (to === 0) a.pause(); } }, 50)); };
   // ↑ iPad 的 Safari 不能調音量（volume 永遠是 1）：調不動就直接到位，避免淡出永遠停不下來
   function want() { if (!started || document.hidden) return; const on = !muted;
-    if (field.ready) fade(field, on && !inBattle ? 0.42 : 0); if (fight.ready) { if (inBattle && on) fight.currentTime = fight.currentTime || 0; fade(fight, on && inBattle ? 0.5 : 0); } }
+    if (field.ready) fade(field, on && !inBattle ? 0.42 : 0); if (fight.ready) fade(fight, on && inBattle && !bossOn ? 0.5 : 0); if (bossM.ready) fade(bossM, on && inBattle && bossOn ? 0.55 : 0); }
   let won = false;
-  window.__BGM_FIELD = () => want(); window.__BGM_BATTLE = on => { inBattle = on; won = false; if (on) fight.currentTime = 0; want(); };
+  window.__BGM_FIELD = () => want(); window.__BGM_BATTLE = (on, boss) => { inBattle = on; won = false; if (on) { bossOn = !!boss; (bossOn ? bossM : fight).currentTime = 0; } want(); };
+  // 草原環境音（2026-12-23）：野外時偶爾有小鳥叫兩三聲（程式合成、很小聲；靜音時不叫）
+  (function chirp() { setTimeout(() => { if (started && !muted && !inBattle && !document.hidden) { const n = 2 + (Math.random() * 3 | 0), f = 2600 + Math.random() * 1400;
+    for (let i = 0; i < n; i++) MF.tone(f * (1 + i * 0.06), f * (1.25 + i * 0.05), 0.09, 'sine', 0.018, i * 0.13); } chirp(); }, 7000 + Math.random() * 9000); })();
   // 勝利音樂（2026-12-22，ElevenLabs 生成）：打贏時戰鬥音樂淡出、播一段勝利號角；回到野外時自然接回野外音樂
   const winM = new Audio('../音樂/戰鬥_勝利.mp3'); winM.volume = 0.6;
-  window.__BGM_WIN = () => { won = true; if (muted || !started) return; if (fight.ready) fade(fight, 0); winM.currentTime = 0; winM.play().catch(() => {});
+  window.__BGM_WIN = () => { won = true; if (muted || !started) return; if (fight.ready) fade(fight, 0); if (bossM.ready) fade(bossM, 0); winM.currentTime = 0; winM.play().catch(() => {});
     clearTimeout(winM.t); winM.t = setTimeout(() => { const f = setInterval(() => { winM.volume = Math.max(0, winM.volume - 0.05); if (!winM.volume) { clearInterval(f); winM.pause(); winM.volume = 0.6; } }, 60); }, 9000); };
   const sync = () => bt.textContent = muted ? '🔇' : '🔊';
   const toggle = () => { muted = !muted; localStorage.setItem(KEY, muted ? '1' : '0'); sync(); want(); };
@@ -2136,7 +2142,7 @@ addEventListener('keydown', e => { if (e.code === 'KeyF' && !e.repeat) isFS() ? 
   bt.addEventListener('pointerdown', e => e.stopPropagation());
   bt.addEventListener('click', e => { e.stopPropagation(); started = true; toggle(); });
   addEventListener('keydown', e => { if (e.code === 'KeyM' && !e.repeat) { started = true; toggle(); } });
-  document.addEventListener('visibilitychange', () => { if (document.hidden) { field.pause(); fight.pause(); } else want(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { field.pause(); fight.pause(); bossM.pause(); } else want(); });
   sync();
   // 音樂突然不見的保險（2026-12-23）：iPad 播影片或其他聲音時，系統會把背景音樂暫停且不會自己接回來 → 每 2 秒檢查，該播卻停了就接回
   setInterval(() => { if (!started || muted || document.hidden || !winM.paused || (inBattle && won)) return; const a = inBattle ? fight : field; if (a.ready && a.paused) want(); }, 2000);

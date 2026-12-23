@@ -39,6 +39,7 @@
       <div class="how">🗝️ ${m.how}</div>
     </div></article>`).join('') + `<article class="quick"><h4>🎯 弱點速查表</h4><p style="font-size:15px;margin:0 0 6px;color:#d8e2ff">遇到牠，就用這一科狠狠打！</p>
     <table>${G.mons.map(m => `<tr><td><b>${m.n}</b></td><td><span class="chip ${m.weak}">${SUBJ[m.weak]}</span></td><td>${m.ail[0]} ${m.ail[1]}</td></tr>`).join('')}
+    <tr><td><b>👑 古樹守衛</b></td><td><span class="chip math">數學</span></td><td>⚡☁️💔</td></tr>
     <tr><td><b>👑 星焰獅王</b></td><td><span class="chip english">英文</span></td><td>💔🥀🔥</td></tr></table>
     <p style="font-size:14.5px;color:#d8e2ff;margin:10px 0 0">第三欄是牠會讓你中的壞狀態。</p></article>`;
 
