@@ -3,10 +3,14 @@
 // id 以「題型」固定（gen-加法進位…），所以錯題加權、間隔複習會以題型累積，不會每題都是新紀錄。
 const R = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
 const pickOne = L => L[Math.floor(Math.random() * L.length)];
-function opts(ans, wrongs, unit = '') {   // 湊滿 5 個不重複選項
+function opts(ans, wrongs, unit = '') {   // 湊滿 6 個不重複選項（2026-12-24：原本 5 個，漏改；遊戲規則是 6 個）
   const a = String(ans) + unit, set = new Set([a]);
-  for (const w of wrongs) { const s = String(w) + unit; if (typeof w === 'number' && w < 0) continue; if (set.size < 5) set.add(s); }
-  let k = 1; while (set.size < 5 && typeof ans === 'number' && k < 60) { const v = ans + k * (k % 2 ? 1 : -1) * Math.ceil(k / 2); if (v >= 0) set.add(String(v) + unit); k++; }   // 補選項不補負數
+  for (const w of wrongs) { const s = String(w) + unit; if (typeof w === 'number' && w < 0) continue; if (set.size < 6) set.add(s); }
+  let k = 1; while (set.size < 6 && typeof ans === 'number' && k < 60) { const v = ans + k * (k % 2 ? 1 : -1) * Math.ceil(k / 2); if (v >= 0) set.add(String(v) + unit); k++; }   // 補選項不補負數
+  const fr = typeof ans === 'string' && ans.match(/^(\d+)\/(\d+)$/);   // 分數答案不夠 → 改分子補
+  if (fr) for (let j = 1; set.size < 6 && j < 20; j++) { const n = +fr[1] + (j % 2 ? 1 : -1) * Math.ceil(j / 2); if (n > 0) set.add(`${n}/${fr[2]}`); }
+  const dc = typeof ans === 'string' && /^\d+\.\d+$/.test(ans) && ans;   // 小數答案不夠 → 加減最小位補
+  if (dc) { const p = dc.split('.')[1].length, st = 10 ** -p; for (let j = 1; set.size < 6 && j < 20; j++) { const v = +dc + (j % 2 ? 1 : -1) * Math.ceil(j / 2) * st; if (v > 0) set.add(v.toFixed(p)); } }
   return { answer: a, options: [...set] };
 }
 const T = {
@@ -20,13 +24,13 @@ const T = {
   缺數: d => { const a = R(18, d >= 4 ? 380 : 75), s = a + R(19, d >= 4 ? 420 : 80);
     return { q: `□ ＋ ${a} ＝ ${s}，□ 是多少？`, ...opts(s - a, [s + a, s - a + 10, s - a - 10, s - a + 1, s]), exp: `答案：${s - a}。□ ＝ ${s} － ${a}，用減法找回不見的數。` }; },
   有餘數除法: d => { const b = R(3, 9), q = R(3, 9), r = R(1, b - 1), a = b * q + r;
-    const w = [`${q} 餘 ${r + 1}`, `${q + 1} 餘 ${r}`, `${q - 1} 餘 ${r + b}`, `${q} 餘 ${b - r}`, `${q + 1}`];
-    return { q: `${a} ÷ ${b} ＝ ？`, answer: `${q} 餘 ${r}`, options: [...new Set([`${q} 餘 ${r}`, ...w])].slice(0, 5), exp: `答案：${q} 餘 ${r}。${b} × ${q} ＝ ${b * q}，${a} － ${b * q} ＝ ${r}；餘數一定比除數 ${b} 小。` }; },
+    const w = [`${q} 餘 ${r + 1}`, `${q + 1} 餘 ${r}`, `${q - 1} 餘 ${r + b}`, `${q} 餘 ${b - r}`, `${q + 1}`, `${q - 1} 餘 ${r}`, `${q}`, `${q + 1} 餘 ${r + 1}`];
+    return { q: `${a} ÷ ${b} ＝ ？`, answer: `${q} 餘 ${r}`, options: [...new Set([`${q} 餘 ${r}`, ...w])].slice(0, 6), exp: `答案：${q} 餘 ${r}。${b} × ${q} ＝ ${b * q}，${a} － ${b * q} ＝ ${r}；餘數一定比除數 ${b} 小。` }; },
   找錢: d => { const n = R(2, 5), p = pickOne([12, 15, 18, 25, 35, 45]), pay = n * p < 100 ? 100 : 500, s = pay - n * p;
     return { q: `一枝筆 ${p} 元，買 ${n} 枝，付 ${pay} 元，可以找回多少元？`, ...opts(s, [pay - p, n * p, s + 10, s - 10, pay - p - n]), unit: '', exp: `答案：${s} 元。先算總價 ${p} × ${n} ＝ ${n * p} 元，再算 ${pay} － ${n * p} ＝ ${s}。` }; },
   時間: d => { const h = R(7, 10), m = pickOne([35, 40, 45, 50]), add = pickOne([25, 35, 40, 45, 55].filter(x => m + x > 60)), t = h * 60 + m + add, H = Math.floor(t / 60), M = t % 60;
     const f = (a, b) => `${a} 點 ${String(b).padStart(2, '0')} 分`;
-    return { q: `現在是 ${f(h, m)}，再過 ${add} 分鐘是幾點幾分？`, answer: f(H, M), options: [...new Set([f(H, M), f(H, (M + 5) % 60), f(h, M), f(H + 1, M), f(H, (M + 10) % 60), f(H, (M + 50) % 60)])].slice(0, 5), exp: `答案：${f(H, M)}。${m} ＋ ${add} ＝ ${m + add} 分，超過 60 分就進 1 小時。` }; },
+    return { q: `現在是 ${f(h, m)}，再過 ${add} 分鐘是幾點幾分？`, answer: f(H, M), options: [...new Set([f(H, M), f(H, (M + 5) % 60), f(h, M), f(H + 1, M), f(H, (M + 10) % 60), f(H, (M + 50) % 60), f(H + 1, (M + 5) % 60)])].slice(0, 6), exp: `答案：${f(H, M)}。${m} ＋ ${add} ＝ ${m + add} 分，超過 60 分就進 1 小時。` }; },
   單位換算: d => { const m = R(2, 9), c = R(5, 95);
     return { q: `${m} 公尺 ${c} 公分 ＝ 幾公分？`, ...opts(m * 100 + c, [m * 10 + c, m + c, m * 1000 + c, m * 100 + c + 10, m * 100 - c]), exp: `答案：${m * 100 + c} 公分。1 公尺 ＝ 100 公分，${m} 公尺 ＝ ${m * 100} 公分，再加 ${c}。` }; },
   先乘除後加減: d => { const b = R(3, 6), c = R(3, 7), a = b * c + R(6, 35), s = a - b * c;
@@ -41,7 +45,7 @@ const T = {
   分數加減: d => { const den = R(5, 12), a = R(1, den - 2), b = R(1, den - 1 - a), sub = d >= 4 && Math.random() < 0.5 && a !== b, [x, y] = sub ? [Math.max(a, b), Math.min(a, b)] : [a, b], n = sub ? x - y : x + y;
     const w = sub ? [`${n}/0`, `${n}/${den * 2}`, `${x + y}/${den}`, `${n + 1}/${den}`, `${n}/${den - 1}`, `${x}/${den}`] : [`${n}/${den * 2}`, `${x * y}/${den}`, `${n + 1}/${den}`, `${n}/${den + 1}`, `${Math.abs(x - y)}/${den}`];
     return { q: `${x}/${den} ${sub ? '－' : '＋'} ${y}/${den} ＝ ？`, ...opts(`${n}/${den}`, w.filter(z => !/\/0$/.test(z))), exp: `答案：${n}/${den}。分母一樣時，分母不變，分子${sub ? '相減' : '相加'}：${x} ${sub ? '－' : '＋'} ${y} ＝ ${n}。` }; },
-  分數比大小: d => { const num = R(1, 3), dens = [...new Set([...Array(9)].map(() => R(num + 1, 12)))].slice(0, 5); while (dens.length < 5) { const k = R(num + 1, 15); if (!dens.includes(k)) dens.push(k); }
+  分數比大小: d => { const num = R(1, 3), dens = [...new Set([...Array(9)].map(() => R(num + 1, 12)))].slice(0, 6); while (dens.length < 6) { const k = R(num + 1, 15); if (!dens.includes(k)) dens.push(k); }
     const best = Math.min(...dens); return { q: `下面哪一個分數最大？`, answer: `${num}/${best}`, options: dens.map(k => `${num}/${k}`), exp: `答案：${num}/${best}。分子都是 ${num} 時，分母越小，每一份越大，所以 ${num}/${best} 最大。` }; },
   分數的幾分之幾: d => { const den = pickOne([3, 4, 5, 6, 8]), num = R(1, den - 1), k = R(2, 9), n = den * k, ans = num * k;
     return { q: `${n} 的 ${num}/${den} 是多少？`, ...opts(ans, [k, n - ans, num * den, ans + k, n * num, ans - k]), exp: `答案：${ans}。先把 ${n} 平分成 ${den} 份，一份是 ${k}；取 ${num} 份就是 ${k} × ${num} ＝ ${ans}。` }; },
@@ -51,8 +55,8 @@ const T = {
     const mis = two ? (sub ? a / 10 - b : a / 10 + b) : n * 10;
     const W = [fb(Math.abs(mis)), f(n + sc / 10), f(Math.max(1, n - sc / 10)), f(n + sc), f(Math.abs(n * 10)), f(n + 1), f(n + 2 * sc / 10), f(n + 2 * sc), f(n + 3)].filter(z => +z !== +f(n));
     return { q: `${A} ${sub ? '－' : '＋'} ${B} ＝ ？`, ...opts(f(n), W), exp: `答案：${f(n)}。小數點要對齊再${sub ? '相減' : '相加'}，位數不夠的補 0。` }; },
-  小數比大小: d => { const base = R(1, 8), dg = R(1, 9), L = [`0.${base}`, `0.${base}${dg}`, `0.${dg}`, `0.${base}0${dg}`, `0.${(base + 1) % 10 || 1}`, `0.0${base}${dg}`];
-    const uniq = [...new Set(L)].slice(0, 5), best = uniq.reduce((m, x) => +x > +m ? x : m);
+  小數比大小: d => { const base = R(1, 8), dg = R(1, 9), L = [`0.${base}`, `0.${base}${dg}`, `0.${dg}`, `0.${base}0${dg}`, `0.${(base + 1) % 10 || 1}`, `0.0${base}${dg}`, `0.${base}${dg}${base}`, `0.00${dg}`, `0.${(base + 2) % 10 || 2}`];
+    const uniq = [...new Set(L)].slice(0, 6), best = uniq.reduce((m, x) => +x > +m ? x : m);
     return { q: `下面哪一個小數最大？`, answer: best, options: uniq, exp: `答案：${best}。比小數要從小數點後第一位開始比，不是看誰的位數比較多。` }; },
   百分率: d => { const p = pickOne([10, 20, 25, 50, 75]), base = pickOne([20, 40, 60, 80, 100, 120, 200]), ans = base * p / 100;
     return { q: `${base} 的 ${p}% 是多少？`, ...opts(ans, [base - ans, p, base * p / 10, ans + 10, base / p > 1 ? base / p : ans * 2, ans / 2 >= 1 ? ans / 2 : ans + 5]), exp: `答案：${ans}。${p}% 就是 ${p}/100，${base} × ${p}/100 ＝ ${ans}。` }; },

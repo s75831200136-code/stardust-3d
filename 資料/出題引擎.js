@@ -230,7 +230,7 @@ function rawBank(grade) {
 }
 // 英文不分年級（2026-12-23 yi：「國語跟數學可以分年級，英文直接就是英文，不用分國小幾年級」）
 // → 國語、古詩、數學照設定年級；英文一律用國小一～六年級所有英文題（難度仍照「題目難度」設定挑）
-const EN_GRADES = [1, 2, 3, 4, 5, 6];
+const EN_GRADES = [2, 3, 4, 5, 6];   // 2026-12-24：還沒有 小一.js（每次載入都 404）；之後有了再把 1 加回來
 let EN_POOL = null;
 const enPool = () => EN_POOL ||= Promise.all(EN_GRADES.map(rawBank)).then(a => { const seen = new Set(); return a.flat().filter(q => q.subj === 'english' && !seen.has(q.id) && seen.add(q.id)); });
 async function loadBank(grade = S.grade) {
