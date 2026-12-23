@@ -276,6 +276,33 @@ css.textContent = `
 #hall .fm.ok b{color:#fff}
 #hall .fm.now{border-color:#ffe27a;box-shadow:0 0 10px #ffcf4a66;background:#c9a22738}
 #hall .fm.now b{color:#ffe27a}
+#hall .codexBtn{position:absolute;left:20px;top:64px;z-index:2;font:bold 15px 'Microsoft JhengHei',sans-serif;color:#7ce8ff;background:#0a0f2ccc;border:1.5px solid #7ce8ff88;border-radius:20px;padding:6px 14px;cursor:pointer}
+#hall .codexBtn:hover{background:#7ce8ff;color:#0a0f2c}
+#hall .codex{position:absolute;inset:0;z-index:30;display:none;background:radial-gradient(ellipse at top,#1a2458f2,#060a1ef7);overflow:auto;padding:22px 26px 30px;font-family:'Microsoft JhengHei',sans-serif;color:#dfe6ff}
+#hall .codex.on{display:block;animation:cdxIn .25s ease-out}
+@keyframes cdxIn{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:none}}
+#hall .codex h2{margin:0 0 4px;text-align:center;font-size:30px;letter-spacing:6px;color:#ffe27a;text-shadow:0 0 14px #ffcf4a88}
+#hall .codex .sum{text-align:center;font-size:15px;color:#9fb0e0;margin-bottom:6px}
+#hall .codex .bar{width:min(420px,80%);height:10px;margin:0 auto 16px;border-radius:6px;background:#ffffff1a;overflow:hidden}
+#hall .codex .bar i{display:block;height:100%;background:linear-gradient(90deg,#7ce8ff,#ffe27a)}
+#hall .codex .x{position:sticky;float:right;top:0;z-index:3;font:bold 15px 'Microsoft JhengHei',sans-serif;color:#fff;background:#ffffff1f;border:1px solid #ffffff44;border-radius:18px;padding:6px 14px;cursor:pointer}
+#hall .codex table{border-collapse:separate;border-spacing:8px;margin:0 auto}
+#hall .codex th{font-size:14px;color:#c9d4ff;font-weight:bold;padding:0 4px}
+#hall .codex th.hd{text-align:left;white-space:nowrap;font-size:15px;color:#fff}
+#hall .codex th.hd small{display:block;font-size:12px;color:#9fb0e0;font-weight:normal}
+#hall .codex td{width:150px;min-width:118px;vertical-align:top;border-radius:12px;padding:8px 9px;background:#ffffff0a;border:1.5px solid #ffffff1c;font-size:13px;line-height:1.4;cursor:pointer;transition:transform .15s,box-shadow .15s}
+#hall .codex td:hover{transform:translateY(-3px);box-shadow:0 6px 16px #0008}
+#hall .codex td b{display:block;font-size:15px;color:#fff;margin-bottom:2px}
+#hall .codex td .mv{color:#cfe3ff}#hall .codex td .mv i{font-style:normal;color:#ffe27a}
+#hall .codex td .st{margin-top:4px;font-size:12.5px;font-weight:bold}
+#hall .codex td.t1{border-color:#9fb0e077}#hall .codex td.t2{border-color:#5fd08acc;background:#5fd08a14}#hall .codex td.t3{border-color:#7cb8ffcc;background:#7cb8ff14}
+#hall .codex td.t4{border-color:#ffd040dd;background:#ffd04014}#hall .codex td.t5{border:2px solid transparent;background:linear-gradient(#141a40,#141a40) padding-box,linear-gradient(120deg,#ff6a8a,#ffd040,#6aff9a,#6ad0ff,#c66aff) border-box}
+#hall .codex td.now{box-shadow:0 0 12px #ffcf4a99}
+#hall .codex td.lock{opacity:.55;filter:grayscale(.7)}#hall .codex td.lock b{color:#aab}
+#hall .codex td.try{opacity:1;filter:none;border-style:dashed;border-color:#ffe27a;animation:evoB 1.4s ease-in-out infinite}
+#hall .codex .tip{text-align:center;margin-top:10px;font-size:14px;color:#9fb0e0}
+@media (max-width:720px){#hall .codexBtn{top:104px;font-size:13px;padding:4px 10px}}
+@media (max-width:960px),(max-height:520px){#hall .codex{padding:10px 8px}#hall .codex h2{font-size:21px;letter-spacing:3px}#hall .codex .sum{font-size:13px}#hall .codex .bar{margin-bottom:8px}#hall .codex table{border-spacing:5px}#hall .codex th{font-size:12px}#hall .codex th.hd{font-size:12.5px}#hall .codex td{width:auto;min-width:92px;font-size:11.5px;padding:5px 6px}#hall .codex td b{font-size:13px}#hall .codex td .st{font-size:11px}}
 #hall .fm{position:relative}#hall .fm .demo{position:absolute;top:-7px;right:-6px;width:22px;height:22px;border-radius:50%;border:1.5px solid #7ce8ff;background:#0b1430;color:#7ce8ff;font-size:10px;line-height:1;cursor:pointer;padding:0;box-shadow:0 0 6px #7ce8ff88}
 #hall .fm .demo:hover{background:#7ce8ff;color:#0b1430}
 #demoCap{position:fixed;left:50%;top:84px;transform:translateX(-50%);z-index:410;pointer-events:none;text-align:center;font-family:'Microsoft JhengHei',sans-serif;opacity:0;transition:opacity .3s}
@@ -349,7 +376,7 @@ chipEl.onclick = () => openHall(true);
 
 const hall = document.createElement('div'); hall.id = 'hall';
 hall.innerHTML = `<canvas></canvas><div class="top"><b>星塵勇者</b><span>選擇你的勇者，踏上星落鎮的冒險</span></div>
-  <div class="gold"></div><button class="back">✕ 返回遊戲</button>
+  <div class="gold"></div><button class="codexBtn">📖 形態圖鑑（B）</button><div class="codex"></div><button class="back">✕ 返回遊戲</button>
   <button class="arr">◀</button><button class="arr ar">▶</button>
   <div class="info"></div><div class="tabs"></div><div class="load">✨ 勇者們集合中…</div>`;
 document.body.appendChild(hall);
@@ -658,6 +685,27 @@ function render() {
     $('.stip').innerHTML = `<b style="color:#ffe27a">${r.querySelector('span').textContent}</b>：${r.title}`; };
 }
 function pick(i) { if (DEMO) { const d = DEMO.s; DEMO = null; demoCap.className = ''; loadSlot(d); } sel = (i + slots.length) % slots.length; render(); showOff(slots[sel]); }
+// ── 形態圖鑑（2026-12-23）：6 位勇者 × 5 形態的收集表；點格子 → 關掉圖鑑、示範那個形態的 3D 招式 ──
+const TIER_NAME = ['第 1 階', '第 2 階', '第 3 階', '第 4 階', '第 5 階'];
+function codexHTML() {
+  let got = 0, all = 0, rows = '';
+  for (const h of HEROES) { const p = prog(h.id); rows += `<tr><th class="hd">${h.icon} ${h.name}<small>Lv ${p.lv}</small></th>`;
+    FORMS[h.id].forEach((fm, i) => { all++; const ok = fm.f && isOpen(h, fm), now = ok && S.cur === h.id && i === formIdx(h), mv = FORM_MOVES[h.id]?.[i + 1]; if (ok) got++;
+      const t = n => MOVE_TITLE[n] || n, moves = mv ? `<div class="mv">⚔ ${t(mv[0])}<br><i>✨ ${t(mv[1])}</i></div>` : `<div class="mv"><i>✨ ${h.ult}</i></div>`;
+      const tr = !ok && canTry(h, i), st = !fm.f ? '🛠 製作中' : ok ? (now ? '★ 穿著中' : '✔ 已收集') : tr ? (p.lv >= fm.lv ? '⚔ 可以挑戰進化試煉！' : `Lv ${fm.lv} 可挑戰`) : `🔒 Lv ${fm.lv}＋進化試煉`;
+      rows += `<td class="t${i + 1} ${ok ? '' : 'lock'} ${tr ? 'try' : ''} ${now ? 'now' : ''}" data-h="${h.id}" data-i="${i}"><b>${fm.name}</b>${moves}<div class="st">${st}</div></td>`; });
+    rows += '</tr>'; }
+  return `<button class="x">✕ 關閉</button><h2>📖 形態圖鑑</h2><div class="sum">已收集 <b style="color:#ffe27a">${got}</b> / ${all} 個形態</div><div class="bar"><i style="width:${got / all * 100}%"></i></div>
+    <table><tr><th></th>${TIER_NAME.map((n, i) => `<th>${n}${i === 0 ? '・初始' : i === 2 ? '・進階' : i === 4 ? '・星神覺醒' : ''}</th>`).join('')}</tr>${rows}</table>
+    <div class="tip">點任何一格（鎖住的也可以），就能看那個形態的 3D 招式示範</div>`;
+}
+function openCodex() { const c = $('.codex'); c.innerHTML = codexHTML(); c.classList.add('on'); }
+$('.codexBtn').onclick = openCodex;
+$('.codex').onclick = e => { const c = $('.codex');
+  if (e.target.closest('.x')) { c.classList.remove('on'); return; }
+  const td = e.target.closest('td[data-h]'); if (!td) return; const i = +td.dataset.i, k = slots.findIndex(s => s.h.id === td.dataset.h); if (k < 0 || !FORMS[td.dataset.h][i]?.f) return;
+  c.classList.remove('on'); pick(k); const sl = slots[k];
+  (function go(n) { if (sl.g) demoForm(sl, i); else if (n < 60) setTimeout(() => go(n + 1), 250); })(0); };
 $('.tabs').addEventListener('click', e => { const b = e.target.closest('.tab'); if (b) pick(+b.dataset.i); });
 hall.querySelectorAll('.arr')[0].onclick = () => pick(sel - 1);
 hall.querySelectorAll('.arr')[1].onclick = () => pick(sel + 1);
@@ -689,6 +737,8 @@ function closeHall() { open = false; hall.style.display = 'none'; }
 addEventListener('keydown', e => {
   if (!open) { if (e.code === 'KeyH' && !e.repeat && inGame) openHall(true); return; }
   e.stopImmediatePropagation(); e.preventDefault();
+  if ($('.codex').classList.contains('on')) { if (e.code === 'Escape' || e.code === 'KeyB') $('.codex').classList.remove('on'); return; }   // 圖鑑開著：只能關圖鑑
+  if (e.code === 'KeyB') { openCodex(); return; }
   if (e.code === 'ArrowLeft' || e.code === 'KeyA') pick(sel - 1);
   else if (e.code === 'ArrowRight' || e.code === 'KeyD') pick(sel + 1);
   else if (e.code === 'Enter' || e.code === 'Space') enter();
