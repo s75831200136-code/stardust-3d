@@ -146,7 +146,7 @@ async function renderParent() {
   const subjs = [...new Set(['math', 'chinese', 'english', ...bank.map(q => q.subj === 'poetry' ? 'chinese' : q.subj), ...Object.keys(s.subj)])].filter(Boolean);
   const useSubj = Object.values(s.subj).some(v => v > 0);
   main.innerHTML = `
-  <section><h2>目前年級題庫</h2><p class="hint">題庫：${QE.GRADE_FILE[s.grade]} ${bank.length} 題（之後 YI 灌新題庫，這裡會自動多出年級）</p>
+  <section><h2>目前年級題庫</h2><p class="hint">題庫：國語、數學照 ${QE.GRADE_FILE[s.grade]}；英文不分年級（國小全部英文題）。共 ${bank.length} 題（國語 ${bank.filter(q => q.subj === 'chinese' || q.subj === 'poetry').length}、數學 ${bank.filter(q => q.subj === 'math').length}、英文 ${bank.filter(q => q.subj === 'english').length}）</p>
     <div class="presets">${grades.map(([i, g]) => `<button data-g="${i}" class="${s.grade === i ? 'on' : ''}">${g}</button>`).join('')}</div></section>
 
   <section><h2>題目難度</h2><p class="hint">隨時可以改，下一場戰鬥就照新設定出題（⭐ 挑戰題會再難一級）。</p>

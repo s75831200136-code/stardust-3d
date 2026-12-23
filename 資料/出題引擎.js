@@ -165,10 +165,19 @@ function report(now = Date.now()) {
 const GRADE_FILE = ['', '小一', '小二', '小三', '小四', '小五', '小六', '國一', '國二', '國三', '高一', '高二', '高三'];
 const BANKS = {};
 const BASE = typeof import.meta !== 'undefined' && import.meta.url ? new URL('./題庫/', import.meta.url).href : './題庫/';
-async function loadBank(grade = S.grade) {
-  const f = GRADE_FILE[grade]; if (!f) return [];
+function rawBank(grade) {
+  const f = GRADE_FILE[grade]; if (!f) return Promise.resolve([]);
   if (!BANKS[grade]) BANKS[grade] = import(BASE + encodeURIComponent(f) + '.js').then(m => m.default.filter(q => q.active !== false)).catch(() => []);
   return BANKS[grade];
+}
+// 英文不分年級（2026-12-23 yi：「國語跟數學可以分年級，英文直接就是英文，不用分國小幾年級」）
+// → 國語、古詩、數學照設定年級；英文一律用國小一～六年級所有英文題（難度仍照「題目難度」設定挑）
+const EN_GRADES = [1, 2, 3, 4, 5, 6];
+let EN_POOL = null;
+const enPool = () => EN_POOL ||= Promise.all(EN_GRADES.map(rawBank)).then(a => { const seen = new Set(); return a.flat().filter(q => q.subj === 'english' && !seen.has(q.id) && seen.add(q.id)); });
+async function loadBank(grade = S.grade) {
+  const [own, en] = await Promise.all([rawBank(grade), grade >= 1 && grade <= 6 ? enPool() : Promise.resolve(null)]);
+  return en ? own.filter(q => q.subj !== 'english').concat(en) : own;
 }
 // 戰鬥等場景用：從目前年級題庫依錯題權重抽 n 題（opt.subj 限定科目、opt.units 限定單元）
 async function draw(n = 1, opt = {}) {
