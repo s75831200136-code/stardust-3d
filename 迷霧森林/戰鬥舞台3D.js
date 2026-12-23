@@ -35,6 +35,17 @@ const FORM_SKILL = {
     5: { skill: { glb: 'mage_t5_天璇星辰彈', fx: 'mage_t5_effect_天璇星辰彈', t0: 0.5, peak: 1.0, ts: 1.0, kind: 'star' },
          ult: { glb: 'mage_t5_ult_天璇星河爆', fx: 'mage_t5_ult_effect_星河爆', t0: 0.4, peak: 2.8, ts: 1.6, kind: 'galaxy', name: '天璇星河爆' } },
   },
+  // 星落勇者・晨（近戰）：hits＝動作裡每一刀命中的秒數、rots＝每一刀劍光在畫面上的角度；jump＝要跳躍撲過去
+  sword: {
+    2: { skill: { glb: 'sword_t2_霧刃斬', fx: 'sword_t2_effect_霧刃斬', t0: 0.4, hits: [0.9], rots: [0.15], ts: 1.2, kind: 'slash' },
+         ult: { glb: 'sword_t2_ult_霧嶺旋風斬', fx: 'sword_t2_ult_effect_霧嶺旋風斬', t0: 0.5, peak: 1.3, ts: 0.9, kind: 'spin', dash: true, name: '霧嶺旋風斬' } },
+    3: { skill: { glb: 'sword_t3_晨星十字斬', fx: 'sword_t3_effect_晨星十字斬', t0: 0.6, hits: [1.0, 1.5], rots: [1.45, 0.1], ts: 1.25, kind: 'slash' },
+         ult: { glb: 'sword_t3_ult_晨星破空突', fx: 'sword_t3_ult_effect_晨星破空突', t0: 0, peak: 0.2, ts: 0.28, kind: 'thrust', name: '晨星破空突' } },
+    4: { skill: { glb: 'sword_t4_星冠流星斬', fx: 'sword_t4_effect_星冠流星斬', t0: 0.3, hits: [1.2, 2.0], rots: [1.25, -0.8], ts: 1.3, kind: 'slash', jump: true },
+         ult: { glb: 'sword_t4_ult_星冠千星連斬', fx: 'sword_t4_ult_effect_星冠千星連斬', t0: 0.1, peak: 0.6, ts: 0.8, kind: 'multi', dash: true, name: '星冠千星連斬' } },
+    5: { skill: { glb: 'sword_t5_天璇星落斬', fx: 'sword_t5_effect_天璇星落斬', t0: 0.4, hits: [1.15], rots: [1.3], ts: 1.15, kind: 'slash', jump: true },
+         ult: { glb: 'sword_t5_ult_天璇天劍裁決', fx: 'sword_t5_ult_effect_天璇天劍裁決', t0: 0, peak: 0.8, ts: 0.75, kind: 'heaven', name: '天璇天劍裁決' } },
+  },
 };
 let FS = null;   // 這一場勇者形態的專屬招式 { skill, ult }（makeHero 時決定）
 function formSkill() { const id = LOOK.id || 'sword'; return FORM_SKILL[id]?.[formTier(id) + 1] || null; }
@@ -65,7 +76,24 @@ const spreadHits = (n, hits) => { const s = new Set(); for (let k = 0; k < hits;
 async function formAttack(onHit, tier) {
   const S = FS?.skill, h = hero, K = S?.kind, V = THREE.Vector3; if (!K || !mon) return false;
   h.userData.busy = true; const wt = playForm('form', S), hit = (big) => { hurt(mon, 1, big ? 1.6 : 1); onHit?.(); if (big) knock(1.1); shake = big ? 0.9 : 0.5; hitStop(big ? 160 : 90); };
-  if (K === 'bolt3' || K === 'star') {   // 霧星三連彈：連發三顆霧星彈／天璇星辰彈：帶雷光的星彈，最後一顆最大
+  if (K === 'slash') {   // 近戰：衝／跳到魔物面前 → 照動作的節奏一刀刀命中（劍光用特效圖）→ 後空翻回原位
+    const toX = monFront() - 1.5, x0 = h.position.x, hitsT = S.hits, t0 = S.t0 || 0, ts = S.ts || 1;
+    const n = Math.max(hitsT.length, tier), hs = spreadHits(n, tier), times = [...Array(n).keys()].map(i => i < hitsT.length ? hitsT[i] : hitsT[hitsT.length - 1] + (i - hitsT.length + 1) * 0.12);
+    const T0 = performance.now(), at = t => T0 + Math.max(0, (t - t0) / ts * 1000);
+    sfx('拔劍'); camAim = 0.9; camPush = 1.5; let acc = 0;
+    const dur = Math.min(0.42, Math.max(0.2, (hitsT[0] - t0) / ts * 0.8)), hgt = S.jump ? 1.7 : 0.5;
+    await tween(dur, k => { const e = 1 - (1 - k) ** 2; h.position.x = x0 + (toX - x0) * e; h.position.y = Math.sin(k * Math.PI) * hgt; if (++acc % 2 === 0) dashFX(h, 1); });
+    h.position.set(toX, 0, 0); spark(new V(toX, 0.15, 0), 0xd9c9a0, 14, 4, 0.5, 0.4);
+    for (let i = 0; i < n; i++) { const left = at(times[i]) - performance.now(); if (left > 0) await wait(left);
+      const big = i === n - 1 && tier > 1, c = center(mon), rot = S.rots[Math.min(i, S.rots.length - 1)] + (i >= hitsT.length ? (i % 2 ? 0.6 : -0.6) : 0);
+      const fx = fxSprite(S.fx, 3.2, big ? 0xfff0b0 : 0xffffff); fx.material.rotation = rot; fx.position.copy(c); scene.add(fx);
+      FX.push({ o: fx, life: 0.34, max: 0.34, upd: k => { fx.scale.setScalar(2.4 + k * 2.2); fx.material.opacity = 1 - k * k; } });
+      sfx('揮劍', 1, 1 + i * 0.08); spark(c, big ? 0xffd040 : 0xffe9a8, big ? 34 : 20, big ? 12 : 9, 0.4); flashRing(c, big ? 0xffd040 : 0xfff2b0, big ? 3.6 : 2.2);
+      if (hs.has(i)) hit(big); else shake = Math.max(shake, 0.35); }
+    await wait(320); play('idle', 0.1); camAim = 0;
+    const bx = h.position.x; await tween(0.36, k => { const e = 1 - (1 - k) ** 2; h.position.x = bx + (HX - bx) * e; h.position.y = Math.sin(k * Math.PI) * 1.1; h.rotation.z = Math.sin(k * Math.PI) * 0.25; });
+    h.position.set(HX, 0, 0); h.rotation.z = 0; h.userData.busy = false; return true;
+  } else if (K === 'bolt3' || K === 'star') {   // 霧星三連彈：連發三顆霧星彈／天璇星辰彈：帶雷光的星彈，最後一顆最大
     const n = Math.max(K === 'bolt3' ? 3 : 2, tier), hs = spreadHits(n, tier), col = K === 'star' ? 0x8ad8ff : 0xbff5ea; sfx('魔法', 0.8, 0.9); camAim = 0.3;
     await tween(Math.max(0.25, wt / 1000), () => {});
     for (let i = 0; i < n; i++) { const last = i === n - 1, to = center(mon).add(new V(0, (Math.random() - 0.5) * 0.8, 0)), m = fxSprite(S.fx, (K === 'star' ? 2.2 : 1.6) * (last ? 1.5 : 1));
@@ -101,6 +129,8 @@ async function formAttack(onHit, tier) {
 // ── 形態必殺技（每階全新的招；效果照玩家選的那一招：凍僵／破甲／灼燒）──
 async function formUlt(i, onHit, hits) {
   const S = FS?.ult, h = hero, K = S?.kind, V = THREE.Vector3; if (!K || !mon) return false;
+  if (S.dash) { const toX = monFront() - 1.6, x0 = h.position.x; h.userData.busy = true; sfx('拔劍'); let acc = 0;   // 近戰必殺：先衝到魔物面前
+    await tween(0.3, k => { h.position.x = x0 + (toX - x0) * (1 - (1 - k) ** 2); h.position.y = Math.sin(k * Math.PI) * 0.6; if (++acc % 2 === 0) dashFX(h, 1); }); h.position.set(toX, 0, 0); }
   const dim = document.createElement('div'), r = cv.getBoundingClientRect();
   dim.style.cssText = `position:fixed;pointer-events:none;opacity:0;transition:opacity .3s;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;background:radial-gradient(ellipse at 30% 55%,transparent 25%,rgba(4,6,24,.72) 75%)`;
   cv.after(dim); requestAnimationFrame(() => dim.style.opacity = '1');
@@ -124,6 +154,28 @@ async function formUlt(i, onHit, hits) {
     const m = fxSprite(S.fx, 7);
     await fly(m, c.clone().add(new V(-6, 10, 0)), c, 0.5, () => { screenFlash('rgba(255,210,110,.95)', 450); spark(c, 0xffc040, 90, 15, 0.8); flashRing(c, 0xffffff, 6); flashRing(new V(c.x, 0.1, 0), 0xffb030, 5); });
     for (let k = 0; k < hits; k++) { if (k) { spark(c, 0xffd060, 24, 8, 0.5); flashRing(c, 0xffe080, 2.2); } hit(k === hits - 1); if (k < hits - 1) await wait(140); }
+  } else if (K === 'spin') {   // 霧嶺旋風斬：原地迴旋，霧刃旋風把魔物捲進去
+    const sp = fxSprite(S.fx, 1); sp.position.copy(c); scene.add(sp); screenFlash('rgba(220,235,255,.75)', 320);
+    FX.push({ o: sp, life: 1.2, max: 1.2, upd: k => { sp.scale.setScalar(2 + 4.5 * Math.min(1, k * 2.5)); sp.material.rotation = -k * 14; sp.material.opacity = k < 0.7 ? 1 : (1 - k) / 0.3; } });
+    for (let k = 0; k < hits; k++) { spark(c, 0xe8f2ff, 24, 9, 0.45); flashRing(c, 0xd8e8ff, 2.4); sfx('揮劍', 0.9, 1 + k * 0.06); hit(k === hits - 1); if (k < hits - 1) await wait(130); }
+  } else if (K === 'thrust') {   // 晨星破空突：一記突刺，藍色劍氣直線貫穿魔物
+    const a = center(h, 1.3), b = center(mon).add(new V(4, 0, 0)), m = fxSprite(S.fx, 4.2); screenFlash('rgba(150,190,255,.7)', 260);
+    let first = true; await fly(m, a, b, 0.32, null); spark(c, 0x8ab8ff, 40, 12, 0.55); flashRing(c, 0xffffff, 3.6);
+    for (let k = 0; k < hits; k++) { if (!first) { spark(c, 0x8ab8ff, 16, 7, 0.4); flashRing(c, 0xa8c8ff, 2); } first = false; hit(k === hits - 1); if (k < hits - 1) await wait(110); }
+  } else if (K === 'multi') {   // 星冠千星連斬：斜向連斬五下，最後金色星爆
+    const cuts = [0.7, -0.7, 0.3, -0.3, 0], hs = spreadHits(5, hits);
+    for (let k = 0; k < 5; k++) { const g = new THREE.Group(); g.position.copy(c); g.rotation.z = cuts[k]; const cr = crescent(0xffd860, 1.7); cr.rotation.y = Math.PI / 2; g.add(cr); scene.add(g);
+      FX.push({ o: g, life: 0.25, max: 0.25, upd: q => { cr.scale.setScalar(0.6 + q * 1.3); cr.children[0].material.opacity = 1 - q; } });
+      sfx('揮劍', 1, 1 + k * 0.07); spark(c, 0xffd860, 16, 8, 0.4); if (hs.has(k)) hit(k === 4 && hits === 1); else shake = Math.max(shake, 0.4); await wait(120); }
+    const st = fxSprite(S.fx, 1); st.position.copy(c); scene.add(st); screenFlash('rgba(255,220,120,.85)', 360); sfx('必殺');
+    FX.push({ o: st, life: 0.8, max: 0.8, upd: q => { st.scale.setScalar(1 + 7 * (1 - (1 - q) ** 3)); st.material.rotation = q * 1.5; st.material.opacity = 1 - q; } });
+    spark(c, 0xffd040, 60, 13, 0.6); flashRing(c, 0xffffff, 5); knock(1.5, 0.35);
+  } else if (K === 'heaven') {   // 天璇天劍裁決：天上降下一把星河巨劍，直插魔物
+    const sw = fxSprite(S.fx, 1); sw.center.set(0.5, 0.04); sw.scale.set(5, 9, 1); scene.add(sw);
+    await new Promise(res => { const y0 = 14, y1 = c.y - 1.6; FX.push({ o: null, life: 0.32, max: 0.32, upd: q => { sw.position.set(c.x, y0 + (y1 - y0) * q * q, 0); }, end: res }); });
+    screenFlash('rgba(200,210,255,.95)', 480); spark(c, 0xc8d8ff, 80, 15, 0.7); flashRing(c, 0xffffff, 6); flashRing(new V(c.x, 0.1, 0), 0x9ab8ff, 5);
+    FX.push({ o: sw, life: 0.9, max: 0.9, upd: q => { sw.material.opacity = q < 0.5 ? 1 : (1 - q) / 0.5; } });
+    for (let k = 0; k < hits; k++) { if (k) { spark(c, 0xb8c8ff, 20, 8, 0.45); flashRing(c, 0xc8d8ff, 2.2); } hit(k === hits - 1); if (k < hits - 1) await wait(140); }
   } else if (K === 'galaxy') {   // 天璇星河爆：全畫面閃光，魔物身上炸開一整片星河
     screenFlash('rgba(210,190,255,.95)', 420); const gx = fxSprite(S.fx, 1); gx.position.copy(c); scene.add(gx);
     FX.push({ o: gx, life: 1.2, max: 1.2, upd: k => { gx.scale.setScalar(1 + 10 * (1 - (1 - k) ** 3)); gx.material.rotation = -k * 2.4; gx.material.opacity = k < 0.6 ? 1 : (1 - k) / 0.4; } });
@@ -131,7 +183,9 @@ async function formUlt(i, onHit, hits) {
   }
   while (done < hits) hit(done === hits - 1);   // 保險：一定扣滿 hits 次
   if (i === 2) STAGE.burn();
-  await wait(450); play('idle', 0.2); camAim = 0; return true;
+  await wait(450); play('idle', 0.2); camAim = 0;
+  if (S.dash || Math.abs(h.position.x - HX) > 0.05) { const bx = h.position.x; await tween(0.36, k => { const e = 1 - (1 - k) ** 2; h.position.x = bx + (HX - bx) * e; h.position.y = Math.sin(k * Math.PI) * 1.1; h.rotation.z = Math.sin(k * Math.PI) * 0.25; }); h.position.set(HX, 0, 0); h.rotation.z = 0; }
+  h.userData.busy = false; return true;
 }
 // 魔物待機個性（2026-12-22）：跟招式一致——史萊姆彈彈跳跳、狼壓低身體左右踱步、龜慢慢呼吸、翼獸快速振翅浮動、算獸偶爾抖晶刺、詩魄像火苗搖曳、翼龍大幅度盤旋
 function idleMove(m, t) {
@@ -355,7 +409,7 @@ async function makeHero() {
   let hip = null; gl.scene.traverse(o => { if (!hip && o.isBone && /hip|pelvis/i.test(o.name)) hip = o; });   // 動畫自帶根位移（Hip），每幀釘回原地
   const peak = act.slash ? attackPeak(gl.scene, act.slash) : null;
   heroAnim = { mixer, act, cur: null, hip, peak, raise: act.slash ? attackRaise(gl.scene, act.slash, peak) : null }; play('idle', 0);
-  if (!LOOK.id || LOOK.id === 'sword') holdSword(gl.scene);   // 只有星落勇者要另外掛劍，其他勇者模型自帶武器
+  if ((!LOOK.id || LOOK.id === 'sword') && !/星君星冠鎧|天璇星神鎧/.test(LOOK.f || '')) holdSword(gl.scene);   // 只有星落勇者要另外掛劍（第 4、5 階鎧甲模型本身就有劍，不再多掛一把）
   return g;
 }
 // 勇者輪廓光（Fresnel）：越靠近邊緣越亮的淡青白光，只加在勇者和他的劍上；同一份材質只改一次
