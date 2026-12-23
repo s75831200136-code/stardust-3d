@@ -2,6 +2,7 @@
 // 圖鑑存檔 stardust3d-dex-v1：{ seen:{魔物:1}, kill:{魔物:次數} }；戰鬥.js 開打時 seen、勝利時 kill
 // 任務日誌讀 stardust3d-townquest-v1（星落鎮）、stardust3d-forest-v1（迷霧森林）
 import { DROP_TABLE } from './材料掉落.js';
+import { getGold as bagGold } from './背包.js';
 
 const DK = 'stardust3d-dex-v1';
 const rd = k => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch { return {}; } };
@@ -147,6 +148,41 @@ const FINDS_FOREST = [
 ];
 const rdFinds = () => { try { return JSON.parse(localStorage.getItem('stardust3d-finds')) || {}; } catch { return {}; } };
 const stars = k => k >= 10 ? '★★★' : k >= 5 ? '★★☆' : k >= 1 ? '★☆☆' : '☆☆☆';
+// ── ⭐ 進化指南（2026-12-23）：目前勇者下一次進化還缺什麼、去哪裡拿 ──
+// 條件要和 星落鎮格局/進化試煉.js 的 EVO_REQ、選角.js 的形態等級（10／20／35／50）一致
+const EVO = [null, { lv: 10, name: '霧嶺皮甲', stone: 1, fire: 0, fee: 20 }, { lv: 20, name: '晨星騎士鎧', stone: 2, fire: 1, fee: 40 },
+  { lv: 35, name: '星君星冠鎧', stone: 3, fire: 3, fee: 60 }, { lv: 50, name: '天璇星神鎧', stone: 5, fire: 6, fee: 100 }];
+const HERO_NAME = { sword: '星落勇者・晨', mage: '星辰法師・瑠星', knight: '鋼盾騎士・雷恩', assassin: '月影刺客・夜', archer: '疾風弓手・颯', berserker: '狂焰鬥士・焰牙' };
+function evoGuide() {
+  const H = rd('stardust3d-heroes-v1'), id = H.cur || 'sword', lv = (H.lv?.[id]?.lv) | 0 || 1, done = (H.evo?.[id]) | 0;
+  const bag = rd('stardust3d-craft-v1').bag || {}, n = k => bag[k] | 0;
+  let fire = 0; try { fire = (JSON.parse(localStorage.getItem('stardust3d-shards-v1')) || []).length; } catch {}
+  const gold = window.__G?.getGold ? window.__G.getGold() : bagGold();
+  const k = done + 1, R = EVO[k];
+  const head = `<div class="sum">目前勇者：<b>${HERO_NAME[id] || id}</b>・Lv ${lv}・已進化 <b>${done} / 4</b> 次</div>`;
+  if (!R) return head + `<div class="sum">🏆 已經是最終形態「天璇星神鎧」了！</div>`;
+  const row = (ok, name, have, how) => `<div class="q"><div class="n"><b>${ok ? '✔' : '✘'} ${name}</b><small>${have}${ok ? '' : '・' + how}</small></div><span class="tag ${ok ? 't-done' : 't-none'}">${ok ? '已達成' : '還差一點'}</span></div>`;
+  const stoneNeed = Math.max(0, R.stone - n('形態進化石'));   // 還要自己合成幾顆
+  const sub = (name, per, how) => { const need = per * stoneNeed, have = n(name); return row(have >= need, `${name} ×${need}`, `背包裡有 ${have} 個`, how); };
+  const oreNeed = Math.max(0, stoneNeed - n('星塵原石'));
+  let h = head + `<div class="sum">下一個形態：<b>${R.name}</b>（第 ${k} 次進化）・湊齊下面全部 ✔，到星落鎮「👥 勇者殿堂（H）」挑戰進化試煉</div>`;
+  h += row(lv >= R.lv, `等級 Lv ${R.lv}`, `目前 Lv ${lv}`, '多打魔物、多答對題目就會升級');
+  h += row(n('形態進化石') >= R.stone, `形態進化石 ×${R.stone}`, `背包裡有 ${n('形態進化石')} 顆`, '到鍛造坊合成（材料在下面）');
+  if (R.fire) h += row(fire >= R.fire, `星燈火種 ×${R.fire}`, `已找到 ${fire} 個（星落鎮城裡共 7 個）`, '橋邊石縫、四盞星燈、智慧之碑、屋頂觀星台、城牆盡頭、夜光花、夜鴉');
+  h += row(gold >= R.fee, `報名費 ${R.fee} 金幣`, `目前 ${gold} 金幣`, '打魔物、開寶箱、做任務都會拿到金幣');
+  if (stoneNeed > 0) {
+    h += `<div class="sum">🔨 合成 ${stoneNeed} 顆形態進化石需要（每顆＝星塵原石 1＋機關齒輪 1＋詩劍墨玉 1）</div>`;
+    h += row(n('星塵原石') >= stoneNeed, `星塵原石 ×${stoneNeed}`, `背包裡有 ${n('星塵原石')} 個`, '鍛造坊合成：蒼穹星砂 ×3＋星落星核 ×1');
+    h += sub('機關齒輪', 1, '迷霧森林・裂晶石林的「裂晶算獸」會掉');
+    h += sub('詩劍墨玉', 1, '迷霧森林・墨色詩碑林的「墨焰詩魄」會掉，補完詩碑的寶箱也有');
+    if (oreNeed > 0) {
+      h += `<div class="sum">💎 合成 ${oreNeed} 個星塵原石需要</div>`;
+      h += row(n('蒼穹星砂') >= oreNeed * 3, `蒼穹星砂 ×${oreNeed * 3}`, `背包裡有 ${n('蒼穹星砂')} 個`, '打倒星焰獅王給 2 個（再戰給 1 個）；打小怪也有機會掉');
+      h += row(n('星落星核') >= oreNeed, `星落星核 ×${oreNeed}`, `背包裡有 ${n('星落星核')} 個`, '打倒迷霧森林的星焰獅王（每打一次給 1 個）；第一次通關試煉塔也有');
+    }
+  }
+  return h + `<div class="sum" style="opacity:.8">💡 進化試煉會考數學、國語、英文三道門；沒過只扣報名費，材料會保留</div>`;
+}
 function draw(detail) {
   const d = rd(DK), seen = d.seen || {}, kill = d.kill || {};
   let body = '';
@@ -161,6 +197,8 @@ function draw(detail) {
     body = `<div class="sum">已發現 <b>${got} / ${DEX.length}</b> 種魔物・打倒 1／5／10 次會升星，點卡片看詳細資料</div><div class="grid">${DEX.map(m => {
       const s = seen[m.n]; return `<div class="card" data-m="${s ? m.n : ''}">${m.icon ? `<div class="pic ico" style="${s ? '' : 'filter:brightness(0) opacity(.45)'}">${m.icon}</div>` : `<div class="pic ${s ? '' : 'unk'}" style="background-image:url('${IMG(m.n)}')"></div>`}
         <b>${s ? m.n : '？？？'}</b><span class="st">${s ? stars(kill[m.n] | 0) : ''}</span></div>`; }).join('')}</div>`;
+  } else if (tab === 'evo') {
+    body = evoGuide();
   } else if (tab === 'find') {
     const f = rdFinds();
     let fishN = 0; try { fishN = (JSON.parse(localStorage.getItem('stardust3d-fish')) || []).length; } catch {}
@@ -176,7 +214,7 @@ function draw(detail) {
     body = `<div class="sum">完成 <b>${done} / ${R.length}</b> 個任務</div>${R.slice().sort((a, b) => order[a.s] - order[b.s]).map(r => { const [c, t] = tg[r.s] || tg.none;
       return `<div class="q"><div class="n"><b>${r.s === 'lock' ? '？？？' : r.name}</b><small>${r.s === 'lock' ? '完成前一段任務後出現' : `${r.who}・${r.what}`}</small></div><span class="tag ${c}">${t}</span></div>`; }).join('')}`;
   }
-  el.innerHTML = `<div class="box"><div class="hd"><b>📖 冒險手冊</b><button class="tab ${tab === 'dex' ? 'on' : ''}" data-t="dex">🐾 魔物圖鑑</button><button class="tab ${tab === 'quest' ? 'on' : ''}" data-t="quest">📜 任務日誌</button><button class="tab ${tab === 'find' ? 'on' : ''}" data-t="find">✨ 小發現</button><button class="gd">📕 攻略書</button><button class="x">✕</button></div><div class="bd">${body}</div></div>`;
+  el.innerHTML = `<div class="box"><div class="hd"><b>📖 冒險手冊</b><button class="tab ${tab === 'dex' ? 'on' : ''}" data-t="dex">🐾 魔物圖鑑</button><button class="tab ${tab === 'quest' ? 'on' : ''}" data-t="quest">📜 任務日誌</button><button class="tab ${tab === 'find' ? 'on' : ''}" data-t="find">✨ 小發現</button><button class="tab ${tab === 'evo' ? 'on' : ''}" data-t="evo">⭐ 進化</button><button class="gd">📕 攻略書</button><button class="x">✕</button></div><div class="bd">${body}</div></div>`;
   el.querySelector('.x').onclick = closeBook;
   el.querySelector('.gd').onclick = openGuide;
   el.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { tab = b.dataset.t; draw(); });
