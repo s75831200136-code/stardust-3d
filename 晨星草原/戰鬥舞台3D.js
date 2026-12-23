@@ -15,9 +15,15 @@ const MON = {   // h＝高度、col＝招式顏色、melee＝近身撲擊（否�
   裂晶算獸: { h: 2.3, col: 0xc08cff, glb: '../怪物3D/裂晶算獸', rot: FL },
   墨焰詩魄: { h: 2.4, col: 0xff7a3a, fly: 0.6, glb: '../怪物3D/墨焰詩魄', rot: FL },
   幻音翼龍: { h: 2.6, col: 0xff8ad8, fly: 1.1, glb: '../怪物3D/幻音翼龍', rot: -Math.PI + 0.45, cutX: 0.29 },   // cutX：原圖音波圈被做成實心圓盤（模型 +X 側的薄板），載入時把那些三角形刪掉
-  星焰獅王: { h: 3.0, col: 0xffa030, melee: true, glb: '星焰獅王_動作', rot: -Math.PI / 2 }
+  星焰獅王: { h: 3.0, col: 0xffa030, melee: true, glb: '星焰獅王_動作', rot: -Math.PI / 2 },
+  // 2026-12-23 晨星草原自己的魔物（rot 依 Tripo 模型實測）
+  星粉蛾: { h: 2.0, col: 0xffd0f0, fly: 0.8, glb: '../怪物3D/星粉蛾', rot: FR },
+  麥田影貓: { h: 1.9, col: 0xe8b040, melee: true, glb: '../怪物3D/麥田影貓', rot: FR },
+  湖光泡泡魚: { h: 2.0, col: 0x8af0ff, fly: 0.7, glb: '../怪物3D/湖光泡泡魚', rot: FR },
+  符紋石偶: { h: 2.6, col: 0x5affd8, melee: true, glb: '../怪物3D/符紋石偶', rot: FL },
+  風鈴雀: { h: 2.1, col: 0x9ad8ff, fly: 1.0, glb: '../怪物3D/風鈴雀', rot: FL }
 };
-const ATK_STYLE = { 草露史萊姆: 'bounce', 裂影狼: 'claw', 岩甲龜: 'quake', 疾風翼獸: 'gust', 裂晶算獸: 'shard', 墨焰詩魄: 'lob', 幻音翼龍: 'sonic' };   // 各魔物招式
+const ATK_STYLE = { 草露史萊姆: 'bounce', 裂影狼: 'claw', 岩甲龜: 'quake', 疾風翼獸: 'gust', 裂晶算獸: 'shard', 墨焰詩魄: 'lob', 幻音翼龍: 'sonic', 星粉蛾: 'gust', 麥田影貓: 'claw', 湖光泡泡魚: 'lob', 符紋石偶: 'quake', 風鈴雀: 'sonic' };   // 各魔物招式
 const HX = -3.1, MX = 3.1;
 
 // ════════ 形態專屬招式（2026-12-23 yi 問卷：每個形態用自己的普攻、必殺技和特效）════════
