@@ -266,7 +266,7 @@ async function loadHero() {
   if (!gl) { const m = new THREE.Mesh(new THREE.CapsuleGeometry(0.4, 1.2), new THREE.MeshStandardMaterial({ color: 0x3a6fd8 })); m.position.y = 1; hero.add(m); return info; }
   const m = gl.scene; const bb = new THREE.Box3().setFromObject(m), h = bb.max.y - bb.min.y || 1, s = 2.4 / h;
   m.scale.setScalar(s); m.position.y = -bb.min.y * s;
-  m.rotation.y = { N: Math.PI, E: -Math.PI / 2, S: 0, W: Math.PI / 2 }[info.front || 'N'];
+  m.rotation.y = { N: Math.PI, E: -Math.PI / 2, S: 0, W: Math.PI / 2 }[/^(勇者_動作|狂焰鬥士_動作)$/.test(info.f) ? 'N' : 'E'];
   m.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
   hero.add(m);
   if (gl.animations.length) { heroMix = new THREE.AnimationMixer(m); for (const c of gl.animations) heroClips[c.name.toLowerCase()] = c; }
