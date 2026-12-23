@@ -560,11 +560,15 @@ cineG.add(cDisk, cDisk2, cPillar, cCore, cWave, cParts, cPillS);
 const cLight = new THREE.PointLight(0xffffff, 0, 9); cineG.add(cLight);
 const cineEl = document.createElement('div'); cineEl.id = 'evoCine'; cineEl.style.display = 'none';
 cineEl.innerHTML = '<div class="bar t"></div><div class="bar b"></div><div class="fl"></div><div class="card"><i></i><b></b><span></span></div><button class="skip">略過 ⏭</button>'; document.body.appendChild(cineEl);
-cineEl.querySelector('.skip').onclick = () => { if (CINE) CINE.t = Math.max(CINE.t, CINE.D); };
+cineEl.querySelector('.skip').onclick = () => { if (CINE) { CINE.t = Math.max(CINE.t, CINE.D); fadeAudio(CINE.audio); } };
+function fadeAudio(au, ms = 400) {   // 變身音樂 0.4 秒淡出（動畫結束或按略過）
+  if (!au || au.fading) return; au.fading = true; const v0 = au.volume, t0 = performance.now();
+  (function fd() { const k = (performance.now() - t0) / ms; if (k >= 1) { au.pause(); return; } au.volume = v0 * (1 - k); requestAnimationFrame(fd); })();
+}
 let AC = null;
 function cineSound(id, D) {
-  const a = new Audio(`../音樂/變身_${id}.mp3`); a.volume = 0.8;
-  a.onerror = () => { if (!a.src.includes('/audio/')) { a.src = `../audio/變身_${id}.mp3`; a.play().catch(() => {}); } };
+  // 變身音樂（2026-12-23 yi 用 Suno 做、模型房間剪成 10 秒）：音樂/變身/{id}_transform.mp3；動畫結束時淡出
+  const a = new Audio(`../音樂/變身/${id}_transform.mp3`); a.volume = 0.85; if (CINE) CINE.audio = a;
   a.play().then(() => { CINE && (CINE.audio = a); }).catch(() => { try {   // 還沒有 Suno 音樂 → 合成：上升音＋換裝時的和弦
     AC ||= new AudioContext(); const t0 = AC.currentTime, o = AC.createOscillator(), g = AC.createGain();
     o.type = 'sawtooth'; o.frequency.setValueAtTime(110, t0); o.frequency.exponentialRampToValueAtTime(880, t0 + D * 0.55);
@@ -597,7 +601,7 @@ function cineUpdate(dt, w, hh) {
   const { s, D, k } = C, p = Math.min(1, C.t / D), sw = 0.6, H = 2.6 * 1.12, rainbow = k === 4 ? new THREE.Color().setHSL((C.t * 0.6) % 1, 0.85, 0.65) : null;
   const col = rainbow || C.col;
   // 換裝白光那一刻播專屬變身音效（ElevenLabs，音樂/音效/transform_tN.mp3）
-  if (!C.swapped && p >= sw) { C.swapped = true; { const ts = new Audio(`../音樂/音效/transform_t${C.k + 1}.mp3`); ts.volume = 0.9; ts.play().catch(() => {}); } s.after = ns => { if (CINE !== C || !C.gl) return; const c = clipOn(C.gl, ns.g); if (c) playClip(ns, c, Math.min(c.duration * 0.6, c.duration * (C.t / D))); }; loadSlot(s); const fl = cineEl.querySelector('.fl'); fl.style.transition = 'none'; fl.style.opacity = '1'; requestAnimationFrame(() => { fl.style.transition = 'opacity .7s'; fl.style.opacity = '0'; }); cineEl.querySelector('.card').classList.add('on'); }
+  if (!C.swapped && p >= sw) { C.swapped = true; { const ts = new Audio(`../音樂/音效/transform_t${C.k + 1}.mp3`); ts.volume = 0.7; ts.play().catch(() => {}); } s.after = ns => { if (CINE !== C || !C.gl) return; const c = clipOn(C.gl, ns.g); if (c) playClip(ns, c, Math.min(c.duration * 0.6, c.duration * (C.t / D))); }; loadSlot(s); const fl = cineEl.querySelector('.fl'); fl.style.transition = 'none'; fl.style.opacity = '1'; requestAnimationFrame(() => { fl.style.transition = 'opacity .7s'; fl.style.opacity = '0'; }); cineEl.querySelector('.card').classList.add('on'); }
   // 鏡頭：繞勇者一圈（越來越近、略微抬高）；全螢幕取景
   cam.aspect = w / hh; cam.setViewOffset(w, hh, 0, 0, w, hh);
   const e = p * p * (3 - 2 * p), ang = C.a0 + e * Math.PI * 2, r = (k === 4 ? 8.4 - 3.4 * e : 8 - 2 * e) * Math.max(1, 1.3 / cam.aspect);
@@ -618,7 +622,8 @@ function cineUpdate(dt, w, hh) {
   cLight.color.copy(col); cLight.position.set(0, 2, 0); cLight.intensity = p < sw ? build * 30 : 30 * (1 - after);
   if (p < sw) for (const mt of s.mats || []) mt.color.multiplyScalar(1 + build * 1.8);   // 勇者全身發亮
   if (p >= 1) {   // 結束：卡片多留一下
-    C.end = (C.end || 0) + dt; if (C.end > 0.9) { CINE = null; cineG.visible = false; hall.classList.remove('cine'); halo.visible = beam.visible = sparks.visible = true; for (const o of slots) if (o.g) o.g.visible = true; cineEl.classList.remove('on'); setTimeout(() => { if (!CINE) cineEl.style.display = 'none'; }, 500); C.audio?.pause(); }
+    C.end = (C.end || 0) + dt; if (C.end > 0.9) { fadeAudio(C.audio);
+    CINE = null; cineG.visible = false; hall.classList.remove('cine'); halo.visible = beam.visible = sparks.visible = true; for (const o of slots) if (o.g) o.g.visible = true; cineEl.classList.remove('on'); setTimeout(() => { if (!CINE) cineEl.style.display = 'none'; }, 500); C.audio?.pause(); }
   }
   return true;
 }
