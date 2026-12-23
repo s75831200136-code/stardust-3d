@@ -596,7 +596,8 @@ function cineUpdate(dt, w, hh) {
   const C = CINE; if (!C) return false; C.t += dt;
   const { s, D, k } = C, p = Math.min(1, C.t / D), sw = 0.6, H = 2.6 * 1.12, rainbow = k === 4 ? new THREE.Color().setHSL((C.t * 0.6) % 1, 0.85, 0.65) : null;
   const col = rainbow || C.col;
-  if (!C.swapped && p >= sw) { C.swapped = true; s.after = ns => { if (CINE !== C || !C.gl) return; const c = clipOn(C.gl, ns.g); if (c) playClip(ns, c, Math.min(c.duration * 0.6, c.duration * (C.t / D))); }; loadSlot(s); const fl = cineEl.querySelector('.fl'); fl.style.transition = 'none'; fl.style.opacity = '1'; requestAnimationFrame(() => { fl.style.transition = 'opacity .7s'; fl.style.opacity = '0'; }); cineEl.querySelector('.card').classList.add('on'); }
+  // 換裝白光那一刻播專屬變身音效（ElevenLabs，音樂/音效/transform_tN.mp3）
+  if (!C.swapped && p >= sw) { C.swapped = true; { const ts = new Audio(`../音樂/音效/transform_t${C.k + 1}.mp3`); ts.volume = 0.9; ts.play().catch(() => {}); } s.after = ns => { if (CINE !== C || !C.gl) return; const c = clipOn(C.gl, ns.g); if (c) playClip(ns, c, Math.min(c.duration * 0.6, c.duration * (C.t / D))); }; loadSlot(s); const fl = cineEl.querySelector('.fl'); fl.style.transition = 'none'; fl.style.opacity = '1'; requestAnimationFrame(() => { fl.style.transition = 'opacity .7s'; fl.style.opacity = '0'; }); cineEl.querySelector('.card').classList.add('on'); }
   // 鏡頭：繞勇者一圈（越來越近、略微抬高）；全螢幕取景
   cam.aspect = w / hh; cam.setViewOffset(w, hh, 0, 0, w, hh);
   const e = p * p * (3 - 2 * p), ang = C.a0 + e * Math.PI * 2, r = (k === 4 ? 8.4 - 3.4 * e : 8 - 2 * e) * Math.max(1, 1.3 / cam.aspect);

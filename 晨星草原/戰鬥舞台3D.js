@@ -116,7 +116,8 @@ const spreadHits = (n, hits) => { const s = new Set(); for (let k = 0; k < hits;
 // ── 形態普攻 ──
 async function formAttack(onHit, tier) {
   const S = FS?.skill, h = hero, K = S?.kind, V = THREE.Vector3; if (!K || !mon) return false;
-  h.userData.busy = true; const wt = playForm('form', S), hit = (big) => { hurt(mon, 1, big ? 1.6 : 1); onHit?.(); if (big) knock(1.1); shake = big ? 0.9 : 0.5; hitStop(big ? 160 : 90); };
+  const fsK = fsKey('atk'), fsOnce = /^(assassin_t2|archer_t2|archer_t4)_/.test(fsK || ''); let fsN = 0;   // 這三招的音效本身就是多段，只在第一下播
+  h.userData.busy = true; const wt = playForm('form', S), hit = (big) => { if (!(fsOnce && fsN++)) fsPlay(fsK, 0.75); hurt(mon, 1, big ? 1.6 : 1); onHit?.(); if (big) knock(1.1); shake = big ? 0.9 : 0.5; hitStop(big ? 160 : 90); };
   if (K === 'slash') {   // 近戰：衝／跳到魔物面前 → 照動作的節奏一刀刀命中（劍光用特效圖）→ 後空翻回原位
     const toX = monFront() - 1.5, x0 = h.position.x, hitsT = S.hits, t0 = S.t0 || 0, ts = S.ts || 1;
     const n = Math.max(hitsT.length, tier), hs = spreadHits(n, tier), times = [...Array(n).keys()].map(i => i < hitsT.length ? hitsT[i] : hitsT[hitsT.length - 1] + (i - hitsT.length + 1) * 0.12);
@@ -185,12 +186,13 @@ async function formUlt(i, onHit, hits) {
   const dim = document.createElement('div'), r = cv.getBoundingClientRect();
   dim.style.cssText = `position:fixed;pointer-events:none;opacity:0;transition:opacity .3s;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;background:radial-gradient(ellipse at 30% 55%,transparent 25%,rgba(4,6,24,.72) 75%)`;
   cv.after(dim); requestAnimationFrame(() => dim.style.opacity = '1');
-  const wt = Math.max(700, playForm('formUlt', S)); let done = 0;
+  const wt = Math.max(700, playForm('formUlt', S)); let done = 0; const fsU = fsBuf[fsKey('ult')] ? fsKey('ult') : null;
+  if (fsU) setTimeout(() => fsPlay(fsU, 0.85), Math.max(0, wt - 450));   // 專屬必殺音效：最響的爆點（約 0.45 秒處）對準放招那一刻
   const hit = (big) => { if (done >= hits) return; done++; hurt(mon, 1, big ? 1.6 : 1); onHit?.(done - 1); shake = big ? 1 : 0.6; hitStop(big ? 180 : 100); if (big) knock(1.5, 0.35); };
   const close = K === 'galaxy' ? 3.2 : 2.2; sfx('魔法', 0.9, 0.55); let n = 0;
   await tween(wt / 1000, k => { camAim = -1.3; camPush = close * Math.min(1, k * 3);   // 鏡頭特寫勇者聚氣（問卷）
     if (++n % 3 === 0 && k < 0.85) { const a = Math.random() * Math.PI * 2, rr = 2 + Math.random(); fly(glowBall(0xd8ccff, 0.3 + Math.random() * 0.3), center(h, 1.4).add(new V(Math.cos(a) * rr, (Math.random() - 0.3) * 2, Math.sin(a) * rr)), center(h, 1.4), 0.3); } });
-  dim.style.opacity = '0'; setTimeout(() => dim.remove(), 400); camAim = 1.2; camPush = 1.8; sfx('必殺');
+  dim.style.opacity = '0'; setTimeout(() => dim.remove(), 400); camAim = 1.2; camPush = 1.8; if (!fsU) sfx('必殺');
   const c = center(mon);
   if (K === 'mist') {   // 霧嶺星霧陣：魔物腳下捲起星霧漩渦，一圈圈收緊
     screenFlash('rgba(220,235,255,.8)', 360); const p = fxPlane(S.fx), sp = fxSprite(S.fx, 1); p.position.set(mon.position.x, 0.1, 0); sp.position.copy(c); scene.add(p, sp);
@@ -369,7 +371,7 @@ async function makeHero() {
   try { const ex = await loadChar('勇者_施法受擊'), bones = new Set(); gl.scene.traverse(o => o.isBone && bones.add(o.name));
     ex.animations.forEach(c => { if (!act[c.name] && c.tracks.every(t => bones.has(t.name.split('.')[0]))) act[c.name] = mixer.clipAction(c); }); } catch {}
   // 形態專屬招式動作（2026-12-23）：普攻 act.form、必殺 act.formUlt（第 1、2 階骨架＝基本模型，3、4 階＝進階模型，5 階＝天璇模型）
-  FS = formSkill(); for (const [key, S] of [['form', FS?.skill], ['formUlt', FS?.ult]]) if (S?.glb) try { const a = attachClip(await loadChar('../形態技能/' + S.glb), gl.scene, mixer); if (a) act[key] = a; } catch {}
+  FS = formSkill(); fsLoad(fsKey('atk')); fsLoad(fsKey('ult')); for (const [key, S] of [['form', FS?.skill], ['formUlt', FS?.ult]]) if (S?.glb) try { const a = attachClip(await loadChar('../形態技能/' + S.glb), gl.scene, mixer); if (a) act[key] = a; } catch {}
   window.__FSOK = { kind: FS?.skill?.kind, form: !!act.form, ult: !!act.formUlt };   // 測試用：形態動作有沒有套上
   let hip = null; gl.scene.traverse(o => { if (!hip && o.isBone && /hip|pelvis/i.test(o.name)) hip = o; });   // 動畫自帶根位移（Hip），每幀釘回原地
   const peak = act.slash ? attackPeak(gl.scene, act.slash) : null;
@@ -518,6 +520,14 @@ function sfx(n, vol = 1, rate = 1) {   // 沒載到就安靜略過；同一個�
   const src = sfxAC.createBufferSource(), g = sfxAC.createGain(); src.buffer = sfxBuf[n]; src.playbackRate.value = rate * (0.95 + Math.random() * 0.1);
   g.gain.value = SFX_VOL[n] * vol; src.connect(g).connect(sfxAC.destination); src.start(0, sfxOff[n] || 0); return { src, g };
 }
+// 形態專屬音效（2026-12-23 ElevenLabs，模型房間）：音樂/音效/{id}_t{N}_atk／_ult.mp3；沒載到就照舊用共用音效
+const fsBuf = {};
+const fsKey = k => { const m = /^([a-z]+)_t(\d)/.exec(FS?.skill?.glb || FS?.ult?.glb || ''); return m ? `${m[1]}_t${m[2]}_${k}` : null; };
+function fsLoad(n) { if (!n || n in fsBuf) return; fsBuf[n] = null; sfxInit(); if (!sfxAC) return;
+  fetch('../音樂/音效/' + n + '.mp3').then(r => r.ok ? r.arrayBuffer() : null).then(b => b && sfxAC.decodeAudioData(b)).then(a => { if (a) fsBuf[n] = a; }).catch(() => {}); }
+function fsPlay(n, vol = 0.75) { const b = n && fsBuf[n]; if (!b || !sfxAC || localStorage.getItem('starfall3d-muted') === '1') return false;
+  if (sfxAC.state === 'suspended') sfxAC.resume(); const src = sfxAC.createBufferSource(), g = sfxAC.createGain(); src.buffer = b; src.playbackRate.value = 0.95 + Math.random() * 0.1;
+  g.gain.value = vol; src.connect(g).connect(sfxAC.destination); src.start(); return true; }
 sfxInit();   // 一載入就先把音效準備好，第一次衝刺就有聲音
 function sfxStop(h, fade = 0.12) { if (!h) return; try { h.g.gain.setTargetAtTime(0, sfxAC.currentTime, fade / 3); h.src.stop(sfxAC.currentTime + fade); } catch {} }
 function hurt(target, dir, power = 1) {   // power：1 一般、1.6 重擊（撲擊、飛撲）
