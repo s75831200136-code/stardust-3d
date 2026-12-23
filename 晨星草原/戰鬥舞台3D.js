@@ -358,7 +358,7 @@ async function makeHero() {
   let L = {}; try { L = JSON.parse(localStorage.getItem('stardust3d-look')) || {}; } catch {}   // 星落鎮選的勇者
   const f = L.f || files[+(localStorage.getItem('stardust3d-outfit') || 0) % files.length]; LOOK = L;
   const gl = await clone(await loadChar(f).catch(() => loadChar('勇者_動作')));
-  const g = fit(gl, 2.6, Math.PI / 2 - Math.PI);   // 模型正面是 -Z → 轉向 +X（面對魔物）
+  const g = fit(gl, 2.6, L.id && L.id !== 'sword' ? 0 : Math.PI / 2 - Math.PI);   // 轉向 +X（面對魔物）：晨的模型正面是 -Z；其他 5 位勇者的模型正面本來就是 +X（殿堂的 front: 'E'）
   if (L.tint && f === L.f) applyLook(gl.scene, L.tint);   // 霧嶺皮甲／星君星冠鎧的換色外觀
   addRim(gl.scene);   // 淡淡的輪廓光：暗場景也看得清楚勇者的身形
   const mixer = new THREE.AnimationMixer(gl.scene), act = {}; gl.animations.forEach(c => act[c.name] = mixer.clipAction(c));

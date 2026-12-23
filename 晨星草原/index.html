@@ -1004,7 +1004,7 @@ const HERO_OUTFITS = ['勇者_動作', '勇者_晨星騎士鎧_動作'];
 const outfitIdx = +(localStorage.getItem('stardust3d-outfit') || 0) % HERO_OUTFITS.length;
 const LOOK = (() => { try { return JSON.parse(localStorage.getItem('stardust3d-look')) || {}; } catch { return {}; } })();   // 星落鎮選的勇者（選角.js 寫入）
 const wearHero = f => loadChar(f).then(gl => {
-  const g = fitChar(gl, 2.6, 0, 'N'); hero.children.forEach(o => o.visible = false); hero.add(g);
+  const g = fitChar(gl, 2.6, 0, f === LOOK.f && LOOK.id && LOOK.id !== 'sword' ? 'E' : 'N'); hero.children.forEach(o => o.visible = false); hero.add(g);
   if (LOOK.tint && f === LOOK.f) import('../資料/形態換色.js').then(m => m.applyLook(gl.scene, LOOK.tint)).catch(() => {});   // 其他勇者第 2、4 階換色外觀
   const mixer = new THREE.AnimationMixer(gl.scene), act = {}; gl.animations.forEach(c => act[c.name] = mixer.clipAction(c));
   if (!act.slash) act.slash = act[LOOK.clip] || Object.values(act).find(a => !['idle', 'walk', 'run'].includes(a.getClip().name));   // 其他勇者的攻擊動作（施法、重劈、射擊…）
