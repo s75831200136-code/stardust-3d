@@ -25,6 +25,7 @@ const DEFAULTS = {
   diffMode: 'auto',     // 題目難度（2026-12-23 yi：隨時要能改）：auto 跟著魔物目前等級／map 看魔物原本等級（草原易、森林難）／fixed 固定
   diffFix: 3,           // fixed 時的難度 1~5
   diffShift: 0,         // auto／map 時再加減幾級（-2~+2）
+  mathCat: {},          // 數學範圍（2026-12-23 yi：數學再往下分加減乘除或其他範圍）：{ 範圍: 'focus' | 'off' }；focus ×3、off 不出
   retryGap: 3           // 錯題必回（2026-12-23 yi）：答錯的題隔幾隻魔物一定再考一次（0 = 關閉）
 };
 function loadS() { try { return Object.assign({}, DEFAULTS, JSON.parse(store.getItem(SKEY)) || {}); } catch (e) { return { ...DEFAULTS }; } }
@@ -37,6 +38,26 @@ function applyS() {
   // 答對後隔多久再複習：1、3、7、14、30 天（乘上複習速度）
   REVIEW = [0, 1, 3, 7, 14, 30].map(d => d * DAY * S.reviewSpeed);
 }
+// ── 數學範圍：依單元名稱＋題目算式自動分類 ──
+const MATH_CATS = [['add', '加法'], ['sub', '減法'], ['mul', '乘法'], ['div', '除法'], ['mix', '四則混合'], ['place', '位值與數感'], ['frac', '分數小數'], ['pct', '比與百分率'], ['geo', '圖形與測量'], ['time', '時間與錢幣'], ['logic', '規律與推理'], ['other', '其他']];
+function mathCat(q) {
+  if (!q || q.subj !== 'math') return null;
+  if (q.cat) return q.cat;
+  const u = q.unit || '', t = (q.q || '') + ' ' + (q.answer || '');
+  if (/規律|推理/.test(u)) return 'logic';
+  if (/百分|比與|比例|比值|比率/.test(u)) return 'pct';
+  if (/分數|小數/.test(u)) return 'frac';
+  if (/周長|面積|體積|幾何|空間|單位/.test(u)) return 'geo';
+  if (/時間|錢/.test(u)) return 'time';
+  if (/位值/.test(u)) return 'place';
+  const A = /[＋+]/.test(t), S = /[－−]|\d\s*-\s*\d/.test(t), M = /[×＊*]/.test(t), D = /[÷]/.test(t);
+  if ((A || S) && (M || D)) return 'mix';
+  if (D) return 'div'; if (M) return 'mul'; if (S && !A) return 'sub'; if (A && !S) return 'add';
+  if (/除/.test(u)) return 'div'; if (/乘/.test(u)) return 'mul'; if (/減/.test(u)) return 'sub'; if (/加/.test(u)) return 'add';
+  if (A && S) return 'mix';
+  return 'other';
+}
+const mathOK = cat => (S.mathCat || {})[cat] !== 'off';
 const DUE_BOOST = 2.5;                                 // 到了複習時間 → 權重 ×2.5
 const COOLDOWN = 90e3;                                 // 剛出過的題 90 秒內幾乎不再出（避免同一場重複）
 const NEW_W = 1.2;                                     // 沒做過的題
@@ -66,6 +87,9 @@ function weight(q, now = Date.now()) {
   }
   const pri = S.unitPri[q.unit];
   if (pri === 'off') return 0;
+  const mc = mathCat(q), mp = mc && (S.mathCat || {})[mc];
+  if (mp === 'off') return 0;
+  if (mp === 'focus') w *= 3;
   if (pri === 'focus') w *= 2;
   return w * unitMult(q.unit);
 }
@@ -195,6 +219,6 @@ function diffFor(lv = 1, lv0 = lv, boss = false) {
 function settings() { return JSON.parse(JSON.stringify(S)); }
 function setSettings(patch) { S = Object.assign({}, S, patch); applyS(); try { store.setItem(SKEY, JSON.stringify(S)); } catch (e) { } }
 function resetSettings() { S = { ...DEFAULTS }; applyS(); try { store.setItem(SKEY, JSON.stringify(S)); } catch (e) { } }
-const QE = { pick, draw, diffFor, retryTake, retryList: () => (D.rq || []).slice(), battleNo: () => D.bn || 0, loadBank, GRADE_FILE, record, report, weight, unitMult, settings, setSettings, resetSettings, DEFAULTS, KEY, SKEY, data: () => D, reset: () => { D = { v: 1, q: {}, u: {}, log: [] }; save(); }, reload: () => { D = load(); } };
+const QE = { pick, draw, diffFor, retryTake, mathCat, mathOK, MATH_CATS, retryList: () => (D.rq || []).slice(), battleNo: () => D.bn || 0, loadBank, GRADE_FILE, record, report, weight, unitMult, settings, setSettings, resetSettings, DEFAULTS, KEY, SKEY, data: () => D, reset: () => { D = { v: 1, q: {}, u: {}, log: [] }; save(); }, reload: () => { D = load(); } };
 if (typeof window !== 'undefined') window.QE = QE;
 export default QE;

@@ -36,12 +36,16 @@ const T = {
 };
 // 題型與難度：難度越高可抽的題型越難
 const LV = { 加法進位: [1, 3], 減法借位: [2, 4], 乘法: [2, 4], 缺數: [2, 4], 單位換算: [3, 5], 有餘數除法: [4, 5], 找錢: [3, 5], 時間: [4, 5], 先乘除後加減: [5, 5], 數列規律: [5, 5] };
+// 題型 → 數學範圍（出題設定「數學範圍」關掉的範圍，遊戲自動出題也不出）
+const CAT = { 加法進位: 'add', 減法借位: 'sub', 乘法: 'mul', 缺數: 'add', 單位換算: 'geo', 有餘數除法: 'div', 找錢: 'time', 時間: 'time', 先乘除後加減: 'mix', 數列規律: 'logic' };
 export function make(diff = 3) {
   diff = Math.max(1, Math.min(5, Math.round(diff)));
-  const kinds = Object.keys(LV).filter(k => diff >= LV[k][0] && diff <= LV[k][1] + 1);
+  const ok = k => !globalThis.QE?.mathOK || globalThis.QE.mathOK(CAT[k]);
+  let kinds = Object.keys(LV).filter(k => diff >= LV[k][0] && diff <= LV[k][1] + 1 && ok(k));
+  if (!kinds.length) kinds = Object.keys(LV).filter(ok);   // 這個難度沒有開著的範圍 → 不看難度，只挑開著的
   const k = pickOne(kinds.length ? kinds : ['加法進位']), g = T[k](diff);
   const unit = k === '找錢' ? ' 元' : k === '單位換算' ? ' 公分' : '';
   const options = unit ? g.options.map(o => /元|公分/.test(o) ? o : o + unit) : g.options, answer = unit && !/元|公分/.test(g.answer) ? g.answer + unit : g.answer;
-  return { id: 'gen-' + k, gen: true, subj: 'math', unit: '心算挑戰・' + k, tag: '數學・' + k, diff, q: g.q, answer, options, exp: g.exp };
+  return { id: 'gen-' + k, gen: true, subj: 'math', cat: CAT[k], unit: '心算挑戰・' + k, tag: '數學・' + k, diff, q: g.q, answer, options, exp: g.exp };
 }
 export default { make, kinds: Object.keys(T) };
