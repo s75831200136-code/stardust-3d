@@ -276,6 +276,10 @@ css.textContent = `
 #hall .fm.ok b{color:#fff}
 #hall .fm.now{border-color:#ffe27a;box-shadow:0 0 10px #ffcf4a66;background:#c9a22738}
 #hall .fm.now b{color:#ffe27a}
+#hall .fm{position:relative}#hall .fm .demo{position:absolute;top:-7px;right:-6px;width:22px;height:22px;border-radius:50%;border:1.5px solid #7ce8ff;background:#0b1430;color:#7ce8ff;font-size:10px;line-height:1;cursor:pointer;padding:0;box-shadow:0 0 6px #7ce8ff88}
+#hall .fm .demo:hover{background:#7ce8ff;color:#0b1430}
+#demoCap{position:fixed;left:50%;top:84px;transform:translateX(-50%);z-index:410;pointer-events:none;text-align:center;font-family:'Microsoft JhengHei',sans-serif;opacity:0;transition:opacity .3s}
+#demoCap.on{opacity:1}#demoCap b{display:block;font-size:26px;font-weight:900;letter-spacing:4px;color:#ffe27a;text-shadow:0 0 12px #ffcf4a,0 2px 4px #000}#demoCap span{font-size:17px;font-weight:bold;color:#fff;text-shadow:0 0 8px #7ce8ff,0 2px 3px #000}
 #hall .fm.sub{flex:0 0 auto;min-width:0;opacity:.85}
 #hall{position:fixed;inset:0;z-index:300;display:none;overflow:hidden;font-family:'Microsoft JhengHei','PingFang TC',sans-serif;color:#fff;
   background:radial-gradient(ellipse 60% 45% at 28% 38%,#3b4fae55 0%,transparent 70%),radial-gradient(ellipse 50% 40% at 80% 18%,#7a3fae44 0%,transparent 70%),
@@ -417,8 +421,8 @@ function loadStage() {
   if (!started) { started = true; slots.forEach(loadSlot); return; }
   for (const s of slots) if (s.file && s.file !== fkey(curForm(s.h))) loadSlot(s);   // 進化或換形態後，殿堂也換新外觀
 }
-function loadSlot(s) {
-  const fm0 = curForm(s.h), file = fm0.f, key = s.file = fkey(fm0), first = !s.g;
+function loadSlot(s, fmOver) {
+  const fm0 = fmOver || curForm(s.h), file = fm0.f, key = s.file = fkey(fm0), first = !s.g;
   loader.load(`../模型/角色/${encodeURIComponent(file)}.glb`, gl => {
     if (s.file !== key) return;
     if (s.g) { S3.remove(s.g); s.mixer?.stopAllAction(); } s.act = {}; s.hip = null; s.cur = null;
@@ -452,6 +456,7 @@ function giveSword(s) {
     s.act.flourish = mx.clipAction(clip); s.act.flourish.setLoop(THREE.LoopRepeat);
     play(s, 'flourish', 0.3);
   });
+  if (/星君星冠鎧|天璇星神鎧/.test(s.file || '')) return;   // 第 4、5 階鎧甲模型本身就有劍
   let hand = null; s.g.traverse(o => { if (!hand && o.isBone && o.name === 'R_Hand') hand = o; }); if (!hand) return;
   (swordSrc ||= new Promise(ok => loader.load(`../模型/武器/遊戲用/${encodeURIComponent('星落之劍')}.glb`, gl => ok(gl.scene), undefined, () => ok(null)))).then(src => {
     if (!src || !hand.parent) return;
@@ -589,6 +594,36 @@ function cineUpdate(dt, w, hh) {
   }
   return true;
 }
+// ── 殿堂招式示範（2026-12-23 問卷「點形態示範招式」）：點形態卡上的 ▶，勇者換上那個形態、示範普攻和必殺技，再換回來 ──
+const FORM_MOVES = {"archer":{"2":["霧嶺三連箭","霧嶺穿雲箭"],"3":["晨星貫穿箭","晨星光羽陣"],"4":["星冠箭雨","星冠鳳凰箭"],"5":["天璇流星神箭","天璇星河萬箭"]},"assassin":{"2":["霧影連斬","霧隱迴刃"],"3":["晨星瞬步刺","晨星影襲"],"4":["星冠月輪斬","星冠新月舞"],"5":["天璇千影殺","天璇月影滅"]},"berserker":{"2":["霧嶺迴旋斧","霧嶺狂風斧"],"3":["晨星爆炎劈","晨星烈焰旋"],"4":["星冠熔岩震","星冠火山崩"],"5":["天璇焚天斬","天璇滅世炎斬"]},"knight":{"2":["霧嶺震地錘","霧嶺鐵壁衝"],"3":["晨星盾擊","晨星聖錘裁"],"4":["星冠聖盾衝鋒","星冠雷霆錘"],"5":["天璇神盾裁決","天璇天罰聖錘"]},"mage":{"2":["霧星三連彈","霧嶺星霧陣"],"3":["晨星法陣","晨星審判光"],"4":["星冠流星雨","星冠隕星墜"],"5":["天璇星辰彈","天璇星河爆"]},"sword":{"2":["霧刃斬","霧嶺旋風斬"],"3":["晨星十字斬","晨星破空突"],"4":["星冠流星斬","星冠千星連斬"],"5":["天璇星落斬","天璇天劍裁決"]}};
+const FX_NAME = { mage: { 2: ['霧星彈'], 4: ['金色流星'], 5: [null, '星河爆'] } };   // 法師特效圖檔名和招名不同
+const demoCap = document.createElement('div'); demoCap.id = 'demoCap'; document.body.appendChild(demoCap);
+let DEMO = null;
+const wait2 = ms => new Promise(r => setTimeout(r, ms));
+function demoFx(s, name, big) {   // 特效圖：在勇者前方閃一下（加法混合）
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tfT(name), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+  const d = new THREE.Vector3(F.x - s.x, 0, F.z - s.z).normalize(); sp.position.set(s.x + d.x * 1.6, 1.5, s.z + d.z * 1.6); S3.add(sp);
+  const t0 = performance.now(), life = big ? 1300 : 800;
+  (function f() { const k = (performance.now() - t0) / life; if (k >= 1 || DEMO?.s !== s) { S3.remove(sp); sp.material.dispose(); return; }
+    sp.scale.setScalar((big ? 2.5 : 1.8) + k * (big ? 4 : 2)); sp.material.rotation = big ? -k * 2 : 0; sp.material.opacity = k < 0.6 ? 1 : (1 - k) / 0.4; requestAnimationFrame(f); })();
+}
+async function demoForm(s, i) {
+  const fm = FORMS[s.h.id][i], N = i + 1, mv = FORM_MOVES[s.h.id]?.[N]; if (!fm?.f) return;
+  const me = DEMO = { s }; demoCap.className = 'on';
+  demoCap.innerHTML = `<b>${fm.name}</b><span>${mv ? '招式示範' : '初始形態'}</span>`;
+  await new Promise(ok => { s.after = ok; loadSlot(s, fm); }); if (DEMO !== me) return;
+  if (!mv) { showOff(s); await wait2(2600); }
+  else for (const [k, label] of [[0, '⚔ 普攻'], [1, '✨ 必殺技']]) {
+    const glb = `${s.h.id}_t${N}_${k ? 'ult_' : ''}${mv[k]}`, fxn = `${s.h.id}_t${N}_${k ? 'ult_' : ''}effect_${FX_NAME[s.h.id]?.[N]?.[k] || mv[k]}`;
+    demoCap.innerHTML = `<b>${fm.name}</b><span>${label}：${mv[k]}</span>`;
+    const gl = await new Promise(ok => loader.load(TF + encodeURIComponent(glb) + '.glb', ok, undefined, () => ok(null))); if (DEMO !== me) return;
+    const c = clipOn(gl, s.g); if (!c) continue; playClip(s, c, 0);
+    setTimeout(() => DEMO === me && demoFx(s, fxn, k === 1), Math.min(1200, c.duration * 350));
+    await wait2(Math.min(4200, c.duration * 1000) + 300); if (DEMO !== me) return;
+    play(s, 'idle', 0.3); await wait2(400);
+  }
+  if (DEMO !== me) return; DEMO = null; demoCap.className = ''; loadSlot(s);   // 換回穿著中的形態
+}
 function showOff(s) {   // 被選中時秀一次招式
   if (!s.g) return; if (s.h.id === 'sword') { s.shown = clk.elapsedTime; if (s.act.flourish) play(s, 'flourish', 0.3); return; }   // 轉劍會砍到自己 → 暫停，等 Tripo 生成耍劍動作 play(s, s.h.act.clip, 0.15);
   clearTimeout(s.tEnd); if (s.h.act.end) s.tEnd = setTimeout(() => play(s, 'idle'), s.h.act.end + 400);
@@ -606,7 +641,7 @@ function render() {
     <h4>能力</h4><div class="stats">${STATS.map(([k, n, ic, c, tip]) => `<div class="row" title="${tip}"><span>${ic} ${n}</span><div class="bar"><i style="width:${Math.min(100, stat(h, k) / 1.8)}%;background:${c}"></i></div><em>${stat(h, k)}</em></div>`).join('')}</div>
     <div class="stip">點一下能力，看它在戰鬥中的用途</div>
     <h4>形態</h4><div class="forms">${FORMS[h.id].map((fm, i) => { const ok = fm.f && isOpen(h, fm), now = ok && i === formIdx(h);
-      return `<div class="fm ${ok ? 'ok' : ''} ${now ? 'now' : ''} ${fm.main ? '' : 'sub'}"><b>${now ? '★ ' : ok ? '✔ ' : !fm.f ? '🛠 ' : '🔒 '}${fm.main || fm.name}</b>${fm.main ? fm.name + '<br>' : ''}${!fm.f ? '製作中' : ok ? (now ? '穿著中' : '已解鎖') : canTry(h, i) ? (p.lv >= fm.lv ? `<button class="evo" data-f="${i}">⚔ 進化試煉</button>` : `Lv ${fm.lv} 可挑戰`) : `Lv ${fm.lv}＋試煉`}</div>`; }).join('')}</div>
+      return `<div class="fm ${ok ? 'ok' : ''} ${now ? 'now' : ''} ${fm.main ? '' : 'sub'}">${fm.f ? `<button class="demo" data-d="${i}" title="看這個形態的招式">▶</button>` : ''}<b>${now ? '★ ' : ok ? '✔ ' : !fm.f ? '🛠 ' : '🔒 '}${fm.main || fm.name}</b>${fm.main ? fm.name + '<br>' : ''}${!fm.f ? '製作中' : ok ? (now ? '穿著中' : '已解鎖') : canTry(h, i) ? (p.lv >= fm.lv ? `<button class="evo" data-f="${i}">⚔ 進化試煉</button>` : `Lv ${fm.lv} 可挑戰`) : `Lv ${fm.lv}＋試煉`}</div>`; }).join('')}</div>
     <h4>勇者能力</h4><div class="abil">
       <div><i>⚔ 答題戰鬥</i>${h.battle}</div><div><i>🧭 探索</i>${h.explore}</div><div><i>💥 必殺技</i>${h.ult}</div>
       <small>※ 答題、探索、必殺能力在戰鬥系統上線後生效</small></div>
@@ -615,13 +650,13 @@ function render() {
     <div class="note">遊戲進度會自動存檔・金幣共用、等級各自分開</div>`;
   $('.tabs').innerHTML = slots.map((s, i) => `<button class="tab ${i === sel ? 'on' : ''}" data-i="${i}" style="--c:${s.h.color}">${s.h.icon} ${s.h.name}<small>Lv ${prog(s.h.id).lv}${S.cur === s.h.id ? '・上次使用' : ''}</small></button>`).join('');
   $('.go').onclick = enter;
-  $('.forms').onclick = e => { const b = e.target.closest('.evo'); if (!b) return; const i = +b.dataset.f, fm = FORMS[h.id][i];
+  $('.forms').onclick = e => { const dm = e.target.closest('.demo'); if (dm) { const sl = slots.find(x => x.h === h); if (sl?.g) demoForm(sl, +dm.dataset.d); return; } const b = e.target.closest('.evo'); if (!b) return; const i = +b.dataset.f, fm = FORMS[h.id][i];
     import('./進化試煉.js').then(m => m.openTrial({ hero: h, form: fm, k: i, lv: prog(h.id).lv, needLv: fm.lv, onFail: render,
       onPass: () => { S.evo[h.id] = i; S.form[h.id] = i; save(); if (h.id === S.cur && inGame) wearForm(h); const sl = slots.find(x => x.h === h); render(); if (sl?.g) evoCine(sl, fm, i); else { if (sl) loadSlot(sl); evoFx('✨ 形態進化！', `${h.name} → ${fm.name}`); } } })); };
   $('.stats').onclick = e => { const r = e.target.closest('.row'); if (!r) return; $('.stats').querySelectorAll('.row').forEach(x => x.classList.toggle('pk', x === r));
     $('.stip').innerHTML = `<b style="color:#ffe27a">${r.querySelector('span').textContent}</b>：${r.title}`; };
 }
-function pick(i) { sel = (i + slots.length) % slots.length; render(); showOff(slots[sel]); }
+function pick(i) { if (DEMO) { const d = DEMO.s; DEMO = null; demoCap.className = ''; loadSlot(d); } sel = (i + slots.length) % slots.length; render(); showOff(slots[sel]); }
 $('.tabs').addEventListener('click', e => { const b = e.target.closest('.tab'); if (b) pick(+b.dataset.i); });
 hall.querySelectorAll('.arr')[0].onclick = () => pick(sel - 1);
 hall.querySelectorAll('.arr')[1].onclick = () => pick(sel + 1);
@@ -683,7 +718,7 @@ function loop() {
   const wantPos = new THREE.Vector3(s.x, H * 0.5 + 0.9, s.z).addScaledVector(d, dist);
   const wantLook = new THREE.Vector3(s.x, H * 0.5, s.z);
   const k = snap ? 1 : Math.min(1, dt * 3); snap = false; cam.position.lerp(wantPos, k); look.lerp(wantLook, k); cam.lookAt(look);
-  if (s.cur === 'idle' && t - (s.shown || 0) > (s.h.id === 'sword' ? 4.5 : 7)) { s.shown = t; if (s.h.id !== 'sword') showOff(s); }   // 劍士轉劍；其他勇者秀招式   // 選中的勇者每 7 秒秀一次招式
+  if (!DEMO && s.cur === 'idle' && t - (s.shown || 0) > (s.h.id === 'sword' ? 4.5 : 7)) { s.shown = t; if (s.h.id !== 'sword') showOff(s); }   // 劍士轉劍；其他勇者秀招式   // 選中的勇者每 7 秒秀一次招式
   halo.position.x += (s.x - halo.position.x) * k; halo.position.z += (s.z - halo.position.z) * k; halo.rotation.z += dt * 0.6;
   beam.position.x = halo.position.x; beam.position.z = halo.position.z; beam.material.opacity = 0.35 + Math.sin(t * 2) * 0.08;
   for (let i = 0; i < SPK; i++) { const q = spkSeed[i]; q.y += q.v * dt; if (q.y > 4.5) q.y = 0; const a = q.a + t * 0.4;
