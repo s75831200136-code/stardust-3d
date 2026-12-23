@@ -95,8 +95,9 @@ function init() {
 }
 let lastPh = -1;
 function size() { if (!R) return; const w = box.clientWidth, h = box.clientHeight, pn = box.querySelector('.panel'), ph = Math.min(h * 0.6, pn ? pn.offsetHeight : 0) * 0.8; lastPh = pn ? pn.offsetHeight : 0;
+  const port = w / h < 1; cam.fov = port ? 56 : 42;   // 2026-12-23：手機直拿畫面很窄，勇者（x=-3.1）會跑出畫面 → 視角放寬，距離算到左右 ±5.2 都看得到
   R.setSize(w, h, false); cam.aspect = w / (h + ph); cam.setViewOffset(w, h + ph, 0, ph, w, h); cam.updateProjectionMatrix();   // 畫面中心移到答題面板上方
-  cam.userData.base = new THREE.Vector3(0, 2.6, w / h < 1 ? 19.6 : h < 520 ? 13.5 : 12.4); }   // 平板／電腦比以前近一點，勇者的臉和裝備看得清楚；手機橫放畫面矮，維持原距離（不然腳會被答題面板擋住）
+  cam.userData.base = new THREE.Vector3(0, 2.6, port ? Math.min(30, Math.max(19.6, 5.2 / (Math.tan(cam.fov * Math.PI / 360) * cam.aspect))) : h < 520 ? 13.5 : 12.4); }   // 平板／電腦比以前近一點，勇者的臉和裝備看得清楚；手機橫放畫面矮，維持原距離（不然腳會被答題面板擋住）
 
 function fit(gl, height, rotY) {
   const m = gl.scene;
