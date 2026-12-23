@@ -56,6 +56,8 @@ const HEROES = [
 ];
 // 模型原本的正面方向：劍士（舊模型）朝 -Z＝'N'；Tripo 新做的 5 位朝 +X＝'E'
 for (const h of HEROES) h.front = h.id === 'sword' ? 'N' : 'E';
+// 模型正面方向要看「模型檔」不是看勇者（2026-12-24 用左右肩算出）：只有晨的初始外觀、鬥士的初始外觀正面朝 -Z（N），其他全部朝 +X（E）
+const frontOf = f => /^(勇者_動作|狂焰鬥士_動作)$/.test(f || '') ? 'N' : 'E';
 const FRONT_YAW = { S: 0, E: Math.PI / 2, N: Math.PI, W: -Math.PI / 2 };
 // ── 形態：等級到了自動進化外觀（之後防具階級也能解鎖：armor 欄位）──
 // main：三大形態（初始／進階／星神覺醒）；f 為 null＝模型還沒做（顯示製作中，等級到了也先維持上一個形態）
@@ -129,7 +131,7 @@ function wearForm(h, announce) {
   const fm = curForm(h);
   try { localStorage.setItem('stardust3d-look', JSON.stringify({ id: h.id, f: fm.f || h.f, tint: fm.tint || null, clip: h.act.clip, ranged: !!h.act.bolt, color: h.act.bolt?.color })); } catch {}   // 野外地圖、戰鬥讀這個換成同一位勇者
   const ob = document.getElementById('outfit'); if (ob) ob.style.display = openForms(h).length > 1 ? '' : 'none';
-  return G.wearOutfit(0, false, { f: fm.f, name: fm.name, front: h.front, tint: fm.tint }).then(() => announce && toast(announce));
+  return G.wearOutfit(0, false, { f: fm.f, name: fm.name, front: frontOf(fm.f), tint: fm.tint }).then(() => announce && toast(announce));
 }
 // 升級跨過形態門檻：有模型就自動換上新形態；模型還沒做就先提醒
 function evolve(h, lv0) {
@@ -453,7 +455,7 @@ function loadSlot(s, fmOver) {
   loader.load(`../模型/角色/${encodeURIComponent(file)}.glb`, gl => {
     if (s.file !== key) return;
     if (s.g) { S3.remove(s.g); s.mixer?.stopAllAction(); } s.act = {}; s.hip = null; s.cur = null;
-    const m = gl.scene; m.rotation.y = -FRONT_YAW[s.h.front || 'N'];   // 依模型原本的正面方向，轉成面對 +Z（鏡頭）
+    const m = gl.scene; m.rotation.y = -FRONT_YAW[frontOf(file)];   // 依模型原本的正面方向，轉成面對 +Z（鏡頭）
     let bb = new THREE.Box3().setFromObject(m); m.scale.setScalar(2.6 / bb.getSize(new THREE.Vector3()).y); m.updateMatrixWorld(true);
     bb = new THREE.Box3().setFromObject(m); const c = bb.getCenter(new THREE.Vector3()); m.position.set(-c.x, -bb.min.y, -c.z);
     if (fm0.tint) applyLook(m, fm0.tint);
