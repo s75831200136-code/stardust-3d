@@ -72,7 +72,7 @@ const FORMS = {
 //   第 2 階霧嶺皮甲、第 4 階星君星冠鎧 = 換色＋肩甲／星冠（資料/形態換色.js），不用新模型
 //   第 3 階進階（晨星騎士鎧）= Tripo 新模型，做好後填進 ADV；第 4 階會自動改用進階模型再換金色
 const TX_NAME = { mage: '星辰法師', knight: '鋼盾騎士', assassin: '月影刺客', archer: '疾風弓手', berserker: '狂焰鬥士' };
-const ADV = {};   // 例：{ mage: '星辰法師_進階_動作' }
+const ADV = { mage: '星辰法師_進階_動作', knight: '鋼盾騎士_進階_動作', assassin: '月影刺客_進階_動作', archer: '疾風弓手_進階_動作', berserker: '狂焰鬥士_進階_動作' };   // 例：{ mage: '星辰法師_進階_動作' }
 for (const h of HEROES) FORMS[h.id] ||= [
   { lv: FORM_LV.base, f: h.f, name: '初始形態', main: '初始' },
   { lv: 15, f: h.f, tint: 'leather', name: '霧嶺皮甲', armor: 1 },
