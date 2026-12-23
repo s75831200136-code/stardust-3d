@@ -1,7 +1,8 @@
 // ════════ 冒險手冊：魔物圖鑑＋任務日誌（星落鎮、迷霧森林、晨星草原共用；按 B 或左上「📖 冒險手冊」打開） ════════
 // 圖鑑存檔 stardust3d-dex-v1：{ seen:{魔物:1}, kill:{魔物:次數} }；戰鬥.js 開打時 seen、勝利時 kill
 // 任務日誌讀 stardust3d-townquest-v1（星落鎮）、stardust3d-forest-v1（迷霧森林）
-import { DROP_TABLE } from './材料掉落.js';
+import { DROP_TABLE, BOSS_DROPS, TIER_RATE, STARSAND_RATE } from './材料掉落.js';
+import { RECIPES, MATERIAL_FAMILIES } from './合成配方.js';
 import { getGold as bagGold } from './背包.js';
 
 const DK = 'stardust3d-dex-v1';
@@ -183,11 +184,42 @@ function evoGuide() {
   }
   return h + `<div class="sum" style="opacity:.8">💡 進化試煉會考數學、國語、英文三道門；沒過只扣報名費，材料會保留</div>`;
 }
+// ── 🎒 材料圖鑑（2026-12-23）：每種材料從哪裡拿（魔物掉落、首領、寶箱、合成），資料直接讀 材料掉落.js／合成配方.js，改掉落表這頁會跟著變 ──
+const RATE_TXT = r => r >= 0.4 ? '常見' : r >= 0.15 ? '偶爾' : '稀有';
+const EXTRA_SRC = {   // 不是打怪掉的來源（寫死在各地圖的程式裡，改的時候這裡也要改）
+  詩劍墨玉: ['📦 迷霧森林・補完詩碑後的寶箱（1 次）'], 強化石: ['📦 迷霧森林・補完詩碑後的寶箱（1 次）'],
+  星落星核: ['🗼 星落鎮・第一次通關試煉塔'], 草藥: ['🔨 第一次到鍛造坊，岩爺送的'], 晨露珠: ['🔨 第一次到鍛造坊，岩爺送的'],
+};
+function matSources(n) {
+  const src = [];
+  for (const [mon, list] of Object.entries(DROP_TABLE)) for (const [m, t] of list) if (m === n) {
+    const d = DEX.find(x => x.n === mon); src.push(`🐾 ${mon}（${RATE_TXT(TIER_RATE[t])}）${d ? '・' + d.where : ''}`); }
+  if (n === '蒼穹星砂') src.push(`🐾 所有小怪（${RATE_TXT(STARSAND_RATE)}）`);
+  for (const [b, list] of Object.entries(BOSS_DROPS)) for (const [m, q] of list) if (m === n) src.push(`👑 ${b}・${m === list[list.length - 1][0] ? '第一次必掉，再戰有機會' : `每打一次都給（第一次 ${q} 個）`}`);
+  for (const x of EXTRA_SRC[n] || []) src.push(x);
+  const raw = m => Object.values(DROP_TABLE).some(l => l.some(x => x[0] === m)) || Object.values(BOSS_DROPS).some(l => l.some(x => x[0] === m)) || EXTRA_SRC[m] || m === '蒼穹星砂' || RECIPES.some(r => r.out === m && r.kind === 'material' && r.out !== n);
+  for (const r of RECIPES) if (r.out === n && r.kind === 'material' && r.need.every(([a]) => raw(a))) src.push(`🔨 鍛造坊合成：${r.need.map(([a, q]) => `${a}×${q}`).join('＋')}`);
+  return src;
+}
+function matGuide() {
+  const bag = rd('stardust3d-craft-v1').bag || {};
+  const used = new Set(RECIPES.flatMap(r => r.need.map(x => x[0])));
+  let h = '', locked = [], total = 0;
+  for (const [fam, list] of Object.entries(MATERIAL_FAMILIES)) {
+    const rows = [];
+    for (const n of list) { if (!used.has(n) && !(bag[n] > 0)) continue; const src = matSources(n);
+      if (!src.length) { locked.push(n); continue; } total++; const have = bag[n] | 0;
+      rows.push(`<div class="q"><div class="n"><b>${n}</b><small>${src.join('<br>')}</small></div><span class="tag ${have ? 't-done' : 't-none'}">${have ? `有 ${have} 個` : '還沒有'}</span></div>`); }
+    if (rows.length) h += `<div class="sum">${fam}</div>` + rows.join('');
+  }
+  return `<div class="sum">🎒 目前拿得到的材料 <b>${total}</b> 種・常見／偶爾／稀有＝掉落機會大小；右邊是背包裡有幾個</div>` + h
+    + (locked.length ? `<div class="sum" style="opacity:.8">🔒 還有 ${locked.length} 種材料（${locked.join('、')}）要等之後的新地圖才拿得到</div>` : '');
+}
 function draw(detail) {
   const d = rd(DK), seen = d.seen || {}, kill = d.kill || {};
   let body = '';
   if (tab === 'dex' && detail) {
-    const m = DEX.find(x => x.n === detail), k = kill[m.n] | 0, drops = (DROP_TABLE[m.n] || []).map(x => x[0]).join('、') || '星焰鬃毛、蒼穹星砂、獅王焰心';
+    const m = DEX.find(x => x.n === detail), k = kill[m.n] | 0, drops = (DROP_TABLE[m.n] || BOSS_DROPS[m.n] || []).map(x => x[0]).join('、') + (DROP_TABLE[m.n] ? '、蒼穹星砂（稀有）' : '');
     body = `<button class="back">◀ 回圖鑑</button><div class="det">${m.icon ? `<div class="pic ico">${m.icon}</div>` : `<div class="pic" style="background-image:url('${IMG(m.n)}')"></div>`}
       <div><h3>${m.n} <span class="st">${stars(k)}</span></h3>
       <p>📍 出沒：${m.where}</p><p>📝 題目：${m.subj}</p><p>⚔️ 打倒：${k} 次${k < 10 ? `（再 ${k < 1 ? 1 : k < 5 ? 5 - k : 10 - k} 次升一顆星）` : '（全星達成！）'}</p>
@@ -197,6 +229,8 @@ function draw(detail) {
     body = `<div class="sum">已發現 <b>${got} / ${DEX.length}</b> 種魔物・打倒 1／5／10 次會升星，點卡片看詳細資料</div><div class="grid">${DEX.map(m => {
       const s = seen[m.n]; return `<div class="card" data-m="${s ? m.n : ''}">${m.icon ? `<div class="pic ico" style="${s ? '' : 'filter:brightness(0) opacity(.45)'}">${m.icon}</div>` : `<div class="pic ${s ? '' : 'unk'}" style="background-image:url('${IMG(m.n)}')"></div>`}
         <b>${s ? m.n : '？？？'}</b><span class="st">${s ? stars(kill[m.n] | 0) : ''}</span></div>`; }).join('')}</div>`;
+  } else if (tab === 'mat') {
+    body = matGuide();
   } else if (tab === 'evo') {
     body = evoGuide();
   } else if (tab === 'find') {
@@ -214,7 +248,7 @@ function draw(detail) {
     body = `<div class="sum">完成 <b>${done} / ${R.length}</b> 個任務</div>${R.slice().sort((a, b) => order[a.s] - order[b.s]).map(r => { const [c, t] = tg[r.s] || tg.none;
       return `<div class="q"><div class="n"><b>${r.s === 'lock' ? '？？？' : r.name}</b><small>${r.s === 'lock' ? '完成前一段任務後出現' : `${r.who}・${r.what}`}</small></div><span class="tag ${c}">${t}</span></div>`; }).join('')}`;
   }
-  el.innerHTML = `<div class="box"><div class="hd"><b>📖 冒險手冊</b><button class="tab ${tab === 'dex' ? 'on' : ''}" data-t="dex">🐾 魔物圖鑑</button><button class="tab ${tab === 'quest' ? 'on' : ''}" data-t="quest">📜 任務日誌</button><button class="tab ${tab === 'find' ? 'on' : ''}" data-t="find">✨ 小發現</button><button class="tab ${tab === 'evo' ? 'on' : ''}" data-t="evo">⭐ 進化</button><button class="gd">📕 攻略書</button><button class="x">✕</button></div><div class="bd">${body}</div></div>`;
+  el.innerHTML = `<div class="box"><div class="hd"><b>📖 冒險手冊</b><button class="tab ${tab === 'dex' ? 'on' : ''}" data-t="dex">🐾 魔物圖鑑</button><button class="tab ${tab === 'quest' ? 'on' : ''}" data-t="quest">📜 任務日誌</button><button class="tab ${tab === 'find' ? 'on' : ''}" data-t="find">✨ 小發現</button><button class="tab ${tab === 'evo' ? 'on' : ''}" data-t="evo">⭐ 進化</button><button class="tab ${tab === 'mat' ? 'on' : ''}" data-t="mat">🎒 材料</button><button class="gd">📕 攻略書</button><button class="x">✕</button></div><div class="bd">${body}</div></div>`;
   el.querySelector('.x').onclick = closeBook;
   el.querySelector('.gd').onclick = openGuide;
   el.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { tab = b.dataset.t; draw(); });
