@@ -26,7 +26,7 @@ const T = {
     return { q: `一枝筆 ${p} 元，買 ${n} 枝，付 ${pay} 元，可以找回多少元？`, ...opts(s, [pay - p, n * p, s + 10, s - 10, pay - p - n]), unit: '', exp: `答案：${s} 元。先算總價 ${p} × ${n} ＝ ${n * p} 元，再算 ${pay} － ${n * p} ＝ ${s}。` }; },
   時間: d => { const h = R(7, 10), m = pickOne([35, 40, 45, 50]), add = pickOne([25, 35, 40, 45, 55].filter(x => m + x > 60)), t = h * 60 + m + add, H = Math.floor(t / 60), M = t % 60;
     const f = (a, b) => `${a} 點 ${String(b).padStart(2, '0')} 分`;
-    return { q: `現在是 ${f(h, m)}，再過 ${add} 分鐘是幾點幾分？`, answer: f(H, M), options: [...new Set([f(H, M), `${h} 點 ${m + add} 分`, f(h, M), f(H + 1, M), f(H, (M + 10) % 60), f(H, (M + 50) % 60)])].slice(0, 5), exp: `答案：${f(H, M)}。${m} ＋ ${add} ＝ ${m + add} 分，超過 60 分就進 1 小時。` }; },
+    return { q: `現在是 ${f(h, m)}，再過 ${add} 分鐘是幾點幾分？`, answer: f(H, M), options: [...new Set([f(H, M), f(H, (M + 5) % 60), f(h, M), f(H + 1, M), f(H, (M + 10) % 60), f(H, (M + 50) % 60)])].slice(0, 5), exp: `答案：${f(H, M)}。${m} ＋ ${add} ＝ ${m + add} 分，超過 60 分就進 1 小時。` }; },
   單位換算: d => { const m = R(2, 9), c = R(5, 95);
     return { q: `${m} 公尺 ${c} 公分 ＝ 幾公分？`, ...opts(m * 100 + c, [m * 10 + c, m + c, m * 1000 + c, m * 100 + c + 10, m * 100 - c]), exp: `答案：${m * 100 + c} 公分。1 公尺 ＝ 100 公分，${m} 公尺 ＝ ${m * 100} 公分，再加 ${c}。` }; },
   先乘除後加減: d => { const b = R(3, 6), c = R(3, 7), a = b * c + R(6, 35), s = a - b * c;

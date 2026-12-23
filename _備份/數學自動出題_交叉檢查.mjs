@@ -1,6 +1,6 @@
 const G=(await import('file:///'+process.argv[2].replace(/\\/g,'/'))).default; const cats=['add','sub','mul','div','mix','place','frac','dec','pct','shape','area','unit','time','money','logic'];
 const num=s=>{ s=String(s).replace(/[^\d./餘 ]/g,'').trim(); if(/^\d+\/\d+$/.test(s)){const[a,b]=s.split('/');return a/b} return parseFloat(s) };
-const N=s=>String(s).replace(/\s/g,'');
+const N=s=>{ s=String(s).replace(/\s/g,''); const t=s.match(/^(\d+)點(\d+)分$/); return t? String(t[1]*60+ +t[2]) : s; };
 function solve(q){ const t=q.q, m=(re)=>t.match(re);
  let r;
  if(r=m(/^(\d+)\/(\d+) ([＋－]) (\d+)\/(\d+)/)) return (r[3]==='＋'?+r[1]+ +r[4]:r[1]-r[4])/r[2];
