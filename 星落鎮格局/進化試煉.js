@@ -25,7 +25,7 @@ export function reqCheck(k, lv, needLv) {
   const R = EVO_REQ[Math.min(4, k)];
   const items = [
     { t: `等級 Lv ${needLv}`, have: `Lv ${lv}`, ok: lv >= needLv },
-    { t: `形態進化石 ×${R.stone}`, have: `${stones()} 顆`, ok: stones() >= R.stone, tip: '鍛造坊合成：星塵原石＋機關齒輪（森林・裂晶算獸）＋詩劍墨玉（森林・墨焰詩魄）；星塵原石＝蒼穹星砂×3＋星落星核（森林的星焰獅王、草原的古樹守衛、試煉塔第一次通關）' },
+    { t: `形態進化石 ×${R.stone}`, have: `${stones()} 顆`, ok: stones() >= R.stone, tip: '鍛造坊合成：星塵原石＋機關齒輪（森林・裂晶算獸）＋詩劍墨玉（森林・墨焰詩魄）；星塵原石＝蒼穹星砂×3＋星落星核（森林的星焰獅王、草原的古樹守衛、風鳴山谷的嵐羽鷹王、試煉塔第一次通關）' },
     ...(R.shard ? [{ t: `星燈火種 ${R.shard} 個`, have: `${shards()} 個`, ok: shards() >= R.shard, tip: '星落鎮城裡藏了 7 個（橋邊石縫、四盞星燈、智慧之碑、屋頂觀星台、城牆盡頭、夜光花、夜鴉）' }] : []),
     // ↑ 2026-12-23 修正：這裡算的一直是星落鎮的「星燈火種」（stardust3d-shards-v1），之前誤寫成「星紋碎片」，小朋友會去野外找錯東西
     { t: `報名費 ${R.fee} 金幣`, have: `${getGold()} 金幣`, ok: getGold() >= R.fee, tip: '失敗不退費' }];
