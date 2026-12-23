@@ -510,7 +510,7 @@ sign(-88, -50, '📜 風之坡道', ['往上走就是星辰高原。', '守護�
 
 // ════════ 會說話的 NPC＋小任務 ════════
 const NPCS = [];
-const Q = { chick: 0, hen: 'none', apple: 0, fisher: 'none', pin: false, girl: 'none' };   // 任務狀態
+const Q = { chick: 0, hen: 'none', apple: 0, fisher: 'none', pin: false, girl: 'none', arch: 'none', runes: 0, ranger: 'none', roots: 0, flower: false };   // 任務狀態
 function npc(x, z, color, name, talk, face = 0, hat = null) {
   const y = H(x, z), g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = face;
   g.add(villager({ color, name, hat }));   // 村民造型（資料/村民.js）
@@ -525,6 +525,7 @@ npc(8, 10, 0x8a6a4a, '路標老爺爺・石伯', () => [
   '訣竅是：趁牠還沒發現你，從背後偷偷靠近，或用「揮劍」打牠——就能先出手！',
   '北邊高原的祭壇有守護者・古樹守衛。先打倒 4 隻魔物證明實力，它才會醒來跟你對決。',
   '農夫阿穗、湖邊的漁夫湖伯、花海裡的小葵，好像都有困擾，去幫幫他們吧。',
+  '對了，古代石環來了一位考古學家，古樹之丘也住著一位護林人，他們說不定也需要幫忙。',
   (() => { let n = 0; try { const f = JSON.parse(localStorage.getItem('stardust3d-finds') || '{}'); n = Object.keys(f).filter(k => k.startsWith('m_')).length; } catch (e) {}
     return n >= 12 ? '你已經找到草原上全部 12 個小發現了！真是個了不起的「草原博物學家」！'
       : `還有喔，草原的路旁藏著 <b>12 個小發現</b>：小動物、小昆蟲、奇怪的石頭……你已經找到 ${n} 個。<br>看到路邊有東西，就停下來按按看！找不到的話，翻翻冒險手冊的「✨ 小發現」，裡面有提示。`; })()
@@ -609,6 +610,12 @@ chest(ISLAND.x, ISLAND.z, 'hidden', { gold: 0, item: '晨露短劍', text: '⚔ 
 const MILL_CHEST = chest(97, 40, 'hidden', { gold: 0, item: '麥穗護符', text: '🌾 麥穗護符（帶在身上，最大生命 +10%）' }, { locked: true });
 chest(94, -92, 'hidden', { gold: 0, item: '晨星之盾', text: '🛡 晨星之盾（帶在身上，答錯少扣 8% 血）' });
 function unlockMillChest() { MILL_CHEST.locked = false; }
+// ── 2026-12-23 晨星草原補齊（四）：4 個新寶箱（索引接在後面，舊存檔不受影響）──
+const nearFree = (x, z, pad = 1.5) => { for (let r = 0; r <= 14; r++) for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2 + r, px = x + Math.sin(a) * r, pz = z + Math.cos(a) * r; if (freeSpot(px, pz, pad)) return [px, pz]; } return [x, z]; };
+const ARCH_CHEST = chest(RUINS.x + 3.2, RUINS.z + 3.2, 'hidden', { gold: 120, mats: [['遺跡星紋片', 2]], text: '📜 遺跡星紋片 ×2、💰 120 金幣' }, { locked: true });   // 考古學家：放回 3 塊符文石
+const RANGER_CHEST = chest(...nearFree(HILL.x - 4, HILL.z + 5, 1.2), 'hidden', { gold: 0, mats: [['星語羽', 1], ['嵐心晶片', 1], ['強化石', 2]], text: '🪶 星語羽、💠 嵐心晶片、🪨 強化石 ×2' }, { locked: true });   // 護林人：點亮 3 條樹根
+const FLOWER_CHEST = chest(...nearFree(FLOWERS.x - 10, FLOWERS.z - 12, 1.2), 'hidden', { gold: 0, mats: [['星塵幻粉', 2]], pot: ['small', 2], text: '✨ 星塵幻粉 ×2、🧪 星露小藥水 ×2' }, { locked: true });   // 花色謎題
+const FALLS_CHEST = chest(...nearFree(POOL.x + 10, POOL.z - 2, 1.2), 'open', { gold: 80, mats: [['霧海珍珠', 2]], text: '🫧 霧海珍珠 ×2、💰 80 金幣' });   // 瀑布旁岩石後面
 const TOTAL_CHESTS = CHESTS.length;
 // 星紋碎片（瀑布後面）
 const FRAG = new THREE.Group();
@@ -1104,7 +1111,7 @@ function doAct() {
   if (n.kind === 'sign') { talk = { name: n.o.name, lines: n.o.lines, i: 0 }; showLine(); return; }
   if (n.kind === 'chest') {
     const C = n.o; if (C.open) return; if (C.locked) { toast('🔒 上鎖了……好像要鑰匙'); return; }
-    C.open = true; HERO.opened++; C.glow.intensity = 0; C.lid.rotation.x = -1.1; HERO.gold += C.reward.gold; if (C.reward.item) HERO.items.push(C.reward.item); if (C.reward.pot) addPot(...C.reward.pot); saveMeadow();
+    C.open = true; HERO.opened++; C.glow.intensity = 0; C.lid.rotation.x = -1.1; HERO.gold += C.reward.gold; if (C.reward.item) HERO.items.push(C.reward.item); if (C.reward.pot) addPot(...C.reward.pot); if (C.reward.mats) import('../資料/材料掉落.js').then(D => D.addToBag(C.reward.mats)).catch(() => {}); saveMeadow();
     toast(`${C.kind === 'hidden' ? '🌟 隱藏寶箱！' : ''}獲得 ${C.reward.text}`); hud(); return; }
   if (n.kind === 'tree') { const T = n.o; T.shake = 1;
     const a = T.apples.find(q => !q.userData.picked); if (!a) { toast('🍎 這棵樹的蘋果被摘光了'); return; }
@@ -1662,6 +1669,68 @@ const MF = (() => {
     if (!lucky.visible && (tries >= 3 || Math.random() < 0.3)) { lucky.visible = true; glow = 3; MF.find('m_clover'); tone(660, 990, 0.3, 'sine', 0.06); say('🍀 找到幸運草了！', '🍀 找到了！一株<b>四片葉子</b>的幸運草！傳說四片葉子分別代表：希望、信心、愛和幸運。'); }
     else say('🍀 花海中心的三葉草', lucky.visible ? next() : '🍀 撥開草叢看了看……這些都是 3 片葉子的。再找找看！'); } });
   FX2.push((t, dt) => { if (glow > 0) { glow -= dt; lucky.position.y = 0.05 + Math.sin(t * 6) * 0.03 * glow; } });
+}
+
+// ════════ 晨星草原補齊（四）：2 個新支線＋花色謎題（2026-12-23）════════
+// 考古學家・岩紋（古代石環）：找回 3 塊符文石 → 石環寶箱；護林人・松柏（古樹之丘）：點亮 3 條樹根 → 古樹寶箱；花海：照謎語順序碰 3 朵發光花 → 花海寶箱
+{ const { tone, spot, say } = MF;
+  const runeTex = (sym, col) => MF.canvasTex(128, 128, (q) => { q.fillStyle = '#6a6f78'; q.fillRect(0, 0, 128, 128); q.strokeStyle = col; q.shadowColor = col; q.shadowBlur = 12; q.lineWidth = 7; q.font = 'bold 84px serif'; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillStyle = col; q.fillText(sym, 64, 70); });
+  // ── 3 塊符文石（任務開始前也看得到，但只有接了任務才撿得起來）──
+  const RUNES = [[POOL.x - 9, POOL.z + 7, '☀', '晨曦瀑布的水潭邊'], [-90, -38, '☾', '風之坡道'], [FLOWERS.x - 12, FLOWERS.z + 12, '✦', '晨光花海的北邊']].map(([x0, z0, sym, where], i) => {
+    const [x, z] = spot(x0, z0, 1.2), y = H(x, z), g = new THREE.Group(); g.position.set(x, y, z); scene.add(g);
+    const st = new THREE.Mesh(new THREE.BoxGeometry(0.7, 1.0, 0.32), [M(0x6a6f78), M(0x6a6f78), M(0x6a6f78), M(0x6a6f78), new THREE.MeshBasicMaterial({ map: runeTex(sym, '#9af4ff') }), new THREE.MeshBasicMaterial({ map: runeTex(sym, '#9af4ff') })]);
+    st.position.y = 0.5; st.rotation.y = i; st.castShadow = true; g.add(st);
+    const gl = new THREE.PointLight(0x9af4ff, 4, 5); gl.position.y = 1.2; g.add(gl); solidCirc(x, z, 0.5);
+    return { g, x, z, sym, where, bit: 1 << i, gl };
+  });
+  const runeLeft = () => RUNES.filter(r => !(Q.runes & r.bit));
+  RUNES.forEach(r => EXTRA.push({ x: r.x, z: r.z, r: 2.6, txt: '🪨 看看石頭', ok: () => !(Q.runes & r.bit) && Q.arch !== 'done', act: () => {
+    if (Q.arch !== 'on') { tone(520, 700, 0.3, 'sine', 0.05); say('刻著符號的石頭', `石頭上刻著一個發光的「${r.sym}」……看不懂。也許古代石環那邊有人知道這是什麼？`); return; }
+    Q.runes |= r.bit; r.g.visible = false; r.gl.intensity = 0; tone(660, 990, 0.25, 'triangle', 0.06); tone(990, 1320, 0.3, 'triangle', 0.05, 0.18);
+    const n = 3 - runeLeft().length; toast(`🪨 撿到符文石「${r.sym}」！（${n}/3）`); if (n === 3) setTimeout(() => toast('🪨 3 塊都找到了，拿回古代石環給考古學家！'), 1800); saveMeadow(); } }));
+  const archDone = () => { ARCH_CHEST.locked = false; RUNES.forEach(r => { r.g.visible = false; r.gl.intensity = 0; }); };
+  const ARCH = npc(...spot(RUINS.x + 9, RUINS.z + 6, 1.2), 0xa8845a, '考古學家・岩紋', () => {
+    if (Q.arch === 'none') { Q.arch = 'on'; saveMeadow(); return ['喔！是小勇者！我在研究這座古代石環。', '石環中央原本有 3 塊刻著符文的石頭：☀ 太陽、☾ 月亮、✦ 星星。', '可是它們被魔物搬走了——我猜在<b>晨曦瀑布的水潭邊</b>、<b>風之坡道</b>、<b>晨光花海的北邊</b>。', '幫我找回來好嗎？石頭會發出淡淡的藍光，很好認。']; }
+    if (Q.arch === 'on' && runeLeft().length) return [`還差 ${runeLeft().length} 塊：${runeLeft().map(r => `「${r.sym}」在${r.where}`).join('、')}。`];
+    if (Q.arch === 'on') { Q.arch = 'done'; archDone(); saveMeadow(); tone(523, 523, 0.3, 'sine', 0.06); tone(659, 659, 0.3, 'sine', 0.06, 0.25); tone(784, 784, 0.5, 'sine', 0.06, 0.5);
+      return ['太好了！太陽、月亮、星星都回來了！', '我把它們擺回中央……看！石環裡的寶箱打開封印了！', '那是古代人留下的東西，送給你吧。', '（石環中央的寶箱解鎖了）']; }
+    return ['你知道嗎？古代的人用石環看太陽從哪裡升起，用來知道什麼時候該播種。', '石環其實是一個超大的「月曆」喔！'];
+  }, 0, 0x7a5a32);
+  // ── 護林人：古樹的 3 條大樹根 ──
+  const ROOTS = [200, 300, 60].map((deg, i) => { const a = deg * Math.PI / 180, x = GIANT.x + Math.sin(a) * 4.6, z = GIANT.z + Math.cos(a) * 4.6, y = H(x, z);
+    const nub = new THREE.Mesh(new THREE.SphereGeometry(0.55, 10, 8), new THREE.MeshLambertMaterial({ color: 0x5a3e22, emissive: 0x000000 })); nub.scale.set(1.4, 0.6, 1); nub.position.set(x, y + 0.15, z); scene.add(nub);
+    const gl = new THREE.PointLight(0x9aff6a, 0, 6); gl.position.set(x, y + 1, z); scene.add(gl);
+    return { x, z, bit: 1 << i, nub, gl }; });
+  const TREE_GLOW = new THREE.PointLight(0x9aff6a, 0, 18); TREE_GLOW.position.set(GIANT.x, GIANT.y + 8, GIANT.z); scene.add(TREE_GLOW);
+  const litRoot = r => { r.nub.material.emissive.set(0x3aff2a); r.nub.material.emissiveIntensity = 0.8; r.gl.intensity = 6; };
+  const rootsAll = () => ROOTS.every(r => Q.roots & r.bit);
+  ROOTS.forEach((r, i) => EXTRA.push({ x: r.x, z: r.z, r: 2.4, txt: '🌱 摸摸樹根', ok: () => !(Q.roots & r.bit), act: () => {
+    if (Q.ranger !== 'on') { say('古樹的樹根', '粗粗的樹根冷冰冰的，好像在睡覺……護林人也許知道怎麼辦。'); return; }
+    Q.roots |= r.bit; litRoot(r); const n = ROOTS.filter(q => Q.roots & q.bit).length; tone(392 * [1, 1.26, 1.5][n - 1], 392 * [1, 1.26, 1.5][n - 1] * 1.5, 0.4, 'sine', 0.06);
+    toast(`🌱 樹根亮起來了！（${n}/3）`); if (rootsAll()) { TREE_GLOW.intensity = 30; setTimeout(() => toast('🌳 整棵古樹都亮起來了！回去找護林人松柏！'), 1600); } saveMeadow(); } }));
+  const RANGER = npc(...spot(HILL.x + 10, HILL.z + 7, 1.2), 0x4a7a3a, '護林人・松柏', () => {
+    if (Q.ranger === 'none') { Q.ranger = 'on'; saveMeadow(); return ['這棵古樹已經活了一千年，是整片草原最老的樹。', '可是最近魔物變多，古樹的 <b>3 條大樹根</b>失去了光，整棵樹都沒精神。', '你幫我摸摸那 3 條樹根，把勇者的光分給它們好嗎？樹根就在大樹的周圍。']; }
+    if (Q.ranger === 'on' && !rootsAll()) return [`還有 ${3 - ROOTS.filter(q => Q.roots & q.bit).length} 條樹根沒亮。繞著大樹找找看！`];
+    if (Q.ranger === 'on') { Q.ranger = 'done'; RANGER_CHEST.locked = false; saveMeadow(); return ['古樹醒過來了，葉子都在發光！謝謝你！', '樹根旁邊那個寶箱，是古樹要謝謝你的禮物。', '還有……北邊祭壇的守護者「古樹守衛」，聽說就是從這棵古樹誕生的。', '它很怕會算數學的勇者喔！（古樹守衛的弱點：數學）', '（古樹旁的寶箱解鎖了）']; }
+    return ['樹木一年長一圈年輪。山丘上那個樹樁，你數過它有幾圈嗎？', '樹根會把水和養分從土裡吸上來，送到每一片葉子。'];
+  }, -Math.PI / 2, 0x3a5a2a);
+  // ── 花色謎題：謎語木牌＋3 朵發光花，照順序碰 ──
+  const FL_ORDER = [['紅', 0xff4a4a], ['黃', 0xffd23a], ['藍', 0x4aa8ff]], fx = FLOWER_CHEST.x, fz = FLOWER_CHEST.z;
+  const sx = fx + 4, sz = fz + 1; sign(...spot(sx, sz, 1), '📜 花海的謎語木牌', ['「先碰太陽下山時，天空的顏色；', '再碰向日葵花瓣的顏色；', '最後碰晴天時，天空的顏色。', '順序對了，花海的寶箱就會打開。」']);
+  const FLS = [[-3.2, 2.6], [0, 3.6], [3.2, 2.6]].map(([dx, dz], i) => { const c = FL_ORDER[[1, 2, 0][i]], [x, z] = spot(fx + dx, fz + dz, 0.6), y = H(x, z);   // 擺放順序故意跟答案不一樣
+    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 0.9, 6), M(0x4a8a2a)); stem.position.set(x, y + 0.45, z); scene.add(stem);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.38, 12, 10), new THREE.MeshLambertMaterial({ color: c[1], emissive: c[1], emissiveIntensity: 0.25 })); head.position.set(x, y + 1.0, z); scene.add(head);
+    return { x, z, name: c[0], head }; });
+  let step = 0; const ANS = ['紅', '黃', '藍'];
+  FLS.forEach(f => EXTRA.push({ x: f.x, z: f.z, r: 1.6, txt: `🌺 碰${f.name}花`, ok: () => !Q.flower, act: () => {
+    if (f.name === ANS[step]) { step++; f.head.material.emissiveIntensity = 1.2; tone(523 * [1, 1.26, 1.5][step - 1], 523 * [1, 1.26, 1.5][step - 1], 0.3, 'sine', 0.06);
+      if (step === 3) { Q.flower = true; FLOWER_CHEST.locked = false; saveMeadow(); tone(1047, 1568, 0.5, 'triangle', 0.05, 0.3); setTimeout(() => toast('🌸 順序對了！花海的寶箱打開封印了！'), 500); } else toast(`🌺 ${f.name}花亮起來了……（${step}/3）`); }
+    else { step = 0; FLS.forEach(q => q.head.material.emissiveIntensity = 0.25); tone(300, 200, 0.3, 'sine', 0.05); toast('🍃 花瓣都暗下去了……再讀一次木牌的謎語吧！'); } } }));
+  // 讀檔後恢復
+  RUNES.forEach(r => { if (Q.runes & r.bit) { r.g.visible = false; r.gl.intensity = 0; } }); if (Q.arch === 'done') archDone();
+  ROOTS.forEach(r => { if (Q.roots & r.bit) litRoot(r); }); if (rootsAll()) TREE_GLOW.intensity = 30; if (Q.ranger === 'done') RANGER_CHEST.locked = false;
+  if (Q.flower) { FLOWER_CHEST.locked = false; FLS.forEach(q => q.head.material.emissiveIntensity = 1.2); }
+  window.__QST = { ARCH, RANGER, RUNES, ROOTS, FLS, ARCH_CHEST, RANGER_CHEST, FLOWER_CHEST, FALLS_CHEST };   // 除錯用
 }
 
 // ⑫ 湖上的鴨子一家：鴨媽媽帶著 4 隻小鴨排成一列，繞著湖游泳；按一下鴨媽媽會「呱呱」叫
