@@ -1949,6 +1949,8 @@ addEventListener('keydown', e => { if (e.code === 'KeyF' && !e.repeat) isFS() ? 
   document.addEventListener('visibilitychange', () => { if (document.hidden) { field.pause(); fight.pause(); } else want(); });
   sync();
 })();
+
+if ('serviceWorker' in navigator) navigator.serviceWorker.getRegistrations().then(rs => Promise.all(rs.filter(r => /星落鎮格局\/$/.test(decodeURIComponent(r.scope))).map(r => r.unregister()))).catch(() => {}).finally(() => navigator.serviceWorker.register('../sw.js', { scope: '../' }));   // v258：離線快取改由最上層管全部畫面（模型存檔更新也不刪）
 </script>
 </body>
 </html>
