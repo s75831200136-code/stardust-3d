@@ -18,20 +18,24 @@ export const MON_AIL = {
   草露史萊姆: ['poison', 3], 裂影狼: ['brk', 2], 岩甲龜: ['weak', 2], 疾風翼獸: ['fog', 2],
   裂晶算獸: ['freeze', 3], 墨焰詩魄: ['burn', 2], 幻音翼龍: ['para', 2],
   星粉蛾: ['para', 2], 麥田影貓: ['brk', 2], 湖光泡泡魚: ['fog', 2], 符紋石偶: ['weak', 2], 風鈴雀: ['fog', 2],   // 晨星草原（2026-12-23）
+  風鈴蛾: ['para', 2], 峭壁山羊: ['brk', 2], 旋風蝠: ['fog', 2], 嵐石獸: ['weak', 2],   // 風鳴山谷（2026-12-24）
 };
 export const BOSS_AIL = { pounce: ['brk', 2], roar: ['weak', 2], meteor: ['burn', 2],   // 星焰獅王依招式
-  root: ['para', 2], leaf: ['fog', 2], smash: ['brk', 2] };   // 古樹守衛：根鬚纏住動不了、落葉遮眼、重擊破甲
+  root: ['para', 2], leaf: ['fog', 2], smash: ['brk', 2],
+  gale: ['fog', 2], dive: ['brk', 2], storm: ['para', 2] };   // 嵐羽鷹王：旋風羽刃捲起風沙遮眼、俯衝雙爪破甲、嵐羽裂空震麻   // 古樹守衛：根鬚纏住動不了、落葉遮眼、重擊破甲
 // 魔物的弱點科目（答對這科的題目傷害 ×1.4；古詩算國語）
 export const WEAK = {
   草露史萊姆: ['english'], 裂影狼: ['math'], 岩甲龜: ['chinese'], 疾風翼獸: ['math'],
   裂晶算獸: ['chinese'], 墨焰詩魄: ['math'], 幻音翼龍: ['chinese'], 星焰獅王: ['english'],
   星粉蛾: ['math'], 麥田影貓: ['chinese'], 湖光泡泡魚: ['english'], 符紋石偶: ['math'], 風鈴雀: ['chinese'], 古樹守衛: ['math'],
+  風鈴蛾: ['math'], 峭壁山羊: ['chinese'], 旋風蝠: ['math'], 嵐石獸: ['english'], 嵐羽鷹王: ['chinese'],   // 風鳴山谷
 };
 // 魔物的強項科目（2026-12-23 yi：答錯這科的題目，魔物攻擊 ×1.5；可和蓄力 ×1.8 疊加；弱點和強項一定不同科）
 export const STRONG = {
   草露史萊姆: ['math'], 裂影狼: ['english'], 岩甲龜: ['math'], 疾風翼獸: ['english'],
   裂晶算獸: ['math'], 墨焰詩魄: ['chinese'], 幻音翼龍: ['english'], 星焰獅王: ['math'],
   星粉蛾: ['english'], 麥田影貓: ['math'], 湖光泡泡魚: ['chinese'], 符紋石偶: ['chinese'], 風鈴雀: ['english'], 古樹守衛: ['chinese'],
+  風鈴蛾: ['english'], 峭壁山羊: ['math'], 旋風蝠: ['english'], 嵐石獸: ['chinese'], 嵐羽鷹王: ['english'],   // 風鳴山谷
 };
 export const STRONG_MUL = 1.5;
 export const AIL_RATE = { mon: 0.45, boss: 0.6 };
