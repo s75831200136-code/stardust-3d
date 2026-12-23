@@ -24,7 +24,7 @@ export function reqCheck(k, lv, needLv) {
   const R = EVO_REQ[Math.min(4, k)];
   const items = [
     { t: `等級 Lv ${needLv}`, have: `Lv ${lv}`, ok: lv >= needLv },
-    { t: `形態進化石 ×${R.stone}`, have: `${stones()} 顆`, ok: stones() >= R.stone, tip: '鍛造坊合成：星塵原石＋機關齒輪＋詩劍墨玉' },
+    { t: `形態進化石 ×${R.stone}`, have: `${stones()} 顆`, ok: stones() >= R.stone, tip: '鍛造坊合成：星塵原石＋機關齒輪（森林・裂晶算獸）＋詩劍墨玉（森林・墨焰詩魄）；星塵原石＝蒼穹星砂×3＋星落星核（星焰獅王、試煉塔第一次通關）' },
     ...(R.shard ? [{ t: `星紋碎片 ${R.shard} 片`, have: `${shards()} 片`, ok: shards() >= R.shard, tip: '探索各地、通過試煉塔取得' }] : []),
     { t: `報名費 ${R.fee} 金幣`, have: `${getGold()} 金幣`, ok: getGold() >= R.fee, tip: '失敗不退費' }];
   return { R, items, ok: items.every(x => x.ok) };

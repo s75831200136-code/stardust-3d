@@ -560,6 +560,7 @@ async function victory(n) {
     const topCape = TIER(Math.max(...SV.cleared)).cape;   // 披風看「通關過的最高層」，不會越打越退
     if (SV.cape !== topCape) { SV.cape = topCape; lines.push(`🧣 獲得 ${topCape}（已穿在身上）`); }
     lines.push(`🗺️ 星紋碎片線索：${CLUE[n]}`);
+    try { const { addToBag } = await import('../資料/材料掉落.js'); addToBag([['星落星核', 1]]); lines.push('🌟 獲得 <b style="color:#ffe27a">星落星核</b> ×1（到鍛造坊合成星塵原石）'); } catch {}   // 2026-12-23：每層第一次通關送 1 個
     save();
   }
   const up = window.__HEROSEL?.gainExp?.(exp);

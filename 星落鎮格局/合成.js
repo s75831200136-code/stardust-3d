@@ -14,6 +14,8 @@ const TEST = /[?&]craft\b/.test(location.search);
 const SAVE_KEY = 'stardust3d-craft-v1';
 const S = (() => { try { return JSON.parse(localStorage.getItem(SAVE_KEY)) || {}; } catch { return {}; } })();
 S.bag ||= {}; S.made ||= []; S.fails |= 0;
+// 2026-12-23：每次打開／合成前重讀存檔（市集賣材料、進化試煉扣石頭、試煉塔送星核都會直接改存檔，不重讀會被舊資料蓋回去）
+const reload = () => { let T; try { T = JSON.parse(localStorage.getItem(SAVE_KEY)) || {}; } catch { T = {}; } for (const k of Object.keys(S)) delete S[k]; Object.assign(S, T); S.bag ||= {}; S.made ||= []; S.fails |= 0; };
 const persist = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch {} };
 const heroLv = () => { try { const h = JSON.parse(localStorage.getItem('stardust3d-heroes-v1')) || {}; return h.lv?.[h.cur || 'sword']?.lv || 1; } catch { return 1; } };
 const isOpenShop = () => TEST || heroLv() >= OPEN_LV;
@@ -98,7 +100,7 @@ function loadFx() {
   document.body.appendChild(fx); return fx.ready;
 }
 async function craft(r) {
-  if (busy || !r || !enough(r)) return; busy = true;
+  if (busy || !r) return; reload(); if (!enough(r)) { render('材料不夠喔！'); return; } busy = true;
   const guaranteed = S.fails >= CRAFT_FAIL_PITY || r.rate >= 1;
   const ok = guaranteed || Math.random() < r.rate;
   const first = !S.made.includes(r.id);
@@ -120,7 +122,7 @@ async function craft(r) {
 
 function openCraft() {
   if (!isOpenShop()) { toast(`🔨 鍛造坊準備中・Lv${OPEN_LV} 開放（目前 Lv ${heroLv()}）`); return; }
-  isOpen = true; let msg;
+  reload(); isOpen = true; let msg;
   if (!S.greeted) {
     S.greeted = true; STARTER.forEach(([n, q]) => S.bag[n] = has(n) + q); persist(); tab = 'potion';
     msg = '你也到 Lv10 啦！來，這些草藥和晨露送你，先做一瓶「小草藥水」試試看——兩份草藥、一顆晨露就行！';
