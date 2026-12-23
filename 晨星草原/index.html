@@ -1108,7 +1108,10 @@ const MF = (() => {
   const spot = (x, z, pad = 1.5) => { for (let r = 0; r <= 16; r += 1) for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2 + r, px = x + Math.sin(a) * r, pz = z + Math.cos(a) * r; if (freeSpot(px, pz, pad)) return [px, pz]; } return [x, z]; };
   const canvasTex = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; };
   const face = (x, z, px, pz) => Math.atan2(px - x, pz - z);
-  return { shade, tone, dist, cyc, say, spot, canvasTex, face };
+  const FKEYS = ['m_dandelion', 'm_bees', 'm_chrysalis', 'm_frog', 'm_fossil', 'm_sundial', 'm_crows'];
+  const find = k => { try { const f = JSON.parse(localStorage.getItem('stardust3d-finds') || '{}'); if (f[k]) return; f[k] = 1; localStorage.setItem('stardust3d-finds', JSON.stringify(f));
+    const n = FKEYS.filter(x => f[x]).length; setTimeout(() => toast(n >= FKEYS.length ? '🏅 晨星草原小發現全部找到了！（冒險手冊裡看得到）' : `✨ 新的小發現！晨星草原 ${n} / ${FKEYS.length}・冒險手冊裡看得到`), 300); } catch (e) {} };
+  return { shade, tone, dist, cyc, say, spot, canvasTex, face, find };
 })();
 
 // ① 風之坡道的蒲公英：一叢白色絨球；吹一口氣，種子撐著小降落傘被風帶走，過一陣子又長出新的絨球
@@ -1137,7 +1140,7 @@ const MF = (() => {
   EXTRA.push({ x, z, r: 3.2, txt: '🌬️ 吹蒲公英', ok: () => true, act: () => {
     if (regrow <= 0) { regrow = 20; let k = 0; for (const pf of PUFFS) { pf.visible = false; const wp = pf.getWorldPosition(new THREE.Vector3());
         for (let j = 0; j < 8 && k < SEEDS.length; j++, k++) { const s = SEEDS[k]; s.life = 5 + Math.random() * 4; s.m.visible = true; s.m.position.copy(wp).add(new THREE.Vector3((Math.random() - .5) * .3, (Math.random() - .5) * .3, (Math.random() - .5) * .3)); s.v.set(0.6 + Math.random() * 0.9, 0.25 + Math.random() * 0.5, (Math.random() - .5) * 0.8); } } }
-    say('🌬️ 風之坡道的蒲公英', next()); } });
+    MF.find('m_dandelion'); say('🌬️ 風之坡道的蒲公英', next()); } });
   FX2.push((t, dt) => { if (regrow > 0) { regrow -= dt; if (regrow <= 0) PUFFS.forEach(p => { p.visible = true; p.scale.setScalar(0.1); }); }
     if (dist(x, z) > 50) return; PUFFS.forEach((p, i) => { if (p.scale.x < 0.42) p.scale.setScalar(Math.min(0.42, p.scale.x + dt * 0.2)); p.position.x += Math.sin(t * 1.3 + i) * 0.0008; });
     for (const s of SEEDS) if (s.life > 0) { s.life -= dt; s.m.position.addScaledVector(s.v, dt); s.v.y += (Math.sin(t * 2 + s.m.position.x) * 0.15 - 0.02) * dt; s.m.rotation.y += dt; if (s.life <= 0) s.m.visible = false; } });
@@ -1163,11 +1166,11 @@ const MF = (() => {
     const W2 = []; for (const s of [-1, 1]) { const w = new THREE.Mesh(new THREE.CircleGeometry(0.04, 6), wingM); w.position.set(s * 0.04, 0.04, 0); w.rotation.set(-Math.PI / 2, 0, 0); b.add(w); W2.push(w); } b.userData.w = W2; g.add(b); return b; };
   const BEES = []; for (let i = 0; i < 6; i++) BEES.push({ b: mkBee(), from: null, to: FL[i % FL.length].clone(), k: Math.random(), sit: 0 });
   const DB = mkBee(); DB.visible = false; let dance = 0;
-  const next = cyc(['🐝 蜜蜂會跳<b>「8 字舞」</b>告訴同伴花在哪裡：中間直直走的那一段，朝哪個方向走，花就在那個方向；屁股搖得越久，花就越遠。',
-    '⬡ 蜂巢裡的每一格都是<b>六邊形</b>！因為六邊形可以一格緊貼一格、不留空隙，用最少的蜂蠟就能做出最多的房間。',
+  const next = cyc(['🐝 剛剛那隻蜜蜂在跳 8 字舞！中間直走時<b>屁股搖得越久，花就離得越遠</b>，同伴看了就知道要飛多遠。',
+    '👀 蜜蜂有 <b>5 隻眼睛</b>：兩邊兩個大大的複眼，頭頂上還有 3 個小單眼，用來分辨光線強弱。',
     '🌸 蜜蜂飛來飛去的時候，身上沾滿花粉，把花粉從這朵花帶到那朵花，花才能結出果實和種子。這叫做<b>傳粉</b>。',
-    '🍯 一隻蜜蜂一輩子只能做出大約<b>半茶匙</b>的蜂蜜，所以一罐蜂蜜，是好幾百隻蜜蜂一起努力的成果！']);
-  EXTRA.push({ x: x + Math.sin(RY) * 1.8, z: z + Math.cos(RY) * 1.8, r: 3.2, txt: '🐝 看蜜蜂', ok: () => true, act: () => { dance = 6; DB.visible = true; say('🐝 花海旁的蜂窩', next()); } });
+    '🍯 想做出一罐蜂蜜，蜜蜂們要拜訪大約 <b>200 萬朵花</b>！而且出去採蜜的「工蜂」全部都是女生喔。']);
+  EXTRA.push({ x: x + Math.sin(RY) * 1.8, z: z + Math.cos(RY) * 1.8, r: 3.2, txt: '🐝 看蜜蜂', ok: () => true, act: () => { dance = 6; DB.visible = true; MF.find('m_bees'); say('🐝 花海旁的蜂窩', next()); } });
   const hive = new THREE.Vector3(Math.sin(RY) * 0.56, 0.48, Math.cos(RY) * 0.56);
   FX2.push((t, dt) => { const d = dist(x, z); if (d > 40) return;
     if (d < 20) tone(220 + Math.random() * 20, 230, 0.12, 'sawtooth', 0.0035);
@@ -1216,7 +1219,7 @@ const MF = (() => {
     '👣 蝴蝶是用<b>腳</b>來嚐味道的！停在葉子上踩一踩，就知道這片葉子適不適合讓寶寶吃。']);
   EXTRA.push({ x: x + 1.4, z: z + 0.6, r: 2.8, txt: '🐛 看毛毛蟲和蛹', ok: () => true, act: () => {
     if (st === 'pupa') { st = 'open'; tm = 0; }
-    say('🐛 小路旁的植物', next() + (st === 'open' && tm === 0 ? '<br><small>（咦？蛹在動……）</small>' : '')); } });
+    MF.find('m_chrysalis'); say('🐛 小路旁的植物', next() + (st === 'open' && tm === 0 ? '<br><small>（咦？蛹在動……）</small>' : '')); } });
   FX2.push((t, dt) => { if (dist(x, z) > 40 && st === 'pupa') return;
     // 毛毛蟲：沿著莖爬上爬下（一伸一縮）
     cu += dt * 0.05 * cdir * (0.6 + 0.4 * Math.max(0, Math.sin(t * 4))); if (cu > 1) { cu = 1; cdir = -1; } if (cu < 0) { cu = 0; cdir = 1; }
@@ -1255,7 +1258,7 @@ const MF = (() => {
     '🐸 青蛙除了用肺，也會用<b>皮膚</b>呼吸，所以皮膚要保持濕濕的，這就是牠們喜歡住在水邊的原因。',
     '🐸 公青蛙叫的時候，喉嚨下面的「鳴囊」會鼓得像氣球一樣，把聲音放大，叫聲可以傳得很遠。',
     '🐸 看青蛙的眼睛長在頭頂上：身體泡在水裡，眼睛還能露出水面看四周，像潛水艇的潛望鏡！']);
-  EXTRA.push({ x: x + 2.4, z: z + 0.4, r: 3.0, txt: '🐸 看青蛙', ok: () => true, act: () => { croak = 1.6; tone(180, 120, 0.18, 'square', 0.04); tone(190, 120, 0.18, 'square', 0.04, 0.3); say('🐸 小水塘', next()); } });
+  EXTRA.push({ x: x + 2.4, z: z + 0.4, r: 3.0, txt: '🐸 看青蛙', ok: () => true, act: () => { croak = 1.6; tone(180, 120, 0.18, 'square', 0.04); tone(190, 120, 0.18, 'square', 0.04, 0.3); MF.find('m_frog'); say('🐸 小水塘', next()); } });
   FX2.push((t, dt) => { if (dist(x, z) > 35) return;
     TP.forEach((tp, i) => { const a = t * (0.5 + i * 0.08) + i * 1.3, r = 0.5 + (i % 3) * 0.3; tp.position.x = Math.sin(a) * r; tp.position.z = Math.cos(a) * r * 0.7; tp.rotation.y = a + Math.PI / 2; tp.children[1].rotation.y = Math.sin(t * 14 + i) * 0.5; });
     if (croak > 0) { croak -= dt; const k = Math.max(0, Math.sin((1.6 - croak) * Math.PI * 3.2)); sac.scale.setScalar(1 + k * 1.3); } else sac.scale.setScalar(1 + Math.max(0, Math.sin(t * 0.7)) * 0.08);
@@ -1280,7 +1283,7 @@ const MF = (() => {
     '🌊 奇怪，這裡是很高的高原，怎麼會有海裡的動物？因為<b>很久很久以前，這裡是海底</b>！地殼慢慢往上推，海底才變成了高山。',
     '🔍 看殼上一條一條的線：菊石的殼是一格一格的「房間」，長大了就往外蓋一間新的大房間，住在最外面那一間。',
     '⏳ 動物被泥沙埋起來，經過幾百萬年，身體慢慢被礦物取代、變成石頭，才會形成化石。所以化石是大自然留下的「古代照片」。']);
-  EXTRA.push({ x: x + Math.sin(RY) * 2.0, z: z + Math.cos(RY) * 2.0, r: 3.0, txt: '🔍 看石頭上的花紋', ok: () => true, act: () => { gl = 2; say('🐚 高原上的化石', next()); } });
+  EXTRA.push({ x: x + Math.sin(RY) * 2.0, z: z + Math.cos(RY) * 2.0, r: 3.0, txt: '🔍 看石頭上的花紋', ok: () => true, act: () => { gl = 2; MF.find('m_fossil'); say('🐚 高原上的化石', next()); } });
   FX2.push((t, dt) => { if (gl > 0) { gl -= dt; glint.material.opacity = Math.sin(gl / 2 * Math.PI) * 0.8; } else glint.material.opacity = 0; });
 }
 
@@ -1301,13 +1304,13 @@ const MF = (() => {
   const sh = new THREE.Mesh(shG, new THREE.MeshBasicMaterial({ color: 0x2a2418, transparent: true, opacity: 0.55, depthWrite: false })); sh.rotation.x = -Math.PI / 2; sh.position.y = 0.815; g.add(sh);
   shade(g); base.castShadow = true; solidCirc(x, z, 1.0);
   const hourNow = () => { const d = new Date(); return d.getHours() + d.getMinutes() / 60; };
-  const next = cyc(['☀️ 太陽從東邊升起、西邊落下，影子就跟著從<b>西邊</b>慢慢轉到<b>東邊</b>。古時候的人就看影子指到哪裡，知道現在幾點。',
+  const next = cyc(['❄️ 影子的長短還會跟著<b>季節</b>變：冬天太陽比較低，同樣是中午，冬天的影子比夏天長得多。',
     '🕛 中午 12 點左右，太陽最高，影子最<b>短</b>，而且指向<b>北方</b>；早上和傍晚太陽低，影子就拉得長長的。',
     '🔄 時鐘的指針為什麼是「順時針」轉？因為最早的時鐘是照著北半球日晷影子轉的方向做的！',
     '🌍 其實太陽沒有在動，是<b>地球在自轉</b>：地球一天轉一圈，所以我們看起來像是太陽在天空走了一趟。']);
   EXTRA.push({ x: x + 1.7, z: z + 0.5, r: 2.8, txt: '☀️ 看日晷', ok: () => true, act: () => { const h = hourNow(), hh = Math.floor(h), mm = Math.round((h - hh) * 60);
     const now = `現在是 ${hh} 點 ${String(mm).padStart(2, '0')} 分。`;
-    say('☀️ 高原上的日晷', (h < 6 || h > 18 ? now + '現在太陽已經下山了，沒有影子，日晷也休息了。<br>' : now + `看！影子正指在 ${hh} 和 ${hh + 1} 之間。<br>`) + next()); } });
+    MF.find('m_sundial'); say('☀️ 高原上的日晷', (h < 6 || h > 18 ? now + '現在太陽已經下山了，沒有影子，日晷也休息了。<br>' : now + `看！影子正指在 ${hh} 和 ${hh + 1} 之間。<br>`) + next()); } });
   let acc = 1;   // 影子：plane 的 +y 平放後朝北（−z），再轉 −a → 早上朝西、傍晚朝東
   FX2.push((t, dt) => { acc += dt; if (acc < 1) return; acc = 0; if (dist(x, z) > 60) return;
     const h = hourNow(); if (h < 6 || h > 18) { sh.visible = false; return; } sh.visible = true;
@@ -1343,7 +1346,7 @@ const MF = (() => {
     '🐦 烏鴉記得人的<b>臉</b>！對牠好的人、欺負過牠的人，牠都記得好幾年，還會告訴其他烏鴉。',
     '🌾 稻草人是農夫做來嚇鳥的，可是聰明的烏鴉看久了，發現它都不會動……就不怕了。所以農夫常常要幫稻草人換位置、換衣服。',
     '🐦 烏鴉其實是農夫的好幫手之一：牠們也會吃掉很多害蟲。']);
-  EXTRA.push({ x: x + Math.sin(RY) * 2.2, z: z + Math.cos(RY) * 2.2, r: 3.0, txt: '🌾 看稻草人', ok: () => true, act: () => say('🌾 往風車路旁的稻草人', next()) });
+  EXTRA.push({ x: x + Math.sin(RY) * 2.2, z: z + Math.cos(RY) * 2.2, r: 3.0, txt: '🌾 看稻草人', ok: () => true, act: () => { MF.find('m_crows'); say('🌾 往風車路旁的稻草人', next()); } });
   FX2.push((t, dt) => { const d = dist(x, z); if (d > 60 && st === 'ground') return;
     if (st === 'ground' && d < 7) { st = 'fly'; tm = 0; tone(700, 520, 0.18, 'sawtooth', 0.03); tone(680, 500, 0.18, 'sawtooth', 0.03, 0.25); }
     if (st === 'fly') { tm += dt; if (tm > 8 && d > 11) { st = 'land'; tm = 0; } }

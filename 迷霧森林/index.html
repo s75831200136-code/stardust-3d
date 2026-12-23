@@ -932,7 +932,10 @@ const FF = (() => {
   const say = (name, line) => { talk = { name, lines: [line], i: 0 }; showLine(); };
   const spot = (x, z) => fqSpot(x, z);
   const face = (x, z, px, pz) => Math.atan2(px - x, pz - z);   // 從 (x,z) 看向路的方向（本地 +z 朝路）
-  return { L, shade, tone, dist, cyc, say, spot, face };
+  const FKEYS = ['f_woodpecker', 'f_fern', 'f_log', 'f_owl', 'f_deer', 'f_pillbug'];
+  const find = k => { try { const f = JSON.parse(localStorage.getItem('stardust3d-finds') || '{}'); if (f[k]) return; f[k] = 1; localStorage.setItem('stardust3d-finds', JSON.stringify(f));
+    const n = FKEYS.filter(x => f[x]).length; setTimeout(() => toast(n >= FKEYS.length ? '🏅 迷霧森林小發現全部找到了！（冒險手冊裡看得到）' : `✨ 新的小發現！迷霧森林 ${n} / ${FKEYS.length}・冒險手冊裡看得到`), 300); } catch (e) {} };
+  return { L, shade, tone, dist, cyc, say, spot, face, find };
 })();
 
 // ① 霧之林道的啄木鳥：枯樹幹上一排小洞，啄木鳥「篤篤篤」連啄一陣、停一下、換個地方再啄，木屑往下掉
@@ -964,7 +967,7 @@ const FF = (() => {
     '🐦 啄木鳥的舌頭超長，平常繞在頭骨後面收起來；啄出洞以後，伸出舌頭把樹裡的蟲「勾」出來吃。',
     '🐦 看牠的尾巴：硬硬的尾羽撐在樹幹上，加上兩隻腳，就像相機的三腳架一樣站得很穩。',
     '🐦 「篤篤篤」也是在說話：啄木鳥會用敲樹的聲音告訴別的鳥「這裡是我的地盤」。']);
-  EXTRA.push({ x: x + Math.sin(RY) * 2.2, z: z + Math.cos(RY) * 2.2, r: 3.4, txt: '🐦 看啄木鳥', ok: () => true, act: () => say('🐦 霧之林道的啄木鳥', next()) });
+  EXTRA.push({ x: x + Math.sin(RY) * 2.2, z: z + Math.cos(RY) * 2.2, r: 3.4, txt: '🐦 看啄木鳥', ok: () => true, act: () => { FF.find('f_woodpecker'); say('🐦 霧之林道的啄木鳥', next()); } });
   FX2.push((t, dt) => { const d = dist(x, z); if (d > 45) return;
     if (burst > 0) { ph += dt * 14 * Math.PI * 2; const k = Math.max(0, Math.sin(ph)); head.rotation.x = k * 0.55; bird.rotation.x = -k * 0.08;
       if (Math.sin(ph - dt * 14 * Math.PI * 2) < 0.95 && Math.sin(ph) >= 0.95) { burst--; if (d < 28) tone(900, 500, 0.04, 'square', 0.04 * (1 - d / 28));
@@ -1000,7 +1003,7 @@ const FF = (() => {
     '🌿 孢子小到眼睛幾乎看不見：一片葉子背面，可以有<b>好幾百萬顆</b>。']);
   EXTRA.push({ x, z, r: 3.4, txt: '🌿 摸摸蕨類', ok: () => true, act: () => { shake = 1;
     for (const s of SP) { s.life = 1.5 + Math.random() * 2.2; s.m.visible = true; s.m.position.set(x + (Math.random() - .5) * 2.4, y + 0.5 + Math.random() * 0.9, z + (Math.random() - .5) * 2.4); s.v.set((Math.random() - .5) * 0.6, 0.35 + Math.random() * 0.5, (Math.random() - .5) * 0.6); }
-    say('🌿 西坡道的蕨類', next()); } });
+    FF.find('f_fern'); say('🌿 西坡道的蕨類', next()); } });
   FX2.push((t, dt) => { if (dist(x, z) > 40) return;
     shake = Math.max(0, shake - dt * 0.9); CL.forEach((c, i) => { c.rotation.z = Math.sin(t * 0.9 + i) * 0.02 + Math.sin(t * 22 + i) * shake * 0.08; c.rotation.x = Math.sin(t * 0.7 + i * 2) * 0.02; });
     for (const s of SP) if (s.life > 0) { s.life -= dt; s.m.position.addScaledVector(s.v, dt); s.v.y -= 0.05 * dt; s.v.x += Math.sin(t + s.m.position.z) * 0.1 * dt; spM.opacity = 0.7; if (s.life <= 0) s.m.visible = false; } });
@@ -1028,7 +1031,7 @@ const FF = (() => {
     '🪲 數數看：昆蟲都有 <b>6 隻腳</b>，身體分成頭、胸、腹三節。獨角仙、螞蟻、蝴蝶都是昆蟲。',
     '🍄 倒木上的層架菇是「真菌」，它<b>不是植物</b>：沒有葉子、不做光合作用，靠分解木頭過日子。',
     '🪵 倒下的大樹會被青苔、菇類、小蟲慢慢分解，變回土壤的養分，再養大新的小樹。森林就是這樣一直循環。']);
-  EXTRA.push({ x: x + Math.sin(RY) * 1.6, z: z + Math.cos(RY) * 1.6, r: 3.2, txt: '🪲 看看倒木', ok: () => true, act: () => { wait = 2; say('🪲 長滿青苔的倒木', next()); } });
+  EXTRA.push({ x: x + Math.sin(RY) * 1.6, z: z + Math.cos(RY) * 1.6, r: 3.2, txt: '🪲 看看倒木', ok: () => true, act: () => { wait = 2; FF.find('f_log'); say('🪲 長滿青苔的倒木', next()); } });
   FX2.push((t, dt) => { if (dist(x, z) > 35) return;
     if (wait > 0) wait -= dt; else { bx += dir * dt * 0.16; if (Math.abs(bx) > 1.9) { dir *= -1; wait = 1.5; } }
     bt.position.set(bx, 0.98, 0); bt.rotation.y = dir > 0 ? Math.PI / 2 : -Math.PI / 2;
@@ -1062,7 +1065,7 @@ const FF = (() => {
     '🦉 為什麼要轉頭？因為貓頭鷹的大眼睛<b>不能在眼眶裡轉動</b>，想看旁邊，就只好整個頭轉過去。',
     '🦉 貓頭鷹飛起來幾乎沒有聲音：翅膀羽毛的邊緣像梳子一樣軟軟的，把風切聲變得很小，老鼠根本聽不到牠來了。',
     '🦉 看牠臉上那個圓圓的「臉盤」：像碟形天線一樣，把聲音集中送進耳朵，晚上靠聽聲音就能抓到獵物。']);
-  EXTRA.push({ x: x + Math.sin(RY) * 2.4, z: z + Math.cos(RY) * 2.4, r: 3.6, txt: '🦉 看貓頭鷹', ok: () => true, act: () => { hoot = 1; tone(380, 330, 0.5, 'sine', 0.06); tone(380, 320, 0.7, 'sine', 0.06, 0.65); say('🦉 東坡道的貓頭鷹', next()); } });
+  EXTRA.push({ x: x + Math.sin(RY) * 2.4, z: z + Math.cos(RY) * 2.4, r: 3.6, txt: '🦉 看貓頭鷹', ok: () => true, act: () => { hoot = 1; tone(380, 330, 0.5, 'sine', 0.06); tone(380, 320, 0.7, 'sine', 0.06, 0.65); FF.find('f_owl'); say('🦉 東坡道的貓頭鷹', next()); } });
   const wp = new THREE.Vector3();
   FX2.push((t, dt) => { const d = dist(x, z); if (d > 40) return;
     owl.getWorldPosition(wp); let want = d < 16 ? Math.atan2(P.x - wp.x, P.z - wp.z) - RY : Math.sin(t * 0.25) * 0.9; want = Math.atan2(Math.sin(want), Math.cos(want));
@@ -1098,7 +1101,7 @@ const FF = (() => {
     '🦌 鹿是吃草的動物，有 <b>4 個胃</b>：先把草吞下去，等安全了再吐回嘴裡慢慢嚼，這叫「反芻」。',
     '🦌 鹿的眼睛長在頭的兩側，不用轉頭就能看到很大的範圍，所以很早就會發現有人靠近。',
     '🦌 看到牠屁股那團白毛了嗎？鹿逃跑時會把白尾巴翹起來，像小旗子一樣提醒同伴：「快跑！」']);
-  EXTRA.push({ x: hx, z: hz, r: 9, txt: '🦌 遠遠看小鹿', ok: () => st === 'graze' || st === 'look', act: () => { say('🦌 林間的小鹿', next() + '<br><small>（太靠近的話，牠會嚇跑喔）</small>'); } });
+  EXTRA.push({ x: hx, z: hz, r: 9, txt: '🦌 遠遠看小鹿', ok: () => st === 'graze' || st === 'look', act: () => { FF.find('f_deer'); say('🦌 林間的小鹿', next() + '<br><small>（太靠近的話，牠會嚇跑喔）</small>'); } });
   FX2.push((t, dt) => { const d = Math.hypot(P.x - x, P.z - z); if (dist(hx, hz) > 60 && st !== 'away') return;
     if (st !== 'flee' && st !== 'away' && st !== 'back' && d < 5) { st = 'flee'; run = 2.6; const a0 = Math.atan2(x - P.x, z - P.z); let a = a0; for (const k of [0, 0.5, -0.5, 1, -1, 1.5, -1.5, 2, -2]) if (okDir(a0 + k)) { a = a0 + k; break; } vx = Math.sin(a) * 6.5; vz = Math.cos(a) * 6.5; ry = a; tail.scale.setScalar(1.6); }
     if (st === 'graze' || st === 'look') { tm -= dt; if (tm <= 0) { st = st === 'graze' ? 'look' : 'graze'; tm = st === 'graze' ? 3 + Math.random() * 4 : 2 + Math.random() * 2; }
@@ -1131,7 +1134,7 @@ const FF = (() => {
     '🐛 為什麼躲在石頭下面？西瓜蟲用類似「鰓」的構造呼吸，身體不能太乾，所以最喜歡陰暗潮濕的地方。',
     '🐛 西瓜蟲吃落葉和爛木頭，把它們變回土壤的養分，是森林裡的小小清潔工。<br>看完記得把石頭放回去，這是牠們的家喔！']);
   EXTRA.push({ x: x + 1.6, z: z + 0.6, r: 2.8, txt: '🪨 翻開石頭', ok: () => st === 'closed', act: () => { st = 'open'; tm = 0;
-    BUGS.forEach(B => { B.b.visible = true; B.b.position.set(B.hx, y + 0.06, B.hz); B.b.scale.set(1, 1, 1); }); say('🪨 路旁的石頭', next()); } });
+    BUGS.forEach(B => { B.b.visible = true; B.b.position.set(B.hx, y + 0.06, B.hz); B.b.scale.set(1, 1, 1); }); FF.find('f_pillbug'); say('🪨 路旁的石頭', next()); } });
   FX2.push((t, dt) => { if (dist(x, z) > 30 && st === 'closed') return;
     if (st === 'open') { tm += dt; lift = Math.min(1, lift + dt * 2.5);
       BUGS.forEach((B, i) => { const c = tm < 0.4 ? tm / 0.4 : tm < 2.4 ? 1 : Math.max(0, 1 - (tm - 2.4) / 0.4);   // 嚇到 → 捲成球 2 秒 → 打開

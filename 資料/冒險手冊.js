@@ -115,6 +115,24 @@ const FINDS = [
   ['chime', '🎐', '旅店南邊的風鈴', '起風的時候，旅店南邊會傳來「叮叮噹噹」的聲音。', '管子越長聲音越低；6 根管子剛好是 Do Re Mi Sol La 高 Do。'],
   ['rabbit', '🐰', '西南角的兔子洞', '西南角的草地上，有三個小洞……走太近，好像有東西「咻」地鑽回去。', '放一根紅蘿蔔、退後等一下，兔子會跳出來啃！兔子的門牙一輩子都在長。'],
 ];
+// 晨星草原、迷霧森林的路旁小發現（2026-12-23）：key 加 m_／f_ 前綴，跟星落鎮的分開
+const FINDS_MEADOW = [
+  ['m_dandelion', '🌬️', '風之坡道的蒲公英', '往古代石環西邊的坡道上，有一叢白白圓圓、毛茸茸的東西。', '吹一口氣，種子撐著小傘被風帶走；一朵黃花其實是上百朵小花。'],
+  ['m_bees', '🐝', '花海旁的蜂窩', '花海東邊的小路旁，樹樁上放著一個草編的東西，旁邊嗡嗡嗡。', '屁股搖得越久花越遠；蜜蜂有 5 隻眼睛，採蜜的都是女生。'],
+  ['m_chrysalis', '🦋', '毛毛蟲和蛹', '往古樹之丘的小路旁，一株植物上掛著一個綠色的小東西。', '卵 → 毛毛蟲 → 蛹 → 蝴蝶：完全變態。蝴蝶用腳嚐味道。'],
+  ['m_frog', '🐸', '往瀑布路旁的小水塘', '十字路口往瀑布的路上，有一個被石頭圍起來的小水塘。', '蝌蚪先長後腳再長前腳；青蛙也用皮膚呼吸。'],
+  ['m_fossil', '🐚', '高原上的菊石化石', '晨星祭壇所在的高原上，有一塊大石頭側面有螺旋花紋。', '高原以前是海底！化石是大自然留下的古代照片。'],
+  ['m_sundial', '☀️', '高原上的日晷', '高原往祭壇的路旁，有一個圓圓的石台，上面插著一片三角形。', '照真實時間投影子；時鐘順時針轉，是學日晷影子的方向。'],
+  ['m_crows', '🐦', '稻草人和烏鴉', '往風車農地的路旁，有一個戴草帽的「人」張開雙手站著。', '走近烏鴉就飛起來；烏鴉會用工具，還記得人的臉。']
+];
+const FINDS_FOREST = [
+  ['f_woodpecker', '🐦', '霧之林道的啄木鳥', '森林入口的林道旁，有一棵枯樹幹傳來「篤篤篤」的聲音。', '頭骨像安全帽一樣避震；硬尾羽撐在樹上當三腳架。'],
+  ['f_fern', '🌿', '西坡道的蕨類', '西邊坡道旁，有一大叢像羽毛一樣的葉子。', '蕨類沒有花和種子，靠孢子繁殖，比恐龍還早出現。'],
+  ['f_log', '🪲', '長滿青苔的倒木', '分岔口東邊，有一根倒下來的大樹幹，上面好像有小東西在爬。', '昆蟲 6 隻腳、身體 3 節；菇類是真菌，不是植物。'],
+  ['f_owl', '🦉', '東坡道的貓頭鷹', '東坡道的枯枝上，有一雙圓圓的大眼睛一直盯著你。', '頭可以轉 270 度，因為眼睛不能在眼眶裡轉。'],
+  ['f_deer', '🦌', '林間的小鹿', '南邊的路旁，有一隻動物在低頭吃草……走太近牠會跑掉。', '鹿角每年脫落再長；鹿有 4 個胃，會反芻。'],
+  ['f_pillbug', '🪨', '石頭下的西瓜蟲', '往觀景點的路旁，有一塊長青苔的石頭……翻開看看？', '西瓜蟲有 14 隻腳，是蝦子螃蟹的親戚。看完要把石頭放回去。']
+];
 const rdFinds = () => { try { return JSON.parse(localStorage.getItem('stardust3d-finds')) || {}; } catch { return {}; } };
 const stars = k => k >= 10 ? '★★★' : k >= 5 ? '★★☆' : k >= 1 ? '★☆☆' : '☆☆☆';
 function draw(detail) {
@@ -132,10 +150,13 @@ function draw(detail) {
       const s = seen[m.n]; return `<div class="card" data-m="${s ? m.n : ''}">${m.icon ? `<div class="pic ico" style="${s ? '' : 'filter:brightness(0) opacity(.45)'}">${m.icon}</div>` : `<div class="pic ${s ? '' : 'unk'}" style="background-image:url('${IMG(m.n)}')"></div>`}
         <b>${s ? m.n : '？？？'}</b><span class="st">${s ? stars(kill[m.n] | 0) : ''}</span></div>`; }).join('')}</div>`;
   } else if (tab === 'find') {
-    const f = rdFinds(), got = FINDS.filter(x => f[x[0]]).length;
+    const f = rdFinds();
     let fishN = 0; try { fishN = (JSON.parse(localStorage.getItem('stardust3d-fish')) || []).length; } catch {}
-    body = `<div class="sum">星落鎮小發現 <b>${got} / ${FINDS.length}</b>・${got >= FINDS.length ? '🏅 全部找到了！稱號「星落鎮小達人」' : '到處走走看看，每個角落都有小驚喜'}</div>${FINDS.map(([k, ic, n, hint, desc]) => { const ok = f[k];
-      return `<div class="q"><div class="n"><b>${ok ? `${ic} ${n}` : '❔ ？？？'}</b><small>${ok ? desc + (k === 'fishing' ? `（魚圖鑑 ${fishN}/4）` : '') : '提示：' + hint}</small></div><span class="tag ${ok ? 't-done' : 't-none'}">${ok ? '✔ 找到了' : '還沒找到'}</span></div>`; }).join('')}`;
+    const row = ([k, ic, n, hint, desc]) => { const ok = f[k];
+      return `<div class="q"><div class="n"><b>${ok ? `${ic} ${n}` : '❔ ？？？'}</b><small>${ok ? desc + (k === 'fishing' ? `（魚圖鑑 ${fishN}/4）` : '') : '提示：' + hint}</small></div><span class="tag ${ok ? 't-done' : 't-none'}">${ok ? '✔ 找到了' : '還沒找到'}</span></div>`; };
+    const sec = (name, L, title) => { const g = L.filter(x => f[x[0]]).length;
+      return `<div class="sum">${name}小發現 <b>${g} / ${L.length}</b>・${g >= L.length ? `🏅 全部找到了！稱號「${title}」` : '到處走走看看，每個角落都有小驚喜'}</div>${L.map(row).join('')}`; };
+    body = sec('星落鎮', FINDS, '星落鎮小達人') + sec('🌾 晨星草原', FINDS_MEADOW, '草原博物學家') + sec('🌲 迷霧森林', FINDS_FOREST, '森林觀察家');
   } else {
     const R = questRows(), done = R.filter(r => r.s === 'done').length;
     const tg = { done: ['t-done', '✔ 完成'], on: ['t-on', '進行中'], ready: ['t-ready', '⭐ 可回報'], none: ['t-none', '還沒開始'], lock: ['t-lock', '🔒 之後開放'] };
