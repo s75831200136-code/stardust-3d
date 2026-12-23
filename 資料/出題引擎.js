@@ -21,7 +21,10 @@ const DEFAULTS = {
   reviewSpeed: 1,       // 複習間隔倍率：0.5 = 比較快再考、2 = 隔比較久
   subj: { english: 50, chinese: 25, math: 25 },   // 科目比例（沿用舊版 YI 裁決英 50／國 25／數 25；古詩算國語）；{} = 照題庫自然比例
   unitPri: {},          // 單元優先：{ 單元: 'focus' | 'off' }；focus ×2、off 不出
-  grade: 2              // 目前年級（題庫依年級載入）
+  grade: 2,             // 目前年級（題庫依年級載入）
+  diffMode: 'auto',     // 題目難度（2026-12-23 yi：隨時要能改）：auto 跟著魔物目前等級／map 看魔物原本等級（草原易、森林難）／fixed 固定
+  diffFix: 3,           // fixed 時的難度 1~5
+  diffShift: 0          // auto／map 時再加減幾級（-2~+2）
 };
 function loadS() { try { return Object.assign({}, DEFAULTS, JSON.parse(store.getItem(SKEY)) || {}); } catch (e) { return { ...DEFAULTS }; } }
 let S;
@@ -153,9 +156,15 @@ async function draw(n = 1, opt = {}) {
   if (opt.units) pool = pool.filter(q => opt.units.includes(q.unit));
   return pick(pool, n, opt);
 }
+// 戰鬥用：依家長設定算出這場的目標難度（lv 魔物目前等級、lv0 魔物原本等級）
+function diffFor(lv = 1, lv0 = lv, boss = false) {
+  if (S.diffMode === 'fixed') return Math.max(1, Math.min(5, S.diffFix | 0 || 3));
+  const base = boss ? 4 : Math.min(5, 1 + Math.ceil((S.diffMode === 'map' ? lv0 : lv) / 2));
+  return Math.max(1, Math.min(5, base + (S.diffShift | 0)));
+}
 function settings() { return JSON.parse(JSON.stringify(S)); }
 function setSettings(patch) { S = Object.assign({}, S, patch); applyS(); try { store.setItem(SKEY, JSON.stringify(S)); } catch (e) { } }
 function resetSettings() { S = { ...DEFAULTS }; applyS(); try { store.setItem(SKEY, JSON.stringify(S)); } catch (e) { } }
-const QE = { pick, draw, loadBank, GRADE_FILE, record, report, weight, unitMult, settings, setSettings, resetSettings, DEFAULTS, KEY, SKEY, data: () => D, reset: () => { D = { v: 1, q: {}, u: {}, log: [] }; save(); }, reload: () => { D = load(); } };
+const QE = { pick, draw, diffFor, loadBank, GRADE_FILE, record, report, weight, unitMult, settings, setSettings, resetSettings, DEFAULTS, KEY, SKEY, data: () => D, reset: () => { D = { v: 1, q: {}, u: {}, log: [] }; save(); }, reload: () => { D = load(); } };
 if (typeof window !== 'undefined') window.QE = QE;
 export default QE;

@@ -422,8 +422,8 @@ let PASSAGES = null;
 async function passage(id) { PASSAGES ||= (await import('../資料/題庫/閱讀文章.js')).default; return PASSAGES[id] || ''; }
 
 // 出題：① 難度跟著魔物等級（Lv1~2→2、Lv3~4→3…首領 4）② 魔物主題科目占一半 ③ 題庫不夠用產生器補 ④ 每場埋 ⭐ 挑戰題（難度 +1）
-async function drawQuestions(type, n, lv = 1, boss = false) {
-  const theme = THEME[type], diff = boss ? 4 : Math.min(5, 1 + Math.ceil(lv / 2));
+async function drawQuestions(type, n, lv = 1, boss = false, lv0 = lv) {
+  const theme = THEME[type], diff = QE.diffFor(lv, lv0, boss);   // 難度由家長設定決定（出題設定頁：跟魔物等級／看地圖／固定）
   let qs = [];
   if (theme) qs = await QE.draw(Math.ceil(n / 2), { subj: theme, diff });
   const rest = await QE.draw(n * 2, { diff });
@@ -448,13 +448,13 @@ function encounter(type, lv) {
   return { async done() { const left = 900 - (performance.now() - t0); if (left > 0) await new Promise(r => setTimeout(r, left));
     el.classList.add('open'); setTimeout(() => el.remove(), 550); } };
 }
-async function run({ type, lv, boss = false, first = false, why = '', reward = '' }) {   // reward：勝利畫面上先預告這場拿到什麼
+async function run({ type, lv, lv0, boss = false, first = false, why = '', reward = '' }) {   // reward：勝利畫面上先預告這場拿到什麼
   import('../資料/冒險手冊.js').then(m => m.dexSeen(type)).catch(() => {});   // 圖鑑：見過
   inBattle = true;
   const H = HERO(); if (H.hp == null) H.hp = maxHp() * hpFrac(); H.hp = Math.max(H.hp, maxHp() * 0.3);   // 至少帶 30% 血開打
   const N = boss ? 14 : 8;
   const encP = boss ? null : encounter(type, lv);
-  const [qs] = await Promise.all([drawQuestions(type, N, lv, boss), STAGE.open(boss ? '星焰獅王' : type, { boss })]);
+  const [qs] = await Promise.all([drawQuestions(type, N, lv, boss, lv0 ?? lv), STAGE.open(boss ? '星焰獅王' : type, { boss })]);
   if (encP) { await encP.done(); STAGE.introCam?.(); }
   BTL.classList.toggle('bossfight', boss);
   const lvGap = Math.max(-3, Math.min(6, lv - H.lv));
