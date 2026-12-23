@@ -33,6 +33,13 @@ function questRows() {
   const T = rd('stardust3d-townquest-v1'), F = rd('stardust3d-forest-v1'), fq = F.fq || {};
   const rows = TOWN.map(([id, name, who, what, after]) => ({ name, who, what, s: after && (T[after]?.s !== 'done') ? 'lock' : (T[id]?.s || 'none') }));
   const fs = (name, who, what, s) => rows.push({ name, who, what, s });
+  // 晨星草原（v213 起草原會存任務進度）
+  const M = rd('stardust3d-meadow'), mq = M.q || {};
+  const ms = (st, ready) => st === 'done' ? 'done' : st === 'on' ? (ready ? 'ready' : 'on') : 'none';
+  fs('🐔 走失的雞', '晨星草原・農夫阿穗', `找回跑掉的 3 隻雞${mq.hen === 'on' ? `（${mq.chick | 0}/3）` : ''}`, ms(mq.hen, (mq.chick | 0) >= 3));
+  fs('🍎 餵大魚的蘋果', '晨星草原・漁夫湖伯', `帶 3 顆蘋果給湖伯，讓踏腳石浮上來${mq.fisher === 'on' ? `（${Math.min(3, mq.apple | 0)}/3）` : ''}`, ms(mq.fisher, (mq.apple | 0) >= 3));
+  fs('⭐ 小葵的星星髮夾', '晨星草原・迷路的小孩小葵', '到古樹之丘找回會閃閃發亮的髮夾', ms(mq.girl, !!mq.pin));
+  fs('🦁 晨星祭壇的守護者', '晨星草原・晨星祭壇', '打倒 4 隻魔物後，挑戰星焰獅王', M.boss ? 'done' : 'none');
   fs('🐿️ 松鼠奶奶的小松鼠', '迷霧森林・松鼠奶奶', '把 3 隻走失的小松鼠抱回來', F.hen === 'done' ? 'done' : 'none');
   fs('💎 數字水晶', '迷霧森林・裂晶石林', '照 2→4→6→8→10 的順序敲亮數字水晶，打開上鎖的寶箱', F.crys ? 'done' : 'none');
   fs('🖋️ 墨字詩碑', '迷霧森林・墨色詩碑林', '撿回散落的發光墨字，補完大詩碑上的〈靜夜思〉', F.ink ? 'done' : 'none');
