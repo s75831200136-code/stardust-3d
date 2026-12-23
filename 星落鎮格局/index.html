@@ -2601,7 +2601,8 @@ function wearOutfit(i, announce, other) {
   const O = other || HERO_OUTFITS[i], tok = ++wearTok;
   return loadChar(O.f).then(gl => {
   if (tok !== wearTok) return;   // 連續切換時，只留最後一次
-  const g = fitChar(gl, 2.6, 0, O.front || HERO_FRONT);   // 選角.js 的新勇者正面方向不同，會帶 front
+  const g = fitChar(gl, 2.6, 0, O.front || HERO_FRONT);
+  if (O.tint) import('../資料/形態換色.js').then(m => m.applyLook(gl.scene, O.tint)).catch(() => {});   // 其他勇者第 2、4 階換色外觀（2026-12-23）   // 選角.js 的新勇者正面方向不同，會帶 front
   hero.children.forEach(o => o.visible = false); if (heroModel) hero.remove(heroModel); heroModel = g; hero.add(g);
   if (!other) { outfitIdx = i; localStorage.setItem('stardust3d-outfit', i); }
   if (announce) toast(`🛡 換上「${O.name}」`);

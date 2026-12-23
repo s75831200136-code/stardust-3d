@@ -30,7 +30,8 @@ for (const [id, nm] of Object.entries(TIANXUAN)) if (H.FORMS[id] && !H.FORMS[id]
 // 穿的防具有專屬模型 → 形態指到那一套；脫掉或換成沒有模型的防具 → 回到原本形態
 function syncForm(h, a) {
   if (h === 'sword') { H.S.form[h] = a ? a.tier : 0; return; }
-  const fs = H.FORMS[h] || [], ai = a ? fs.findIndex(fm => fm.armor === a.tier && fm.f) : -1;
+  const fs = H.FORMS[h] || [];
+  let ai = -1; if (a) fs.forEach((fm, i) => { if (fm.f && fm.armor && fm.armor <= a.tier) ai = i; });   // 這件防具的外觀還沒做 → 用低一階、已經有的外觀
   if (ai >= 0) H.S.form[h] = ai; else if (fs[H.S.form[h]]?.armor) H.S.form[h] = 0;
 }
 

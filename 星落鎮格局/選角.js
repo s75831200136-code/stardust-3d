@@ -7,7 +7,8 @@
 import * as THREE from 'three';
 import { GLTFLoader } from '../模型/three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from '../模型/three/examples/jsm/libs/meshopt_decoder.module.js';
-import { STATS, statAt } from '../資料/勇者能力.js';   // 10 項能力（答題戰鬥也用同一份）
+import { STATS, statAt } from '../資料/勇者能力.js';
+import { applyLook } from '../資料/形態換色.js';   // 第 2、4 階換色外觀（2026-12-23）   // 10 項能力（答題戰鬥也用同一份）
 
 const G = window.__G;
 const { scene, P, ground, TICKS, ACTS, toast } = G;
@@ -67,10 +68,18 @@ const FORMS = {
     { lv: 45, f: '勇者_星君星冠鎧_動作', name: '星君星冠鎧' },
     { lv: 60, f: '勇者_天璇星神鎧_動作', name: '天璇星神鎧', main: '星神覺醒' }],
 };
+// 其他 5 位：和晨一樣 5 階（2026-12-23 yi 定案方案 B）
+//   第 2 階霧嶺皮甲、第 4 階星君星冠鎧 = 換色＋肩甲／星冠（資料/形態換色.js），不用新模型
+//   第 3 階進階（晨星騎士鎧）= Tripo 新模型，做好後填進 ADV；第 4 階會自動改用進階模型再換金色
+const TX_NAME = { mage: '星辰法師', knight: '鋼盾騎士', assassin: '月影刺客', archer: '疾風弓手', berserker: '狂焰鬥士' };
+const ADV = {};   // 例：{ mage: '星辰法師_進階_動作' }
 for (const h of HEROES) FORMS[h.id] ||= [
   { lv: FORM_LV.base, f: h.f, name: '初始形態', main: '初始' },
-  { lv: FORM_LV.adv, f: null, name: '進階形態', main: '進階' },
-  { lv: FORM_LV.god, f: null, name: '星神覺醒', main: '星神覺醒' }];
+  { lv: 15, f: h.f, tint: 'leather', name: '霧嶺皮甲', armor: 1 },
+  { lv: FORM_LV.adv, f: ADV[h.id] || null, name: '晨星騎士鎧', main: '進階', armor: 2 },
+  { lv: 45, f: ADV[h.id] || h.f, tint: 'gold', name: '星君星冠鎧', armor: 3 },
+  { lv: FORM_LV.god, f: `勇者_${TX_NAME[h.id]}_天璇星神鎧_動作`, name: '天璇星神鎧', main: '星神覺醒', armor: 4 }];
+const fkey = fm => `${fm.f}|${fm.tint || ''}`;   // 同一個模型、不同換色也算不同外觀
 
 const byId = id => HEROES.find(h => h.id === id);
 // ── 姿勢修正：Tripo 套的待機動作讓星落勇者駝背低頭，動作播完後把脊椎、脖子、頭往後扳正（角度：正＝往後挺）──
@@ -106,6 +115,8 @@ const tierOf = h => S.armor[h.id] || 0;   // 防具階級（3D 版防具上線�
 S.evo ||= {};
 for (const h of HEROES) if (S.evo[h.id] == null) { const lv = prog(h.id).lv; let k = 0; FORMS[h.id].forEach((fm, i) => { if (i && fm.f && lv >= fm.lv) k = i; }); S.evo[h.id] = k; }   // 舊存檔：原本已解鎖的保留
 const evoN = h => S.evo[h.id] | 0;
+// 舊存檔：其他勇者原本 4 個形態（天璇在第 3 格），現在 5 個（天璇在第 4 格）
+if ((S.formV | 0) < 2) { for (const h of HEROES) if (h.id !== 'sword') { if (S.form[h.id] === 3) S.form[h.id] = 4; if (S.evo[h.id] === 3) S.evo[h.id] = 4; } S.formV = 2; save(); }
 const isOpen = (h, fm) => FORMS[h.id].indexOf(fm) <= evoN(h) || (fm.armor && tierOf(h) >= fm.armor);
 const canTry = (h, i) => i === evoN(h) + 1 && !!FORMS[h.id][i]?.f;   // 下一個形態、模型已做好 → 可以去試煉
 const openForms = h => FORMS[h.id].map((fm, i) => ({ fm, i })).filter(o => o.fm.f && isOpen(h, o.fm)).map(o => o.i);
@@ -116,15 +127,16 @@ function formIdx(h) {   // 目前穿的形態；存的值無效就用已解鎖�
 const curForm = h => FORMS[h.id][formIdx(h)];
 function wearForm(h, announce) {
   const fm = curForm(h);
-  try { localStorage.setItem('stardust3d-look', JSON.stringify({ id: h.id, f: fm.f || h.f, clip: h.act.clip, ranged: !!h.act.bolt, color: h.act.bolt?.color })); } catch {}   // 野外地圖、戰鬥讀這個換成同一位勇者
+  try { localStorage.setItem('stardust3d-look', JSON.stringify({ id: h.id, f: fm.f || h.f, tint: fm.tint || null, clip: h.act.clip, ranged: !!h.act.bolt, color: h.act.bolt?.color })); } catch {}   // 野外地圖、戰鬥讀這個換成同一位勇者
   const ob = document.getElementById('outfit'); if (ob) ob.style.display = openForms(h).length > 1 ? '' : 'none';
-  return G.wearOutfit(0, false, { f: fm.f, name: fm.name, front: h.front }).then(() => announce && toast(announce));
+  return G.wearOutfit(0, false, { f: fm.f, name: fm.name, front: h.front, tint: fm.tint }).then(() => announce && toast(announce));
 }
 // 升級跨過形態門檻：有模型就自動換上新形態；模型還沒做就先提醒
 function evolve(h, lv0) {
   const lv = prog(h.id).lv, crossed = FORMS[h.id].map((fm, i) => ({ fm, i })).filter(o => o.fm.lv > lv0 && o.fm.lv <= lv);
   if (!crossed.length) return;
-  const ready = crossed.filter(o => o.fm.f).pop();
+  const ready = crossed.find(o => o.i === evoN(h) + 1 && o.fm.f);   // 只提示「下一個」可以挑戰的形態
+  if (!ready && !crossed.some(o => !o.fm.f)) return;
   if (ready) toast(`🌟 ${h.name} 達到 Lv ${ready.fm.lv}！到勇者殿堂（H）的形態欄挑戰「${ready.fm.name}」進化試煉`);
   else { const o = crossed.pop(); toast(`🌟 ${h.name} 達到「${o.fm.name}」等級！（新外觀製作中）`); }
 }
@@ -388,16 +400,17 @@ const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
 let started = false;
 function loadStage() {
   if (!started) { started = true; slots.forEach(loadSlot); return; }
-  for (const s of slots) if (s.file && s.file !== curForm(s.h).f) loadSlot(s);   // 進化或換形態後，殿堂也換新外觀
+  for (const s of slots) if (s.file && s.file !== fkey(curForm(s.h))) loadSlot(s);   // 進化或換形態後，殿堂也換新外觀
 }
 function loadSlot(s) {
-  const file = s.file = curForm(s.h).f, first = !s.g;
+  const fm0 = curForm(s.h), file = fm0.f, key = s.file = fkey(fm0), first = !s.g;
   loader.load(`../模型/角色/${encodeURIComponent(file)}.glb`, gl => {
-    if (s.file !== file) return;
+    if (s.file !== key) return;
     if (s.g) { S3.remove(s.g); s.mixer?.stopAllAction(); } s.act = {}; s.hip = null; s.cur = null;
     const m = gl.scene; m.rotation.y = -FRONT_YAW[s.h.front || 'N'];   // 依模型原本的正面方向，轉成面對 +Z（鏡頭）
     let bb = new THREE.Box3().setFromObject(m); m.scale.setScalar(2.6 / bb.getSize(new THREE.Vector3()).y); m.updateMatrixWorld(true);
     bb = new THREE.Box3().setFromObject(m); const c = bb.getCenter(new THREE.Vector3()); m.position.set(-c.x, -bb.min.y, -c.z);
+    if (fm0.tint) applyLook(m, fm0.tint);
     s.mats = []; m.traverse(o => { if (o.isMesh) { o.castShadow = true; o.userData.slot = s; (Array.isArray(o.material) ? o.material : [o.material]).forEach(mt => { if (mt.color && !s.mats.includes(mt)) { mt.userData.c0 = mt.color.clone(); s.mats.push(mt); } }); } });
     const g = new THREE.Group(); g.add(m); g.position.set(s.x, 0, s.z); g.rotation.y = Math.atan2(F.x - s.x, F.z - s.z); S3.add(g); s.g = g;
     m.traverse(o => { if (!s.hip && o.isBone && /hip|pelvis/i.test(o.name)) s.hip = o; });   // 鎖住臀部水平位置，避免動作把人帶離舞台

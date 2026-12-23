@@ -1,6 +1,7 @@
 // ════════ 3D 戰鬥舞台：側面鏡頭、3D 勇者衝刺揮劍、技能真的飛過去打中魔物 ════════
 // 魔物目前用舊版待機動畫圖（立體看板），星焰獅王用 3D 模型；之後有 Tripo 魔物模型就換掉
 import * as THREE from 'three';
+import { applyLook } from '../資料/形態換色.js';   // 其他勇者第 2、4 階換色外觀（2026-12-23）
 import { GLTFLoader } from '../模型/three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from '../模型/three/examples/jsm/libs/meshopt_decoder.module.js';
 
@@ -224,6 +225,7 @@ async function makeHero() {
   const f = L.f || files[+(localStorage.getItem('stardust3d-outfit') || 0) % files.length]; LOOK = L;
   const gl = await clone(await loadChar(f).catch(() => loadChar('勇者_動作')));
   const g = fit(gl, 2.6, Math.PI / 2 - Math.PI);   // 模型正面是 -Z → 轉向 +X（面對魔物）
+  if (L.tint && f === L.f) applyLook(gl.scene, L.tint);   // 霧嶺皮甲／星君星冠鎧的換色外觀
   addRim(gl.scene);   // 淡淡的輪廓光：暗場景也看得清楚勇者的身形
   const mixer = new THREE.AnimationMixer(gl.scene), act = {}; gl.animations.forEach(c => act[c.name] = mixer.clipAction(c));
   if (!act.slash) act.slash = act[LOOK.clip] || Object.values(act).find(a => !['idle', 'walk', 'run'].includes(a.getClip().name));
