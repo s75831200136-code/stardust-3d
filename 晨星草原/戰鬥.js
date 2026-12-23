@@ -620,15 +620,15 @@ async function run({ type, lv, boss = false, first = false, why = '', reward = '
   }
   async function ult() {
     const pick = await new Promise(res => {
-      PANEL.innerHTML = `<div class="bt-q">✨ 選擇必殺技</div><div class="bt-skills">${SKILLS.map((s, i) => `<button data-s="${i}">${s.name}<small>${s.sub}</small><em class="bt-sk-tag">${s.tag}</em></button>`).join('')}</div>
+      const fu = STAGE.formUltName?.(); PANEL.innerHTML = `<div class="bt-q">✨ 選擇必殺技${fu ? `<br><small style="font-size:16px;color:#ffe27a">這個形態的必殺技：${fu}（效果照你選的招式）</small>` : ''}</div><div class="bt-skills">${SKILLS.map((s, i) => `<button data-s="${i}">${s.name}<small>${s.sub}</small><em class="bt-sk-tag">${s.tag}</em></button>`).join('')}</div>
         <div class="bt-row"><button class="bt-run" data-back>↩ 先不用，回去答題</button></div>`;
       PANEL.querySelectorAll('[data-s]').forEach(b => b.onclick = () => res(SKILLS[+b.dataset.s]));
       PANEL.querySelector('[data-back]').onclick = () => res(null);
     });
     if (!pick) return;   // 先不用：能量保留，回到同一題
     B.energy = 0; B.ultUsed = true; drawBars();
-    PANEL.innerHTML = `<div class="bt-q" style="text-align:center;color:#9ae8ff">✨ ${pick.name}！<br><small style="font-size:16px;color:#dfe8ff">${pick.sub}</small></div>`;
-    await STAGE.skill(SKILLS.indexOf(pick), dealer(pick.mult, pick.hits || 1, '#9ae8ff')); if (pick.burn) B.burn = 2; { const si = SKILLS.indexOf(pick); if (si === 0) addSt('m', 'freeze', 3); if (si === 1) addSt('m', 'brk', 2); }
+    const fu2 = STAGE.formUltName?.(); PANEL.innerHTML = `<div class="bt-q" style="text-align:center;color:#9ae8ff">✨ ${fu2 ? fu2 + '・' + pick.name.split('・').pop() : pick.name}！<br><small style="font-size:16px;color:#dfe8ff">${pick.sub}</small></div>`;
+    await STAGE.skill(SKILLS.indexOf(pick), dealer(pick.mult, pick.hits || 1, '#9ae8ff'), pick.hits || 1); if (pick.burn) B.burn = 2; { const si = SKILLS.indexOf(pick); if (si === 0) addSt('m', 'freeze', 3); if (si === 1) addSt('m', 'brk', 2); }
   }
 
   let result = null;
