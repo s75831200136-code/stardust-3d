@@ -5,7 +5,7 @@ import QE from '../資料/出題引擎.js';
 import GEN from '../資料/題目產生器.js';   // 數學題無限產生（挑戰題、補題）
 import STAGE from './戰鬥舞台3D.js';
 import { workOut, WS_CSS } from '../資料/直式步驟.js';   // 答錯時：直式一步一步算
-import { ST, MON_AIL, BOSS_AIL, AIL_RATE, WEAK } from '../資料/戰鬥狀態.js';   // 10 種戰鬥狀態
+import { ST, MON_AIL, BOSS_AIL, AIL_RATE, WEAK, STRONG, STRONG_MUL } from '../資料/戰鬥狀態.js';   // 10 種戰鬥狀態
 import { wornArmor } from '../資料/防具資料.js';
 import { battleMods, curHero } from '../資料/勇者能力.js';
 import { itemIcon } from '../資料/道具圖示.js';   // 道具圖示（藥水選單用）
@@ -539,12 +539,15 @@ async function run({ type, lv, lv0, boss = false, first = false, why = '', rewar
   }
   // ── 戰鬥要素：⭐挑戰題、🎯弱點科目、⚡神速作答、💢魔物蓄力 ──
   function weakS() { return WEAK[name] || WEAK[type] || []; }
+  function strongS() { return STRONG[name] || STRONG[type] || []; }
+  const isStrong = q => !!q && strongS().includes(grpS(q.subj));
   function grpS(s) { return s === 'poetry' ? 'chinese' : s; }
   function qTags(q) {
     PANEL.classList.toggle('chal', !!q.challenge);
     const t = [];
     if (q.challenge) t.push('<span class="qt chal">⭐ 挑戰題：答對傷害 ×2，答錯只受一半傷害</span>');
     if (weakS().includes(grpS(q.subj))) t.push('<span class="qt weak">🎯 弱點科目：答對 ×1.4</span>');
+    if (isStrong(q)) t.push(`<span class="qt strong">🛡 強項科目：答錯受傷 ×${STRONG_MUL}</span>`);
     if (B.charge) t.push('<span class="qt chg">💢 魔物蓄力中：答對可打斷，答錯傷害 ×1.8</span>');
     return t.length ? `<div class="bt-tags">${t.join('')}</div>` : '';
   }
@@ -584,7 +587,7 @@ async function run({ type, lv, lv0, boss = false, first = false, why = '', rewar
     const chips = (S, side, burnN) => { const L = Object.entries(S).filter(([k]) => ST[k]); if (burnN > 0 && !S.burn) L.push(['burn', burnN]);
       return L.map(([k, n]) => { now.add(side + k); return `<span class="st-chip ${ST[k].bad ? 'bad' : 'good'}${stShown.has(side + k) ? '' : ' new'}" style="--c:${ST[k].col}" title="${ST[k].n}：${ST[k].d}（還剩 ${n} 回合）">${ST[k].i}<em>${n}</em></span>`; }).join(''); };
     const hb = bars.querySelector('.bt-hero'), mb = bars.querySelector('.bt-mon') || bars.querySelector('.bt-boss');
-    const hc = chips(B.st.h, 'h', 0), mc = chips(B.st.m, 'm', B.burn) + (B.charge ? '<span class="st-chip bad chg" style="--c:#ff5a2a" title="蓄力中：答錯會受到 1.8 倍傷害；答對可以打斷">💢<em>!</em></span>' : '') + (weakS().length ? `<span class="bt-weak">🎯 弱點：${weakS().map(k => SUBJ[k]).join('、')}</span>` : '');
+    const hc = chips(B.st.h, 'h', 0), mc = chips(B.st.m, 'm', B.burn) + (B.charge ? '<span class="st-chip bad chg" style="--c:#ff5a2a" title="蓄力中：答錯會受到 1.8 倍傷害；答對可以打斷">💢<em>!</em></span>' : '') + (weakS().length ? `<span class="bt-weak">🎯 弱點：${weakS().map(k => SUBJ[k]).join('、')}</span>` : '') + (strongS().length ? `<span class="bt-weak strong">🛡 強項：${strongS().map(k => SUBJ[k]).join('、')}</span>` : '');
     if (hb && hc) hb.insertAdjacentHTML('beforeend', `<div class="bt-st">${hc}</div>`);
     danger(); cmbRender();
     if (boss && mb && B.hp > 0) { const k = nextKind(), a = BOSS_AIL[k], d = ST[a[0]]; mb.insertAdjacentHTML('beforeend', `<div class="bt-next${B.charge ? ' chg' : ''}">下一招：<b>${KIND_TXT[k]}</b>　答錯可能${d.i}${d.n}${B.charge ? '　<em>💢 蓄力中 ×1.8</em>' : ''}</div>`); }
@@ -604,8 +607,10 @@ async function run({ type, lv, lv0, boss = false, first = false, why = '', rewar
     if (!counter) B.wrongStreak++;
     const rage = counter ? COUNTER : [1, 1.2, 1.4, 1.6][Math.min(3, B.wrongStreak - 1)];
     const raw = Math.min(baseHp() * 0.25, baseHp() * wrongPct * rage * (boss ? [1, 1, 1.15, 1.3][B.phase] : 1) * (1 + Math.max(0, lvGap) * 0.05)) * MD.taken;   // 防禦能力：少扣血
-    const dmg = Math.max(1, Math.round(raw * stIn() / (1 + DEF / 100))), blocked = Math.round(raw) - dmg;   // 防具：傷害 ÷ (1 + 防禦%)
+    const strongHit = !counter && isStrong(B.curQ);   // 強項科目答錯：受傷 ×1.5（反擊不算）
+    const dmg = Math.max(1, Math.round(raw * stIn() * (strongHit ? STRONG_MUL : 1) / (1 + DEF / 100))), blocked = Math.round(raw) - dmg;   // 防具：傷害 ÷ (1 + 防禦%)
     if (counter) pop('mon', '⚔️ 反擊！', '#ffb07a'); else if (rage > 1) pop('mon', `怒氣 ×${rage}`, '#ff9a6a');
+    if (strongHit) pop('mon', `🛡 強項科目 ×${STRONG_MUL}`, '#8ab8ff');
     const kind = boss ? nextKind() : null; if (boss) B.atkN++;
     if (kind) { const mv = document.createElement('div'); mv.className = 'bt-move'; mv.textContent = { pounce: '🦁 烈焰飛撲！', roar: '📢 咆哮衝擊波！', meteor: '☄️ 星焰流星雨！' }[kind]; document.body.appendChild(mv); setTimeout(() => mv.remove(), 1600); }
     const atk = boss ? (fn => STAGE.bossAttack(kind, fn)) : (fn => STAGE.monAttack(fn));

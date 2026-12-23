@@ -24,6 +24,12 @@ export const WEAK = {
   草露史萊姆: ['english'], 裂影狼: ['math'], 岩甲龜: ['chinese'], 疾風翼獸: ['math'],
   裂晶算獸: ['chinese'], 墨焰詩魄: ['math'], 幻音翼龍: ['chinese'], 星焰獅王: ['english'],
 };
+// 魔物的強項科目（2026-12-23 yi：答錯這科的題目，魔物攻擊 ×1.5；可和蓄力 ×1.8 疊加；弱點和強項一定不同科）
+export const STRONG = {
+  草露史萊姆: ['math'], 裂影狼: ['english'], 岩甲龜: ['math'], 疾風翼獸: ['english'],
+  裂晶算獸: ['math'], 墨焰詩魄: ['chinese'], 幻音翼龍: ['english'], 星焰獅王: ['math'],
+};
+export const STRONG_MUL = 1.5;
 export const AIL_RATE = { mon: 0.45, boss: 0.6 };
 
 const css = document.createElement('style');
@@ -48,6 +54,7 @@ css.textContent = `
 @keyframes chgb{50%{background:#e0442a}}
 .st-chip.chg{animation:chgb2 .7s ease-in-out infinite}@keyframes chgb2{50%{transform:scale(1.15)}}
 .bt-weak{align-self:center;font-size:12.5px;color:#ffd0a0;background:#0008;border-radius:8px;padding:2px 8px}
+.bt-weak.strong{color:#b8d8ff}.qt.strong{background:#2a5aa8}
 @media (max-height:520px){.qt{font-size:11px;padding:1px 7px}.bt-tags{margin:0 0 3px;gap:4px}.bt-weak{font-size:10.5px;padding:1px 6px}}
 @media (max-height:520px){.st-chip{width:23px;height:23px;font-size:13px;border-width:1.5px}.st-chip em{font-size:9px;line-height:12px;min-width:12px}.bt-st{margin-top:3px;gap:4px}}
 `;
