@@ -436,11 +436,21 @@ function bossTick(dt, t) {
     else m.material.opacity = 0; m.userData.k = k; });
   if (bossAura && mon) { bossAura.position.set(mon.position.x, 0, 0); bossAura.children.forEach((s, i) => { const a = t * 2 + i; s.position.set(Math.cos(a) * 1.8, 0.5 + ((t * 1.5 + i * 0.37) % 1) * 4, Math.sin(a) * 1.2); s.material.opacity = 0.75 * (1 - ((t * 1.5 + i * 0.37) % 1)); }); }
 }
-let lastPh = -1;
-function size() { if (!R) return; const w = box.clientWidth, h = box.clientHeight, pn = box.querySelector('.panel'), ph = Math.min(h * 0.6, pn ? pn.offsetHeight : 0) * 0.8; lastPh = pn ? pn.offsetHeight : 0;
-  const port = w / h < 1; cam.fov = port ? 56 : 42;   // 2026-12-23：手機直拿畫面很窄，勇者（x=-3.1）會跑出畫面 → 視角放寬，距離算到左右 ±5.2 都看得到
-  R.setSize(w, h, false); cam.aspect = w / (h + ph); cam.setViewOffset(w, h + ph, 0, ph, w, h); cam.updateProjectionMatrix();   // 畫面中心移到答題面板上方
-  cam.userData.base = new THREE.Vector3(0, 2.6, port ? Math.min(30, Math.max(19.6, 5.2 / (Math.tan(cam.fov * Math.PI / 360) * cam.aspect))) : h < 520 ? 13.5 : 12.4); }   // 平板／電腦比以前近一點，勇者的臉和裝備看得清楚；手機橫放畫面矮，維持原距離（不然腳會被答題面板擋住）
+let lastPh = -1, lastTb = -1;
+// 2026-12-23 yi：「戰鬥的時候，血條會擋到勇者的頭或身體」→ 把「上方血條底部 ～ 下方答題面板頂部」當成可用區，
+// 畫面中心移到這一區的正中央，距離拉到勇者（含跳躍、出招，約 4.2 單位高）整個放得進這一區
+function barsBottom() { const R0 = box.getBoundingClientRect(); let b = 0;
+  box.querySelectorAll('.bt-bar, .bt-boss').forEach(e => { if (e.offsetParent === null) return; const r = e.getBoundingClientRect(); if (r.height) b = Math.max(b, r.bottom - R0.top); });
+  return b ? b + 6 : 0; }
+function size() { if (!R) return; const w = box.clientWidth, h = box.clientHeight, pn = box.querySelector('.panel'), P = Math.min(h * 0.6, pn ? pn.offsetHeight : 0); lastPh = pn ? pn.offsetHeight : 0;
+  const tb = Math.min(h * 0.35, barsBottom()); lastTb = tb;
+  const port = w / h < 1; cam.fov = port ? 56 : 42;   // 手機直拿畫面很窄 → 視角放寬
+  const c = (tb + h - P) / 2;   // 可用區中心（離畫面頂端幾 px）
+  let F, y; if (c < h / 2) { F = 2 * h - 2 * c; y = F - h; } else { F = 2 * c; y = 0; }
+  R.setSize(w, h, false); cam.aspect = w / F; cam.setViewOffset(w, F, 0, y, w, h); cam.updateProjectionMatrix();
+  const band = Math.max(80, h - P - tb), tn = Math.tan(cam.fov * Math.PI / 360), needV = 4.2 * F / (band * 2 * tn);
+  const needH = port ? 5.2 / (tn * cam.aspect) : 0, near = h < 520 ? 13.5 : 12.4;
+  cam.userData.base = new THREE.Vector3(0, 2.6, Math.min(30, Math.max(port ? 19.6 : near, needH, needV))); }
 
 function fit(gl, height, rotY) {
   const m = gl.scene;
@@ -717,7 +727,7 @@ const _hipV = new THREE.Vector3();
 function loop() {
   if (!running) return; requestAnimationFrame(loop);
   const dt = performance.now() < freezeUntil ? (clock.getDelta(), 0) : Math.min(clock.getDelta(), 0.05) * slow, t = clock.elapsedTime;   // slow：擊破慢動作
-  const pn = box.querySelector('.panel'); if (pn && pn.offsetHeight !== lastPh) size();
+  const pn = box.querySelector('.panel'); if ((pn && pn.offsetHeight !== lastPh) || ((t * 4 | 0) !== (t * 4 - dt * 4 | 0) && Math.abs(Math.min(box.clientHeight * 0.35, barsBottom()) - lastTb) > 4)) size();   // 面板或血條高度變了就重算（血條每 0.25 秒檢查一次）
   if (mon?.userData.walk) { const v = Math.abs(mon.position.x - (mon.userData.lx ?? mon.position.x)) / Math.max(dt, 1e-3); mon.userData.lx = mon.position.x;
     const w = mon.userData.walk; w.timeScale += (Math.min(2.2, v * 0.45) - w.timeScale) * Math.min(1, dt * 10); }   // 不動就不踏步（不再原地太空漫步）
   heroAnim?.mixer.update(dt); heroAnim?.post?.(dt); mon?.userData.mixer?.update(dt);
