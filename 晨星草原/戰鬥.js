@@ -46,6 +46,10 @@ css.textContent = `
 .bt-row button{font:bold 19px "Microsoft JhengHei",sans-serif;padding:12px 26px;border-radius:30px;border:none;cursor:pointer;margin:0}
 .bt-go{background:linear-gradient(#ffe27a,#f0a020);color:#4a2a00;box-shadow:0 4px 0 #a86a00}.bt-go:disabled{opacity:.4}
 .bt-run{background:#ffffff22;color:#fff;border:2px solid #fff8 !important}
+.bt-dec{background:#3a2a08;color:#ffd75a;border:2px solid #ffd75a !important}.bt-dec.on{background:linear-gradient(#ffe27a,#e0a010);color:#2a1800;box-shadow:0 0 18px #ffd75a;animation:btpulse .8s infinite}
+#battle .panel.dec{box-shadow:0 -8px 26px #0009,0 0 0 3px #ffd75a inset,0 0 34px #ffd75aaa}
+.bt-dec:disabled{opacity:.55;animation:none;box-shadow:none}
+.bt-decnote{width:100%;text-align:left;grid-column:1/-1;font-size:14px;font-weight:bold;color:#ffd75a;margin:2px 0}
 .bt-ult{background:linear-gradient(#ffb0ff,#7ce8ff);color:#1a1f30;box-shadow:0 0 18px #7ce8ff;animation:btpulse 1s infinite}
 @keyframes btpulse{50%{transform:scale(1.06)}}
 .bt-exp{margin-top:10px;padding:10px 12px;background:#0a1028aa;border-left:4px solid #ffe27a;border-radius:8px;text-align:left;font-size:16px;color:#e8eeff}
@@ -580,7 +584,22 @@ async function run({ type, lv, lv0, boss = false, first = false, why = '', rewar
   }
 
   // 一題：回傳 true＝答對
+  // ⚡ 決勝（2026-12-23 yi）：小朋友很有把握時自己按，答對＝魔物直接被打倒，答錯＝勇者直接倒下；每場一次、首領戰不能用
+  // 控管（yi：「不能太頻繁地使用這一招」）：①要先「連續答對 5 題」集滿決勝能量（跨場累計，答錯歸零，用掉也歸零）②每場一次 ③每天最多 5 次（三張地圖合計）④首領戰不能用
+  const DEC_NEED = 5, DEC_DAY = 5, DEC_KEY = 'stardust3d-dec-v1';
+  function decSt() { const d = new Date().toLocaleDateString('sv'); let o = {}; try { o = JSON.parse(localStorage.getItem(DEC_KEY) || '{}'); } catch {} return { d, n: o.d === d ? o.n | 0 : 0, s: o.s | 0 }; }
+  function decSave(o) { localStorage.setItem(DEC_KEY, JSON.stringify(o)); }
+  function decSpend() { const o = decSt(); o.n++; o.s = 0; decSave(o); }
+  function decStreak(ok) { const o = decSt(); o.s = ok ? Math.min(DEC_NEED, o.s + 1) : 0; decSave(o); }
+  function decBtn() { if (boss || B.decUsed) return ''; const o = decSt(), left = DEC_DAY - o.n;
+    if (left <= 0) return '<button class="bt-dec" disabled title="決勝每天最多 5 次，明天再來">⚡ 決勝（今天用完了）</button>';
+    if (o.s < DEC_NEED) return `<button class="bt-dec" disabled title="連續答對 ${DEC_NEED} 題（可以跨好幾場）集滿能量，才能使出決勝；答錯會歸零">⚡ 決勝 🔒 連對 ${o.s}/${DEC_NEED}</button>`;
+    return `<button class="bt-dec${B.decOn ? ' on' : ''}" data-dec title="很有把握才按：答對直接打倒魔物，答錯勇者直接倒下（今天還能用 ${left} 次）">${B.decOn ? '⚡ 決勝中（再按取消）' : `⚡ 決勝（今天剩 ${left}）`}</button>`; }
+  function decWire() { const b = PANEL.querySelector('[data-dec]'); PANEL.classList.toggle('dec', !!B.decOn); PANEL.querySelector('.bt-decnote')?.remove();
+    if (B.decOn) PANEL.querySelector('.bt-q')?.insertAdjacentHTML('afterend', '<div class="bt-decnote">⚡ 決勝！答對：魔物直接被打倒　答錯：勇者直接倒下</div>');
+    if (b) b.onclick = () => { B.decOn = !B.decOn; b.classList.toggle('on', B.decOn); b.textContent = B.decOn ? '⚡ 決勝中（再按取消）' : `⚡ 決勝（今天剩 ${DEC_DAY - decSt().n}）`; decWire(); }; }
   function ask(q) {
+    B.decOn = false; PANEL.classList.remove('dec');
     return new Promise(async res => {
       const meta = `<div class="bt-meta"><span class="bt-mi"><span class="bt-prog" title="第 ${B.i + 1} / ${qs.length} 題">${qs.map((_, k) => `<i class="${k < B.i ? ((B.hist || [])[k] ? 'ok' : 'no') : k === B.i ? 'cur' : ''}"></i>`).join('')}</span><span class="bt-subj s-${q.subj}">${SUBJ[q.subj] || q.subj}</span><span class="bt-unit">${esc((q.tag || "").split("・")[1] || q.unit)}・第 ${B.i + 1}/${qs.length} 題</span></span>${spdBar(q)}</div>`;
       const tags = qTags(q);
@@ -591,13 +610,14 @@ async function run({ type, lv, lv0, boss = false, first = false, why = '', rewar
         const render = () => {
           PANEL.innerHTML = meta + tags + pass + `<div class="bt-q">${esc(q.q)}</div><div class="bt-ans">${picked.map(i => esc(q.words[i])).join(' ') || '　'}</div>
             <div class="bt-words">${q.words.map((w, i) => `<button data-i="${i}" ${picked.includes(i) ? 'disabled' : ''}>${esc(w)}</button>`).join('')}</div>
-            <div class="bt-row"><button class="bt-run" data-clr>↺ 重排</button><button class="bt-go" data-go ${picked.length ? '' : 'disabled'}>✔ 確定</button></div>`;
+            <div class="bt-row">${decBtn()}<button class="bt-run" data-clr>↺ 重排</button><button class="bt-go" data-go ${picked.length ? '' : 'disabled'}>✔ 確定</button></div>`;
+          decWire();
           PANEL.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { picked.push(+b.dataset.i); render(); });
           PANEL.querySelector('[data-clr]').onclick = () => { picked.length = 0; render(); };
           PANEL.querySelector('[data-go]').onclick = () => {
             const ans = picked.map(i => q.words[i]).join(' ').replace(/\s+/g, ' ').trim();
             const ok = ans === String(q.answer).replace(/\s+/g, ' ').trim();
-            QE.record(q, ok, performance.now() - t0, `晨星草原・${name}`); PANEL.insertAdjacentHTML('beforeend', ok ? '<div class="bt-judge ok">⭕ 答對了！</div>' : '<div class="bt-judge no">❌ 再想想</div>'); PANEL.querySelectorAll('button').forEach(b => b.disabled = true); res({ ok, shown: q.answer, ms: performance.now() - t0 });
+            QE.record(q, ok, performance.now() - t0, `晨星草原・${name}`); PANEL.insertAdjacentHTML('beforeend', ok ? '<div class="bt-judge ok">⭕ 答對了！</div>' : '<div class="bt-judge no">❌ 再想想</div>'); PANEL.querySelectorAll('button').forEach(b => b.disabled = true); res({ ok, dec: B.decOn, shown: q.answer, ms: performance.now() - t0 });
           };
         };
         render(); return;
@@ -606,7 +626,8 @@ async function run({ type, lv, lv0, boss = false, first = false, why = '', rewar
       let sel = -1; B.curOpts = opts; B.curAns = q.answer; B.ultRes = () => res({ ult: true });
       PANEL.innerHTML = meta + tags + pass + `<div class="bt-q">${esc(q.q)}</div>
         <div class="bt-opts${B.st.h.fog ? ' fog' : ''}">${opts.map((o, i) => `<button data-o="${i}"><i class="on">${i + 1}</i>${esc(o)}</button>`).join('')}</div>
-        <div class="bt-row">${potBtns()}${B.energy >= 100 && !B.ultUsed ? '<button class="bt-ult" data-ult>✨ 必殺技</button>' : ''}<button class="bt-run" data-run>🏃 逃跑</button><button class="bt-go" data-go disabled style="display:none">✔ 確定</button></div>`;
+        <div class="bt-row">${potBtns()}${B.energy >= 100 && !B.ultUsed ? '<button class="bt-ult" data-ult>✨ 必殺技</button>' : ''}${decBtn()}<button class="bt-run" data-run>🏃 逃跑</button><button class="bt-go" data-go disabled style="display:none">✔ 確定</button></div>`;
+      decWire();
       // 2026-12-22 yi 要求：按下選項就直接送出答案，不再另外按「確定」（確定鈕藏起來，送出流程沿用）
       PANEL.querySelectorAll('[data-o]').forEach(b => b.onclick = () => { if (b.disabled) return; sel = +b.dataset.o;
         PANEL.querySelectorAll('[data-o]').forEach(x => x.classList.toggle('sel', x === b)); const go = PANEL.querySelector('[data-go]'); go.disabled = false; go.click(); });
@@ -617,7 +638,7 @@ async function run({ type, lv, lv0, boss = false, first = false, why = '', rewar
         PANEL.querySelectorAll('[data-o]').forEach((b, i) => { b.disabled = true; if (opts[i] === q.answer) b.classList.add('ok'); else if (i === sel) b.classList.add('no'); });
         PANEL.querySelectorAll('.bt-row button').forEach(b => b.disabled = true);
         PANEL.insertAdjacentHTML('beforeend', ok ? '<div class="bt-judge ok">⭕ 答對了！</div>' : '<div class="bt-judge no">❌ 再想想</div>');
-        QE.record(q, ok, performance.now() - t0, `晨星草原・${name}`); res({ ok, shown: q.answer, ms: performance.now() - t0 });
+        QE.record(q, ok, performance.now() - t0, `晨星草原・${name}`); res({ ok, shown: q.answer, ms: performance.now() - t0, dec: B.decOn });
       };
     });
   }
@@ -652,17 +673,20 @@ async function run({ type, lv, lv0, boss = false, first = false, why = '', rewar
     if (r.run) { result = 'run'; break; }
     if (r.ult) { await ult(); continue; }
     B.i++;
+    if (!r.dec) decStreak(r.ok);   // 決勝能量：連續答對累計
     if (r.ok) {
       const comeback = B.wrongStreak > 0; B.right++; (B.hist ||= []).push(true); if (B.st.h.para) pop('hero', '⚡ 麻痺：連擊停住', '#ffe24a'); else B.combo++; B.wrongStreak = 0; B.energy = Math.min(100, B.energy + MD.energy); SFX.ok();   // 智慧能力
       let mult = 1 + Math.min(MD.comboCap, (B.combo - 1) * 0.08);   // 連擊能力：加成上限
       mult *= bonus(q, r);   // 挑戰題、弱點、神速、打斷蓄力
       if (first && B.i === 1) { mult *= 1.5; pop('hero', '先攻！', '#ffe27a'); }
+      if (r.dec) { B.decUsed = true; decSpend(); pop('hero', '⚡ 決勝一擊！', '#ffd75a'); STAGE.aura?.('hero', 0xffd75a); await wait(350); await STAGE.slash(() => { const d = Math.max(1, Math.ceil(B.hp)); B.hp = 0; SFX.hit(); pop('mon', '⚡ -' + d, '#ffd75a'); drawBars(); }, 3); continue; }
       await wait(350); await heroHit(mult); gainBuffs(comeback);
       if (B.hp > 0 && H.hp > 0) { await wait(250); await monHit(true); }   // 每回合魔物都會出手：答對後還活著就反擊
     } else {
       B.wrong++; (B.hist ||= []).push(false); B.combo = 0; SFX.no();
       await monHit(); B.charge = false;
-      if (H.hp > 0) await showExp(q);
+      if (r.dec) { B.decUsed = true; decSpend(); if (H.hp > 0) await showExp(q); pop('hero', '⚡ 決勝失敗…', '#ff7a6a'); H.hp = 0; drawBars(); await wait(500); }
+      else if (H.hp > 0) await showExp(q);
     }
     await tickBurn(); await tickSt();
   }
