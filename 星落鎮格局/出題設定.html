@@ -180,10 +180,20 @@ async function renderParent() {
     <p class="hint">數學題自動分成下面幾個範圍。「加強」＝出現機率 ×3；「不出」＝這個範圍先不考；「只練這個」＝其他範圍全部不出。遊戲自動產生的數學題也照這裡的設定。</p>
     ${(() => { const mc = s.mathCat || {}, cnt = {}; bank.filter(q => q.subj === 'math').forEach(q => { const k = QE.mathCat(q); cnt[k] = (cnt[k] || 0) + 1; });
       const only = QE.MATH_CATS.filter(([k]) => mc[k] !== 'off');
-      return `<table><tr><th>範圍</th><th>${QE.GRADE_FILE[s.grade]} 題數</th><th>設定</th></tr>${QE.MATH_CATS.filter(([k]) => cnt[k] || ['add', 'sub', 'mul', 'div', 'mix', 'time', 'money', 'unit', 'logic'].includes(k)).map(([k, n]) => {
+      return `<table><tr><th>範圍</th><th>${QE.GRADE_FILE[s.grade]} 題數</th><th>設定</th></tr>${QE.MATH_CATS.filter(([k]) => cnt[k] || QE.MATH_CATS.map(([k]) => k).filter(k => k !== 'other').includes(k)).map(([k, n]) => {
         const p = mc[k] || 'normal';
-        return `<tr><td>${n}</td><td>${cnt[k] || 0}${['add', 'sub', 'mul', 'div', 'mix', 'time', 'money', 'unit', 'logic'].includes(k) ? '＋自動出題' : ''}</td><td class="pri">${['focus', 'normal', 'off'].map(x => `<button data-mc="${k}" data-k="${x}" class="${x} ${p === x ? 'on' : ''}">${{ focus: '加強', normal: '一般', off: '不出' }[x]}</button>`).join('')} <button data-mo="${k}" class="${only.length === 1 && only[0][0] === k ? 'on focus' : ''}">只練這個</button></td></tr>`;
+        return `<tr><td>${n}</td><td>${cnt[k] || 0}${QE.MATH_CATS.map(([k]) => k).filter(k => k !== 'other').includes(k) ? '＋自動出題' : ''}</td><td class="pri">${['focus', 'normal', 'off'].map(x => `<button data-mc="${k}" data-k="${x}" class="${x} ${p === x ? 'on' : ''}">${{ focus: '加強', normal: '一般', off: '不出' }[x]}</button>`).join('')} <button data-mo="${k}" class="${only.length === 1 && only[0][0] === k ? 'on focus' : ''}">只練這個</button></td></tr>`;
       }).join('')}</table><p class="hint" style="margin-top:8px"><button class="btn" data-mall="1" style="padding:6px 12px;font-size:14px">全部恢復一般</button></p>`; })()}
+  </section>
+
+  <section><h2>國語範圍</h2>
+    <p class="hint">國語（含古詩）題目自動分成下面幾個範圍。「加強」＝出現機率 ×3；「不出」＝這個範圍先不考；「只練這個」＝國語只出這個範圍（數學、英文照常）。國語沒有自動出題，題目來自題庫。</p>
+    ${(() => { const zc = s.zhCat || {}, cnt = {}; bank.filter(q => q.subj === 'chinese' || q.subj === 'poetry').forEach(q => { const k = QE.zhCat(q); cnt[k] = (cnt[k] || 0) + 1; });
+      const only = QE.ZH_CATS.filter(([k]) => zc[k] !== 'off');
+      return `<table><tr><th>範圍</th><th>${QE.GRADE_FILE[s.grade]} 題數</th><th>設定</th></tr>${QE.ZH_CATS.filter(([k]) => cnt[k]).map(([k, n]) => {
+        const p = zc[k] || 'normal';
+        return `<tr><td>${n}</td><td>${cnt[k]}</td><td class="pri">${['focus', 'normal', 'off'].map(x => `<button data-zc="${k}" data-k="${x}" class="${x} ${p === x ? 'on' : ''}">${{ focus: '加強', normal: '一般', off: '不出' }[x]}</button>`).join('')} <button data-zo="${k}" class="${only.length === 1 && only[0][0] === k ? 'on focus' : ''}">只練這個</button></td></tr>`;
+      }).join('')}</table><p class="hint" style="margin-top:8px">這個年級沒有題目的範圍不列出。<button class="btn" data-zall="1" style="padding:6px 12px;font-size:14px">全部恢復一般</button></p>`; })()}
   </section>
 
   <section><h2>各單元表現與優先</h2>
@@ -210,6 +220,9 @@ async function renderParent() {
   main.querySelectorAll('[data-df]').forEach(b => b.onclick = () => { QE.setSettings({ diffFix: +b.dataset.df }); render(); });
   main.querySelectorAll('[data-mc]').forEach(b => b.onclick = () => { const p = { ...(QE.settings().mathCat || {}) }; if (b.dataset.k === 'normal') delete p[b.dataset.mc]; else p[b.dataset.mc] = b.dataset.k; QE.setSettings({ mathCat: p }); render(); });
   main.querySelectorAll('[data-mo]').forEach(b => b.onclick = () => { const p = {}; QE.MATH_CATS.forEach(([k]) => { if (k !== b.dataset.mo) p[k] = 'off'; }); QE.setSettings({ mathCat: p }); render(); });
+  main.querySelectorAll('[data-zc]').forEach(b => b.onclick = () => { const p = { ...(QE.settings().zhCat || {}) }; if (b.dataset.k === 'normal') delete p[b.dataset.zc]; else p[b.dataset.zc] = b.dataset.k; QE.setSettings({ zhCat: p }); render(); });
+  main.querySelectorAll('[data-zo]').forEach(b => b.onclick = () => { const p = {}; QE.ZH_CATS.forEach(([k]) => { if (k !== b.dataset.zo) p[k] = 'off'; }); QE.setSettings({ zhCat: p }); render(); });
+  main.querySelectorAll('[data-zall]').forEach(b => b.onclick = () => { QE.setSettings({ zhCat: {} }); render(); });
   main.querySelectorAll('[data-mall]').forEach(b => b.onclick = () => { QE.setSettings({ mathCat: {} }); render(); });
   main.querySelectorAll('[data-rg]').forEach(b => b.onclick = () => { QE.setSettings({ retryGap: +b.dataset.rg }); render(); });
   main.querySelectorAll('[data-ds]').forEach(b => b.onclick = () => { QE.setSettings({ diffShift: +b.dataset.ds }); render(); });

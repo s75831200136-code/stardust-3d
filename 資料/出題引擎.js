@@ -26,6 +26,7 @@ const DEFAULTS = {
   diffFix: 3,           // fixed 時的難度 1~5
   diffShift: 0,         // auto／map 時再加減幾級（-2~+2）
   mathCat: {},          // 數學範圍（2026-12-23 yi：數學再往下分加減乘除或其他範圍）：{ 範圍: 'focus' | 'off' }；focus ×3、off 不出
+  zhCat: {},            // 國語範圍（2026-12-23 yi：國語也照範圍細分）：同 mathCat
   retryGap: 3           // 錯題必回（2026-12-23 yi）：答錯的題隔幾隻魔物一定再考一次（0 = 關閉）
 };
 function loadS() { try { return Object.assign({}, DEFAULTS, JSON.parse(store.getItem(SKEY)) || {}); } catch (e) { return { ...DEFAULTS }; } }
@@ -63,6 +64,29 @@ function mathCat(q) {
   return 'other';
 }
 const mathOK = cat => (S.mathCat || {})[cat] !== 'off';
+// ── 國語範圍（含古詩）：明確單元直接對應；綜合單元（例：「三年級字詞句」）逐題看題目文字 ──
+const ZH_CATS = [['sound', '字音（多音字）'], ['shape', '字形（形近字）'], ['word', '詞語（近義／反義）'], ['idiom', '成語'], ['punct', '標點符號'], ['conj', '關聯詞'], ['sick', '病句'], ['gram', '句型文法'], ['simile', '譬喻'], ['person', '擬人'], ['exag', '誇飾'], ['rhet', '其他修辭'], ['read', '閱讀理解'], ['poem', '古詩'], ['other', '其他']];
+function zhCat(q) {
+  if (!q || (q.subj !== 'chinese' && q.subj !== 'poetry')) return null;
+  if (q.zc) return q.zc;
+  const u = q.unit || '', t = q.q || '', a = String(q.answer || '');
+  if (q.subj === 'poetry' || /詩/.test(u)) return 'poem';
+  const M = { 多音字: 'sound', 形近字: 'shape', 近反義詞: 'word', 成語: 'idiom', 標點: 'punct', 關聯詞: 'conj', 病句: 'sick', 譬喻: 'simile', 擬人: 'person', 誇飾: 'exag', 人物心情: 'read', 主旨: 'read', 段落關係: 'read', 圖表判讀: 'read' };
+  if (M[u]) return M[u];
+  if (/修辭|比作|比喻成/.test(t)) return /譬喻|比喻/.test(a) || /比作/.test(t) ? 'simile' : /擬人/.test(a) ? 'person' : /誇飾|誇張/.test(a) ? 'exag' : 'rhet';
+  if (/語病|病句/.test(t)) return 'sick';
+  if (/標點/.test(t)) return 'punct';
+  if (/讀音|注音|破音|多音/.test(t)) return 'sound';
+  if (/錯字|錯別字|部首|字形/.test(t)) return 'shape';
+  if (/「[\u4e00-\u9fff]{4}」/.test(t) && !/[，。！？]/.test((t.match(/「([^」]*)」/) || [])[1] || '')) return 'idiom';
+  if (/關係|關聯/.test(t)) return 'conj';
+  if (/雖然|因為|所以|不但|而且|與其|不如|不是.*而是|先.*再|如果|即使|只要|卻/.test(t) && !/表示|強調|重點|順序/.test(t)) return 'conj';
+  if (/相反詞|反義|近義|意思最接近|換成|的意思是|意思|一詞/.test(t)) return 'word';
+  if (/形容詞|名詞|動詞|主語|反問句|句型|疑問句/.test(t)) return 'gram';
+  if (/主旨|段落|文章|心情|圖表|表示|強調|重點|順序|首尾呼應/.test(t)) return 'read';
+  return 'other';
+}
+const zhOK = cat => (S.zhCat || {})[cat] !== 'off';
 const DUE_BOOST = 2.5;                                 // 到了複習時間 → 權重 ×2.5
 const COOLDOWN = 90e3;                                 // 剛出過的題 90 秒內幾乎不再出（避免同一場重複）
 const NEW_W = 1.2;                                     // 沒做過的題
@@ -95,6 +119,9 @@ function weight(q, now = Date.now()) {
   const mc = mathCat(q), mp = mc && (S.mathCat || {})[mc];
   if (mp === 'off') return 0;
   if (mp === 'focus') w *= 3;
+  const zc = zhCat(q), zp = zc && (S.zhCat || {})[zc];
+  if (zp === 'off') return 0;
+  if (zp === 'focus') w *= 3;
   if (pri === 'focus') w *= 2;
   return w * unitMult(q.unit);
 }
@@ -224,6 +251,6 @@ function diffFor(lv = 1, lv0 = lv, boss = false) {
 function settings() { return JSON.parse(JSON.stringify(S)); }
 function setSettings(patch) { S = Object.assign({}, S, patch); applyS(); try { store.setItem(SKEY, JSON.stringify(S)); } catch (e) { } }
 function resetSettings() { S = { ...DEFAULTS }; applyS(); try { store.setItem(SKEY, JSON.stringify(S)); } catch (e) { } }
-const QE = { pick, draw, diffFor, retryTake, mathCat, mathOK, MATH_CATS, retryList: () => (D.rq || []).slice(), battleNo: () => D.bn || 0, loadBank, GRADE_FILE, record, report, weight, unitMult, settings, setSettings, resetSettings, DEFAULTS, KEY, SKEY, data: () => D, reset: () => { D = { v: 1, q: {}, u: {}, log: [] }; save(); }, reload: () => { D = load(); } };
+const QE = { pick, draw, diffFor, retryTake, mathCat, mathOK, MATH_CATS, zhCat, zhOK, ZH_CATS, retryList: () => (D.rq || []).slice(), battleNo: () => D.bn || 0, loadBank, GRADE_FILE, record, report, weight, unitMult, settings, setSettings, resetSettings, DEFAULTS, KEY, SKEY, data: () => D, reset: () => { D = { v: 1, q: {}, u: {}, log: [] }; save(); }, reload: () => { D = load(); } };
 if (typeof window !== 'undefined') window.QE = QE;
 export default QE;
