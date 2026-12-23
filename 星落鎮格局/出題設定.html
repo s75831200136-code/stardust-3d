@@ -156,6 +156,15 @@ async function renderParent() {
       ? `<p class="hint" style="margin-top:12px">固定在：</p><div class="presets">${['1 很簡單', '2 簡單', '3 普通', '4 難', '5 最難'].map((n, i) => `<button data-df="${i + 1}" class="${(s.diffFix || 3) === i + 1 ? 'on' : ''}">${n}</button>`).join('')}</div>`
       : `<p class="hint" style="margin-top:12px">再微調：</p><div class="presets">${[[-2, '簡單 2 級'], [-1, '簡單 1 級'], [0, '不調整'], [1, '難 1 級'], [2, '難 2 級']].map(([v, n]) => `<button data-ds="${v}" class="${(s.diffShift | 0) === v ? 'on' : ''}">${n}</button>`).join('')}</div>`}
     <p class="hint" style="margin-top:10px">目前：${diffNow(s)}</p></section>
+  <section><h2>⚡ 決勝</h2><p class="hint">戰鬥中孩子很有把握時可以自己按「⚡ 決勝」再作答：答對＝魔物直接被打倒。每場最多 1 次，首領戰不能用。</p>
+    <div class="presets">${[[true, '開啟'], [false, '關閉']].map(([v, n]) => `<button data-dk="${v}" class="${(s.decOn ?? true) === v ? 'on' : ''}">${n}</button>`).join('')}</div>
+    ${(s.decOn ?? true) ? `<p class="hint" style="margin-top:12px">要先連續答對幾題才能用（可以跨好幾場累計，答錯歸零，用過也歸零）：</p>
+    <div class="presets">${[1, 3, 5, 8, 10].map(v => `<button data-dn="${v}" class="${(s.decNeed ?? 5) === v ? 'on' : ''}">連對 ${v} 題</button>`).join('')}</div>
+    <p class="hint" style="margin-top:12px">每天最多用幾次（三張地圖合計，隔天重算）：</p>
+    <div class="presets">${[[1, '1 次'], [3, '3 次'], [5, '5 次'], [10, '10 次'], [0, '不限']].map(([v, n]) => `<button data-dd="${v}" class="${(s.decDay ?? 5) === v ? 'on' : ''}">${n}</button>`).join('')}</div>
+    <p class="hint" style="margin-top:12px">決勝答錯的話：</p>
+    <div class="presets">${[['ko', '勇者直接倒下'], ['one', '勇者剩 1 滴血（還能繼續打）']].map(([v, n]) => `<button data-dl="${v}" class="${(s.decLose ?? 'ko') === v ? 'on' : ''}">${n}</button>`).join('')}</div>
+    <p class="hint" style="margin-top:10px">目前：連對 ${s.decNeed ?? 5} 題解鎖、每天${(s.decDay ?? 5) ? ` ${s.decDay ?? 5} 次` : '不限次數'}、答錯${(s.decLose ?? 'ko') === 'ko' ? '勇者直接倒下（回附近休息、HP 回一半）' : '勇者剩 1 滴血'}。</p>` : '<p class="hint" style="margin-top:10px">目前關閉：戰鬥中不會出現決勝按鈕。</p>'}</section>
   <section><h2>錯題必回</h2><p class="hint">答錯的題，隔幾隻魔物一定再考一次；再考答對才算過關，又答錯就再排一次。每隻魔物最多插 1 題。</p>
     <div class="presets">${[[0, '關閉'], [1, '隔 1 隻'], [2, '隔 2 隻'], [3, '隔 3 隻'], [4, '隔 4 隻'], [5, '隔 5 隻']].map(([v, n]) => `<button data-rg="${v}" class="${(s.retryGap ?? 3) === v ? 'on' : ''}">${n}</button>`).join('')}</div>
     <p class="hint" style="margin-top:10px">${(s.retryGap ?? 3) ? `例：第 1 隻答錯 → 第 ${(s.retryGap ?? 3) + 2} 隻一定再考這題。` : '目前關閉：答錯的題只是比較常出現，不保證什麼時候再考。'}　等待重考：${QE.retryList().length} 題</p></section>
@@ -225,6 +234,10 @@ async function renderParent() {
   main.querySelectorAll('[data-zall]').forEach(b => b.onclick = () => { QE.setSettings({ zhCat: {} }); render(); });
   main.querySelectorAll('[data-mall]').forEach(b => b.onclick = () => { QE.setSettings({ mathCat: {} }); render(); });
   main.querySelectorAll('[data-rg]').forEach(b => b.onclick = () => { QE.setSettings({ retryGap: +b.dataset.rg }); render(); });
+  main.querySelectorAll('[data-dk]').forEach(b => b.onclick = () => { QE.setSettings({ decOn: b.dataset.dk === 'true' }); render(); });
+  main.querySelectorAll('[data-dn]').forEach(b => b.onclick = () => { QE.setSettings({ decNeed: +b.dataset.dn }); render(); });
+  main.querySelectorAll('[data-dd]').forEach(b => b.onclick = () => { QE.setSettings({ decDay: +b.dataset.dd }); render(); });
+  main.querySelectorAll('[data-dl]').forEach(b => b.onclick = () => { QE.setSettings({ decLose: b.dataset.dl }); render(); });
   main.querySelectorAll('[data-ds]').forEach(b => b.onclick = () => { QE.setSettings({ diffShift: +b.dataset.ds }); render(); });
   main.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { QE.setSettings({ grade: +b.dataset.g }); render(); });
   const sl = (id, key, fmt) => { const el = $('#' + id), o = $('#' + id + 'o'); const show = () => o.textContent = fmt(+el.value); show();

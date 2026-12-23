@@ -27,7 +27,9 @@ const DEFAULTS = {
   diffShift: 0,         // auto／map 時再加減幾級（-2~+2）
   mathCat: {},          // 數學範圍（2026-12-23 yi：數學再往下分加減乘除或其他範圍）：{ 範圍: 'focus' | 'off' }；focus ×3、off 不出
   zhCat: {},            // 國語範圍（2026-12-23 yi：國語也照範圍細分）：同 mathCat
-  retryGap: 3           // 錯題必回（2026-12-23 yi）：答錯的題隔幾隻魔物一定再考一次（0 = 關閉）
+  retryGap: 3,          // 錯題必回（2026-12-23 yi）：答錯的題隔幾隻魔物一定再考一次（0 = 關閉）
+  // ⚡ 決勝（2026-12-23 yi：細節放進設定）：開關、要連對幾題才解鎖、每天幾次（0 = 不限）、答錯的後果（ko 倒下 / one 剩 1 滴血）
+  decOn: true, decNeed: 5, decDay: 5, decLose: 'ko'
 };
 function loadS() { try { return Object.assign({}, DEFAULTS, JSON.parse(store.getItem(SKEY)) || {}); } catch (e) { return { ...DEFAULTS }; } }
 let S;

@@ -586,18 +586,18 @@ async function run({ type, lv, lv0, boss = false, first = false, why = '', rewar
   // 一題：回傳 true＝答對
   // ⚡ 決勝（2026-12-23 yi）：小朋友很有把握時自己按，答對＝魔物直接被打倒，答錯＝勇者直接倒下；每場一次、首領戰不能用
   // 控管（yi：「不能太頻繁地使用這一招」）：①要先「連續答對 5 題」集滿決勝能量（跨場累計，答錯歸零，用掉也歸零）②每場一次 ③每天最多 5 次（三張地圖合計）④首領戰不能用
-  const DEC_NEED = 5, DEC_DAY = 5, DEC_KEY = 'stardust3d-dec-v1';
+  const DS = (globalThis.QE?.settings?.() || {}), DEC_ON = DS.decOn ?? true, DEC_NEED = Math.max(1, DS.decNeed ?? 5), DEC_DAY = DS.decDay ?? 5, DEC_LOSE = DS.decLose || 'ko', DEC_KEY = 'stardust3d-dec-v1';   // 家長在出題設定裡調
   function decSt() { const d = new Date().toLocaleDateString('sv'); let o = {}; try { o = JSON.parse(localStorage.getItem(DEC_KEY) || '{}'); } catch {} return { d, n: o.d === d ? o.n | 0 : 0, s: o.s | 0 }; }
   function decSave(o) { localStorage.setItem(DEC_KEY, JSON.stringify(o)); }
   function decSpend() { const o = decSt(); o.n++; o.s = 0; decSave(o); }
   function decStreak(ok) { const o = decSt(); o.s = ok ? Math.min(DEC_NEED, o.s + 1) : 0; decSave(o); }
-  function decBtn() { if (boss || B.decUsed) return ''; const o = decSt(), left = DEC_DAY - o.n;
-    if (left <= 0) return '<button class="bt-dec" disabled title="決勝每天最多 5 次，明天再來">⚡ 決勝（今天用完了）</button>';
+  function decBtn() { if (boss || B.decUsed || !DEC_ON) return ''; const o = decSt(), left = DEC_DAY ? DEC_DAY - o.n : Infinity;
+    if (left <= 0) return '<button class="bt-dec" disabled title="決勝今天的次數用完了，明天再來">⚡ 決勝（今天用完了）</button>';
     if (o.s < DEC_NEED) return `<button class="bt-dec" disabled title="連續答對 ${DEC_NEED} 題（可以跨好幾場）集滿能量，才能使出決勝；答錯會歸零">⚡ 決勝 🔒 連對 ${o.s}/${DEC_NEED}</button>`;
-    return `<button class="bt-dec${B.decOn ? ' on' : ''}" data-dec title="很有把握才按：答對直接打倒魔物，答錯勇者直接倒下（今天還能用 ${left} 次）">${B.decOn ? '⚡ 決勝中（再按取消）' : `⚡ 決勝（今天剩 ${left}）`}</button>`; }
+    return `<button class="bt-dec${B.decOn ? ' on' : ''}" data-dec title="很有把握才按：答對直接打倒魔物，答錯${DEC_LOSE === 'ko' ? '勇者直接倒下' : '勇者剩 1 滴血'}${left === Infinity ? '' : `（今天還能用 ${left} 次）`}">${B.decOn ? '⚡ 決勝中（再按取消）' : left === Infinity ? '⚡ 決勝' : `⚡ 決勝（今天剩 ${left}）`}</button>`; }
   function decWire() { const b = PANEL.querySelector('[data-dec]'); PANEL.classList.toggle('dec', !!B.decOn); PANEL.querySelector('.bt-decnote')?.remove();
-    if (B.decOn) PANEL.querySelector('.bt-q')?.insertAdjacentHTML('afterend', '<div class="bt-decnote">⚡ 決勝！答對：魔物直接被打倒　答錯：勇者直接倒下</div>');
-    if (b) b.onclick = () => { B.decOn = !B.decOn; b.classList.toggle('on', B.decOn); b.textContent = B.decOn ? '⚡ 決勝中（再按取消）' : `⚡ 決勝（今天剩 ${DEC_DAY - decSt().n}）`; decWire(); }; }
+    if (B.decOn) PANEL.querySelector('.bt-q')?.insertAdjacentHTML('afterend', `<div class="bt-decnote">⚡ 決勝！答對：魔物直接被打倒　答錯：${DEC_LOSE === 'ko' ? '勇者直接倒下' : '勇者剩 1 滴血'}</div>`);
+    if (b) b.onclick = () => { B.decOn = !B.decOn; b.classList.toggle('on', B.decOn); b.textContent = B.decOn ? '⚡ 決勝中（再按取消）' : (DEC_DAY ? `⚡ 決勝（今天剩 ${DEC_DAY - decSt().n}）` : '⚡ 決勝'); decWire(); }; }
   function ask(q) {
     B.decOn = false; PANEL.classList.remove('dec');
     return new Promise(async res => {
@@ -685,7 +685,7 @@ async function run({ type, lv, lv0, boss = false, first = false, why = '', rewar
     } else {
       B.wrong++; (B.hist ||= []).push(false); B.combo = 0; SFX.no();
       await monHit(); B.charge = false;
-      if (r.dec) { B.decUsed = true; decSpend(); if (H.hp > 0) await showExp(q); pop('hero', '⚡ 決勝失敗…', '#ff7a6a'); H.hp = 0; drawBars(); await wait(500); }
+      if (r.dec) { B.decUsed = true; decSpend(); if (H.hp > 0) await showExp(q); pop('hero', '⚡ 決勝失敗…', '#ff7a6a'); H.hp = DEC_LOSE === 'ko' ? 0 : Math.min(H.hp, 1); drawBars(); await wait(500); }
       else if (H.hp > 0) await showExp(q);
     }
     await tickBurn(); await tickSt();
