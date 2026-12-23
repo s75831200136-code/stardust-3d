@@ -1400,7 +1400,8 @@ for (const [type, C] of Object.entries(MON3D)) {
 let heroAnim = null;
 function heroPlay(n, fade = 0.2) { const A = heroAnim; if (!A || !A.act[n] || A.cur === n) return;
   A.act[n].reset().fadeIn(fade).play(); if (A.cur && A.act[A.cur]) A.act[A.cur].fadeOut(fade); A.cur = n; }
-function heroSlash() { const A = heroAnim; if (!A || !A.act.slash || A.busy) return; A.busy = true; heroPlay('slash', 0.1); setTimeout(slashHit, 380); }
+function heroSlash() { const A = heroAnim; if (!A || !A.act.slash || A.busy) return; A.busy = true; heroPlay('slash', 0.1); setTimeout(slashHit, 380);   // 2026-12-23：揮劍動作檔長 6.6 秒（×1.6 倍速＝4 秒），整段播完前不能再揮、走路也卡在揮劍姿勢 → 1.6 秒提早收招（同星落鎮 ATTACK.end）
+  setTimeout(() => { if (heroAnim === A && A.cur === 'slash' && A.busy) { A.busy = false; A.cur = null; A.act.slash.fadeOut(0.25); } }, 1600); }
 // 勇者外觀跟星落鎮一樣：穿著防具就換成那套防具外觀（資料/防具資料.js），沒穿照舊讀 stardust3d-outfit
 const HERO_OUTFITS = ['勇者_動作', '勇者_晨星騎士鎧_動作'];
 const outfitIdx = +(localStorage.getItem('stardust3d-outfit') || 0) % HERO_OUTFITS.length;
