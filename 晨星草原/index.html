@@ -511,7 +511,7 @@ sign(-88, -50, '📜 風之坡道', ['往上走就是星辰高原。', '守護�
 
 // ════════ 會說話的 NPC＋小任務 ════════
 const NPCS = [];
-const Q = { chick: 0, hen: 'none', apple: 0, fisher: 'none', pin: false, girl: 'none', arch: 'none', runes: 0, ranger: 'none', roots: 0, flower: false };   // 任務狀態
+const Q = { chick: 0, hen: 'none', apple: 0, fisher: 'none', pin: false, girl: 'none', arch: 'none', runes: 0, ranger: 'none', roots: 0, flower: false, mill: 'none', millR: 0, henV2: false };   // 任務狀態
 function npc(x, z, color, name, talk, face = 0, hat = null) {
   const y = H(x, z), g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = face;
   g.add(villager({ color, name, hat }));   // 村民造型（資料/村民.js）
@@ -526,7 +526,7 @@ npc(8, 10, 0x8a6a4a, '路標老爺爺・石伯', () => [
   '訣竅是：趁牠還沒發現你，從背後偷偷靠近，或用「揮劍」打牠——就能先出手！',
   '北邊高原的祭壇有守護者・古樹守衛。先打倒 4 隻魔物證明實力，它才會醒來跟你對決。',
   '農夫阿穗、湖邊的漁夫湖伯、花海裡的小葵，好像都有困擾，去幫幫他們吧。',
-  '對了，古代石環來了一位考古學家，古樹之丘也住著一位護林人，他們說不定也需要幫忙。',
+  '對了，古代石環來了一位考古學家，古樹之丘也住著一位護林人，風車還有一位磨坊主，他們說不定也需要幫忙。',
   (() => { let n = 0; try { const f = JSON.parse(localStorage.getItem('stardust3d-finds') || '{}'); n = Object.keys(f).filter(k => k.startsWith('m_')).length; } catch (e) {}
     return n >= 12 ? '你已經找到草原上全部 12 個小發現了！真是個了不起的「草原博物學家」！'
       : `還有喔，草原的路旁藏著 <b>12 個小發現</b>：小動物、小昆蟲、奇怪的石頭……你已經找到 ${n} 個。<br>看到路邊有東西，就停下來按按看！找不到的話，翻翻冒險手冊的「✨ 小發現」，裡面有提示。`; })()
@@ -534,7 +534,8 @@ npc(8, 10, 0x8a6a4a, '路標老爺爺・石伯', () => [
 const FARMER = npc(60, 46, 0x5a8a3a, '農夫・阿穗', () => {
   if (Q.hen === 'none') { Q.hen = 'on'; spawnChicks(); return ['唉呀呀……早上開柵欄的時候，3 隻雞跑出去了！', '牠們好像跑到草原上了，一隻往花海、一隻往湖邊、一隻往古樹那邊……', '小勇者，可以幫我找回來嗎？走到雞旁邊按「抓雞」就行了！', '（任務：找回 3 隻雞 0/3）']; }
   if (Q.hen === 'on' && Q.chick < 3) return [`還差 ${3 - Q.chick} 隻……拜託你了！`];
-  if (Q.hen === 'on') { Q.hen = 'done'; unlockMillChest(); return ['哇！3 隻都回來了！謝謝你，小勇者！', '這把鑰匙給你——風車後面的小倉庫裡，有我年輕時冒險用的寶物。', '（獲得：風車倉庫鑰匙 → 風車後面的寶箱解鎖了！）']; }
+  if (Q.hen === 'on') { Q.hen = 'done'; Q.henV2 = true; addPot('small', 2); import('../資料/材料掉落.js').then(D => D.addToBag([['蒼穹星砂', 1]])).catch(() => {});   // 2026-12-23：風車倉庫鑰匙改由磨坊主給
+    return ['哇！3 隻都回來了！謝謝你，小勇者！', '這些給你，路上用得到。', '（獲得：星露小藥水 ×2、蒼穹星砂 ×1）', '對了，風車那邊的磨坊主麥叔好像在為數學煩惱，去看看他吧！']; }
   return ['雞都乖乖的在下蛋，多虧了你！', '聽說果樹上的蘋果，湖邊的漁夫很想要喔。'];
 }, Math.PI * 0.75, 0xd8b048);
 const FISHER = npc(14, 16, 0x3a6aa0, '漁夫・湖伯', () => {
@@ -913,7 +914,7 @@ function addPot(id, n) { try { const b = JSON.parse(localStorage.getItem('stardu
   let d; try { d = JSON.parse(localStorage.getItem(MEADOW_KEY)); } catch {} if (!d) return;
   if (d.q) for (const k of Object.keys(Q)) if (k in d.q) Q[k] = d.q[k];
   if (Q.hen === 'on') { spawnChicks(true); (d.cg || []).forEach((g, i) => { const C = CHICKS[i]; if (C && g) { C.got = true; C.g.visible = false; } }); }
-  if (Q.hen === 'done') unlockMillChest();
+  if (Q.mill === 'done' || (Q.hen === 'done' && !Q.henV2)) unlockMillChest();   // 舊存檔：以前做完找雞任務就解鎖的，不收回
   if (Q.fisher === 'done') { stonesUp = true; stoneLift = 1; }
   if (Q.pin) PIN.visible = false;
   (d.chests || []).forEach(i => { const C = CHESTS[i]; if (!C) return; C.open = true; C.locked = false; C.glow.intensity = 0; C.lid.rotation.x = -1.1; HERO.opened++; });
@@ -1732,6 +1733,40 @@ const MF = (() => {
   ROOTS.forEach(r => { if (Q.roots & r.bit) litRoot(r); }); if (rootsAll()) TREE_GLOW.intensity = 30; if (Q.ranger === 'done') RANGER_CHEST.locked = false;
   if (Q.flower) { FLOWER_CHEST.locked = false; FLS.forEach(q => q.head.material.emissiveIntensity = 1.2); }
   window.__QST = { ARCH, RANGER, RUNES, ROOTS, FLS, ARCH_CHEST, RANGER_CHEST, FLOWER_CHEST, FALLS_CHEST };   // 除錯用
+}
+
+// ════════ 磨坊主「麥袋算一算」（2026-12-23）：連答 3 題數學，打開風車後面的麥穗護符寶箱 ════════
+// 題目由程式即時出（數字隨機、答案程式算），不進題庫；選項放在 3 個麥袋上，走過去按「選這袋」
+{ const { tone, spot } = MF; const ri = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+  const makeQ = r => { let q, ans, wr;
+    if (r === 0) { const a = ri(6, 9), b = ri(4, 9); ans = a * b; q = `每袋麥子 ${a} 公斤，風車前有 ${b} 袋，一共幾公斤？`; wr = [ans + a, ans - a, a + b]; }
+    else if (r === 1) { const a = ri(6, 9), b = ri(4, 9); ans = b; q = `磨好 ${a * b} 公斤麵粉，每袋裝 ${a} 公斤，可以裝滿幾袋？`; wr = [b + 1, b - 1, a]; }
+    else { const a = ri(6, 9), b = ri(5, 9), c = ri(10, a * b - 12); ans = a * b - c; q = `每袋麥子 ${a} 公斤，搬來 ${b} 袋，烤麵包用掉 ${c} 公斤，還剩幾公斤？`; wr = [a * b, ans + a, ans - 10, ans + 10]; }
+    const opts = [ans]; for (const w of [...wr, ans + 1, ans + 2, ans - 1]) if (w > 0 && !opts.includes(w) && opts.length < 3) opts.push(w);
+    for (let i = opts.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [opts[i], opts[j]] = [opts[j], opts[i]]; }
+    return { q, ans, opts }; };
+  const [mx, mz] = spot(80, 40, 4.5);   // 找一塊夠大的空地：磨坊主在中間，3 個麥袋排在他前面
+  const sackM = M(0xd8c08a), tieM = M(0x8a6a3a);
+  const BAGS = [-2.6, 0, 2.6].map((d, i) => { const x = mx + d, z = mz + 3.6, y = H(x, z), g = new THREE.Group(); g.position.set(x, y, z); scene.add(g);
+    const b = new THREE.Mesh(new THREE.SphereGeometry(0.62, 12, 10), sackM); b.scale.set(1, 1.25, 1); b.position.y = 0.72; b.castShadow = true; g.add(b);
+    const t = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.28, 0.35, 8), tieM); t.position.y = 1.55; g.add(t); solidCirc(x, z, 0.55);
+    return { x, z, g, lb: label('🌾', x, y + 2.4, z, '#ffe27a', 0.7), i }; });
+  let cur = null; const showOpts = () => BAGS.forEach((B, i) => relabel(B.lb, cur ? `🌾 ${cur.opts[i]}` : '🌾', '#ffe27a', 0.7));
+  const ask = () => { cur = makeQ(Q.millR | 0); showOpts(); return [`第 ${(Q.millR | 0) + 1} 題：${cur.q}`, '答案寫在麥袋上，走到正確的那一袋旁邊按「選這袋」！']; };
+  BAGS.forEach(B => EXTRA.push({ x: B.x, z: B.z, r: 1.7, txt: '🌾 選這袋', ok: () => Q.mill === 'on' && !!cur, act: () => {
+    if (cur.opts[B.i] === cur.ans) { Q.millR = (Q.millR | 0) + 1; tone(523, 784, 0.3, 'triangle', 0.06); B.g.position.y += 0.4; setTimeout(() => B.g.position.y -= 0.4, 300);
+      if (Q.millR >= 3) { cur = null; showOpts(); toast('🌾 3 題全對！回去找磨坊主吧！'); }
+      else { const lines = ask(); toast(`⭕ 答對了！${lines[0]}`); } }
+    else { tone(300, 200, 0.3, 'sine', 0.05); const q = cur.q; cur = { ...cur }; toast(`🤔 不對喔，再算一次：${q}`); }
+    saveMeadow(); } }));
+  window.__MILLER = npc(mx, mz, 0xc8a060, '磨坊主・麥叔', () => {
+    if (Q.mill === 'none') { Q.mill = 'on'; Q.millR = 0; saveMeadow(); return ['哎呀，今天的麥子太多，我算到頭都昏了！', '小勇者，幫我算 3 題麥袋的數學好不好？', '算對 3 題，我就把風車後面小倉庫的鑰匙給你，裡面有我年輕時的寶物。', ...ask()]; }
+    if (Q.mill === 'on' && (Q.millR | 0) < 3) return cur ? [`第 ${(Q.millR | 0) + 1} 題：${cur.q}`, '答案在麥袋上，走過去選一袋！'] : ask();
+    if (Q.mill === 'on') { Q.mill = 'done'; unlockMillChest(); saveMeadow(); tone(523, 523, 0.25, 'sine', 0.06); tone(784, 784, 0.4, 'sine', 0.06, 0.22);
+      return ['全對！你算得比我的算盤還快！', '這把鑰匙給你——風車後面的小倉庫裡，有我年輕時冒險用的寶物。', '（獲得：風車倉庫鑰匙 → 風車後面的寶箱解鎖了！）']; }
+    return ['風車轉一圈，石磨也轉一圈。', '一袋麥子可以磨出好多麵粉，做成小麥的星星餅乾喔！'];
+  }, Math.PI, 0x8a6a3a);
+  window.__QST.BAGS = BAGS; window.__QST.millCur = () => cur;
 }
 
 // ⑫ 湖上的鴨子一家：鴨媽媽帶著 4 隻小鴨排成一列，繞著湖游泳；按一下鴨媽媽會「呱呱」叫

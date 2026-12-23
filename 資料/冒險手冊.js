@@ -49,6 +49,7 @@ function questRows() {
   fs('⭐ 小葵的星星髮夾', '晨星草原・迷路的小孩小葵', '到古樹之丘找回會閃閃發亮的髮夾', ms(mq.girl, !!mq.pin));
   { const bits = n => [1, 2, 4].filter(b => (n | 0) & b).length;
     fs('🪨 石環的符文石', '晨星草原・考古學家岩紋', `找回 ☀ 太陽、☾ 月亮、✦ 星星 3 塊符文石${mq.arch === 'on' ? `（${bits(mq.runes)}/3）` : ''}`, ms(mq.arch, bits(mq.runes) >= 3));
+    fs('🌾 麥袋算一算', '晨星草原・磨坊主麥叔', `幫磨坊主連算 3 題麥袋數學，拿到風車倉庫鑰匙${mq.mill === 'on' ? `（${Math.min(3, mq.millR | 0)}/3）` : ''}`, ms(mq.mill, (mq.millR | 0) >= 3));
     fs('🌱 千年古樹的樹根', '晨星草原・護林人松柏', `摸摸古樹周圍的 3 條大樹根，把光分給它們${mq.ranger === 'on' ? `（${bits(mq.roots)}/3）` : ''}`, ms(mq.ranger, bits(mq.roots) >= 3)); }
   fs('🌳 晨星祭壇的守護者', '晨星草原・晨星祭壇', '打倒 4 隻魔物後，挑戰古樹守衛', M.boss ? 'done' : 'none');
   fs('🐿️ 松鼠奶奶的小松鼠', '迷霧森林・松鼠奶奶', '把 3 隻走失的小松鼠抱回來', F.hen === 'done' ? 'done' : 'none');
