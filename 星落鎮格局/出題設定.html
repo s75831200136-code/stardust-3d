@@ -165,6 +165,8 @@ async function renderParent() {
     <p class="hint" style="margin-top:12px">決勝答錯的話：</p>
     <div class="presets">${[['ko', '勇者直接倒下'], ['one', '勇者剩 1 滴血（還能繼續打）']].map(([v, n]) => `<button data-dl="${v}" class="${(s.decLose ?? 'ko') === v ? 'on' : ''}">${n}</button>`).join('')}</div>
     <p class="hint" style="margin-top:10px">目前：連對 ${s.decNeed ?? 5} 題解鎖、每天${(s.decDay ?? 5) ? ` ${s.decDay ?? 5} 次` : '不限次數'}、答錯${(s.decLose ?? 'ko') === 'ko' ? '勇者直接倒下（回附近休息、HP 回一半）' : '勇者剩 1 滴血'}。</p>` : '<p class="hint" style="margin-top:10px">目前關閉：戰鬥中不會出現決勝按鈕。</p>'}</section>
+  <section><h2>🖥️ 畫質（iPad／平板）</h2><p class="hint">高畫質＝畫面比較清楚、影子比較細；遊戲卡頓時會自動降一點。iPad 發燙或很耗電就切回標準。下次進地圖生效（電腦不受影響）。</p>
+    <div class="presets">${[['hq', '高畫質'], ['std', '標準（省電）']].map(([v, n]) => `<button data-gfx="${v}" class="${(localStorage.getItem('stardust3d-gfx') || 'hq') === v ? 'on' : ''}">${n}</button>`).join('')}</div></section>
   <section><h2>錯題必回</h2><p class="hint">答錯的題，隔幾隻魔物一定再考一次；再考答對才算過關，又答錯就再排一次。每隻魔物最多插 1 題。</p>
     <div class="presets">${[[0, '關閉'], [1, '隔 1 隻'], [2, '隔 2 隻'], [3, '隔 3 隻'], [4, '隔 4 隻'], [5, '隔 5 隻']].map(([v, n]) => `<button data-rg="${v}" class="${(s.retryGap ?? 3) === v ? 'on' : ''}">${n}</button>`).join('')}</div>
     <p class="hint" style="margin-top:10px">${(s.retryGap ?? 3) ? `例：第 1 隻答錯 → 第 ${(s.retryGap ?? 3) + 2} 隻一定再考這題。` : '目前關閉：答錯的題只是比較常出現，不保證什麼時候再考。'}　等待重考：${QE.retryList().length} 題</p></section>
@@ -234,6 +236,7 @@ async function renderParent() {
   main.querySelectorAll('[data-zall]').forEach(b => b.onclick = () => { QE.setSettings({ zhCat: {} }); render(); });
   main.querySelectorAll('[data-mall]').forEach(b => b.onclick = () => { QE.setSettings({ mathCat: {} }); render(); });
   main.querySelectorAll('[data-rg]').forEach(b => b.onclick = () => { QE.setSettings({ retryGap: +b.dataset.rg }); render(); });
+  main.querySelectorAll('[data-gfx]').forEach(b => b.onclick = () => { localStorage.setItem('stardust3d-gfx', b.dataset.gfx); render(); });
   main.querySelectorAll('[data-dk]').forEach(b => b.onclick = () => { QE.setSettings({ decOn: b.dataset.dk === 'true' }); render(); });
   main.querySelectorAll('[data-dn]').forEach(b => b.onclick = () => { QE.setSettings({ decNeed: +b.dataset.dn }); render(); });
   main.querySelectorAll('[data-dd]').forEach(b => b.onclick = () => { QE.setSettings({ decDay: +b.dataset.dd }); render(); });

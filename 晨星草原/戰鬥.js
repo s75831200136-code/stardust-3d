@@ -1,4 +1,4 @@
-// ════════ 晨星草原：側面答題戰鬥（沿用舊版規則與 Kling 影片；題目由出題引擎依錯題權重抽） ════════
+// ════════ 晨星草原：側面答題戰鬥（2026-12-23 改以迷霧森林版為底，首領換成古樹守衛；題目由出題引擎依錯題權重抽） ════════
 // 對外：window.BATTLE.run({ type, lv, boss, first, why }) → Promise<'win' | 'lose' | 'run' | 'flee'>
 //   win＝打倒、lose＝勇者力竭、run＝勇者逃跑、flee＝題目用完魔物逃走
 import { picHTML } from '../資料/題圖.js';
@@ -15,7 +15,10 @@ window.QE = QE;
 
 const VID = '../模型/晨星草原/戰鬥/';
 const MON_VIDEO = { 草露史萊姆: 1, 裂影狼: 1, 岩甲龜: 1, 疾風翼獸: 1, 裂晶算獸: 1, 墨焰詩魄: 1, 幻音翼龍: 1 };
-const LION_VIDEOS = ['星焰獅王_技能1_咆哮', '星焰獅王_技能2_飛撲', '星焰獅王_技能3_流星'];
+// ── 晨星草原首領：古樹守衛（2026-12-23 yi：星焰獅王只留在迷霧森林；首領進場、每次放招都播全畫面 Kling 影片）──
+const BOSS_NAME = '古樹守衛';
+const BOSS_VID = { intro: '古樹守衛_全畫面_登場', root: '古樹守衛_全畫面_根鬚纏繞', leaf: '古樹守衛_全畫面_落葉迷蹤', smash: '古樹守衛_全畫面_巨木重擊' };
+const LION_KIND_VID = { root: [BOSS_VID.root, '🌿 根鬚纏繞！'], leaf: [BOSS_VID.leaf, '🍂 落葉迷蹤！'], smash: [BOSS_VID.smash, '🪵 巨木重擊！'] };   // 沿用森林版的變數名，少改程式
 // 主題怪：一場裡有一半題目出自己的科目（舊版：今日怪物 數理／詩詞／語言）
 const THEME = { 裂晶算獸: ['math'], 墨焰詩魄: ['chinese', 'poetry'], 幻音翼龍: ['english'], 星粉蛾: ['english'], 麥田影貓: ['math'], 符紋石偶: ['chinese', 'poetry'] };
 // 必殺三招（舊版數值）
@@ -70,10 +73,29 @@ css.textContent = `
 #bt-video{position:fixed;inset:0;z-index:45;background:#000d;display:none;align-items:center;justify-content:center;flex-direction:column;cursor:pointer}
 #bt-video video{max-height:78vh;max-width:94vw;border-radius:14px;box-shadow:0 0 40px #7ce8ff66}
 #bt-video b{color:#ffe27a;font-size:30px;margin-top:12px;text-shadow:0 2px 8px #000}#bt-video small{color:#ccc;font-size:14px;margin-top:4px}
+/* 2026-12-23 yi：首領進場、首領放招一律全畫面（影片鋪滿整個螢幕） */
+#bt-video.full{background:#000}#bt-video.full video{position:absolute;inset:0;width:100vw;height:100vh;max-width:none;max-height:none;object-fit:cover;border-radius:0;box-shadow:none}
+#bt-video.full b{position:absolute;z-index:2;left:0;right:0;bottom:9vh;text-align:center;font-size:clamp(28px,5vw,48px);letter-spacing:4px;text-shadow:0 0 18px #ff6a00,0 3px 10px #000}#bt-video.full small{position:absolute;z-index:2;bottom:4vh;color:#fffc;text-shadow:0 2px 6px #000}
 #bt-result{position:fixed;inset:0;z-index:46;display:none;align-items:center;justify-content:center;background:#000a}
 #bt-result>div{background:linear-gradient(#24305e,#16204a);border:3px solid #c9a227;border-radius:18px;padding:24px 30px;text-align:center;color:#fff;min-width:300px}
 #bt-result h2{margin:0 0 10px;font-size:32px;color:#ffe27a}#bt-result p{font-size:17px;margin:6px 0}
-@media (max-width:720px){.bt-opts{grid-template-columns:1fr}.bt-q{font-size:20px}.bt-bar{font-size:13px}}
+.boss-card{position:fixed;left:50%;top:26%;transform:translateX(-50%);z-index:44;text-align:center;pointer-events:none;animation:bossIn .7s cubic-bezier(.2,1.4,.4,1) both}
+.boss-card small{display:block;font:bold 18px "Microsoft JhengHei",sans-serif;letter-spacing:10px;color:#ffb06a;text-shadow:0 0 12px #ff6a00}
+.boss-card b{display:block;font:900 58px "Microsoft JhengHei",sans-serif;letter-spacing:8px;background:linear-gradient(#fff6c8,#ffb040 55%,#c8501a);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 4px 10px #000) drop-shadow(0 0 18px #ff7a2a)}
+.boss-card span{display:block;margin-top:6px;font:bold 18px "Microsoft JhengHei",sans-serif;color:#ffe9c8;text-shadow:0 2px 8px #000}
+.boss-card.out{animation:bossOut .5s forwards}
+@keyframes bossIn{from{opacity:0;transform:translateX(-50%) scale(1.6)}to{opacity:1;transform:translateX(-50%) scale(1)}}
+@keyframes bossOut{to{opacity:0;transform:translateX(-50%) translateY(-30px)}}
+#battle.bossfight .bt-bars{top:2.5vh}
+.bt-boss{position:absolute;right:4vw;top:0;width:min(520px,54vw);z-index:3;pointer-events:none;text-align:right;color:#fff}
+.bt-boss b{font-size:20px;letter-spacing:3px;color:#ffd27a;text-shadow:0 0 10px #ff6a00,0 2px 4px #000}
+.bt-boss .ph{display:inline-block;margin-left:10px;font-size:14px;padding:2px 10px;border-radius:10px;background:#5a1a0acc;border:1px solid #ff9a4a;color:#ffd2a0}
+.bt-boss .bar{position:relative;height:20px;margin-top:6px;border-radius:10px;background:#1a0a10dd;border:2px solid #c9a227;overflow:hidden;box-shadow:0 0 16px #ff6a0066}
+.bt-boss .bar i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#8a1010,#ff5a2a,#ffb040);transition:width .5s}
+.bt-boss .bar u{position:absolute;top:0;bottom:0;width:2px;background:#ffe27acc}
+.bt-boss.rage .bar{animation:bossRage 1s infinite}@keyframes bossRage{50%{box-shadow:0 0 30px #ff3a00}}
+#battle.bossfight .top{visibility:hidden}
+@media (max-width:720px){.boss-card b{font-size:40px}.bt-opts{grid-template-columns:1fr}.bt-q{font-size:20px}.bt-bar{font-size:13px}}
 /* 手機橫向等矮螢幕：戰鬥面板壓縮在下方，選項排三欄，題目、選項、按鈕一個畫面看得完 */
 @media (max-height:520px){
 #battle .top{padding-top:2px!important;transform:scale(.68);transform-origin:top center;margin-bottom:-26px}
@@ -134,6 +156,19 @@ css.textContent = `
 #battle .panel:has(.bt-judge) .bt-meta span:last-child{visibility:hidden}
 #battle .panel:has(.bt-judge) > .bt-row{display:none}   /* 答完就收起道具／確定列，解說不會把面板撐高 */
 @media (max-height:520px){#battle .bt-items .bt-pi{width:18px;height:18px;vertical-align:-5px;margin:-2px 2px -2px -1px}#battle .bt-row .bt-items button{font-size:12px;padding:4px 7px}.bt-items{gap:3px;padding:2px 6px}.bt-items>i{font-size:11px}.bt-judge{font-size:18px;padding:2px 12px;top:3px}}
+/* ── 首領戰：血量數字＋下一階段提示、招式名稱、出場可跳過 ── */
+.bt-boss .sub{margin-top:4px;font-size:14px;color:#ffe9c8;text-shadow:0 1px 3px #000}
+.bt-boss .sub b{font-size:14px;letter-spacing:0;color:#fff}.bt-boss .sub em{font-style:normal;color:#ffb06a;margin-left:10px}
+.bt-move{position:fixed;left:50%;top:20%;z-index:36;pointer-events:none;white-space:nowrap;font:900 40px "Microsoft JhengHei",sans-serif;letter-spacing:4px;color:#fff3c0;text-shadow:0 0 14px #ff6a00,0 3px 6px #000;animation:btmove 1.5s ease-out forwards}
+@keyframes btmove{0%{transform:translateX(-50%) scale(1.6);opacity:0}12%{transform:translateX(-50%) scale(1);opacity:1}75%{opacity:1}100%{transform:translateX(-50%) translateY(-20px);opacity:0}}
+.bt-skip{position:fixed;right:18px;bottom:18px;z-index:46;padding:8px 16px;border-radius:20px;background:#000a;border:1px solid #ffffff55;color:#fff;font:bold 15px "Microsoft JhengHei",sans-serif;pointer-events:none;animation:btpulse 1.4s infinite}
+@media (max-height:520px){.bt-move{font-size:26px;top:16%}.bt-boss .sub{font-size:11px;margin-top:2px}.bt-boss .sub b{font-size:11px}}
+/* 首領擊破：金色發光的特別結算卡 */
+#bt-result>div.bosswin{border-color:#ffe27a;background:linear-gradient(#4a2c10,#1e1226);box-shadow:0 0 50px #ffb040aa,inset 0 0 40px #ffb04033;padding:28px 40px;animation:bwin .7s cubic-bezier(.2,1.5,.4,1) both}
+#bt-result>div.bosswin h2{font-size:44px;letter-spacing:4px;background:linear-gradient(#fff6c8,#ffb040);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 12px #ff9a2a)}
+#bt-result .bw-sub{color:#ffd8a8!important;font-size:16px!important;margin:0 0 10px!important}
+@keyframes bwin{from{transform:scale(.4);opacity:0}to{transform:none;opacity:1}}
+@media (max-height:520px){#bt-result>div.bosswin{padding:14px 22px}#bt-result>div.bosswin h2{font-size:28px;margin:0 0 4px}#bt-result .bw-sub{font-size:13px!important;margin:0 0 4px!important}}
 /* ── 血條：滑順下降＋殘血慢慢消失、低血量警示；傷害數字：粗外框、彈出飄走、爆擊更大 ── */
 #battle .bt-hp,#battle .bt-boss .bar{position:relative}
 #battle .bt-hp i,#battle .bt-boss .bar i{transition:width .35s cubic-bezier(.3,.8,.4,1)}
@@ -197,10 +232,15 @@ css.textContent = `
 #bt-result>div.lose{border-color:#8aa0d8;background:linear-gradient(#2a3256,#161c38)}#bt-result>div.lose h2{color:#c8d8ff}
 #bt-result>div.run,#bt-result>div.flee{border-color:#7cc8b0;background:linear-gradient(#1e3a44,#122430)}#bt-result>div.run h2,#bt-result>div.flee h2{color:#b0ffe0}
 @media (max-height:520px){.bt-prog i{width:7px;height:7px}.bt-subj,.bt-unit{font-size:11px}#battle .bt-opts button{gap:6px}#battle .bt-opts button .on{width:20px;height:20px;font-size:12px}#battle .bt-opts button.ok::after,#battle .bt-opts button.no::after{font-size:15px}#battle .bt-q{padding-left:8px;border-left-width:3px}}
+/* 首領：下一招預告、勇者危機框 */
+.bt-next{margin:5px auto 0;width:max-content;max-width:100%;font-size:13.5px;color:#ffe0c0;background:linear-gradient(90deg,#0000,#5a1a0acc 15%,#5a1a0acc 85%,#0000);padding:3px 26px;border-radius:6px}
+.bt-boss .bt-next b{color:#ffd27a;font-size:inherit;letter-spacing:0;margin:0}.bt-next em{font-style:normal;color:#ff8a6a;font-weight:bold}
+.bt-next.chg{animation:chgb3 .8s ease-in-out infinite}@keyframes chgb3{50%{background:linear-gradient(90deg,#0000,#a02a10ee 15%,#a02a10ee 85%,#0000)}}
+.bt-boss .bt-st{justify-content:center}.bt-boss .bt-weak{display:inline-block}
 #battle::after{content:"";position:absolute;inset:0;z-index:30;pointer-events:none;opacity:0;transition:opacity .5s;box-shadow:inset 0 0 120px 30px #d0101099}
 #battle.danger::after{opacity:1;animation:btheart 1.1s ease-in-out infinite}
 @keyframes btheart{0%,40%,100%{opacity:.55}15%{opacity:1}55%{opacity:.9}}
-@media (max-height:520px){#battle::after{box-shadow:inset 0 0 70px 16px #d0101099}}
+@media (max-height:520px){.bt-boss .bt-weak{display:none}.bt-next{font-size:11px;padding:1px 16px;margin-top:2px}#battle::after{box-shadow:inset 0 0 70px 16px #d0101099}}
 /* ── 遭遇轉場：畫面暗下→金色劍光斜劈→「遭遇！」→ 畫面沿劍痕裂開露出戰場 ── */
 .bt-enc{position:fixed;inset:0;z-index:900;pointer-events:none;overflow:hidden;font-family:'Microsoft JhengHei',sans-serif}
 .bt-enc .hf{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 50%,#1a2350 0%,#05071a 75%);animation:encIn .16s ease-out both;transition:transform .5s cubic-bezier(.6,0,.4,1),opacity .5s}
@@ -360,14 +400,14 @@ function pop(who, text, color) {   // who：'hero' | 'mon'（位置跟著 3D 角
   document.body.appendChild(p); setTimeout(() => p.remove(), 1300);
 }
 // 全螢幕技能影片：播完／點畫面／逾時 6.5 秒都會繼續，絕不卡住
-function playVideo(file, title) {
+function playVideo(file, title, full = false, maxMs = 6500) {
   return new Promise(res => {
     const v = vbox.querySelector('video'); let done = false;
     const fin = () => { if (done) return; done = true; vbox.style.display = 'none'; try { v.pause(); } catch (e) { } res(); };
-    vbox.querySelector('b').textContent = title; vbox.style.display = 'flex'; vbox.onclick = fin;
+    vbox.querySelector('b').textContent = title; vbox.classList.toggle('full', full); vbox.style.display = 'flex'; vbox.onclick = fin;
     v.onended = fin; v.onerror = fin; v.muted = localStorage.getItem('starfall3d-muted') === '1'; v.src = VID + encodeURIComponent(file) + '.mp4';
     v.play().catch(() => { v.muted = true; v.play().catch(fin); });
-    setTimeout(fin, 6500);
+    setTimeout(fin, maxMs);
   });
 }
 // 簡單音效（不用外部檔）
@@ -410,6 +450,7 @@ async function drawQuestions(type, n, lv = 1, boss = false, lv0 = lv) {
   return qs;
 }
 
+const KIND_TXT = { root: '🌿 根鬚纏繞（打中會吸回生命）', leaf: '🍂 落葉迷蹤', smash: '🪵 巨木重擊' };   // 首領下一招預告
 // 遭遇轉場（一般魔物；首領有自己的登場）：蓋住載入時間，至少播 0.9 秒才裂開
 function koStamp(txt) { const el = document.createElement('div'); el.className = 'bt-ko'; el.innerHTML = `<b>${txt}</b>`; document.body.appendChild(el); setTimeout(() => el.remove(), 1600); }
 function encounter(type, lv) {
@@ -426,17 +467,17 @@ async function run({ type, lv, lv0, boss = false, first = false, why = '', rewar
   const H = HERO(); if (H.hp == null) H.hp = maxHp() * hpFrac(); H.hp = Math.max(H.hp, maxHp() * 0.3);   // 至少帶 30% 血開打
   const N = boss ? 14 : 8;
   const encP = boss ? null : encounter(type, lv);
-  const [qs] = await Promise.all([drawQuestions(type, N, lv, boss, lv0 ?? lv), STAGE.open(boss ? '星焰獅王' : type)]);
+  const [qs] = await Promise.all([drawQuestions(type, N, lv, boss, lv0 ?? lv), STAGE.open(boss ? BOSS_NAME : type, { boss })]);
   if (encP) { await encP.done(); STAGE.introCam?.(); }
+  BTL.classList.toggle('bossfight', boss);
   const lvGap = Math.max(-3, Math.min(6, lv - H.lv));
   const monMax = Math.round(baseAtk() * (boss ? 9 : 4.6) * (1 + lvGap * 0.08));   // 用基礎攻擊算，換勇者不會讓魔物變硬
   const MD = applyBooks({ ...M() });   // 開打時讀一次勇者能力（加上墨老的秘笈）
   if (!first && Math.random() < MD.first) { first = true; setTimeout(() => pop('hero', '💨 速度先攻！', '#ffe27a'), 600); }
-  const B = { hp: monMax, max: monMax, combo: 0, wrongStreak: 0, ultUsed: false, burn: 0, i: 0, right: 0, wrong: 0, st: { h: {}, m: {} } };
+  const B = { hp: monMax, max: monMax, combo: 0, wrongStreak: 0, ultUsed: false, burn: 0, i: 0, right: 0, wrong: 0, phase: 1, atkN: 0, st: { h: {}, m: {} } };
   // 必殺能量跨場累積（2026-12-23 yi：這場打到一半，下一場接著存，不再每場歸零）：存在 stardust3d-energy，草原、森林共用
   { let en = 0; try { en = Math.max(0, Math.min(100, +localStorage.getItem('stardust3d-energy') || 0)); } catch {}
     Object.defineProperty(B, 'energy', { enumerable: true, get: () => en, set: v => { en = Math.max(0, Math.min(100, +v || 0)); try { localStorage.setItem('stardust3d-energy', String(Math.round(en * 10) / 10)); } catch {} } }); }
-  window.__BB = B;   // 除錯用
   // 🧪 戰鬥中喝藥水：每題最多喝一瓶，不用回答、魔物也不會趁機攻擊
   const potBtns = () => { const have = potions(), H = HERO(); if (B.potQ === B.i) return '';
     const list = POTIONS.filter(p => have[p.id] > 0); if (!list.length) return '';
@@ -458,7 +499,9 @@ async function run({ type, lv, lv0, boss = false, first = false, why = '', rewar
     addPotion(p.id, -1); B.potQ = B.i; const before = H.hp; H.hp = Math.min(maxHp(), H.hp + maxHp() * p.heal); setHpFrac(H.hp / maxHp());
     pop('hero', `${p.icon} +${Math.round(H.hp - before)}`, '#7cff9a'); SFX.ok(); drawBars(); PANEL.querySelectorAll('[data-pot]').forEach(x => x.remove()); };
   PANEL.addEventListener('click', onPot);
-  const name = boss ? '星焰獅王' : type;
+  const PHASE_NAME = ['', '第一階段', '第二階段・秋風', '最終階段・千年神木甦醒'];
+  window.__BB = B;   // 除錯用
+  const name = boss ? BOSS_NAME : type;
   const wrongPct = boss ? 0.19 : 0.09;
   const COUNTER = boss ? 0.35 : 0.5;   // 答對後魔物反擊的傷害倍率：一般魔物是答錯一下的一半；首領本來就打很痛，反擊只算 35%
   const ARM = wornArmor(), DEF = ARM ? ARM.def : 0;   // 開打時讀一次穿著的防具
@@ -472,12 +515,19 @@ async function run({ type, lv, lv0, boss = false, first = false, why = '', rewar
         <span>🛡 ${ARM ? `${ARM.id} <b>+${DEF}%</b>` : '沒穿防具'}</span><span>🧱 答錯少扣 <b>${pc(Math.max(0, 1 - MD.taken))}</b></span>
         <span>💥 爆擊率 <b>${pc(MD.crit)}</b></span><span>🌀 閃避率 <b>${pc(MD.dodge)}</b></span>
         <span>📈 連擊加成 <b>+${pc(MD.comboCap)}</b></span><span>✨ 每題能量 <b>+${Math.round(MD.energy)}</b></span></div>` : ''}</div>
-      <div class="bt-bar bt-mon"><div class="bh-top"><b>${name}</b><span class="bh-lv">Lv${lv}</span><span class="bh-hp">❤️ ${Math.max(0, Math.ceil(B.hp))}/${B.max}</span></div><div class="bt-hp"><i style="width:${Math.max(0, B.hp) / B.max * 100}%"></i></div></div>`;
+      ${boss ? '' : `<div class="bt-bar bt-mon"><div class="bh-top"><b>${name}</b><span class="bh-lv">Lv${lv}</span><span class="bh-hp">❤️ ${Math.max(0, Math.ceil(B.hp))}/${B.max}</span></div><div class="bt-hp"><i style="width:${Math.max(0, B.hp) / B.max * 100}%"></i></div></div>`}`;
+    if (boss) bars.insertAdjacentHTML('beforeend', `<div class="bt-boss ${B.phase === 3 ? 'rage' : ''}"><b>👑 首領・${name}</b> <span style="font-size:15px">Lv${lv}</span><span class="ph">${PHASE_NAME[B.phase]}</span>
+      <div class="bar"><i style="width:${Math.max(0, B.hp) / B.max * 100}%"></i><u style="left:33.3%"></u><u style="left:66.6%"></u></div>
+      <div class="sub">❤️ <b>${Math.max(0, Math.ceil(B.hp))} / ${B.max}</b><em>${(() => { const nx = B.phase === 1 ? B.max * 2 / 3 : B.phase === 2 ? B.max / 3 : 0, left = Math.ceil(B.hp - nx); return B.phase === 3 ? '🔥 最後一口氣！加油！' : left <= 0 ? '⚠ 首領要變身了！' : `再打 ${left} 點 → ${B.phase === 1 ? '第二階段' : '最終階段'}`; })()}</em></div></div>`);
     stRender(); animBars(bars, H.hp / maxHp(), !bars.__animed); bars.__animed = true;
   }
   bars.__animed = false; drawBars();   // 每場新戰鬥：血條從滿的開始，不接上一場
 
-  function danger() { BTL.classList.toggle('danger', H.hp > 0 && H.hp / maxHp() <= 0.3); }   // 勇者血量低：紅色危機框＋心跳
+  // ── 首領下一招預告（顯示在首領血條下，讓小朋友知道答錯會怎樣） ──
+  function nextKind() { return [['leaf', 'root'], ['root', 'smash'], ['smash', 'leaf', 'root']][B.phase - 1][(B.atkN || 0) % (B.phase === 3 ? 3 : 2)]; }
+  function danger() {   // 勇者血量低：畫面四周紅色危機框＋心跳
+    const lo = H.hp > 0 && H.hp / maxHp() <= 0.3; BTL.classList.toggle('danger', lo);
+  }
   // ── 神速倒數條：在這段時間內答對 ×1.2（時間和 bonus() 的 lim 一樣）；面板重畫也接著倒數，不會重來 ──
   function spdBar(q) {
     if (B.qI !== B.i) { B.qI = B.i; B.qT0 = performance.now(); }
@@ -551,6 +601,7 @@ async function run({ type, lv, lv0, boss = false, first = false, why = '', rewar
     const hc = chips(B.st.h, 'h', 0), mc = chips(B.st.m, 'm', B.burn) + (B.charge ? '<span class="st-chip bad chg" style="--c:#ff5a2a" title="蓄力中：答錯會受到 1.8 倍傷害；答對可以打斷">💢<em>!</em></span>' : '') + (weakS().length ? `<span class="bt-weak">🎯 弱點：${weakS().map(k => SUBJ[k]).join('、')}</span>` : '') + (strongS().length ? `<span class="bt-weak strong">🛡 強項：${strongS().map(k => SUBJ[k]).join('、')}</span>` : '');
     if (hb && hc) hb.insertAdjacentHTML('beforeend', `<div class="bt-st">${hc}</div>`);
     danger(); cmbRender();
+    if (boss && mb && B.hp > 0) { const k = nextKind(), a = BOSS_AIL[k], d = ST[a[0]]; mb.insertAdjacentHTML('beforeend', `<div class="bt-next${B.charge ? ' chg' : ''}">下一招：<b>${KIND_TXT[k]}</b>　答錯可能${d.i}${d.n}${B.charge ? '　<em>💢 蓄力中 ×1.8</em>' : ''}</div>`); }
     if (mb && mc) mb.insertAdjacentHTML('beforeend', `<div class="bt-st">${mc}</div>`);
     const more = hb?.querySelector('.bh-more'); if (more) for (const [k, n] of Object.entries(B.st.h)) if (ST[k]) more.insertAdjacentHTML('beforeend', `<span style="grid-column:1/-1">${ST[k].i} ${ST[k].n}：${ST[k].d}（還剩 ${n} 回合）</span>`);
     stShown = now;
@@ -566,22 +617,27 @@ async function run({ type, lv, lv0, boss = false, first = false, why = '', rewar
   async function monHit(counter = false) {
     if (!counter) B.wrongStreak++;
     const rage = counter ? COUNTER : [1, 1.2, 1.4, 1.6][Math.min(3, B.wrongStreak - 1)];
-    const raw = Math.min(baseHp() * 0.25, baseHp() * wrongPct * rage * (1 + Math.max(0, lvGap) * 0.05)) * MD.taken;   // 防禦能力：少扣血
+    const raw = Math.min(baseHp() * 0.25, baseHp() * wrongPct * rage * (boss ? [1, 1, 1.15, 1.3][B.phase] : 1) * (1 + Math.max(0, lvGap) * 0.05)) * MD.taken;   // 防禦能力：少扣血
     const strongHit = !counter && isStrong(B.curQ);   // 強項科目答錯：受傷 ×1.5（反擊不算）
     const dmg = Math.max(1, Math.round(raw * stIn() * (strongHit ? STRONG_MUL : 1) / (1 + DEF / 100))), blocked = Math.round(raw) - dmg;   // 防具：傷害 ÷ (1 + 防禦%)
     if (counter) pop('mon', '⚔️ 反擊！', '#ffb07a'); else if (rage > 1) pop('mon', `怒氣 ×${rage}`, '#ff9a6a');
     if (strongHit) pop('mon', `🛡 強項科目 ×${STRONG_MUL}`, '#8ab8ff');
-    if (B.st.h.shield) { delete B.st.h.shield; await (fn => STAGE.monAttack(fn))(() => { pop('hero', '🛡️ 守護擋下！', '#7cc8ff'); STAGE.aura?.('hero', 0x7cc8ff); drawBars(); }); delete B.st.m.freeze; await wait(350); return; }   // 守護：整下擋掉
-    if (Math.random() < MD.dodge) { await STAGE.monAttack(() => { pop('hero', '🌀 閃避！', '#7ce8ff'); }); await wait(350); return; }   // 閃避能力
-    await STAGE.monAttack(() => { SFX.hit(); H.hp = Math.max(0, H.hp - dmg); pop('hero', '-' + dmg + (blocked > 0 ? `（🛡 擋下 ${blocked}）` : ''), '#ff6a6a'); drawBars(); hurtFlash(dmg / maxHp()); });
+    const kind = boss ? nextKind() : null; if (boss) B.atkN++;
+    if (kind) { const mv = document.createElement('div'); mv.className = 'bt-move'; mv.textContent = { root: '🌿 根鬚纏繞！', leaf: '🍂 落葉迷蹤！', smash: '🪵 巨木重擊！' }[kind]; document.body.appendChild(mv); setTimeout(() => mv.remove(), 1600); }
+    if (kind && !counter && LION_KIND_VID[kind]) await playVideo(...LION_KIND_VID[kind], true);   // 全畫面招式影片（答錯時的正式出招才播；答對後的小反擊不播，免得每題都卡 6 秒）
+    const atk = boss ? (fn => STAGE.bossAttack(kind, fn)) : (fn => STAGE.monAttack(fn));
+    if (B.st.h.shield) { delete B.st.h.shield; await atk(() => { pop('hero', '🛡️ 守護擋下！', '#7cc8ff'); STAGE.aura?.('hero', 0x7cc8ff); drawBars(); }); delete B.st.m.freeze; await wait(350); return; }   // 守護：整下擋掉
+    if (Math.random() < MD.dodge) { await atk(() => { pop('hero', '🌀 閃避！', '#7ce8ff'); }); await wait(350); return; }   // 閃避能力
+    await atk(() => { SFX.hit(); H.hp = Math.max(0, H.hp - dmg); pop('hero', '-' + dmg + (blocked > 0 ? `（🛡 擋下 ${blocked}）` : ''), '#ff6a6a'); drawBars(); hurtFlash(dmg / maxHp()); });
+    if (kind === 'root' && !counter && B.hp > 0) { const hl = Math.round(B.max * 0.05); B.hp = Math.min(B.max, B.hp + hl); pop('mon', '🌿 +' + hl, '#8aff6a'); drawBars(); await wait(300); }   // 根鬚纏繞：吸回生命（答錯時才吸）
     delete B.st.m.freeze;   // 魔物的凍僵用掉
-    { const ail = MON_AIL[type]; if (ail && H.hp > 0 && Math.random() < (AIL_RATE.mon) * (counter ? 0.5 : 1)) { await wait(250); addSt('h', ail[0], ail[1]); } }   // 魔物的招式附帶狀態
+    { const ail = boss ? BOSS_AIL[kind] : MON_AIL[type]; if (ail && H.hp > 0 && Math.random() < (boss ? AIL_RATE.boss : AIL_RATE.mon) * (counter ? 0.5 : 1)) { await wait(250); addSt('h', ail[0], ail[1]); } }   // 魔物的招式附帶狀態
     await wait(350);
   }
   // 灼燒（龍息破）
   async function tickBurn() {
     if (B.burn <= 0 || B.hp <= 0) return;
-    B.burn--; STAGE.burn(); const d = Math.round(heroAtk() * 0.55); B.hp -= d; pop('mon', '🔥-' + d, '#7ce8ff'); drawBars(); await wait(500);
+    B.burn--; STAGE.burn(); const d = Math.round(heroAtk() * 0.55); B.hp -= d; pop('mon', '🔥-' + d, '#7ce8ff'); drawBars(); await wait(500); await checkPhase();
   }
 
   // 一題：回傳 true＝答對
@@ -605,7 +661,7 @@ async function run({ type, lv, lv0, boss = false, first = false, why = '', rewar
       const meta = `<div class="bt-meta"><span class="bt-mi"><span class="bt-prog" title="第 ${B.i + 1} / ${qs.length} 題">${qs.map((_, k) => `<i class="${k < B.i ? ((B.hist || [])[k] ? 'ok' : 'no') : k === B.i ? 'cur' : ''}"></i>`).join('')}</span><span class="bt-subj s-${q.subj}">${SUBJ[q.subj] || q.subj}</span><span class="bt-unit">${esc((q.tag || "").split("・")[1] || q.unit)}・第 ${B.i + 1}/${qs.length} 題</span></span>${spdBar(q)}</div>`;
       const tags = qTags(q);
       const pass = q.passage ? `<details class="bt-pass"><summary>📖 閱讀文章（點開）</summary>${esc(await passage(q.passage))}</details>` : '';
-      const t0 = performance.now();
+      const t0 = performance.now(); window.__BQ = q;   // 除錯／錄影用
       if (q.words) {   // 排句題：依序點單字
         const picked = [];
         const render = () => {
@@ -660,8 +716,25 @@ async function run({ type, lv, lv0, boss = false, first = false, why = '', rewar
     if (!pick) return;   // 先不用：能量保留，回到同一題
     B.energy = 0; B.ultUsed = true; drawBars();
     const fu2 = STAGE.formUltName?.(); PANEL.innerHTML = `<div class="bt-q" style="text-align:center;color:#9ae8ff">✨ ${fu2 ? fu2 + '・' + pick.name.split('・').pop() : pick.name}！<br><small style="font-size:16px;color:#dfe8ff">${pick.sub}</small></div>`;
-    await STAGE.skill(SKILLS.indexOf(pick), dealer(pick.mult, pick.hits || 1, '#9ae8ff'), pick.hits || 1); if (pick.burn) B.burn = 2; { const si = SKILLS.indexOf(pick); if (si === 0) addSt('m', 'freeze', 3); if (si === 1) addSt('m', 'brk', 2); }
+    await STAGE.skill(SKILLS.indexOf(pick), dealer(pick.mult, pick.hits || 1, '#9ae8ff'), pick.hits || 1); if (pick.burn) B.burn = 2; { const si = SKILLS.indexOf(pick); if (si === 0) addSt('m', 'freeze', 3); if (si === 1) addSt('m', 'brk', 2); } await checkPhase();
   }
+
+  // 首領：血量掉到 2/3、1/3 時進入下一階段（播舊版 Kling 技能影片＋3D 變身演出）
+  async function checkPhase() {
+    if (!boss || B.hp <= 0) return;
+    const want = B.hp <= B.max / 3 ? 3 : B.hp <= B.max * 2 / 3 ? 2 : 1;
+    while (B.phase < want) {
+      B.phase++; drawBars(); PANEL.innerHTML = `<div class="bt-q" style="text-align:center;color:#ffb06a">⚠ ${name} 進入${PHASE_NAME[B.phase]}！</div>`;
+      await playVideo(B.phase === 2 ? BOSS_VID.leaf : BOSS_VID.smash, B.phase === 2 ? '古樹守衛・秋風捲起！' : '千年神木・甦醒！', true);
+      await STAGE.phase(B.phase); pop('mon', B.phase === 2 ? '🍂 攻擊力上升！' : '🌳 千年神木甦醒！', '#ffd27a'); await wait(400);
+    }
+  }
+  if (boss) { PANEL.innerHTML = ''; bars.style.visibility = 'hidden';
+    const sk = document.createElement('div'); sk.className = 'bt-skip'; sk.textContent = '點畫面跳過 ▶▶'; document.body.appendChild(sk);
+    const onSkip = () => STAGE.skipIntro(); BTL.addEventListener('click', onSkip); addEventListener('keydown', onSkip);
+    await playVideo(BOSS_VID.intro, '👑 首領・古樹守衛', true, 8000);   // 全畫面進場影片（Kling 2026-12-23）
+    await STAGE.intro(name, '晨星草原的千年守護者');
+    BTL.removeEventListener('click', onSkip); removeEventListener('keydown', onSkip); sk.remove(); bars.style.visibility = ''; }
 
   let result = null;
   while (!result) {
@@ -681,7 +754,7 @@ async function run({ type, lv, lv0, boss = false, first = false, why = '', rewar
       mult *= bonus(q, r);   // 挑戰題、弱點、神速、打斷蓄力
       if (first && B.i === 1) { mult *= 1.5; pop('hero', '先攻！', '#ffe27a'); }
       if (r.dec) { B.decUsed = true; decSpend(); pop('hero', '⚡ 決勝一擊！', '#ffd75a'); STAGE.aura?.('hero', 0xffd75a); await wait(350); await STAGE.slash(() => { const d = Math.max(1, Math.ceil(B.hp)); B.hp = 0; SFX.hit(); pop('mon', '⚡ -' + d, '#ffd75a'); drawBars(); }, 3); continue; }
-      await wait(350); await heroHit(mult); gainBuffs(comeback);
+      await wait(350); await heroHit(mult); gainBuffs(comeback); await checkPhase();
       if (B.hp > 0 && H.hp > 0) { await wait(250); await monHit(true); }   // 每回合魔物都會出手：答對後還活著就反擊
     } else {
       B.wrong++; (B.hist ||= []).push(false); B.combo = 0; SFX.no();
@@ -697,18 +770,18 @@ async function run({ type, lv, lv0, boss = false, first = false, why = '', rewar
   if (result === 'lose') await STAGE.heroDown();
   if (result === 'run') await STAGE.heroFlee?.();
   if (result === 'flee') await STAGE.monFlee?.();
-  const title = { win: '🏆 勝利！', lose: '💫 勇者力竭…', run: '🏃 成功逃跑', flee: `💨 ${name} 逃走了` }[result];
+  const title = { win: boss ? '👑 首領擊破！' : '🏆 勝利！', lose: '💫 勇者力竭…', run: '🏃 成功逃跑', flee: `💨 ${name} 逃走了` }[result];
   let lucky = 0; const expGain = +((reward || '').match(/EXP\s*\+(\d+)/)?.[1] || 0);   // 結算卡經驗條用（實際加經驗在地圖那邊）
   if (result === 'win') { H.hp = Math.min(maxHp(), H.hp + maxHp() * 0.1 * MD.regen);   // 回復能力：勝利後回血
     if (Math.random() < MD.luck) { lucky = 5 + lv * 6; H.gold = (H.gold || 0) + lucky; } }   // 幸運能力：多一份金幣
   const note = { win: [lucky ? `🍀 幸運！多撿到 ${lucky} 金幣` : '', B.chal ? `⭐ 挑戰題答對 ${B.chal} 題` : '', B.fast ? `⚡ 神速作答 ${B.fast} 次` : ''].filter(Boolean).join('　'), lose: '回到附近休息一下，HP 恢復一半。不會掉金幣和經驗。', run: '', flee: '題目答完還沒打倒，魔物跑掉了（不扣東西）。' }[result];
-  rbox.innerHTML = `<div class="${result === 'win' ? 'win' : result}"><h2>${title}</h2>${result === 'win' ? winExtra(reward, B.right, B.wrong) + (expGain ? expBarHtml(HERO().lv, HERO().exp | 0) : '') : ''}<p>答對 ${B.right} 題・答錯 ${B.wrong} 題</p>${B.wrong ? '<p style="color:#9ae8ff">答錯的題目已記進錯題本，之後會更常出現喔！</p>' : ''}<p>${note}</p>
+  rbox.innerHTML = `<div class="${result === 'win' ? (boss ? 'bosswin win' : 'win') : result}"><h2>${title}</h2>${boss && result === 'win' ? '<p class="bw-sub">「……草原的孩子，你的心比樹根還堅定。」古樹守衛讓出了祭壇</p>' : ''}${result === 'win' ? winExtra(reward, B.right, B.wrong) + (expGain ? expBarHtml(HERO().lv, HERO().exp | 0) : '') : ''}<p>答對 ${B.right} 題・答錯 ${B.wrong} 題</p>${B.wrong ? '<p style="color:#9ae8ff">答錯的題目已記進錯題本，之後會更常出現喔！</p>' : ''}<p>${note}</p>
     <div class="bt-row"><button class="bt-go">回到草原 ▶</button></div></div>`;
   rbox.classList.toggle('side', result === 'win'); if (result === 'win') PANEL.style.visibility = 'hidden';   // 勝利時把題目面板收起來，左半邊只看勇者
   rbox.style.display = 'flex'; countUp(rbox); if (result === 'win' && expGain) expBarRun(rbox, HERO().lv, HERO().exp | 0, expGain);
   await new Promise(r => rbox.querySelector('button').onclick = r);
   PANEL.removeEventListener('click', onPot); setHpFrac(HERO().hp / maxHp());
-  rbox.style.display = 'none'; BTL.classList.remove('danger'); cmbEl?.remove(); bars.innerHTML = ''; PANEL.innerHTML = ''; PANEL.style.visibility = ''; STAGE.close();
+  rbox.style.display = 'none'; BTL.classList.remove('danger'); cmbEl?.remove(); bars.innerHTML = ''; PANEL.innerHTML = ''; PANEL.style.visibility = ''; STAGE.close(); BTL.classList.remove('bossfight');
   if (result === 'lose') H.hp = maxHp() * 0.5;
   inBattle = false;
   return result;

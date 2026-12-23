@@ -19,7 +19,8 @@ export const MON_AIL = {
   裂晶算獸: ['freeze', 3], 墨焰詩魄: ['burn', 2], 幻音翼龍: ['para', 2],
   星粉蛾: ['para', 2], 麥田影貓: ['brk', 2], 湖光泡泡魚: ['fog', 2], 符紋石偶: ['weak', 2], 風鈴雀: ['fog', 2],   // 晨星草原（2026-12-23）
 };
-export const BOSS_AIL = { pounce: ['brk', 2], roar: ['weak', 2], meteor: ['burn', 2] };   // 星焰獅王依招式
+export const BOSS_AIL = { pounce: ['brk', 2], roar: ['weak', 2], meteor: ['burn', 2],   // 星焰獅王依招式
+  root: ['para', 2], leaf: ['fog', 2], smash: ['brk', 2] };   // 古樹守衛：根鬚纏住動不了、落葉遮眼、重擊破甲
 // 魔物的弱點科目（答對這科的題目傷害 ×1.4；古詩算國語）
 export const WEAK = {
   草露史萊姆: ['english'], 裂影狼: ['math'], 岩甲龜: ['chinese'], 疾風翼獸: ['math'],

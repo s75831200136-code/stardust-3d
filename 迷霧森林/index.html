@@ -76,9 +76,11 @@ import { villager, villagerTick, lazyNpcModel } from '../資料/村民.js';
 const cv = document.getElementById('c');
 // 手機／平板省效能模式（同星落鎮）：網址加 ?hq 強制高畫質、?lite 強制省效能
 const LITE = /[?&]lite/.test(location.search) || (!/[?&]hq/.test(location.search) && (navigator.maxTouchPoints > 1 || matchMedia('(pointer: coarse)').matches));
+// iPad 高畫質（2026-12-23 yi）：觸控裝置原本自動降成省電畫質（解析度最多 1.25 倍）；改成先用接近原生的 1.75 倍、順就升到 2 倍、卡才降。家長可在出題設定把畫質切回「標準」
+const GFX_HQ = LITE && !/[?&]lite/.test(location.search) && localStorage.getItem('stardust3d-gfx') !== 'std';
 window.__LITE = LITE;
 const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: !LITE || devicePixelRatio < 2, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(devicePixelRatio, LITE ? 1.25 : 1.5));
+renderer.setPixelRatio(Math.min(devicePixelRatio, GFX_HQ ? 1.75 : LITE ? 1.25 : 1.5));
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = LITE ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap; renderer.outputColorSpace = THREE.SRGBColorSpace;
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(55, 1, 0.1, 310);   // 霧在 300 公尺全白，更遠的不用畫
@@ -302,7 +304,7 @@ const CLOUDS = [];
 // ════════ 光照：從樹冠縫隙斜射的柔光 ════════
 scene.add(new THREE.HemisphereLight(0xd6e6dc, 0x4a5a40, 1.05));
 const sun = new THREE.DirectionalLight(0xfff0d0, 2.1); sun.castShadow = true;
-sun.shadow.mapSize.set(LITE ? 1024 : 2048, LITE ? 1024 : 2048); Object.assign(sun.shadow.camera, { left: -60, right: 60, top: 60, bottom: -60, near: 1, far: 240 }); sun.shadow.bias = -0.0006;
+sun.shadow.mapSize.set(LITE && !GFX_HQ ? 1024 : 2048, LITE && !GFX_HQ ? 1024 : 2048); Object.assign(sun.shadow.camera, { left: -60, right: 60, top: 60, bottom: -60, near: 1, far: 240 }); sun.shadow.bias = -0.0006;
 scene.add(sun, sun.target);
 const fill = new THREE.DirectionalLight(0xa8d0c0, 0.6); fill.position.set(-60, 40, 30); scene.add(fill);
 const SUN_OFF = new THREE.Vector3(40, 70, -34);
@@ -1691,7 +1693,7 @@ addEventListener('resize', resize); resize();
 const clock = new THREE.Clock(); let bob = 0, camBoost = 0; const VEL = { x: 0, z: 0 };
 const camRight = () => [Math.cos(camYaw), -Math.sin(camYaw)];
 // 自動畫質：每 1.5 秒看一次順不順，卡就降解析度、順就慢慢升回來（電腦、手機都適用）
-const AQ = window.__AQ = { acc: 0, n: 0, pr: renderer.getPixelRatio(), max: renderer.getPixelRatio(), min: 0.6 };
+const AQ = window.__AQ = { acc: 0, n: 0, pr: renderer.getPixelRatio(), max: GFX_HQ ? Math.min(devicePixelRatio, 2) : renderer.getPixelRatio(), min: GFX_HQ ? 0.9 : 0.6 };
 function autoQuality(raw) {
   if (raw > 0.25 || document.hidden) return;   // 切到背景造成的長停頓不算
   AQ.acc += raw; AQ.n++; if (AQ.acc < 1.5) return;

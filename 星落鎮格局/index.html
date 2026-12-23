@@ -104,11 +104,13 @@ const grab = from => scene.children.slice(from).filter(o => !o.isSprite);
 const cv = document.getElementById('c');
 // 手機／平板省效能模式：觸控裝置自動開（網址加 ?hq 強制高畫質、?lite 強制省效能）
 const LITE = /[?&]lite/.test(location.search) || (!/[?&]hq/.test(location.search) && (navigator.maxTouchPoints > 1 || matchMedia('(pointer: coarse)').matches));
+// iPad 高畫質（2026-12-23 yi）：觸控裝置原本自動降成省電畫質（解析度最多 1.25 倍）；改成先用接近原生的 1.75 倍、順就升到 2 倍、卡才降。家長可在出題設定把畫質切回「標準」
+const GFX_HQ = LITE && !/[?&]lite/.test(location.search) && localStorage.getItem('stardust3d-gfx') !== 'std';
 window.__LITE = LITE;
 const MODEL_DIR = LITE ? '輕量' : '遊戲用';   // 輕量：三角面約 2～3 成的減面版
 const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: !LITE || devicePixelRatio < 2, powerPreference: 'high-performance' });
-let PR_MAX = LITE ? 1.25 : 1.5;
-renderer.setPixelRatio(Math.min(devicePixelRatio, PR_MAX));
+let PR_MAX = GFX_HQ ? 2 : LITE ? 1.25 : 1.5;
+renderer.setPixelRatio(Math.min(devicePixelRatio, GFX_HQ ? 1.75 : PR_MAX));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = LITE ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
 if (LITE) renderer.shadowMap.autoUpdate = false;   // 2026-12-23：手機版陰影圖隔一幀更新一次（太陽不會動，只有人物影子晚 1/60 秒）
@@ -138,7 +140,7 @@ const camera = new THREE.PerspectiveCamera(55, 1, 0.1, 400);
 scene.add(new THREE.HemisphereLight(0xb8c8ff, 0x5a4a5a, 1.0));
 const sun = new THREE.DirectionalLight(0xffc488, 2.8);
 sun.position.set(-80, 48, 30); sun.castShadow = true;
-sun.shadow.mapSize.set(LITE ? 1024 : 2048, LITE ? 1024 : 2048);
+sun.shadow.mapSize.set(LITE && !GFX_HQ ? 1024 : 2048, LITE && !GFX_HQ ? 1024 : 2048);
 Object.assign(sun.shadow.camera, { left: -95, right: 95, top: 95, bottom: -95, near: 1, far: 220 });
 sun.shadow.bias = -0.0006;
 scene.add(sun);

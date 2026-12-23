@@ -523,7 +523,7 @@ npc(8, 10, 0x8a6a4a, '路標老爺爺・石伯', () => [
   '早安，小勇者！這裡是晨星草原。',
   '草原上的魔物會到處走。被牠發現會追過來，要小心！',
   '訣竅是：趁牠還沒發現你，從背後偷偷靠近，或用「揮劍」打牠——就能先出手！',
-  '北邊高原上有守護者・星焰獅王。先打倒 4 隻魔物證明實力，牠才會跟你對決。',
+  '北邊高原的祭壇有守護者・古樹守衛。先打倒 4 隻魔物證明實力，它才會醒來跟你對決。',
   '農夫阿穗、湖邊的漁夫湖伯、花海裡的小葵，好像都有困擾，去幫幫他們吧。',
   (() => { let n = 0; try { const f = JSON.parse(localStorage.getItem('stardust3d-finds') || '{}'); n = Object.keys(f).filter(k => k.startsWith('m_')).length; } catch (e) {}
     return n >= 12 ? '你已經找到草原上全部 12 個小發現了！真是個了不起的「草原博物學家」！'
@@ -879,14 +879,14 @@ let scaledLv = -1;
 function scaleMons() {
   if (HERO.lv === scaledLv) return; scaledLv = HERO.lv;
   for (const m of MONS) { const nl = Math.max(m.lv0, HERO.lv + m.off); if (nl !== m.lv) { m.lv = nl; relabel(m.lb, `Lv${nl} ${m.type}`); } }
-  const bl = Math.max(BOSS.lv0, HERO.lv + 2); if (bl !== BOSS.lv) { BOSS.lv = bl; if (BOSS.lb) relabel(BOSS.lb, `${BOSS.name} Lv${bl}`, '#ffb27a', 0.75); }
+  const bl = Math.max(BOSS.lv0, HERO.lv + 2); if (bl !== BOSS.lv) { BOSS.lv = bl; if (BOSS.lb) relabel(BOSS.lb, `${BOSS.name} Lv${bl}`, '#b8ff8a', 0.75); }
 }
 setInterval(scaleMons, 800);
 function monVisible(m, v) { m.sp.visible = m.sh.visible = m.lb.visible = v; if (!v) m.ex.visible = false; }
 function monWalkable(x, z) { const h = H(x, z); return h > WATER + 0.1 && slope(x, z) < 1.0 && Math.max(Math.abs(x), Math.abs(z)) < W - 13 && !CIRCS.some(c => c.r > 1.5 && (x - c.x) ** 2 + (z - c.z) ** 2 < c.r * c.r); }
 
-// 守護者・星焰獅王（3D 動作版，在祭壇上踱步）
-const BOSS = { lv: 12, lv0: 12, name: '守護者・星焰獅王', x: ALTAR.x, z: ALTAR.z, g: null, a: 0, beaten: false, cd: 0 };
+// 守護者・古樹守衛（2026-12-23：星焰獅王只留在迷霧森林；Tripo 3D，在祭壇上慢慢踱步、搖晃樹冠）
+const BOSS = { lv: 12, lv0: 12, name: '守護者・古樹守衛', x: ALTAR.x, z: ALTAR.z, g: null, a: 0, beaten: false, cd: 0 };
 
 // ════════ 勇者狀態（3D 版新存檔：Lv1 起；目前只在記憶體，存檔下一步接 stardust3d-save-v1） ════════
 const HERO = { lv: 1, exp: 0, gold: 0, beaten: 0, items: [], frag: 0, opened: 0 };
@@ -1022,11 +1022,10 @@ const wearHero = f => loadChar(f).then(gl => {
 import('../資料/防具資料.js').then(m => { if (LOOK.id && LOOK.id !== 'sword' && LOOK.f) return LOOK.f; const a = m.curHeroId() === 'sword' && m.wornArmor(); return a ? a.f : (LOOK.id === 'sword' && LOOK.f) || HERO_OUTFITS[outfitIdx]; }, () => LOOK.f || HERO_OUTFITS[outfitIdx])   // 穿著防具 → 換成那一套外觀
   .then(wearHero).catch(() => wearHero('勇者_動作')).catch(e => console.warn('勇者模型載入失敗，維持方塊人', e));
 
-loadChar('星焰獅王_動作').then(gl => {
-  const g = fitChar(gl, 4.6, 0, 'S'); scene.add(g); BOSS.g = g;
-  const mx = new THREE.AnimationMixer(gl.scene); if (gl.animations[0]) mx.clipAction(gl.animations[0]).play(); ANIM_MIXERS.push(mx);
-  BOSS.lb = label(`守護者・星焰獅王 Lv${BOSS.lv}`, ALTAR.x, ALTAR_Y + 6, ALTAR.z, '#ffb27a', 0.75);
-}).catch(e => console.warn('獅王載入失敗', e));
+new Promise((ok, no) => loader.load(`../模型/怪物3D/${encodeURIComponent('古樹守衛')}.glb`, ok, undefined, no)).then(gl => {
+  const g = fitChar(gl, 5.4, 0, 'S'); scene.add(g); BOSS.g = g; BOSS.body = g.children[0];
+  BOSS.lb = label(`守護者・古樹守衛 Lv${BOSS.lv}`, ALTAR.x, ALTAR_Y + 6.6, ALTAR.z, '#b8ff8a', 0.75);
+}).catch(e => console.warn('古樹守衛載入失敗', e));
 
 // 村民換 Tripo 3D 模型（走近 48 公尺才下載；失敗就維持程式做的村民）
 const NPC_FILES = {
@@ -1127,7 +1126,7 @@ function findNear() {
 }
 function interactables() {
   const L = [];
-  if (BOSS.beaten && BOSS.g) L.push({ kind: 'boss', x: BOSS.x, z: BOSS.z, txt: '🦁 再次挑戰', r: 4.2 });   // 打倒後再戰：要按 E，不會自動開打
+  if (BOSS.beaten && BOSS.g) L.push({ kind: 'boss', x: BOSS.x, z: BOSS.z, txt: '🌳 再次挑戰', r: 4.2 });   // 打倒後再戰：要按 E，不會自動開打
   NPCS.forEach(o => L.push({ kind: 'npc', o, x: o.x, z: o.z, txt: '💬 對話' }));
   SIGNS.forEach(o => L.push({ kind: 'sign', o, x: o.x, z: o.z, txt: '📜 看看' }));
   CHESTS.forEach(o => { if (!o.open) L.push({ kind: 'chest', o, x: o.x, z: o.z, txt: o.locked ? '🔒 寶箱' : '📦 打開' }); });
@@ -1720,12 +1719,12 @@ function startBattle(m, first, why = '') {
 }
 function openBattle(why) {
   const { m, first } = battle, boss = m === BOSS;
-  document.getElementById('btitle').textContent = boss ? `守護者對決！Lv${BOSS.lv} 星焰獅王` : `遭遇！Lv${m.lv} ${m.type}`;
+  document.getElementById('btitle').textContent = boss ? `守護者對決！Lv${BOSS.lv} 古樹守衛` : `遭遇！Lv${m.lv} ${m.type}`;
   document.getElementById('bfirst').textContent = first ? `${why || '🤫 偷偷靠近成功'}：勇者先攻！（第一題答對傷害加成）` : '被魔物發現了！正常開打';
   document.getElementById('bfirst').style.color = first ? '#ffe27a' : '#ffb0a0';
   BTL.style.display = 'flex'; for (const c of [BCV, HCV]) { c.width = c.clientWidth; c.height = c.clientHeight; } window.__BGM_BATTLE?.(true);
   // 答題戰鬥（戰鬥.js）：結果 win／lose／run／flee
-  window.BATTLE.run({ type: boss ? '星焰獅王' : m.type, lv: boss ? BOSS.lv : m.lv, lv0: boss ? 12 : m.lv0, boss, first, why, reward: boss ? (BOSS.rematch ? '⭐ EXP +40　💰 +60　🎒 首領材料（再戰）' : '⭐ EXP +80　💰 +200　🎒 首領材料') : `⭐ EXP +${monReward(m).e}　💰 +${monReward(m).gld}` }).then(r => endBattle(r));
+  window.BATTLE.run({ type: boss ? '古樹守衛' : m.type, lv: boss ? BOSS.lv : m.lv, lv0: boss ? 12 : m.lv0, boss, first, why, reward: boss ? (BOSS.rematch ? '⭐ EXP +40　💰 +60　🎒 首領材料（再戰）' : '⭐ EXP +80　💰 +200　🎒 首領材料') : `⭐ EXP +${monReward(m).e}　💰 +${monReward(m).gld}` }).then(r => endBattle(r));
 }
 // ── 打倒魔物掉落合成材料（資料／材料掉落.js；放進鍛造坊共用的背包）──
 const FAM_COLOR = { 草藥類: '#7be06a', 水露類: '#5ab8ff', 礦石類: '#ff8a4a', 晶石類: '#c08bff', 星砂類: '#ffd84a', 獸羽類: '#f2f4ff', 地圖核心: '#9ff0ff', 首領之心: '#ff5a6a' };
@@ -1784,7 +1783,7 @@ function endBattle(res) {
   const { m } = battle; BTL.style.display = 'none'; window.__BGM_BATTLE?.(false); window.__BGM_FIELD?.(true);
   if (win) {
     if (m === BOSS) { const again = BOSS.rematch; BOSS.beaten = true; saveMeadow(); BARRIER.visible = false; EXIT_LABEL.visible = false; if (!again) label('往風語森境（之後開放）', 0, H(0, -101) + 13, -101, '#ffe27a', 0.8);
-      const R = again ? [40, 60] : [80, 200], up = gainExp(R[0]); HERO.gold += R[1]; hud(); flash(`🏆 打倒守護者！EXP +${R[0]}、💰 +${R[1]}${up ? `　⭐ 升到 Lv${HERO.lv}！` : ''}`, '#ffe27a'); lootDrop('星焰獅王', true, BOSS); }
+      const R = again ? [40, 60] : [80, 200], up = gainExp(R[0]); HERO.gold += R[1]; hud(); flash(`🏆 打倒守護者！EXP +${R[0]}、💰 +${R[1]}${up ? `　⭐ 升到 Lv${HERO.lv}！` : ''}`, '#ffe27a'); lootDrop('古樹守衛', true, BOSS); }
     else { m.dead = true; m.respawn = performance.now() + 45000; monVisible(m, false); HERO.beaten++; saveMeadow();
       const { e, gld } = monReward(m), up = gainExp(e); HERO.gold += gld; hud();
       toast(`勝利！EXP +${e}、💰 +${gld}${up ? `　⭐ 升到 Lv${HERO.lv}！` : ''}`);
@@ -1806,7 +1805,7 @@ function drawBattle(dt) {
     const fw = im.naturalWidth / 6, fh = im.naturalHeight / 3, k = Math.min(cv2.width / fw, cv2.height / fh);
     g2.drawImage(im, (f % 6) * fw, Math.floor(f / 6) * fh, fw, fh, (cv2.width - fw * k) / 2, cv2.height - fh * k, fw * k, fh * k);
   }
-  if (m === BOSS) { bg2.font = '120px serif'; bg2.textAlign = 'center'; bg2.fillText('🦁', BCV.width / 2, BCV.height * 0.75); }
+  if (m === BOSS) { bg2.font = '120px serif'; bg2.textAlign = 'center'; bg2.fillText('🌳', BCV.width / 2, BCV.height * 0.75); }
 }
 
 // ════════ 區域名稱、小地圖 ════════
@@ -1820,7 +1819,7 @@ function areaAt(x, z) {
   if (x > FARM.x0 - 8 && z > 38) return ['風車農地', '麥田影貓在麥穗間躲貓貓'];
   if (Math.hypot(x - RUINS.x, z - RUINS.z) < 16) return ['古代石環', '符紋石偶守著石環'];
   if (Math.hypot(x - POOL.x, z - (POOL.z - 4)) < 15) return ['晨曦瀑布', '水聲轟隆隆……'];
-  if (z < PLATEAU_Z - 2 && Math.hypot(x - ALTAR.x, z - ALTAR.z) < 16) return ['晨星祭壇', '守護者・星焰獅王'];
+  if (z < PLATEAU_Z - 2 && Math.hypot(x - ALTAR.x, z - ALTAR.z) < 16) return ['晨星祭壇', '守護者・古樹守衛'];
   if (z < PLATEAU_Z - 2) return ['星辰高原', ''];
   if (x < -84 && z < -44) return ['風之坡道', '往上就是星辰高原'];
   return ['', ''];
@@ -1965,12 +1964,13 @@ function tick() {
     if (dh < 1.5 + T.h * 0.15 && m.stun <= 0 && P.inv <= 0) startBattle(m, m.state !== 'chase');
   }
   // 守護者
-  if (BOSS.g) { BOSS.a += dt * 0.22; const r = 5, x = ALTAR.x + Math.sin(BOSS.a) * r, z = ALTAR.z + Math.cos(BOSS.a) * r;
-    BOSS.x = x; BOSS.z = z; BOSS.g.position.set(x, ALTAR_Y, z); BOSS.g.rotation.y = Math.atan2(Math.cos(BOSS.a), -Math.sin(BOSS.a));
-    if (BOSS.lb) BOSS.lb.position.set(x, ALTAR_Y + 6.1, z); BOSS.cd -= dt;
+  if (BOSS.g) { BOSS.a += dt * 0.12; const r = 4, x = ALTAR.x + Math.sin(BOSS.a) * r, z = ALTAR.z + Math.cos(BOSS.a) * r;
+    BOSS.x = x; BOSS.z = z; BOSS.g.position.set(x, ALTAR_Y + Math.abs(Math.sin(BOSS.a * 40)) * 0.12, z); BOSS.g.rotation.y = Math.atan2(Math.cos(BOSS.a), -Math.sin(BOSS.a));
+    if (BOSS.body) BOSS.body.rotation.z = Math.sin(BOSS.a * 40) * 0.05;   // 沒骨架：走一步晃一下，像大樹在走路
+    if (BOSS.lb) BOSS.lb.position.set(x, ALTAR_Y + 6.7, z); BOSS.cd -= dt;
     if (!BOSS.beaten && Math.hypot(P.x - x, P.z - z) < 3.4 && P.inv <= 0) {
       if (HERO.beaten >= 4) startBattle(BOSS, false);
-      else if (BOSS.cd <= 0) { BOSS.cd = 3; P.inv = 1.5; talk = { sticky: true, name: '守護者・星焰獅王', lines: [`吼——！小勇者，先證明你的實力吧！`, `（再打倒 ${4 - HERO.beaten} 隻魔物，守護者才會接受挑戰）`], i: 0 }; showLine();
+      else if (BOSS.cd <= 0) { BOSS.cd = 3; P.inv = 1.5; talk = { sticky: true, name: '守護者・古樹守衛', lines: [`……沙沙……小勇者，草原的魔物還不認得你。`, `（再打倒 ${4 - HERO.beaten} 隻魔物，古樹守衛才會接受挑戰）`], i: 0 }; showLine();
         const dx = P.x - x, dz = P.z - z, d = Math.hypot(dx, dz) || 1; for (let i = 0; i < 10; i++) move(dx / d * 0.3, dz / d * 0.3); } } }
   // 環境動畫
   stoneLift += ((stonesUp ? 1 : 0) - stoneLift) * Math.min(1, dt * 0.8);
