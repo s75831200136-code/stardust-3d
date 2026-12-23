@@ -2,6 +2,7 @@
 // 智之門（數學）→ 文之門（國語／古詩）→ 語之門（英文）；每題限時 40 秒（超時算錯）
 // 過關：總答對數達標，而且每道門至少答對一半（不能只靠拿手科目）
 // 成功才扣材料；失敗只扣報名費、材料保留。作答也會記進錯題本（出題引擎）
+import { picHTML } from '../資料/題圖.js';
 import QE from '../資料/出題引擎.js';
 import GEN from '../資料/題目產生器.js';
 import { getGold as bagGold, setGold } from '../資料/背包.js';
@@ -113,7 +114,7 @@ export function openTrial(o) {
     return new Promise(res => {
       const opts = [...q.options].sort(() => Math.random() - 0.5), t0 = performance.now(); let over = false, cur = -1; window.__EVOT_ANS = q.answer;   // 測試用
       el.innerHTML = `<div class="box"><div class="gates">${GATES.map((g, i) => `<div class="gate ${i === gi ? 'cur' : i < gi ? (right[i] >= Math.ceil(sets[i].length / 2) ? 'done' : 'bad') : ''}"><b>${g.ic} ${g.n}</b>${i < gi ? `答對 ${right[i]}/${sets[i].length}` : i === gi ? `第 ${qi + 1}/${sets[i].length} 題・對 ${right[i]}` : `${sets[i].length} 題`}</div>`).join('')}</div>
-        <div class="tm"><i></i></div><div class="q">${esc(q.q)}</div>
+        <div class="tm"><i></i></div><div class="q">${esc(q.q)}${picHTML(q)}</div>
         <div class="opts">${opts.map((x, i) => `<button data-i="${i}"><i>${i + 1}</i>${esc(x)}</button>`).join('')}</div>
         <div class="row cf" style="display:none"><button class="go" disabled>✔ 確定</button></div>
         <div class="score">總共答對 ${total} 題・過關要 ${R.pass}/${R.n}</div></div>`;

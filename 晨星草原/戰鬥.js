@@ -1,6 +1,7 @@
 // ════════ 晨星草原：側面答題戰鬥（沿用舊版規則與 Kling 影片；題目由出題引擎依錯題權重抽） ════════
 // 對外：window.BATTLE.run({ type, lv, boss, first, why }) → Promise<'win' | 'lose' | 'run' | 'flee'>
 //   win＝打倒、lose＝勇者力竭、run＝勇者逃跑、flee＝題目用完魔物逃走
+import { picHTML } from '../資料/題圖.js';
 import QE from '../資料/出題引擎.js';
 import GEN from '../資料/題目產生器.js';   // 數學題無限產生（挑戰題、補題）
 import STAGE from './戰鬥舞台3D.js';
@@ -608,7 +609,7 @@ async function run({ type, lv, lv0, boss = false, first = false, why = '', rewar
       if (q.words) {   // 排句題：依序點單字
         const picked = [];
         const render = () => {
-          PANEL.innerHTML = meta + tags + pass + `<div class="bt-q">${esc(q.q)}</div><div class="bt-ans">${picked.map(i => esc(q.words[i])).join(' ') || '　'}</div>
+          PANEL.innerHTML = meta + tags + pass + `<div class="bt-q">${esc(q.q)}${picHTML(q)}</div><div class="bt-ans">${picked.map(i => esc(q.words[i])).join(' ') || '　'}</div>
             <div class="bt-words">${q.words.map((w, i) => `<button data-i="${i}" ${picked.includes(i) ? 'disabled' : ''}>${esc(w)}</button>`).join('')}</div>
             <div class="bt-row">${decBtn()}<button class="bt-run" data-clr>↺ 重排</button><button class="bt-go" data-go ${picked.length ? '' : 'disabled'}>✔ 確定</button></div>`;
           decWire();
@@ -624,7 +625,7 @@ async function run({ type, lv, lv0, boss = false, first = false, why = '', rewar
       }
       const opts = [...q.options].sort(() => Math.random() - 0.5);
       let sel = -1; B.curOpts = opts; B.curAns = q.answer; B.ultRes = () => res({ ult: true });
-      PANEL.innerHTML = meta + tags + pass + `<div class="bt-q">${esc(q.q)}</div>
+      PANEL.innerHTML = meta + tags + pass + `<div class="bt-q">${esc(q.q)}${picHTML(q)}</div>
         <div class="bt-opts${B.st.h.fog ? ' fog' : ''}">${opts.map((o, i) => `<button data-o="${i}"><i class="on">${i + 1}</i>${esc(o)}</button>`).join('')}</div>
         <div class="bt-row">${potBtns()}${B.energy >= 100 && !B.ultUsed ? '<button class="bt-ult" data-ult>✨ 必殺技</button>' : ''}${decBtn()}<button class="bt-run" data-run>🏃 逃跑</button><button class="bt-go" data-go disabled style="display:none">✔ 確定</button></div>`;
       decWire();

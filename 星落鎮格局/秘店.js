@@ -1,4 +1,5 @@
 // ════════ 稀有商人・夜鴉（戰鬥道具）＋ 秘笈書庫・墨老（錯題複習、永久秘笈） ════════
+import { picHTML } from '../資料/題圖.js';
 import { POTIONS, potions, addPotion, BOOKS, books, addBook, libLeft, libEarn } from '../資料/背包.js';
 import QE from '../資料/出題引擎.js';
 import { itemIcon } from '../資料/道具圖示.js';   // 道具圖示（程式畫的 SVG）
@@ -94,7 +95,7 @@ function renderQ(after) {
   if (!quiz.opts) quiz.opts = [...q.options].sort(() => Math.random() - 0.5);
   L.el.innerHTML = `<div class="box quiz"><span class="gold">💰 ${G.getGold()}</span><h2>📖 錯題複習</h2>
     <div class="pg">第 ${i + 1} / ${qs.length} 題・${esc(q.tag || q.unit || '')}</div>
-    <div class="qq">${esc(q.q)}</div>
+    <div class="qq">${esc(q.q)}${picHTML(q)}</div>
     <div class="ops">${quiz.opts.map((o, k) => `<button data-k="${k}" ${after ? 'disabled' : ''} class="${after ? (o === q.answer ? 'ok' : k === after.k ? 'no' : '') : ''}">${esc(o)}</button>`).join('')}</div>
     ${after ? `<div class="exp">${after.ok ? `✔ 答對了！${after.got ? ` 💰 +${after.got}` : ''}` : `正確答案：<b>${esc(q.answer)}</b>`}${!after.ok && (q.exp || q.hint) ? '<br>' + (q.exp || q.hint) : ''}</div>
       <button class="big" data-next>${i < qs.length - 1 ? '下一題 ▶' : '看結果 ▶'}</button>` : ''}

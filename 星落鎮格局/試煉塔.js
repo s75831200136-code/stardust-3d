@@ -2,6 +2,7 @@
 // 每層：5 道「星階題」（答對一題登上一階）→ 星階守衛戰（8 題＋必殺）→ 首次通關拿稱號、披風、經驗、星紋碎片線索
 // 自己一個全螢幕 3D 場景（自己的 renderer），由 碎片.js 的星門 import 進來：TOWER.open()
 // 存檔：stardust3d-tower-v1 = { cleared:[層數…], best }，不碰舊版 key
+import { picHTML } from '../資料/題圖.js';
 import * as THREE from 'three';
 import { GLTFLoader } from '../模型/three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from '../模型/three/examples/jsm/libs/meshopt_decoder.module.js';
@@ -368,7 +369,7 @@ function ask(q, { meta, hint, ult }) {
     const pass = q.passage ? `<details><summary>📖 閱讀文章（點開）</summary>${esc(await passage(q.passage))}</details>` : '';
     PN.style.display = 'block';
     PN.innerHTML = `<div class="meta"><span>${meta}</span><span>${SUBJ[q.subj] || q.subj || ''}・${esc(q.unit || '')}</span></div>${pass}
-      <div class="q">${esc(q.q)}</div><div class="ch">${opts.map((o, i) => `<button data-i="${i}">${'①②③④⑤'[i]} ${esc(o)}</button>`).join('')}</div>
+      <div class="q">${esc(q.q)}${picHTML(q)}</div><div class="ch">${opts.map((o, i) => `<button data-i="${i}">${'①②③④⑤'[i]} ${esc(o)}</button>`).join('')}</div>
       <div class="row">${ult ? '<button class="ult" data-u>✨ 必殺技</button>' : ''}${hint.left > 0 ? `<button class="ghost" data-h>💡 星光提示（剩 ${hint.left} 次）</button>` : ''}<button class="ghost" data-x>🚪 離開試煉</button></div>`;
     PN.querySelector('[data-x]').onclick = () => res({ leave: true });
     PN.querySelector('[data-u]')?.addEventListener('click', () => res({ ult: true }));

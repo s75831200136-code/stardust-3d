@@ -3420,7 +3420,9 @@ if (matchMedia('(display-mode: standalone), (display-mode: fullscreen), (display
   // 整檔抓下來再播：可離線快取，也避免分段請求
   fetch(SRC).then(r => r.blob()).then(b => { au.src = URL.createObjectURL(b); ready = true; tryPlay(); }).catch(() => { bt.style.display = 'none'; });
   const fade = to => { clearInterval(fadeT); fadeT = setInterval(() => { const d = to - au.volume;
-    if (Math.abs(d) < 0.03) { au.volume = to; clearInterval(fadeT); if (to === 0) au.pause(); } else au.volume += Math.sign(d) * 0.03; }, 60); };
+    if (Math.abs(d) < 0.03) { au.volume = to; clearInterval(fadeT); if (to === 0) au.pause(); return; } const v0 = au.volume; au.volume = v0 + Math.sign(d) * 0.03;
+    if (Math.abs(au.volume - v0) < 0.001) { clearInterval(fadeT); if (to === 0) au.pause(); } }, 60); };
+  // ↑ iPad 的 Safari 不能調音量：調不動就直接到位，淡出才停得下來
   function tryPlay() { if (!ready || !started || muted || document.hidden) return; au.play().then(() => fade(VOL)).catch(() => {}); }
   const sync = () => { bt.textContent = muted ? '🔇' : '🔊'; bt.title = muted ? '開啟音樂（M 鍵）' : '關閉音樂（M 鍵）'; };
   const toggle = () => { muted = !muted; localStorage.setItem(KEY, muted ? '1' : '0'); sync(); muted ? fade(0) : (started = true, tryPlay()); };
@@ -3432,6 +3434,8 @@ if (matchMedia('(display-mode: standalone), (display-mode: fullscreen), (display
   addEventListener('keydown', e => { if (e.code === 'KeyM' && !e.repeat) { started = true; toggle(); } });
   document.addEventListener('visibilitychange', () => { document.hidden ? (clearInterval(fadeT), au.pause()) : tryPlay(); });
   sync(); window.__BGM = au;
+  // 音樂突然不見的保險（2026-12-23）：iPad 播變身音樂、影片時會把背景音樂暫停且不接回 → 每 2 秒檢查，該播卻停了就接回
+  setInterval(() => { if (ready && started && !muted && !document.hidden && au.paused) tryPlay(); }, 2000);
 })();
 </script>
 </body>
