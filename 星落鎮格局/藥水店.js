@@ -4,6 +4,7 @@ import { POTIONS, INN_PRICE, potions, addPotion, hpFrac, setHpFrac } from '../�
 import { itemIcon } from '../資料/道具圖示.js';   // 道具圖示（程式畫的 SVG）
 
 const G = window.__G;
+export const sellP = p => Math.floor(p.price / 2);   // 賣回：半價（2026-12-23，yi 定案要能賣回）
 const { NPCS, P, toast, TICKS } = G;
 
 const css = document.createElement('style');
@@ -18,6 +19,9 @@ css.textContent = `
 .pshop .row{display:flex;align-items:center;gap:14px;background:#ffffff12;border:1px solid #ffffff2a;border-radius:12px;padding:12px 14px;margin:8px 0}
 .pshop .ic{font-size:46px;width:64px;height:64px;display:flex;align-items:center;justify-content:center;border-radius:14px;background:radial-gradient(#ffffff40,#ffffff08);flex:none}
 .pshop .ic svg{width:100%;height:100%;filter:drop-shadow(0 2px 3px #0006)}
+.pshop .btns{display:flex;flex-direction:column;gap:6px;flex:none}
+.pshop button.psell{flex:none;min-width:110px;padding:7px 12px;border-radius:24px;font-size:14px;font-weight:bold;cursor:pointer;background:#ffffff18;color:#ffe9b0;border:1.5px solid #ffe27a88;font-family:inherit}
+.pshop button.psell:disabled{opacity:.35;cursor:default}
 .pshop .t{flex:1}.pshop .t b{font-size:19px;color:#fff6c8}.pshop .t .d{font-size:14.5px;color:#bff0dc;margin-top:3px}.pshop .t .l{font-size:13.5px;font-style:italic;color:#ffeab0;margin-top:3px}
 .pshop .own{font-size:13px;color:#9ae8ff;margin-left:6px}
 .pshop button.buy{flex:none;min-width:110px;padding:10px 14px;border:none;border-radius:24px;font-size:16px;font-weight:bold;cursor:pointer;background:linear-gradient(#ffe27a,#f0a020);color:#4a2a00;box-shadow:0 3px 0 #a86a00}
@@ -53,12 +57,15 @@ function renderPot(msg) {
     <div class="say">薄荷：「${msg || POT_LINES[Math.floor(Math.random() * POT_LINES.length)]}」</div>
     ${POTIONS.filter(p => !p.shop).map(p => `<div class="row"><div class="ic">${itemIcon(p.name, 64)}</div><div class="t"><b>${p.name}</b><span class="own">背包裡 ${have[p.id]} 瓶</span>
       <div class="d">${p.desc}・戰鬥中使用</div><div class="l">${p.lore}</div></div>
-      <button class="buy" data-buy="${p.id}" ${g < p.price ? 'disabled' : ''}>💰 ${p.price}</button></div>`).join('')}
+      <div class="btns"><button class="buy" data-buy="${p.id}" ${g < p.price ? 'disabled' : ''}>💰 ${p.price}</button>
+      <button class="psell" data-sell="${p.id}" ${have[p.id] ? '' : 'disabled'}>賣一瓶 +${sellP(p)}</button></div></div>`).join('')}
     <button class="close">離開（Esc）</button></div>`;
 }
 pot.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) { if (e.target === pot) close(); return; }
   if (b.classList.contains('close')) return close();
+  if (b.dataset.sell) { const p = POTIONS.find(q => q.id === b.dataset.sell); if (!p || !potions()[p.id]) return;
+    const n = addPotion(p.id, -1); G.addGold(sellP(p)); toast(`💰 賣出一瓶${p.name}，+${sellP(p)} 金幣（剩 ${n} 瓶）`); return renderPot(`收到一瓶${p.name}，謝謝你！`); }
   const p = POTIONS.find(q => q.id === b.dataset.buy); if (!p) return;
   if (G.getGold() < p.price) return renderPot('金幣不夠喔，去野外打魔物、開寶箱再來吧！');
   G.addGold(-p.price); const n = addPotion(p.id, 1); toast(`${p.icon} 買了一瓶${p.name}（共 ${n} 瓶）`);

@@ -29,6 +29,8 @@ const GOODS = [
 ];
 const RANK_COLOR = { '傳說': '#ffb020', '史詩': '#c07cff', '稀有': '#5ad0ff' };
 const nameOf = id => GOODS.find(q => q.id === id)?.name || id;
+const sellPrice = w => Math.floor(w.price / 2);   // 賣回：半價（2026-12-23，yi 定案要能賣回）
+let askSell = null;   // 第一次按「賣回」先問一次，再按才真的賣（防手滑）
 
 // ── 介面 ──
 const css = document.createElement('style');
@@ -54,6 +56,9 @@ css.textContent = `
 #shop .buy:disabled{background:#556;color:#99a;box-shadow:none;cursor:default}
 #shop .eq{background:#2a8ae0;color:#fff;box-shadow:0 3px 0 #155a9a}
 #shop .on{background:#3aa05a;color:#fff}
+#shop .btns{display:flex;flex-direction:column;gap:6px;flex:none}
+#shop .sell{background:#ffffff18;color:#ffe9b0;border:1.5px solid #ffe27a88!important;font-size:14px!important;padding:7px 12px!important}
+#shop .sell.ask{background:linear-gradient(#ff9a6a,#e05a3a);color:#fff;border-color:#fff8!important}
 #shop .close{display:block;margin:12px auto 0;padding:10px 40px;border:2px solid #c9a227;border-radius:24px;background:transparent;color:#ffe27a;font-size:17px;cursor:pointer}
 #bag{position:fixed;left:14px;top:92px;display:flex;gap:6px;z-index:5}
 #bag div{width:40px;height:40px;border-radius:10px;background:#1a3a5ccc;border:2px solid #ffffff33;display:flex;align-items:center;justify-content:center;font-size:22px;cursor:pointer;pointer-events:auto}
@@ -72,7 +77,8 @@ function render(msg) {
     ${GOODS.map(w => {
       const has = owned.has(w.id), on = equipped === w.id;
       const btn = !has ? `<button class="buy" data-buy="${w.id}" ${g < w.price ? 'disabled' : ''}>💰 ${w.price}</button>`
-        : `<button class="${on ? 'on' : 'eq'}" data-eq="${w.id}">${on ? '✔ 裝備中' : '裝備'}</button>`;
+        : `<div class="btns"><button class="${on ? 'on' : 'eq'}" data-eq="${w.id}">${on ? '✔ 裝備中' : '裝備'}</button>`
+          + `<button class="sell${askSell === w.id ? ' ask' : ''}" data-sell="${w.id}">${askSell === w.id ? '確定賣出' : '賣回'} 💰 ${sellPrice(w)}</button></div>`;
       return `<div class="row" style="--rc:${RANK_COLOR[w.rank]}"><img src="../模型/武器/${encodeURIComponent(w.id)}_預覽.png" alt=""><div class="t"><b>${w.icon} ${w.name}</b><span class="rank">${w.rank}</span><span class="stars">${'★'.repeat(w.stars)}</span><div class="lore">「${w.lore}」</div><div class="desc">${w.desc}</div></div>${btn}</div>`;
     }).join('')}
     <button class="close">離開商店（Esc）</button></div>`;
@@ -85,10 +91,16 @@ shop.addEventListener('click', e => {
     G.addGold(-w.price); owned.add(w.id); equip(w.id); persist();
     render(`${w.name}……它選擇了你。已經幫你裝備上了！`); renderBag();
   }
-  if (b.dataset.eq) { equip(equipped === b.dataset.eq ? null : b.dataset.eq); persist(); render(); renderBag(); }
+  if (b.dataset.eq) { askSell = null; equip(equipped === b.dataset.eq ? null : b.dataset.eq); persist(); render(); renderBag(); }
+  if (b.dataset.sell) {
+    const w = GOODS.find(q => q.id === b.dataset.sell); if (!w || !owned.has(w.id)) return;
+    if (askSell !== w.id) { askSell = w.id; return render(`真的要把${w.name}賣回給我嗎？我用 💰 ${sellPrice(w)} 收。想好了就再按一次「確定賣出」。`); }
+    askSell = null; owned.delete(w.id); if (equipped === w.id) equip(null); G.addGold(sellPrice(w)); persist();
+    toast(`💰 賣出${w.name}，+${sellPrice(w)} 金幣`); render(`${w.name}我先幫你收著。想要的時候，再來買回去吧！`); renderBag();
+  }
 });
 let isOpen = false;
-function openShop() { isOpen = true; render(); shop.style.display = 'flex'; }
+function openShop() { isOpen = true; askSell = null; render(); shop.style.display = 'flex'; }
 function closeShop() { isOpen = false; shop.style.display = 'none'; }
 addEventListener('keydown', e => {
   if (isOpen && (e.code === 'Escape')) { closeShop(); e.stopImmediatePropagation(); }

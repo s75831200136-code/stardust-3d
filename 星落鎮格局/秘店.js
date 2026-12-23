@@ -48,13 +48,16 @@ function renderR(msg) {
     <div class="say">夜鴉：「${msg || RL[Math.floor(Math.random() * RL.length)]}」</div>
     ${POTIONS.filter(p => p.shop === 'raven').map(p => `<div class="row"><div class="ic">${itemIcon(p.name, 64)}</div><div class="t"><b>${p.name}</b><span class="own">背包裡 ${have[p.id]} 個</span>
       <div class="d">${p.desc}・戰鬥中選擇題使用</div><div class="l">${p.lore}</div></div>
-      <button class="buy" data-buy="${p.id}" ${g < p.price ? 'disabled' : ''}>💰 ${p.price}</button></div>`).join('')}
+      <div class="btns"><button class="buy" data-buy="${p.id}" ${g < p.price ? 'disabled' : ''}>💰 ${p.price}</button>
+      <button class="psell" data-sell="${p.id}" ${have[p.id] ? '' : 'disabled'}>賣一個 +${Math.floor(p.price / 2)}</button></div></div>`).join('')}
     <button class="close">離開（Esc）</button></div>`;
 }
 R.onOpen = () => { renderR(); R.show(); };
 R.el.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) { if (e.target === R.el) R.hide(); return; }
   if (b.classList.contains('close')) return R.hide();
+  if (b.dataset.sell) { const p = POTIONS.find(q => q.id === b.dataset.sell); if (!p || !potions()[p.id]) return;   // 賣回半價（2026-12-23）
+    const n = addPotion(p.id, -1), v = Math.floor(p.price / 2); G.addGold(v); toast(`💰 賣出${p.name}，+${v} 金幣（剩 ${n} 個）`); return renderR('嘿嘿，這個我收了。'); }
   const p = POTIONS.find(q => q.id === b.dataset.buy); if (!p) return;
   if (G.getGold() < p.price) return renderR('嘿嘿，金幣不夠喔。');
   G.addGold(-p.price); const n = addPotion(p.id, 1); toast(`${p.icon} 買了${p.name}（共 ${n} 個）`); renderR('嘿嘿，好眼光。');

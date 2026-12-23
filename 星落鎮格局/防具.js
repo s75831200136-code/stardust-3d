@@ -11,6 +11,8 @@ const { NPCS, P, toast, TICKS } = G;
 import { ARMORS, ARMOR_KEY } from '../資料/防具資料.js';
 const RANK_COLOR = { '稀有': '#5ad0ff', '史詩': '#c07cff', '傳說': '#ffb020', '星神': '#7cf0ff' };
 const byId = id => ARMORS.find(a => a.id === id);
+const sellPrice = a => Math.floor(a.price / 2);   // 賣回：半價（2026-12-23，yi 定案要能賣回）
+let askSell = null;   // 第一次按「賣回」先問一次，再按才真的賣（防手滑）
 
 // ── 存檔 ──
 const KEY = ARMOR_KEY;
@@ -73,6 +75,9 @@ css.textContent = `
 #armory .buy:disabled{background:#556;color:#99a;box-shadow:none;cursor:default}
 #armory .eq{background:#2a8ae0;color:#fff;box-shadow:0 3px 0 #155a9a}
 #armory .on{background:#3aa05a;color:#fff}
+#armory .btns{display:flex;flex-direction:column;gap:6px;flex:none}
+#armory .sell{background:#ffffff18;color:#ffe9b0;border:1.5px solid #ffe27a88!important;font-size:14px!important;padding:7px 12px!important}
+#armory .sell.ask{background:linear-gradient(#ff9a6a,#e05a3a);color:#fff;border-color:#fff8!important}
 #armory .note{font-size:13px;color:#cfc2b0;text-align:center;margin-top:6px}
 #armory .close{display:block;margin:12px auto 0;padding:10px 40px;border:2px solid #c9a227;border-radius:24px;background:transparent;color:#ffe27a;font-size:17px;cursor:pointer}
 #armorChip{position:fixed;left:14px;top:182px;z-index:50;padding:5px 12px;border:2px solid #c9a22799;border-radius:16px;background:#16204ad0;color:#fff;font:bold 13.5px 'Microsoft JhengHei',sans-serif;cursor:pointer}
@@ -94,7 +99,8 @@ function render(msg) {
     ${ARMORS.map(a => {
       const has = A.owned.includes(a.id), on = w === a.id;
       const btn = !has ? `<button class="buy" data-buy="${a.id}" ${g < a.price ? 'disabled' : ''}>💰 ${a.price}</button>`
-        : `<button class="${on ? 'on' : 'eq'}" data-eq="${a.id}">${on ? '✔ 穿著中' : '穿上'}</button>`;
+        : `<div class="btns"><button class="${on ? 'on' : 'eq'}" data-eq="${a.id}">${on ? '✔ 穿著中' : '穿上'}</button>`
+          + `<button class="sell${askSell === a.id ? ' ask' : ''}" data-sell="${a.id}">${askSell === a.id ? '確定賣出' : '賣回'} 💰 ${sellPrice(a)}</button></div>`;
       return `<div class="row${on ? ' worn' : ''}" data-row="${a.id}" style="--rc:${RANK_COLOR[a.rank]}"><img src="../模型/角色/${encodeURIComponent(a.img)}" alt=""><div class="t"><b>🛡 ${a.id}</b><span class="rank">${a.rank}</span><span class="stars">${'★'.repeat(a.stars)}</span><div class="lore">「${a.lore}」</div><div class="desc">${a.desc}</div></div>${btn}</div>`;
     }).join('')}
     <div class="note">${who.icon} 目前勇者：${who.name}${hasLook() ? '　穿上防具，外觀會跟著改變' : '　穿上防具會換上對應的星光外觀'}　・點「穿著中」可以脫下</div>
@@ -108,10 +114,20 @@ box.addEventListener('click', e => {
     G.addGold(-a.price); A.owned.push(a.id); saveA(); wear(a.id);
     render(`${a.id}……好！它跟你很配。已經幫你穿上了！`);
   }
-  if (b.dataset.eq) { wear(A.worn[cur()] === b.dataset.eq ? null : b.dataset.eq); render(); }
+  if (b.dataset.eq) { askSell = null; wear(A.worn[cur()] === b.dataset.eq ? null : b.dataset.eq); render(); }
+  if (b.dataset.sell) {
+    const a = byId(b.dataset.sell); if (!a || !A.owned.includes(a.id)) return;
+    const wearers = Object.keys(A.worn).filter(h => A.worn[h] === a.id);
+    if (askSell !== a.id) { askSell = a.id; return render(`真的要把「${a.id}」賣回給我嗎？我用 💰 ${sellPrice(a)} 收。${wearers.length ? '穿著它的勇者會換回原本的衣服。' : ''}想好了就再按一次「確定賣出」。`); }
+    askSell = null; A.owned = A.owned.filter(x => x !== a.id);
+    for (const h of wearers) if (h !== cur()) { delete A.worn[h]; H.S.armor[h] = 0; syncForm(h, null); }   // 其他勇者：直接脫下
+    if (wearers.includes(cur())) wear(null, true); else { saveA(); saveHeroes(); }
+    G.addGold(sellPrice(a)); renderChip(); toast(`💰 賣出「${a.id}」，+${sellPrice(a)} 金幣`);
+    render(`「${a.id}」我先掛回架子上。想穿的時候，再來買回去吧！`);
+  }
 });
 function open(focus, from) {
-  anchor = from || null; isOpen = true; render(); box.style.display = 'flex';
+  anchor = from || null; isOpen = true; askSell = null; render(); box.style.display = 'flex';
   const r = focus && box.querySelector(`[data-row="${focus}"]`); if (r) { r.classList.add('focus'); r.scrollIntoView({ block: 'center' }); }
 }
 function close() { isOpen = false; box.style.display = 'none'; }
