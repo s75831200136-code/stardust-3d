@@ -548,7 +548,7 @@ const GIRL = npc(-26, 52, 0xff8aaa, '迷路的小孩・小葵', () => {
 
 // 走失的雞
 const CHICKS = [];
-function spawnChicks() {
+function spawnChicks(silent = false) {
   for (const [x, z] of [[-44, 30], [26, 32], [-56, -18]]) {
     const g = new THREE.Group(), y = H(x, z); g.position.set(x, y, z);
     const b = new THREE.Mesh(new THREE.SphereGeometry(0.42, 12, 10), M(0xffffff)); b.scale.set(1, 0.9, 1.2); b.position.y = 0.45; g.add(b);
@@ -558,7 +558,7 @@ function spawnChicks() {
     g.traverse(o => o.castShadow = true); scene.add(g);
     CHICKS.push({ g, x, z, hx: x, hz: z, got: false, t: rnd() * 5, tx: x, tz: z });
   }
-  toast('🐔 雞跑到草原上了！');
+  if (!silent) toast('🐔 雞跑到草原上了！');
 }
 // 蘋果樹（可以搖）
 const APPLE_TREES = [];
@@ -600,7 +600,7 @@ function chest(x, z, kind, reward, opt = {}) {
   const C = { x, z, kind, reward, lid, g, glow, open: false, locked: !!opt.locked }; CHESTS.push(C); return C;
 }
 chest(8, 80, 'open', { gold: 40, text: '💰 40 金幣' });
-chest(-18, 26, 'open', { gold: 0, item: '晨露藥水 ×2', text: '🧪 晨露藥水 ×2' });
+chest(-18, 26, 'open', { gold: 0, pot: ['small', 2], text: '🧪 星露小藥水 ×2（放進背包了）' });
 chest(10, 28, 'open', { gold: 80, text: '💰 80 金幣' });
 chest(-62, -16, 'open', { gold: 100, text: '💰 100 金幣' });
 chest(ISLAND.x, ISLAND.z, 'hidden', { gold: 0, item: '晨露短劍', text: '⚔ 晨露短劍（攻擊 +6）' });
@@ -867,9 +867,27 @@ const BOSS = { lv: 12, x: ALTAR.x, z: ALTAR.z, g: null, a: 0, beaten: false, cd:
 const HERO = { lv: 1, exp: 0, gold: 0, beaten: 0, items: [], frag: 0, opened: 0 };
 // 草原進度存檔（2026-12-22）：擊敗數、守護者是否已打倒——中途回星落鎮或重新整理都還在
 const MEADOW_KEY = 'stardust3d-meadow';
-const saveMeadow = () => { try { localStorage.setItem(MEADOW_KEY, JSON.stringify({ beaten: HERO.beaten, boss: BOSS.beaten })); } catch {} };
+// 2026-12-23 補完整：寶箱、星紋碎片、任務進度、抓到的雞、拿到的道具、看過的路標也存（之前只存擊敗數，寶箱每次回來都能重開＝金幣可以無限刷）
+const meadowState = () => ({ beaten: HERO.beaten, boss: BOSS.beaten, frag: HERO.frag, chests: CHESTS.map((c, i) => c.open ? i : -1).filter(i => i >= 0), items: HERO.items,
+  q: { ...Q }, cg: CHICKS.map(c => c.got), seen: NPCS.filter(n => n.seen).map(n => n.name) });
+let lastMeadowSave = '';
+const saveMeadow = () => { try { const j = JSON.stringify(meadowState()); if (j !== lastMeadowSave) { localStorage.setItem(MEADOW_KEY, j); lastMeadowSave = j; } } catch {} };
+addEventListener('pagehide', saveMeadow); setInterval(saveMeadow, 1500);
 try { const d = JSON.parse(localStorage.getItem(MEADOW_KEY)) || {}; HERO.beaten = Math.max(0, d.beaten | 0);
   if (d.boss) { BOSS.beaten = true; setTimeout(() => { BARRIER.visible = false; if (EXIT_LABEL) EXIT_LABEL.visible = false; label('往風語森境（下一張地圖）', 0, H(0, -101) + 13, -101, '#ffe27a', 0.8); }, 0); } } catch {}
+function addPot(id, n) { try { const b = JSON.parse(localStorage.getItem('stardust3d-bag-v1')) || {}; b.pot ||= {}; b.pot[id] = (b.pot[id] || 0) + n; localStorage.setItem('stardust3d-bag-v1', JSON.stringify(b)); } catch {} }
+(function loadMeadow() {
+  let d; try { d = JSON.parse(localStorage.getItem(MEADOW_KEY)); } catch {} if (!d) return;
+  if (d.q) for (const k of Object.keys(Q)) if (k in d.q) Q[k] = d.q[k];
+  if (Q.hen === 'on') { spawnChicks(true); (d.cg || []).forEach((g, i) => { const C = CHICKS[i]; if (C && g) { C.got = true; C.g.visible = false; } }); }
+  if (Q.hen === 'done') unlockMillChest();
+  if (Q.fisher === 'done') { stonesUp = true; stoneLift = 1; }
+  if (Q.pin) PIN.visible = false;
+  (d.chests || []).forEach(i => { const C = CHESTS[i]; if (!C) return; C.open = true; C.locked = false; C.glow.intensity = 0; C.lid.rotation.x = -1.1; HERO.opened++; });
+  if (d.frag) { HERO.frag = 1; FRAG.visible = false; FRAG.userData.light.intensity = 0; }
+  HERO.items = d.items || [];
+  (d.seen || []).forEach(nm => { const n = NPCS.find(q => q.name === nm); if (n) n.seen = true; });
+})();
 const WALLET_KEY = 'stardust3d-progress-v1';   // 金幣和星落鎮共用（資料/背包.js 同一份）
 try { HERO.gold = Math.max(0, (JSON.parse(localStorage.getItem(WALLET_KEY)) || {}).gold | 0); } catch {}
 const saveGold = () => { try { const p = JSON.parse(localStorage.getItem(WALLET_KEY)) || {}; if (p.gold !== HERO.gold) { p.gold = HERO.gold; localStorage.setItem(WALLET_KEY, JSON.stringify(p)); } } catch {} };
@@ -1060,7 +1078,7 @@ function doAct() {
   if (n.kind === 'sign') { talk = { name: n.o.name, lines: n.o.lines, i: 0 }; showLine(); return; }
   if (n.kind === 'chest') {
     const C = n.o; if (C.open) return; if (C.locked) { toast('🔒 上鎖了……好像要鑰匙'); return; }
-    C.open = true; HERO.opened++; C.glow.intensity = 0; HERO.gold += C.reward.gold; if (C.reward.item) HERO.items.push(C.reward.item);
+    C.open = true; HERO.opened++; C.glow.intensity = 0; C.lid.rotation.x = -1.1; HERO.gold += C.reward.gold; if (C.reward.item) HERO.items.push(C.reward.item); if (C.reward.pot) addPot(...C.reward.pot); saveMeadow();
     toast(`${C.kind === 'hidden' ? '🌟 隱藏寶箱！' : ''}獲得 ${C.reward.text}`); hud(); return; }
   if (n.kind === 'tree') { const T = n.o; T.shake = 1;
     const a = T.apples.find(q => !q.userData.picked); if (!a) { toast('🍎 這棵樹的蘋果被摘光了'); return; }
