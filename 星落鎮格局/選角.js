@@ -499,6 +499,23 @@ function giveSword(s) {
   });
 }
 const _e = new THREE.Euler(), _qp = new THREE.Quaternion();
+// 有精神的待機（yi：「為什麼他們都很像在站著罰站一樣」）：在原本待機動作上疊加呼吸、身體慢慢轉、頭左右張望、手臂離開身體、雙腳打開
+const ALIVE = window.__ALIVE = { breath: 2, turn: 7, look: 14, chin: 4, arm: 12, leg: 5 };
+function aliveIdle(s, dt) {
+  s.aw = THREE.MathUtils.lerp(s.aw || 0, s.cur === 'idle' && !DEMO ? 1 : 0, Math.min(1, dt * 4));
+  if (s.aw < 0.01) return;
+  const t = clk.elapsedTime + (s.ph ??= Math.random() * 20), A = ALIVE, w = s.aw * Math.PI / 180;
+  s.ab ||= {}; const B = n => s.ab[n] !== undefined ? s.ab[n] : (s.ab[n] = (() => { let r = null; s.g.traverse(o => { if (!r && o.isBone && o.name === n) r = o; }); return r; })());
+  const rot = (n, x, y, z) => { const b = B(n); if (b) b.quaternion.multiply(_qp.setFromEuler(_e.set(x * w, y * w, z * w))); };
+  const br = Math.sin(t * 1.7);
+  rot('Spine02', -A.breath * br, 0, 0);
+  rot('Waist', 0, A.turn * Math.sin(t * 0.33), 0);
+  const look = Math.sin(t * 0.47) * 0.7 + Math.sin(t * 0.21 + 1) * 0.3;
+  rot('Head', A.chin + Math.sin(t * 0.6) * 2, A.look * look, Math.sin(t * 0.29) * 3);
+  if (!(window.__HPOSE || HALL_POSE)[s.h.id]) { rot('R_Upperarm', 0, 0, -(A.arm + br * 1.5)); }
+  rot('L_Upperarm', 0, 0, A.arm + br * 1.5);
+  rot('L_Thigh', 0, 0, A.leg); rot('R_Thigh', 0, 0, -A.leg);
+}
 function hallPose(s, dt) {   // 待機時把劍舉起來；揮劍時淡出
   const cfg = (window.__HPOSE || HALL_POSE)[s.h.id]; if (!cfg) return;
   s.pw = THREE.MathUtils.lerp(s.pw || 0, s.cur === 'idle' ? 1 : 0, Math.min(1, dt * 6));
@@ -769,7 +786,7 @@ function loop() {
   const t = clk.elapsedTime;
   const w = cv.clientWidth, hh = cv.clientHeight;
   if (cv.width !== Math.round(w * R.getPixelRatio()) || cv.height !== Math.round(hh * R.getPixelRatio())) R.setSize(w, hh, false);
-  for (const s of slots) if (s.mixer) { s.mixer.update(dt); straighten(s.g, s.g.children[0], s.h.id); hallPose(s, dt); if (s.hip && s.g) { s.g.updateMatrixWorld(true); const w = s.hip.getWorldPosition(new THREE.Vector3()); w.x = s.g.position.x; w.z = s.g.position.z; s.hip.position.copy(s.hip.parent.worldToLocal(w)); } }
+  for (const s of slots) if (s.mixer) { s.mixer.update(dt); straighten(s.g, s.g.children[0], s.h.id); hallPose(s, dt); aliveIdle(s, dt); if (s.hip && s.g) { s.g.updateMatrixWorld(true); const w = s.hip.getWorldPosition(new THREE.Vector3()); w.x = s.g.position.x; w.z = s.g.position.z; s.hip.position.copy(s.hip.parent.worldToLocal(w)); } }
   // 取景：勇者正面、置中在空白區，身高約佔空白區 82%
   const s = slots[sel], fa = freeArea(w, hh);
   cam.aspect = fa.w / fa.h; cam.setViewOffset(fa.w, fa.h, -fa.x, -fa.y, w, hh);
