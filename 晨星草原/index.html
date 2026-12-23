@@ -78,7 +78,8 @@ const cv = document.getElementById('c');
 const LITE = /[?&]lite/.test(location.search) || (!/[?&]hq/.test(location.search) && (navigator.maxTouchPoints > 1 || matchMedia('(pointer: coarse)').matches));
 window.__LITE = LITE;
 const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: !LITE || devicePixelRatio < 2, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(devicePixelRatio, LITE ? 1.25 : 1.5));
+const GFX_HQ = LITE && !/[?&]lite/.test(location.search) && localStorage.getItem('stardust3d-gfx') !== 'std';   // iPad 高畫質（2026-12-23，同星落鎮／森林）
+renderer.setPixelRatio(Math.min(devicePixelRatio, GFX_HQ ? 1.75 : LITE ? 1.25 : 1.5));
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = LITE ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap; renderer.outputColorSpace = THREE.SRGBColorSpace;
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(55, 1, 0.1, 310);   // 霧在 300 公尺全白，更遠的不用畫
@@ -316,7 +317,7 @@ const CLOUDS = [];
 // ════════ 光照：東方低角度朝陽，陰影跟著勇者 ════════
 scene.add(new THREE.HemisphereLight(0xc8d8ff, 0x6a5a4a, 1.05));
 const sun = new THREE.DirectionalLight(0xffcf9a, 2.7); sun.castShadow = true;
-sun.shadow.mapSize.set(LITE ? 1024 : 2048, LITE ? 1024 : 2048); Object.assign(sun.shadow.camera, { left: -60, right: 60, top: 60, bottom: -60, near: 1, far: 240 }); sun.shadow.bias = -0.0006;
+sun.shadow.mapSize.set(LITE && !GFX_HQ ? 1024 : 2048, LITE && !GFX_HQ ? 1024 : 2048); Object.assign(sun.shadow.camera, { left: -60, right: 60, top: 60, bottom: -60, near: 1, far: 240 }); sun.shadow.bias = -0.0006;
 scene.add(sun, sun.target);
 const fill = new THREE.DirectionalLight(0xa8c0ff, 0.7); fill.position.set(-60, 40, -30); scene.add(fill);
 const SUN_OFF = new THREE.Vector3(80, 46, 22);
@@ -612,10 +613,10 @@ chest(94, -92, 'hidden', { gold: 0, item: '晨星之盾', text: '🛡 晨星之�
 function unlockMillChest() { MILL_CHEST.locked = false; }
 // ── 2026-12-23 晨星草原補齊（四）：4 個新寶箱（索引接在後面，舊存檔不受影響）──
 const nearFree = (x, z, pad = 1.5) => { for (let r = 0; r <= 14; r++) for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2 + r, px = x + Math.sin(a) * r, pz = z + Math.cos(a) * r; if (freeSpot(px, pz, pad)) return [px, pz]; } return [x, z]; };
-const ARCH_CHEST = chest(RUINS.x + 3.2, RUINS.z + 3.2, 'hidden', { gold: 120, mats: [['遺跡星紋片', 2]], text: '📜 遺跡星紋片 ×2、💰 120 金幣' }, { locked: true });   // 考古學家：放回 3 塊符文石
-const RANGER_CHEST = chest(...nearFree(HILL.x - 4, HILL.z + 5, 1.2), 'hidden', { gold: 0, mats: [['星語羽', 1], ['嵐心晶片', 1], ['強化石', 2]], text: '🪶 星語羽、💠 嵐心晶片、🪨 強化石 ×2' }, { locked: true });   // 護林人：點亮 3 條樹根
-const FLOWER_CHEST = chest(...nearFree(FLOWERS.x - 10, FLOWERS.z - 12, 1.2), 'hidden', { gold: 0, mats: [['星塵幻粉', 2]], pot: ['small', 2], text: '✨ 星塵幻粉 ×2、🧪 星露小藥水 ×2' }, { locked: true });   // 花色謎題
-const FALLS_CHEST = chest(...nearFree(POOL.x + 10, POOL.z - 2, 1.2), 'open', { gold: 80, mats: [['霧海珍珠', 2]], text: '🫧 霧海珍珠 ×2、💰 80 金幣' });   // 瀑布旁岩石後面
+const ARCH_CHEST = chest(RUINS.x + 3.2, RUINS.z + 3.2, 'hidden', { gold: 0, mats: [['遺跡星紋片', 1], ['霧嶺鐵砂', 2]], text: '📜 遺跡星紋片 ×1、霧嶺鐵砂 ×2（放進材料背包）' }, { locked: true });   // 考古學家：放回 3 塊符文石
+const RANGER_CHEST = chest(...nearFree(HILL.x - 4, HILL.z + 5, 1.2), 'hidden', { gold: 0, mats: [['嵐心晶片', 1], ['強化石', 2]], text: '💠 嵐心晶片 ×1、🪨 強化石 ×2（放進材料背包）' }, { locked: true });   // 護林人：點亮 3 條樹根
+const FLOWER_CHEST = chest(...nearFree(FLOWERS.x - 10, FLOWERS.z - 12, 1.2), 'hidden', { gold: 0, mats: [['星塵幻粉', 1]], pot: ['small', 2], text: '✨ 星塵幻粉 ×1、🧪 星露小藥水 ×2' }, { locked: true });   // 花色謎題
+const FALLS_CHEST = chest(...nearFree(POOL.x + 10, POOL.z - 2, 1.2), 'open', { gold: 0, mats: [['霧海珍珠', 1]], text: '🫧 霧海珍珠 ×1（放進材料背包）' });   // 瀑布旁岩石後面
 const TOTAL_CHESTS = CHESTS.length;
 // 星紋碎片（瀑布後面）
 const FRAG = new THREE.Group();
@@ -1942,7 +1943,7 @@ addEventListener('resize', resize); resize();
 const clock = new THREE.Clock(); let bob = 0, camBoost = 0; const VEL = { x: 0, z: 0 };
 const camRight = () => [Math.cos(camYaw), -Math.sin(camYaw)];
 // 自動畫質：每 1.5 秒看一次順不順，卡就降解析度、順就慢慢升回來（電腦、手機都適用）
-const AQ = window.__AQ = { acc: 0, n: 0, pr: renderer.getPixelRatio(), max: renderer.getPixelRatio(), min: 0.6 };
+const AQ = window.__AQ = { acc: 0, n: 0, pr: renderer.getPixelRatio(), max: GFX_HQ ? Math.min(devicePixelRatio, 2) : renderer.getPixelRatio(), min: GFX_HQ ? 0.9 : 0.6 };
 function autoQuality(raw) {
   if (raw > 0.25 || document.hidden) return;   // 切到背景造成的長停頓不算
   AQ.acc += raw; AQ.n++; if (AQ.acc < 1.5) return;
