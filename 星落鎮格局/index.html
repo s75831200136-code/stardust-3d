@@ -2750,6 +2750,7 @@ function tick() {
     const w = h.getWorldPosition(new THREE.Vector3()); w.x = hero.position.x; w.z = hero.position.z;
     h.position.copy(h.parent.worldToLocal(w)); h.updateMatrixWorld(true);
   }
+  if (P.y > 4) { const e = HALF - 1.8; P.x = Math.max(-e, P.x); P.z = Math.max(-e, Math.min(e, P.z)); }   // 2026-12-25：在城牆巡邏道上（高 7 公尺）只擋住，不算走出城門（原本靠外側走會突然被傳到迷霧森林）
   // 城門外：先擋回來
   if (MIR && (Math.abs(P.z) > HALF - 1.5 || P.x < -(HALF - 1.5))) { P.x = Math.max(-(HALF - 3), P.x); P.z = Math.max(-(HALF - 3), Math.min(HALF - 3, P.z)); window.__MIRGATE?.(); }   // 倒影的城門外面什麼都沒有
   if (P.z < -(HALF - 1.5)) { P.z = -(HALF - 3); if (!window.__toMeadow) { window.__toMeadow = 1; window.__GO ? window.__GO('../晨星草原/', 'meadow') : (location.href = '../晨星草原/'); } }

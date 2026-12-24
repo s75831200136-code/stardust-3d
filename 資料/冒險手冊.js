@@ -169,7 +169,7 @@ const CSS = `
 #gbook .gbar button{font:bold 15px "Microsoft JhengHei",sans-serif;border:2px solid #ffe27a;border-radius:14px;padding:6px 14px;cursor:pointer;background:#c53030;color:#fff}
 #gbook iframe{flex:1;width:100%;border:0;background:#faf7f2}
 @media (max-height:520px){#gbook .gbar{padding:3px 10px;font-size:14px}#gbook .gbar button{padding:3px 12px;font-size:14px}}
-#book .x{font:bold 16px inherit;border:none;border-radius:14px;padding:7px 14px;cursor:pointer;background:#1a3a5c;color:#fff}
+#book .x{font:bold 18px inherit;border:none;border-radius:14px;padding:7px 14px;min-width:46px;min-height:44px;cursor:pointer;background:#1a3a5c;color:#fff}
 #book .bd{flex:1;overflow:auto;padding:12px 14px}
 #book .sum{font-size:15px;margin-bottom:8px;color:#6a4a20}
 #book .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
