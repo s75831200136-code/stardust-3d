@@ -4,6 +4,7 @@
 // 選角存檔用獨立 key（stardust3d-heroes-v1），不碰正式存檔
 // 之後在勇者之泉、H 鍵、左上角名牌都能回到殿堂換人
 // 依賴主程式 window.__G：scene、P、ground、BOXES、CIRCS、TICKS、ACTS、toast、DUMMIES、wearOutfit、setAttack、getGold
+import { skillsOf } from '../資料/勇者必殺.js';   // 每位勇者三招必殺的名稱
 import * as THREE from 'three';
 import { GLTFLoader } from '../模型/three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from '../模型/three/examples/jsm/libs/meshopt_decoder.module.js';
@@ -21,37 +22,37 @@ const HEROES = [
     hp: 100, atk: 100, def: 100, spd: 100, atkType: '揮劍・近戰',
     story: '星落鎮長大的孤兒，武器店鐵叔把他養大。星星墜落那晚，他在勇者之泉撿到一塊會發光的劍柄。',
     skills: ['星焰斬：向前揮劍，近距離扇形攻擊', '沒有短板，最適合第一次冒險', '外觀會隨等級進化（5 套），Q 鍵切換已解鎖的形態'],
-    battle: '【連擊】連續答對，每題傷害越來越高', explore: '揮劍斬開荊棘、劈開有裂痕的石頭', ult: '星落斬',
+    battle: '【連擊】連續答對，每題傷害越來越高', explore: '揮劍斬開荊棘、劈開有裂痕的石頭', ult: '裂天斬',
     act: { clip: 'slash', delay: 380, end: 1600, melee: { r: 3, a: 1.2 } } },   // end：動作檔 6.6 秒，1.6 秒收招（2026-12-23）
   { id: 'mage', name: '星辰法師・瑠星', role: '遠程範圍', icon: '🔮', color: '#7a4ad8', f: '星辰法師_動作',
     hp: 70, atk: 140, def: 55, spd: 90, atkType: '施法・遠程',
     story: '秘笈書庫墨老的徒弟，每天晚上數星星。星核碎掉時，他是第一個發現天上少了星星的人。',
     skills: ['星光彈：自動瞄準前方 16 公尺內的敵人', '攻擊力全隊最高', '血量與防禦最低，被近身很危險'],
-    battle: '【星光提示】每場一次，刪掉 2 個錯的選項', explore: '星杖照亮古代符文；隱藏寶箱的閃光看得更遠', ult: '流星雨',
+    battle: '【星光提示】每場一次，刪掉 2 個錯的選項', explore: '星杖照亮古代符文；隱藏寶箱的閃光看得更遠', ult: '霜星隕落',
     act: { clip: 'cast_a_spell', delay: 650, bolt: { color: 0x7ce8ff, speed: 26, life: 0.75 } } },
   { id: 'knight', name: '鋼盾騎士・雷恩', role: '坦克', icon: '🛡️', color: '#5f7d99', f: '鋼盾騎士_動作',
     hp: 150, atk: 80, def: 160, spd: 75, atkType: '重劈・近戰',
     story: '星落鎮守衛隊最年輕的騎士。星星墜落那晚，他一個人守住城門到天亮。',
     skills: ['盾錘重擊：出手較慢但範圍大', 'HP 與防禦全隊最高'],
-    battle: '【鋼鐵守護】答錯時受到的傷害減半（最適合剛開始玩）', explore: '推得動大石頭、擋住落石', ult: '星盾衝鋒',
+    battle: '【鋼鐵守護】答錯時受到的傷害減半（最適合剛開始玩）', explore: '推得動大石頭、擋住落石', ult: '冰山盾擊',
     act: { clip: 'chop', delay: 1250, end: 1800, melee: { r: 3.2, a: 1.3 } } },
   { id: 'assassin', name: '月影刺客・夜', role: '爆擊', icon: '🗡️', color: '#6a3a8a', f: '月影刺客_動作',
     hp: 75, atk: 115, def: 60, spd: 140, atkType: '連打・近戰',
     story: '身世是謎。只知道稀有商人夜鴉叫他「孩子」；他好像知道深淵惡魔的秘密。',
     skills: ['月影雙刃：一次攻擊連打兩下', '爆擊率 30%，爆擊傷害 ×2', '移動速度全隊最快'],
-    battle: '【月影閃避】每場可以躲開一次攻擊', explore: '潛行：魔物比較晚發現他；看得到別人看不到的暗道', ult: '月影瞬殺',
+    battle: '【月影閃避】每場可以躲開一次攻擊', explore: '潛行：魔物比較晚發現他；看得到別人看不到的暗道', ult: '寒月一閃',
     act: { clip: 'box_02', delay: 350, end: 1500, hits: [350, 750], crit: 0.3, melee: { r: 2.6, a: 1.0 } } },
   { id: 'archer', name: '疾風弓手・颯', role: '遠程單體', icon: '🏹', color: '#2a8a5a', f: '疾風弓手_動作',
     hp: 85, atk: 105, def: 70, spd: 120, atkType: '射擊・遠程',
     story: '晨星草原獵人的孩子，跟風一起長大，百步外射得中一顆蘋果。',
     skills: ['疾風箭：射程最遠（22 公尺）、飛得最快', '自動瞄準前方的敵人', '速度快，適合邊跑邊打'],
-    battle: '【先發制人】先攻時第一題傷害 ×2', explore: '射遠處的開關、鈴鐺、樹上的蘋果；跑步最快', ult: '疾風千箭',
+    battle: '【先發制人】先攻時第一題傷害 ×2', explore: '射遠處的開關、鈴鐺、樹上的蘋果；跑步最快', ult: '冰羽狙擊',
     act: { clip: 'shoot', from: 5.0, delay: 700, end: 1300, bolt: { color: 0x9cf58a, speed: 40, life: 0.6, arrow: true } } },
   { id: 'berserker', name: '狂焰鬥士・焰牙', role: '高攻', icon: '🪓', color: '#c53030', f: '狂焰鬥士_動作',
     hp: 130, atk: 150, def: 80, spd: 85, atkType: '重劈・近戰',
     story: '來自熔火深淵邊的火焰部落，部落的聖火被深淵惡魔偷走，他發誓要搶回來。',
     skills: ['烈焰雙斧：攻擊範圍最大的近戰', '攻擊力與法師並列最高'],
-    battle: '【越戰越勇】血量越低，攻擊越高', explore: '燒掉擋路的藤蔓、點燃熄滅的火把', ult: '爆炎雙斬',
+    battle: '【越戰越勇】血量越低，攻擊越高', explore: '燒掉擋路的藤蔓、點燃熄滅的火把', ult: '冰河劈山',
     act: { clip: 'chop', delay: 1250, end: 1800, melee: { r: 3.6, a: 1.6 } } },
 ];
 // 模型原本的正面方向：劍士（舊模型）朝 -Z＝'N'；Tripo 新做的 5 位朝 +X＝'E'
@@ -697,7 +698,7 @@ function render() {
     <h4>形態</h4><div class="forms">${FORMS[h.id].map((fm, i) => { const ok = fm.f && isOpen(h, fm), now = ok && i === formIdx(h);
       return `<div class="fm ${ok ? 'ok' : ''} ${now ? 'now' : ''} ${fm.main ? '' : 'sub'}">${fm.f ? `<button class="demo" data-d="${i}" title="看這個形態的招式">▶</button>` : ''}${fm.f && i ? `<button class="demo cineB" data-c="${i}" title="看變身動畫">🎬</button>` : ''}<b>${now ? '★ ' : ok ? '✔ ' : !fm.f ? '🛠 ' : '🔒 '}${fm.main || fm.name}</b>${fm.main ? fm.name + '<br>' : ''}${!fm.f ? '製作中' : ok ? (now ? '穿著中' : '已解鎖') : canTry(h, i) ? (p.lv >= fm.lv ? `<button class="evo" data-f="${i}">⚔ 進化試煉</button>` : `Lv ${fm.lv} 可挑戰`) : `Lv ${fm.lv}＋試煉`}</div>`; }).join('')}</div>
     <h4>勇者能力</h4><div class="abil">
-      <div><i>⚔ 答題戰鬥</i>${h.battle}</div><div><i>🧭 探索</i>${h.explore}</div><div><i>💥 必殺技</i>${h.ult}</div>
+      <div><i>⚔ 答題戰鬥</i>${h.battle}</div><div><i>🧭 探索</i>${h.explore}</div><div><i>💥 必殺技</i>${skillsOf(h.id).map(k => k.name.split('・').pop()).join('／')}</div>
       <small>※ 答題、探索、必殺能力在戰鬥系統上線後生效</small></div>
     <h4>野外招式與特性</h4><ul>${h.skills.map(t => `<li>${t}</li>`).join('')}</ul>
     <button class="go">${isCur && inGame ? '✔ 繼續使用' : `▶ 以「${h.name}」進入世界`}</button>
@@ -718,7 +719,7 @@ function codexHTML() {
   let got = 0, all = 0, rows = '';
   for (const h of HEROES) { const p = prog(h.id); rows += `<tr><th class="hd">${h.icon} ${h.name}<small>Lv ${p.lv}</small></th>`;
     FORMS[h.id].forEach((fm, i) => { all++; const ok = fm.f && isOpen(h, fm), now = ok && S.cur === h.id && i === formIdx(h), mv = FORM_MOVES[h.id]?.[i + 1]; if (ok) got++;
-      const t = n => MOVE_TITLE[n] || n, moves = mv ? `<div class="mv">⚔ ${t(mv[0])}<br><i>✨ ${t(mv[1])}</i></div>` : `<div class="mv"><i>✨ ${h.ult}</i></div>`;
+      const t = n => MOVE_TITLE[n] || n, moves = mv ? `<div class="mv">⚔ ${t(mv[0])}<br><i>✨ ${t(mv[1])}</i></div>` : `<div class="mv"><i>✨ ${skillsOf(h.id)[0].name.split('・').pop()}</i></div>`;
       const tr = !ok && canTry(h, i), st = !fm.f ? '🛠 製作中' : ok ? (now ? '★ 穿著中' : '✔ 已收集') : tr ? (p.lv >= fm.lv ? '⚔ 可以挑戰進化試煉！' : `Lv ${fm.lv} 可挑戰`) : `🔒 Lv ${fm.lv}＋進化試煉`;
       rows += `<td class="t${i + 1} ${ok ? '' : 'lock'} ${tr ? 'try' : ''} ${now ? 'now' : ''}" data-h="${h.id}" data-i="${i}"><b>${fm.name}</b>${moves}<div class="st">${st}</div></td>`; });
     rows += '</tr>'; }

@@ -6,6 +6,7 @@ import { picHTML } from '../資料/題圖.js';
 import QE from '../資料/出題引擎.js';
 import GEN from '../資料/題目產生器.js';   // 數學題無限產生（挑戰題、補題）
 import STAGE from './戰鬥舞台3D.js';
+import { skillsOf, showName } from '../資料/勇者必殺.js';
 import { workOut, WS_CSS } from '../資料/直式步驟.js';   // 答錯時：直式一步一步算
 import { ST, MON_AIL, BOSS_AIL, AIL_RATE, WEAK, STRONG, STRONG_MUL } from '../資料/戰鬥狀態.js';   // 10 種戰鬥狀態
 import { wornArmor } from '../資料/防具資料.js';
@@ -24,11 +25,7 @@ const LION_KIND_VID = Object.fromEntries(Object.entries(KIND_NAME).filter(([k]) 
 // 主題怪：一場裡有一半題目出自己的科目（舊版：今日怪物 數理／詩詞／語言）
 const THEME = { 裂晶算獸: ['math'], 墨焰詩魄: ['chinese', 'poetry'], 幻音翼龍: ['english'], 星粉蛾: ['english'], 麥田影貓: ['math'], 符紋石偶: ['chinese', 'poetry'], 風鈴蛾: ['english'], 峭壁山羊: ['math'], 嵐石獸: ['chinese', 'poetry'], 石紋甲蟲: ['math'], 遺跡幽燈: ['english'], 古像守衛: ['chinese', 'poetry'], 星盤蝸牛: ['math'], 壁畫狐: ['chinese', 'poetry'], 陶罐精: ['math'], 星角鹿: ['english'] };   // 旋風蝠、星砂蜥蜴：什麼科目都出
 // 必殺三招（舊版數值）
-const SKILLS = [
-  { name: '星痕・裂天斬', sub: '一道劍光，劈開夜空', tag: '💥 一擊最痛・❄️ 凍僵', mult: 3.8 },
-  { name: '曜夜・千刃嵐', sub: '千把光刃，如暴雨落下', tag: '⚔ 五連擊・💔 破甲', mult: 3.1, hits: 5 },
-  { name: '蒼焰・龍息破', sub: '蒼藍火焰，化作龍形', tag: '🔥 之後再燒 2 回合', mult: 2.6, burn: 0.55 }
-];
+let SKILLS = skillsOf(curHero().id);   // 每位勇者自己的三招，名稱和數值都在 資料/勇者必殺.js
 const SUBJ = { math: '數學', chinese: '國語', english: '英文', poetry: '古詩' };
 const OPT = ['①', '②', '③', '④', '⑤'];
 
@@ -614,7 +611,7 @@ async function run({ type, lv, lv0, boss = false, first = false, why = '', rewar
     return () => { const crit = Math.random() < MD.crit;   // 爆擊
       const dmg = Math.round(baseAtk() * MD.atk * mult * stOut() / hits * (0.92 + Math.random() * 0.16) * (crit ? 1.5 : 1)); B.hp -= dmg; SFX.hit(); pop('mon', (crit ? '💥爆擊 ' : '') + '-' + dmg, crit ? '#ff9a3a' : color); drawBars(); };
   }
-  async function heroHit(mult) { const tier = B.combo >= 8 ? 3 : B.combo >= 5 ? 2 : 1; await STAGE.slash(dealer(mult, tier), tier);   // 連擊越高刀數越多（總傷害不變，分成幾下）
+  async function heroHit(mult) { const tier = B.combo >= 8 ? 3 : B.combo >= 5 ? 2 : 1; showName(STAGE.attackName()); await STAGE.slash(dealer(mult, tier), tier);   // 連擊越高刀數越多（總傷害不變，分成幾下）
     if (B.st.h.freeze) { delete B.st.h.freeze; drawBars(); } }   // 凍僵：用掉一次
   // 魔物攻擊：答錯＝正面攻擊；counter＝答對後魔物還活著的「反擊」（每回合魔物都會出手一次，傷害一半、不累積怒氣）
   async function monHit(counter = false) {
@@ -711,14 +708,14 @@ async function run({ type, lv, lv0, boss = false, first = false, why = '', rewar
   }
   async function ult() {
     const pick = await new Promise(res => {
-      const fu = STAGE.formUltName?.(); PANEL.innerHTML = `<div class="bt-q">✨ 選擇必殺技${fu ? `<br><small style="font-size:16px;color:#ffe27a">這個形態的必殺技：${fu}（效果照你選的招式）</small>` : ''}</div><div class="bt-skills">${SKILLS.map((s, i) => `<button data-s="${i}">${s.name}<small>${s.sub}</small><em class="bt-sk-tag">${s.tag}</em></button>`).join('')}</div>
+      SKILLS = skillsOf(curHero().id); const fu = STAGE.formUltName?.(); PANEL.innerHTML = `<div class="bt-q">✨ 選擇必殺技${fu ? `<br><small style="font-size:16px;color:#ffe27a">形態加成：最後再補一記「${fu}」</small>` : ''}</div><div class="bt-skills">${SKILLS.map((s, i) => `<button data-s="${i}">${s.name}<small>${s.sub}</small><em class="bt-sk-tag">${s.tag}</em></button>`).join('')}</div>
         <div class="bt-row"><button class="bt-run" data-back>↩ 先不用，回去答題</button></div>`;
       PANEL.querySelectorAll('[data-s]').forEach(b => b.onclick = () => res(SKILLS[+b.dataset.s]));
       PANEL.querySelector('[data-back]').onclick = () => res(null);
     });
     if (!pick) return;   // 先不用：能量保留，回到同一題
     B.energy = 0; B.ultUsed = true; drawBars();
-    const fu2 = STAGE.formUltName?.(); PANEL.innerHTML = `<div class="bt-q" style="text-align:center;color:#9ae8ff">✨ ${fu2 ? fu2 + '・' + pick.name.split('・').pop() : pick.name}！<br><small style="font-size:16px;color:#dfe8ff">${pick.sub}</small></div>`;
+    PANEL.innerHTML = `<div class="bt-q" style="text-align:center;color:#9ae8ff">✨ ${pick.name}！<br><small style="font-size:16px;color:#dfe8ff">${pick.sub}</small></div>`;
     await STAGE.skill(SKILLS.indexOf(pick), dealer(pick.mult, pick.hits || 1, '#9ae8ff'), pick.hits || 1); if (pick.burn) B.burn = 2; { const si = SKILLS.indexOf(pick); if (si === 0) addSt('m', 'freeze', 3); if (si === 1) addSt('m', 'brk', 2); } await checkPhase();
   }
 

@@ -253,7 +253,7 @@ const hero = new THREE.Group(); scene.add(hero);
 const cape = makeCape(hero, { height: 2.4 });   // 已拿到的試煉披風，塔裡也穿著
 let heroMix = null, heroClips = {}, heroAct = null, heroFile = '';
 function curHeroInfo() {
-  const H = window.__HEROSEL; if (!H) return { f: '勇者_動作', front: 'N', id: 'sword', name: '勇者', ult: '星落斬', act: { clip: 'slash' } };
+  const H = window.__HEROSEL; if (!H) return { f: '勇者_動作', front: 'N', id: 'sword', name: '勇者', ult: '裂天斬', act: { clip: 'slash' } };
   const id = H.S.cur, h = H.HEROES.find(x => x.id === id), lv = (H.S.lv[id] || { lv: 1 }).lv;
   const ok = H.FORMS[id].map((fm, i) => ({ fm, i })).filter(o => o.fm.f && lv >= o.fm.lv).map(o => o.i);
   const fi = ok.includes(H.S.form[id]) ? H.S.form[id] : ok[ok.length - 1] ?? 0;
@@ -532,7 +532,7 @@ async function guardAttack(hit) {
 }
 async function ultimate(info, B, bars) {
   B.ult = true; B.en = 0; bars(); PN.style.display = 'none';
-  await say(`✨ ${info.ult || '星落斬'}！`, '', 1100);
+  await say(`✨ ${info.ult || '裂天斬'}！`, '', 1100);
   heroPlay(info.act?.clip || 'slash', true);
   const col = TIER(1).glow;
   for (let i = 0; i < 7; i++) {                              // 星光從天窗墜落

@@ -2,6 +2,7 @@
 // 魔物目前用舊版待機動畫圖（立體看板），星焰獅王用 3D 模型；之後有 Tripo 魔物模型就換掉
 import * as THREE from 'three';
 import { applyLook } from '../資料/形態換色.js';
+import { loadSpecials, playSpecial, attackName } from '../資料/勇者必殺.js';
 import { formTier } from '../資料/勇者能力.js';   // 目前穿第幾階形態（形態專屬招式用）   // 其他勇者第 2、4 階換色外觀（2026-12-23）
 import { GLTFLoader } from '../模型/three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from '../模型/three/examples/jsm/libs/meshopt_decoder.module.js';
@@ -466,6 +467,12 @@ function monClips(cl) { const o = {}; for (const c of cl || []) for (const [k, r
 function monClip(k) { const U = mon?.userData, a = U?.acts?.[k]; if (!a || U.oneT > 1e8) return; a.reset(); a.setEffectiveWeight(1); a.fadeIn(0.08).play(); U.oneT = k === 'die' ? 1e9 : a.getClip().duration * 0.9; U.oneA = a; }
 const clone = gl => gl;   // 同一時間只有一場戰鬥，直接重複使用同一份模型
 
+// 6 位勇者各自的 3 招必殺（2026-12-24）：演出都在 資料/勇者必殺.js，這裡只把舞台的工具交過去
+const SP = { attachClip, loadChar: f => loadChar(f), fxSprite, fxPlane, get scene() { return scene; }, get FX() { return FX; }, tween, wait: ms => wait(ms), fly, spark, ring: flashRing, flash: screenFlash, center: (o, u) => center(o, u), monFront, glow: glowBall, sfx, play, playForm,
+  hero: () => hero, mon: () => mon, anim: () => heroAnim, get HX() { return HX; }, dash: d => dashFX(hero, d), hurt: p => hurt(mon, 1, p), stop: ms => hitStop(ms), knock: d => knock(d, 0.3), burn: () => STAGE.burn(), ult: () => sfx('必殺'),
+  shake: v => { shake = Math.max(shake, v); }, cam: (aim, push) => { camAim = aim; if (push != null) camPush = push; },
+  dim() { const d = document.createElement('div'), r = cv.getBoundingClientRect(); d.style.cssText = `position:fixed;pointer-events:none;opacity:0;transition:opacity .3s;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;background:radial-gradient(ellipse at 30% 55%,transparent 25%,rgba(4,6,24,.72) 75%)`;
+    cv.after(d); requestAnimationFrame(() => d.style.opacity = '1'); return { close() { d.style.opacity = '0'; setTimeout(() => d.remove(), 400); } }; } };
 async function makeHero() {
   heroAnim?.mixer.stopAllAction();   // 上一場的動作停掉（模型是同一份）
   const files = ['勇者_動作', '勇者_晨星騎士鎧_動作'];
@@ -485,6 +492,7 @@ async function makeHero() {
     ex.animations.forEach(c => { if (!act[c.name] && c.tracks.every(t => bones.has(t.name.split('.')[0]))) act[c.name] = mixer.clipAction(c); }); } catch {}
   // 形態專屬招式動作（2026-12-23）：普攻 act.form、必殺 act.formUlt（第 1、2 階骨架＝基本模型，3、4 階＝進階模型，5 階＝天璇模型）
   FS = formSkill(); fsLoad(fsKey('atk')); fsLoad(fsKey('ult')); for (const [key, S] of [['form', FS?.skill], ['formUlt', FS?.ult]]) if (S?.glb) try { const a = attachClip(await loadChar('../形態技能/' + S.glb), gl.scene, mixer); if (a) act[key] = a; } catch {}
+  loadSpecials(SP, LOOK.id || 'sword', f, gl.scene, mixer, act);   // 背景載入，不擋戰鬥開始
   window.__FSOK = { kind: FS?.skill?.kind, form: !!act.form, ult: !!act.formUlt };   // 測試用：形態動作有沒有套上
   let hip = null; gl.scene.traverse(o => { if (!hip && o.isBone && /hip|pelvis/i.test(o.name)) hip = o; });   // 動畫自帶根位移（Hip），每幀釘回原地
   const peak = act.slash ? attackPeak(gl.scene, act.slash) : null;
@@ -843,7 +851,9 @@ const STAGE = {
   },
   // 必殺技：0＝裂天斬（巨大劍氣）、1＝千刃嵐（五把光刃連擊）、2＝龍息破（蒼焰洪流＋灼燒）
   formUltName() { return FS?.ult?.name || null; },   // 形態必殺技名稱（戰鬥.js 選招畫面顯示）
+  attackName() { return attackName(LOOK.id, FS?.skill?.glb); },   // 一般攻擊的招式名稱
   async skill(i, onHit, hits = 1) {
+    if (await playSpecial(SP, LOOK.id || 'sword', i, onHit, hits, FS?.ult)) return;   // 每位勇者自己的必殺（動作還沒載好才往下走舊演出）
     if (FS?.ult && await formUlt(i, onHit, hits)) return;   // 形態必殺技（法師第 2～5 階…）
     // ── 施法蓄力（2026-12-22 yi：「招式要有一段施法時間」）：約 1.3 秒 ──
     // 畫面變暗 → 腳下魔法陣展開旋轉 → 武器高舉、身體浮起 → 四周光點被吸進勇者 → 鏡頭慢慢推近 → 慢動作一閃 → 揮出爆發
