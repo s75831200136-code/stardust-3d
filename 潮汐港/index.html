@@ -544,7 +544,7 @@ sign(50, -25, '📜 燈塔岬的牌子', ['「往上走就是潮汐燈塔。晚�
 
 // ════════ 居民 ════════
 const NPCS = [];
-const Q = { cargo: 'none', cargoN: 0, light: 'none', lightN: 0, cat: 'none', catN: 0, chart: 'none', chartN: 0, bell: false, sail: 0, vDay: '', fish: {} };   // 支線狀態
+const Q = { cargo: 'none', cargoN: 0, light: 'none', lightN: 0, cat: 'none', catN: 0, chart: 'none', chartN: 0, bell: false, sail: 0, vDay: '', fish: {}, fDay: '', fGold: 0, fishAll: false, fTold: false, lDay: '', cDay: '', bellN: 0, chartC: 0, met: 0 };   // 支線狀態
 function npc(x, z, color, name, talk, face = 0, hat = null) {
   const y = ground(x, z), g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = face;
   g.add(villager({ color, name, hat }));
@@ -886,7 +886,8 @@ window.__MF = MF;   // debug 2026-12-24：下面一般 <script> 的小鳥叫聲�
 // ════════ 居民（v320）：8 位，Tripo 模型走近 48 公尺才載入；支線對話由 h11 掛在 QT 上 ════════
 const QT = {};   // QT.名字 = () => 支線對話（回傳 null 就說平常的話）
 const chat = (id, sets) => { let i = 0; return () => { const q = QT[id]?.(); if (q) return q; const s = sets[i % sets.length]; i++; return s; }; };
-//@@SHOP@@
+const shopCtx = { HERO, hud, save: saveValley, toast, pause: v => { paused = v; } };
+const shopOf = kind => () => { import('./商店.js').then(m => m.openShop(kind, shopCtx)).catch(e => { console.warn('商店載入失敗', e); toast('店門打不開……等一下再試試'); }); };
 const HAIQ = npc(4.5, -20.6, 0x2a5a9a, '港務長・海晴', chat('master', [
   ['歡迎來到潮汐港！我是港務長海晴。', '每一艘船要進港、要出港，都要先跟我說一聲。', '這裡沒有魔物，可以放心到處逛。'],
   ['海的那一邊，還有好多好多地方。', '最近每個王國都派船來，大家都在找<b>星核碎片</b>的線索。'],
@@ -915,6 +916,30 @@ const ENVOY = npc(24.6, -5, 0x9ad0f0, '雪國使者・霜羽', chat('chart', [
   ['三個王國都想找到掉進海裡的那一塊星核。', '可是大家手上的線索都只有一點點，誰也不肯先說出來。']]), -Q90);
 for (const [n, f, h] of [[HAIQ, '港務長海晴', 2.4], [KEEP, '燈塔守阿光', 2.5], [TRADER, '交易商巴魯', 2.6], [INNK, '旅店橘嬸', 2.4], [FISHER, '漁翁竿爺', 2.3], [CAPT, '船長老鬍子', 2.7], [BOBO, '小水手波波', 1.9], [ENVOY, '雪國使者霜羽', 2.4]])
   lazyNpcModel(n, '村民_' + f, { h, load: loadChar, fade: nearFade });
+// ════════ v321 商店、釣魚；v322 支線、航海、隱藏、小發現 ════════
+const bitN = (n, m) => { let c = 0; for (let i = 0; i < m; i++) if ((n | 0) & (1 << i)) c++; return c; };
+const chord = fs => fs.forEach((f, i) => MF.tone(f, f, 0.35, 'triangle', 0.05, i * 0.15));
+const gameCtx = { tone: MF.tone, pause: v => { paused = v; } };
+const openGame = (file, fn) => import(file).then(fn).catch(e => { console.warn('小遊戲載入失敗', e); toast('現在打不開……等一下再試試'); });
+const pay = (gold, exp) => { HERO.gold += gold; const up = exp ? gainExp(exp) : false; hud(); saveValley(); return `💰 +${gold}${exp ? `　EXP +${exp}` : ''}${up ? `　⭐ 升到 Lv${HERO.lv}！` : ''}`; };
+const dayKey = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
+const daily = k => { if (Q[k] === dayKey()) return '今天的獎勵拿過了，明天再來拿吧！'; Q[k] = dayKey(); return `今天的獎勵：${pay(40, 15)}`; };
+
+// ── 商店：先說支線，再開店 ──
+for (const [n, id, k] of [[TRADER, 'trader', 'trade'], [INNK, 'inn', 'inn']]) { const shop = shopOf(k); n.shop = () => { const q = QT[id]?.(); if (q) { talk = { name: n.name, lines: q, i: 0 }; showLine(); } else shop(); }; }
+EXTRA.push({ x: GUILD.x - 7.2, z: GUILD.z, r: 3.2, txt: '⚓ 買航海用品', ok: () => true, act: shopOf('guild') });
+
+// ── 釣魚：每天賣魚最多 200 金；12 種都釣到有大獎 ──
+const FISH_CAP = 200, FISH_ALL = 12;
+const fishSold = () => Q.fDay === dayKey() ? Q.fGold | 0 : 0;
+const goFish = () => openGame('./釣魚.js', m => m.openFish(gameCtx, { log: () => Q.fish || (Q.fish = {}), sold: fishSold, cap: FISH_CAP, onCatch: (name, len, price) => {
+  Q.fish ||= {}; const isNew = !Q.fish[name], g = Math.min(price, FISH_CAP - fishSold()); Q.fGold = fishSold() + g; Q.fDay = dayKey(); Q.fish[name] = Math.max(Q.fish[name] || 0, len); let r = g > 0 ? `賣給魚攤：${pay(g, isNew ? 10 : 3)}` : (gainExp(isNew ? 10 : 2), `今天賣夠了，把牠放回海裡。　EXP +${isNew ? 10 : 2}`);
+  if (Object.keys(Q.fish).length >= FISH_ALL && !Q.fishAll) { Q.fishAll = true; addPot('big', 2); chord([523, 659, 784, 1047]); r += `<br>🏆 12 種魚都釣到了！${pay(300, 80)}　⚗️ 星辰大藥水 ×2`; } saveValley(); return r; } }));
+EXTRA.push({ x: -29.4, z: -58, r: 2.6, txt: '🎣 釣魚', ok: () => true, act: goFish });
+QT.fish = () => { const n = Object.keys(Q.fish || {}).length; if (!Q.fTold) { Q.fTold = true; saveValley(); return ['想釣魚嗎？旁邊那組釣竿借你用。', '看到浮標沉下去就拉竿，再看準時機收線。', '釣起來以後，要用尺量一量牠有多長。這片海有 <b>12 種魚</b>，看你能遇到幾種！']; } return n && Math.random() < 0.6 ? [n >= FISH_ALL ? '12 種魚你都釣過了！連我都要叫你一聲老師傅！' : `你已經釣到 ${n} 種魚了，還有 ${FISH_ALL - n} 種在等你。`] : null; };
+FISHER.todo = () => !Q.fTold;
+//@@V322@@
+window.__QS = { Q, NPCS, CHESTS, EXTRA };   // 除錯用
 // ════════ 區域名稱 ════════
 const areaEl = document.getElementById('area'); let curArea = '';
 function areaAt(x, z) {

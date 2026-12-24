@@ -48,6 +48,9 @@ export function applyBooks(MD) {
   if (relics().includes('雷光徽章')) MD.first = (MD.first || 0) + 0.1;   // 雷光高原避雷塔寶箱：先攻機率 +10%
   if (relics().includes('潮汐懷錶')) MD.dodge = (MD.dodge || 0) + 0.05;   // 星砂海岸潮汐鐘寶箱：閃避率 +5%
   if (relics().includes('航海羅盤')) MD.crit = (MD.crit || 0) + 0.04;   // 潮汐港船鐘寶箱：爆擊率 +4%
+  if (relics().includes('水手繩環')) MD.taken = (MD.taken ?? 1) * 0.95;   // 潮汐港航海公會的飾品（v321）
+  if (relics().includes('船長望遠鏡')) MD.first = (MD.first || 0) + 0.05;
+  if (relics().includes('藍海耳環')) MD.dodge = (MD.dodge || 0) + 0.03;
   MD.atk = (MD.atk ?? 1) * relicAtk();   // 2026-12-23 修：遺物攻擊加成原本只算到燃燒，一般攻擊沒吃到
   return MD;
 }
