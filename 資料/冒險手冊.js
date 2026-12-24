@@ -11,7 +11,7 @@ export function dexSeen(type) { const d = rd(DK); d.seen = { ...(d.seen || {}), 
 export function dexKill(type) { const d = rd(DK); d.seen = { ...(d.seen || {}), [type]: 1 }; d.kill = d.kill || {}; d.kill[type] = (d.kill[type] | 0) + 1; localStorage.setItem(DK, JSON.stringify(d)); }
 
 const RUIN = new Set(['石紋甲蟲', '遺跡幽燈', '星砂蜥蜴', '古像守衛', '星核巨像', '星盤蝸牛', '壁畫狐', '陶罐精', '星角鹿', '石斑山貓', '風車猴', '風箏魟', '嵐雲麒麟', '菇菇武士', '苔背野豬', '霧燈貓頭鷹', '月影豹', '蒲公英綿羊', '跳跳蘿蔔', '蜜糖蜂', '晨曦小馬']);   // 遺跡魔物只有 3D 模型：圖鑑用模型拍的照片（v303）
-const IMG = n => RUIN.has(n) ? `../模型/圖鑑/${encodeURIComponent(n)}.webp` : `../模型/晨星草原/怪物/${encodeURIComponent(n)}_待機.webp`;
+export const IMG = n => RUIN.has(n) ? `../模型/圖鑑/${encodeURIComponent(n)}.webp` : `../模型/晨星草原/怪物/${encodeURIComponent(n)}_待機.webp`;
 export const DEX = [
   { n: '草露史萊姆', where: '晨星草原・迷霧森林入口', subj: '什麼題目都有', lore: '清晨的露水和草葉黏在一起變成的小傢伙。最喜歡在草地上曬太陽，偶爾會偷吃小麥的金麥穗。', tip: '動作慢，偷偷從背後靠近就能先攻！' },
   { n: '裂影狼', where: '迷霧森林・霧之林道', subj: '什麼題目都有', lore: '深淵惡魔醒來後，影子裂成一匹匹的狼。跑得很快，眼睛在霧裡會發出紫光。', tip: '看得很遠，要從側邊繞過去。' },
@@ -103,6 +103,13 @@ function questRows() {
     fs('💧 打開 3 個水閘', '星落遺跡・水道工匠阿渠', `從上游到下游，照順序打開水閘${uq.water === 'on' ? `（${uq.gates | 0}/3）` : ''}`, uq.water === 'ready' ? 'ready' : ms(uq.water, false));
     fs('🌟 星門謎題', '星落遺跡・星門殘柱', '照石板的提示轉動四根符文石柱，打開寶物「星紋石環」的寶箱', uq.gate ? 'done' : 'none');
     fs('🗿 打倒星核巨像', '星落遺跡・星核神殿頂', '打倒 4 隻魔物後，走上神殿大階梯，挑戰星核巨像', U.boss ? 'done' : 'none'); }
+  // 石語城（2026-12-24）
+  { const Y = rd('stardust3d-shiyu'), yq = Y.q || {}, cnt = (n, m) => [...Array(m)].filter((_, i) => (n | 0) & (1 << i)).length;
+    fs('📜 讀懂石碑', '石語城・解讀師古文', `看完 6 塊石碑，再到解讀桌闖 6 關${yq.dec === 'on' ? `（石碑 ${cnt(yq.decN, 6)}/6）` : ''}`, ms(yq.dec, !!yq.decT));
+    fs('🐾 魔物觀察報告', '石語城・研究員拓拓', '在研究所旁邊的大書寫一份觀察報告（5 題）', ms(yq.inst, !!yq.instN));
+    fs('🍵 送熱茶', '石語城・茶館茗姨', `把熱茶送給石岩、書寧、磐叔${yq.tea === 'on' ? `（${cnt(yq.teaN, 3)}/3）` : ''}`, ms(yq.tea, cnt(yq.teaN, 3) >= 3));
+    fs('📘 弄丟的書', '石語城・學生小紙', `到墨池、解讀廣場、東南邊的房子找回 3 本書${yq.book === 'on' ? `（${cnt(yq.bookN, 3)}/3）` : ''}`, ms(yq.book, cnt(yq.bookN, 3) >= 3));
+    fs('🦉 貓頭鷹的密碼', '石語城・四隻貓頭鷹石像', `聽完 4 隻貓頭鷹的數字，打開神殿後面的寶箱（${cnt(yq.owl, 4)}/4）`, yq.arc ? 'done' : (yq.owl ? 'on' : 'none')); }
   return rows;
 }
 
@@ -210,6 +217,13 @@ const FINDS_VALLEY = [   // 風鳴山谷（2026-12-24）：key 加 v_ 前綴
   ['v_balance', '⚖️', '嵐石原的平衡石', '嵐石原裡，有三顆大石頭疊得搖搖晃晃的。', '重心在下面石頭的正上方就不會倒；風會把石頭磨成怪形狀。'],
   ['v_cloud', '🔭', '山路邊的望遠鏡', '往鷹王之巔的山路起點附近，有一架望遠鏡對著雲海。', '雲是小水滴；每往上 100 公尺約降 0.6 度。']
 ];
+const FINDS_SHIYU = [   // 石語城（2026-12-24）：key 加 s_ 前綴
+  ['s_ink', '🖌️', '墨是怎麼來的', '墨池花園旁邊，石桌上放著一枝毛筆。', '墨用燒木頭的黑煙灰和膠做成，一千年都不容易褪色。'],
+  ['s_owl', '🪶', '不會發出聲音的翅膀', '大圖書館的東邊，有一根大羽毛。', '貓頭鷹羽毛的邊邊像小梳子，飛起來幾乎沒有聲音。'],
+  ['s_gnomon', '🔭', '古代的星星儀器', '大圖書館前面，有一圈一圈的大圓環。', '渾天儀可以用來看星星在天空的哪個位置。'],
+  ['s_whisper', '👂', '會說悄悄話的牆', '石語神殿的後面，牆壁好像有聲音。', '聲音可以沿著又硬又彎的牆跑很遠。'],
+  ['s_seal', '🔖', '左右相反的字', '書市街的古物攤附近，有一張放印章的小桌子。', '印章上的字是左右相反的，蓋出來才會是正的。']
+];
 const FINDS_RUINS = [   // 星落遺跡（2026-12-24）：key 加 r_ 前綴
   ['r_magnet', '🧲', '會黏磁鐵的石頭', '星晶碎片坡上，有一塊黑黑的石頭，旁邊飄著紅色磁鐵。', '隕石裡常有鐵，所以磁鐵吸得住；木頭、塑膠、紙吸不住。'],
   ['r_sundial', '🌞', '古代的日晷', '從入口往湖邊走，路旁有一個圓圓的石頭時鐘。', '影子指到哪裡就是幾點；中午影子最短。'],
@@ -234,6 +248,7 @@ const RELICS = [
   ['石紋護腕', '🪨', '答錯少扣 5%', '石語城・石匠鋪'],
   ['星文指環', '💍', '爆擊率 +3%', '石語城・石匠鋪'],
   ['古語墜鍊', '📿', '必殺能量累積 +8%', '石語城・石匠鋪'],
+  ['賢者書籤', '🔖', '多拿金幣的機率 +5%', '石語城・四隻貓頭鷹各說了一個數字'],
 ];
 const FINDS_FOREST = [
   ['f_woodpecker', '🐦', '霧之林道的啄木鳥', '森林入口的林道旁，有一棵枯樹幹傳來「篤篤篤」的聲音。', '頭骨像安全帽一樣避震；硬尾羽撐在樹上當三腳架。'],
@@ -339,7 +354,7 @@ function draw(detail) {
       return `<div class="q"><div class="n"><b>${ok ? `${ic} ${n}` : '❔ ？？？'}</b><small>${ok ? desc + (k === 'fishing' ? `（魚圖鑑 ${fishN}/4）` : '') : '提示：' + hint}</small></div><span class="tag ${ok ? 't-done' : 't-none'}">${ok ? '✔ 找到了' : '還沒找到'}</span></div>`; };
     const sec = (name, L, title) => { const g = L.filter(x => f[x[0]]).length;
       return `<div class="sum">${name}小發現 <b>${g} / ${L.length}</b>・${g >= L.length ? `🏅 全部找到了！稱號「${title}」` : '到處走走看看，每個角落都有小驚喜'}</div>${L.map(row).join('')}`; };
-    body = sec('星落鎮', FINDS, '星落鎮小達人') + sec('🌾 晨星草原', FINDS_MEADOW, '草原博物學家') + sec('🌲 迷霧森林', FINDS_FOREST, '森林觀察家') + sec('⛰️ 風鳴山谷', FINDS_VALLEY, '山谷探險家') + sec('🏛️ 星落遺跡', FINDS_RUINS, '遺跡探險家') + (() => {
+    body = sec('星落鎮', FINDS, '星落鎮小達人') + sec('🌾 晨星草原', FINDS_MEADOW, '草原博物學家') + sec('🌲 迷霧森林', FINDS_FOREST, '森林觀察家') + sec('⛰️ 風鳴山谷', FINDS_VALLEY, '山谷探險家') + sec('🏛️ 星落遺跡', FINDS_RUINS, '遺跡探險家') + sec('📚 石語城', FINDS_SHIYU, '石語城小學者') + (() => {
       const have = ['stardust3d-forest-v1', 'stardust3d-meadow', 'stardust3d-valley', 'stardust3d-ruins', 'stardust3d-shiyu'].flatMap(k => rd(k).items || []), g = RELICS.filter(r => have.includes(r[0])).length;
       return `<div class="sum">🎁 野外寶物 <b>${g} / ${RELICS.length}</b>・帶在身上就有效，不用裝備</div>` + RELICS.map(([n, ic, eff, hint]) => { const ok = have.includes(n);
         return `<div class="q"><div class="n"><b>${ok ? `${ic} ${n}` : '❔ ？？？'}</b><small>${ok ? '效果：' + eff : '提示：' + hint}</small></div><span class="tag ${ok ? 't-done' : 't-none'}">${ok ? '✔ 帶在身上' : '還沒拿到'}</span></div>`; }).join(''); })();

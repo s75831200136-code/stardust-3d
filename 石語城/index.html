@@ -498,7 +498,7 @@ sign(-37, 9.2, '📜 神殿石刻', ['「很久以前，一顆星星碎成好多
 
 // ════════ 居民 ════════
 const NPCS = [];
-const Q = { dec: 'none', decN: 0, inst: 'none', instN: 0, tea: 'none', teaN: 0, book: 'none', bookN: 0, owl: 0, arc: false };   // 支線狀態
+const Q = { dec: 'none', decN: 0, inst: 'none', instN: 0, tea: 'none', teaN: 0, book: 'none', bookN: 0, owl: 0, arc: false, decT: 0, dexR: 0, dDay: '', iDay: '' };   // 支線狀態
 function npc(x, z, color, name, talk, face = 0, hat = null) {
   const y = H(x, z), g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = face;
   g.add(villager({ color, name, hat }));
@@ -564,6 +564,7 @@ chest(...nearFree(52, -27, 1.2), 'open', { gold: 80, text: '💰 80 金幣' });
 chest(...nearFree(33, 48, 1.2), 'open', { gold: 0, pot: ['small', 2], text: '🧪 星露小藥水 ×2（放進背包了）' });
 chest(...nearFree(-54, -48, 1.2), 'open', { gold: 100, text: '💰 100 金幣' });
 chest(-14, -65.5, 'hidden', { gold: 120, text: '💰 120 金幣' });   // 圖書館後面的小花園
+const OWL_CHEST = chest(-65.6, 4.5, 'hidden', { gold: 150, item: '賢者書籤', text: '🔖 寶物「賢者書籤」！多拿金幣的機率 +5%（還有 💰 150 金幣）' }, { locked: true, rot: Q90 });   // 貓頭鷹密碼（v311）
 //@@CHEST@@
 const TOTAL_CHESTS = CHESTS.length;
 const twinkleMat = (color, size) => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { t: FALL_T, c: { value: new THREE.Color(color) }, s: { value: size } },
@@ -858,6 +859,100 @@ const STUDENT = npc(30.8, -5, 0x4a7ab0, '學生・小紙', chat('stu', [
   ['偷偷告訴你，城裡有好幾座貓頭鷹石像，牠們好像都在看同一個地方。']]), Math.PI);
 for (const [n, f, h] of [[GUARD, '守衛石岩', 2.7], [ELDER, '大學士石墨', 2.5], [LIBN, '館員書寧', 2.4], [RESEARCH, '研究員拓拓', 2.3], [MASON_N, '石匠磐叔', 2.6], [TEA_N, '茶館茗姨', 2.4], [DECODER, '解讀師古文', 2.5], [STUDENT, '學生小紙', 1.9]])
   lazyNpcModel(n, '村民_' + f, { h, load: loadChar, fade: nearFade });
+// ════════ v311 石語城第三批：古代文字解讀、圖鑑研究所、送茶、找書、貓頭鷹密碼、5 個小發現 ════════
+const LTQ = import('../資料/地標工具.js'), SLOTS = [];
+const slot = (name, x, z, h, ry = 0, y = null, parent = null) => { const g = new THREE.Group(); g.position.set(x, y ?? H(x, z) - 0.05, z); g.rotation.y = ry; (parent || scene).add(g); SLOTS.push({ name, g, h }); return g; };
+const bitN = (n, m) => { let c = 0; for (let i = 0; i < m; i++) if ((n | 0) & (1 << i)) c++; return c; };
+const chord = fs => fs.forEach((f, i) => MF.tone(f, f, 0.35, 'triangle', 0.05, i * 0.15));
+const gameCtx = { tone: MF.tone, pause: v => { paused = v; } };
+const openGame = fn => import('./小遊戲.js').then(fn).catch(e => { console.warn('小遊戲載入失敗', e); toast('現在打不開……等一下再試試'); });
+const pay = (gold, exp) => { HERO.gold += gold; const up = exp ? gainExp(exp) : false; hud(); saveValley(); return `💰 +${gold}${exp ? `　EXP +${exp}` : ''}${up ? `　⭐ 升到 Lv${HERO.lv}！` : ''}`; };
+const dayKey = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
+const daily = k => { if (Q[k] === dayKey()) return '今天的獎勵拿過了，明天再來拿吧！'; Q[k] = dayKey(); return `今天的獎勵：${pay(40, 15)}`; };
+
+// ── 支線一：古文「讀懂石碑」：看 6 塊石碑學字 → 解讀桌闖 6 關 ──
+const TAB_LINE = [['日、月', '圓圓的是<b>太陽</b>，彎彎的是<b>月亮</b>。古代人抬頭看天空，看到什麼就畫什麼。'], ['星、山', '有四個尖角、會閃的是<b>星星</b>；一高一低、尖尖的是<b>山</b>。'], ['水、火', '三條彎彎的線是<b>水</b>在流；像葉子往上飄的是<b>火</b>。'],
+  ['樹、人', '有圓圓的樹頂、開叉的樹枝，是<b>樹</b>；有頭、有手、有腳的是<b>人</b>。'], ['鳥、魚', '張開翅膀的是<b>鳥</b>；有尾巴、在水裡游的是<b>魚</b>。'], ['門、看見', '兩扇關起來的是<b>門</b>；最後這個是眼睛，意思是<b>看見</b>。']];
+import('./石語文.js').then(G => { GLYPHS.forEach((g, i) => { const [a, b] = G.TABLETS[i];   // 石碑上方浮著發光的古文字
+  const tex = MF.canvasTex(256, 128, c => { c.strokeStyle = '#9af0ff'; c.lineWidth = 7; c.lineCap = c.lineJoin = 'round'; c.shadowColor = '#3ac8ff'; c.shadowBlur = 10; [a, b].forEach((k, j) => { c.setTransform(1, 0, 0, 1, 14 + j * 128, 14); c.stroke(new Path2D(G.GLYPH[k].d)); }); });
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 1.3), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, side: THREE.DoubleSide })), y = H(g.x, g.z) + 4.2; m.position.set(g.x, y, g.z); m.rotation.y = g.face; scene.add(m);
+  FX2.push(t => { m.visible = MF.dist(g.x, g.z) < 45; if (m.visible) { m.position.y = y + Math.sin(t * 1.6 + i) * 0.1; m.material.opacity = Q.decN & (1 << i) ? 1 : 0.6 + Math.sin(t * 3 + i) * 0.25; } }); }); }).catch(e => console.warn('古文字載入失敗', e));
+GLYPHS.forEach((g, i) => EXTRA.push({ x: g.x, z: g.z, r: 3, txt: '🔎 讀石碑', ok: () => true, act: () => { const isNew = !(Q.decN & (1 << i)); Q.decN |= 1 << i; saveValley(); const n = bitN(Q.decN, 6);
+  if (isNew) { MF.tone(520, 780, 0.3, 'triangle', 0.05); toast(`📖 記在筆記裡了（${n}/6）${n === 6 ? '　去中間的解讀桌試試看！' : ''}`); } MF.say(`📜 石碑：${TAB_LINE[i][0]}`, TAB_LINE[i][1]); } }));
+EXTRA.push({ x: DECODE.x, z: DECODE.z - 1, r: 4.2, txt: '📜 解讀古代文字', ok: () => true, act: () => openGame(m => m.openDecode(gameCtx, Q.decN, first => {
+  const r = daily('dDay'); if (Q.dec === 'on' && Q.decN === 63 && !Q.decT) { Q.decT = 1; saveValley(); return `${r}<br>你讀懂石碑了！去告訴解讀師古文吧。`; }
+  saveValley(); return Q.dec === 'on' && !Q.decT ? `${r}<br>還有石碑沒看過，看完 6 塊再來挑戰一次！` : r; })) });
+QT.dec = () => {
+  if (Q.dec === 'none') { Q.dec = 'on'; saveValley(); return ['你對古代文字有興趣嗎？太好了！', '這裡有 6 塊石碑，每一塊教你 2 個字。', '全部看完以後，到中間的解讀桌試試看。你能讀懂古代的句子嗎？']; }
+  if (Q.dec === 'on' && !Q.decT) return bitN(Q.decN, 6) < 6 ? [`你看過 ${bitN(Q.decN, 6)} 塊石碑了，一共有 6 塊喔。`, '圍成半圈的石頭都是，慢慢看。'] : ['6 塊都看完了！到中間的解讀桌，把 6 關做完吧。', '忘記的話，可以打開筆記。'];
+  if (Q.dec === 'on') { Q.dec = 'done'; addPot('big', 1); chord([523, 659, 784, 1047]); toast(`📜 完成「讀懂石碑」！${pay(120, 50)}　⚗️ 星辰大藥水 ×1`); return ['你真的讀懂了！我研究了二十年，你一天就學會了。', '石碑最後一句寫著：「<b>大星星掉在很多山的地方，那裡一直有雷聲。</b>」', '這一定是星核碎片的線索！快去告訴大學士石墨。']; }
+  return null; };
+DECODER.todo = () => Q.dec === 'none' || (Q.dec === 'on' && !!Q.decT);
+let clueTold = false;
+QT.elder = () => { if (Q.dec !== 'done' || clueTold) return null; clueTold = true; return ['「大星星掉在很多山的地方，那裡一直有雷聲。」……', '我知道了，是<b>雷光高原</b>！那裡的山很高，雲裡一直在打雷。', '其他王國也在找。不過他們只看得懂地圖，看不懂石頭。', '現在上高原的路還被雷雲擋著。等雲散開，你一定要比他們先到！']; };
+
+// ── 支線二：拓拓「魔物觀察報告」＋圖鑑收集獎勵（遇過 8／16／24／32 種）──
+const DEXR = [[8, 60, 'small', 2, '🧪 星露小藥水 ×2'], [16, 100, 'big', 1, '⚗️ 星辰大藥水 ×1'], [24, 150, 'hint', 2, '🪶 鴉羽提示 ×2'], [32, 220, 'ult', 2, '🌠 流星碎晶 ×2']];
+const dexN = () => { try { return Object.keys(JSON.parse(localStorage.getItem('stardust3d-dex-v1'))?.seen || {}).length; } catch { return 0; } };
+const dexReady = () => { const n = dexN(); return DEXR.findIndex(([k], i) => n >= k && !(Q.dexR & (1 << i))); };
+EXTRA.push({ x: INST.x - 6, z: INST.z + 9.5, r: 3.2, txt: '🐾 寫觀察報告', ok: () => true, act: () => openGame(m => m.openReport(gameCtx, () => { const r = daily('iDay'); if (Q.inst === 'on') { Q.instN = 1; saveValley(); return `${r}<br>報告寫好了！拿去給拓拓看吧。`; } saveValley(); return r; })) });
+QT.inst = () => {
+  if (Q.inst === 'none') { Q.inst = 'on'; Q.instN = 0; saveValley(); return ['你在外面遇過好多魔物吧？拜託幫我一個忙！', '旁邊那本大書，要寫「魔物觀察報告」。', '看影子、讀筆記，猜猜是哪一隻魔物，一共 5 題！']; }
+  if (Q.inst === 'on' && !Q.instN) return ['觀察報告在我旁邊的大書上，5 題寫完就可以了！', '遇過越多魔物，題目就越多種喔。'];
+  if (Q.inst === 'on') { Q.inst = 'done'; chord([523, 659, 784]); toast(`🐾 完成「魔物觀察報告」！${pay(100, 40)}`); return ['寫得好清楚！你的眼睛跟貓頭鷹一樣厲害！', '以後你遇過 8 種、16 種、24 種、32 種魔物的時候，都來找我。', '我會送你研究所的禮物！']; }
+  const i = dexReady(); if (i >= 0) { const [k, g, p, n, t] = DEXR[i]; Q.dexR |= 1 << i; addPot(p, n); chord([659, 784, 988]); toast(`🎁 圖鑑收集獎勵！${pay(g, 20)}　${t}`); return [`你遇過 ${k} 種魔物了！這是研究所送你的禮物。`]; }
+  const nx = DEXR.find((_, j) => !(Q.dexR & (1 << j))); return nx && Math.random() < 0.5 ? [`你的圖鑑現在有 ${dexN()} 種魔物。`, `到 ${nx[0]} 種的時候再來找我，有禮物喔！`] : null; };
+RESEARCH.todo = () => Q.inst === 'none' || (Q.inst === 'on' && !!Q.instN) || (Q.inst === 'done' && dexReady() >= 0);
+
+// ── 支線三：茗姨「送熱茶」：石岩（東門）、書寧（圖書館）、磐叔（石匠鋪）──
+const tea = (id, bit, lines) => { const old = QT[id]; QT[id] = () => { if (Q.tea !== 'on' || Q.teaN & bit) return old ? old() : null; Q.teaN |= bit; saveValley(); MF.tone(600, 900, 0.3, 'sine', 0.05); const n = bitN(Q.teaN, 3); toast(`🍵 送到了！（${n}/3）${n === 3 ? '　回茶館找茗姨吧！' : ''}`); return lines; }; };
+tea('guard', 1, ['哇，熱茶！站了一整個早上，腳都冷了。', '謝謝你，也幫我謝謝茗姨！']); tea('lib', 2, ['是茗姨的茶？太好了，我看書看到忘記喝水。', '（小聲）我會放遠一點，不會弄濕書的。']); tea('mason', 4, ['喔！石頭灰吃太多，正好口渴！', '謝啦！要買東西的話，再叫我一次。']);
+QT.tea = () => {
+  if (Q.tea === 'none') { Q.tea = 'on'; Q.teaN = 0; saveValley(); return ['勇者，可以幫我送 3 杯熱茶嗎？', '一杯給東門的石岩，一杯給圖書館的書寧，一杯給石匠磐叔。', '要買茶和點心的話，再叫我一次就好！']; }
+  if (Q.tea === 'on' && bitN(Q.teaN, 3) === 3) { Q.tea = 'done'; addPot('small', 2); chord([523, 659, 784]); toast(`🍵 完成「送熱茶」！${pay(80, 30)}　🧪 星露小藥水 ×2`); return ['三杯都送到了？你跑得真快！', '這是給你的謝禮，路上喝。']; }
+  return null; };
+for (const [n, id] of [[TEA_N, 'tea'], [MASON_N, 'mason']]) { const shop = n.shop; n.shop = () => { const q = QT[id]?.(); if (q) { talk = { name: n.name, lines: q, i: 0 }; showLine(); } else shop(); }; }
+const teaMark = bit => () => Q.tea === 'on' && !(Q.teaN & bit);
+TEA_N.todo = () => Q.tea === 'none' || (Q.tea === 'on' && bitN(Q.teaN, 3) === 3); GUARD.todo = teaMark(1); LIBN.todo = teaMark(2); MASON_N.todo = teaMark(4);
+
+// ── 支線四：小紙「弄丟的 3 本書」──
+const BOOKS = [[-48, -30, 1, '墨池旁邊'], [10, 30, 2, '解讀廣場旁邊'], [50, 46, 4, '東南邊的房子旁']].map(([x0, z0, bit]) => { const [x, z] = MF.spot(x0, z0, 1.2), g = slot('古書', x, z, 1.1), y = g.position.y;
+  EXTRA.push({ x, z, r: 2.6, txt: '📘 撿起書', ok: () => Q.book === 'on' && !(Q.bookN & bit), act: () => { Q.bookN |= bit; saveValley(); MF.tone(520, 780, 0.3, 'triangle', 0.05); const n = bitN(Q.bookN, 3); toast(`📘 找到一本書！（${n}/3）${n === 3 ? '　回書市街找小紙吧！' : ''}`); } });
+  FX2.push(t => { g.visible = Q.book === 'on' && !(Q.bookN & bit) && MF.dist(x, z) < 55; if (g.visible) { g.position.y = y + 0.4 + Math.sin(t * 2 + bit) * 0.12; g.rotation.y = t * 0.8; } }); return { x, z, bit }; });
+QT.stu = () => {
+  if (Q.book === 'none') { Q.book = 'on'; Q.bookN = 0; saveValley(); return ['勇者，救命！我跟圖書館借的 3 本書不見了！', '我今天去過<b>墨池</b>、<b>解讀廣場</b>，還有<b>東南邊的房子</b>。', '一定是放在那邊忘記拿了……可以幫我找嗎？']; }
+  if (Q.book === 'on' && bitN(Q.bookN, 3) < 3) return [`找到 ${bitN(Q.bookN, 3)} 本了，還差 ${3 - bitN(Q.bookN, 3)} 本……`, '我去過墨池、解讀廣場，還有東南邊的房子。'];
+  if (Q.book === 'on') { Q.book = 'done'; addPot('hint', 1); chord([523, 659, 784]); toast(`📘 完成「弄丟的書」！${pay(80, 30)}　🪶 鴉羽提示 ×1`); return ['三本都找到了！你是我的英雄！', '跟你說一個祕密：城裡的 4 隻貓頭鷹石像會說話，每一隻都有一個數字。', '聽說<b>神殿後面</b>有一個打不開的石頭，說不定就是要用那些數字！']; }
+  return null; };
+STUDENT.todo = () => Q.book === 'none' || (Q.book === 'on' && bitN(Q.bookN, 3) === 3);
+
+// ── 隱藏：四隻貓頭鷹的數字 → 神殿後面的密碼石 → 寶物「賢者書籤」──
+const OWLS = [[-7, -38, '我是<b>第 1 隻</b>貓頭鷹。我的數字是：3 個 3，一共是多少？'], [7, -38, '我是<b>第 2 隻</b>貓頭鷹。我的數字是：15 減掉 8。'], [-28.5, -7.4, '我是<b>第 3 隻</b>貓頭鷹。我的數字是：10 個東西，平分給 5 個人，每個人有幾個？'], [-28.5, 7.4, '我是<b>第 4 隻</b>貓頭鷹。我的數字是：正方形有幾個邊？']], CODE = [9, 7, 2, 4];
+OWLS.forEach(([x, z, line], i) => EXTRA.push({ x, z, r: 2.9, txt: '🦉 聽貓頭鷹說話', ok: () => true, act: () => { Q.owl |= 1 << i; saveValley(); MF.tone(420, 330, 0.35, 'sine', 0.06); MF.tone(420, 330, 0.5, 'sine', 0.06, 0.45); MF.say('🦉 貓頭鷹石像', '咕——咕——' + line); } }));
+const LOCK = { x: -65.4, z: -3 }; slot('密碼石', LOCK.x, LOCK.z, 1.7, Q90); solidCirc(LOCK.x, LOCK.z, 0.9);
+EXTRA.push({ x: LOCK.x, z: LOCK.z, r: 3, txt: '🔒 看看石頭上的鎖', ok: () => !Q.arc, act: () => openGame(m => m.openLock(gameCtx, CODE, Q.owl, () => { Q.arc = true; OWL_CHEST.locked = false; saveValley(); chord([523, 659, 784, 1047, 1319]); toast('🔓 喀啦！旁邊的寶箱打開了鎖！'); })) });
+if (Q.arc) OWL_CHEST.locked = false;
+
+// ════════ 5 個小發現 ════════
+const meshS = (g, geo, mat, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); g.add(m); return m; };
+const STONES = new THREE.MeshLambertMaterial({ color: 0xc8b894 });
+const findS = (k, x, z, r, txt, name, lines, act = () => {}) => { const next = MF.cyc(lines); EXTRA.push({ x, z, r, txt, ok: () => true, act: () => { MF.find(k); act(); MF.say(name, next()); } }); };
+const placeS = (x0, z0, pad, build) => { const [x, z] = MF.spot(x0, z0, pad), G = MF.zone(x, z), g = new THREE.Group(); g.position.set(x, H(x, z), z); G.add(g); const act = build(g); MF.shade(g); solidCirc(x, z, 0.6); return [x, z, act]; };
+{ const [x, z, act] = placeS(-27, -44, 1.2, g => { meshS(g, new THREE.BoxGeometry(1.3, 0.7, 0.9), STONES, 0, 0.35); meshS(g, new THREE.CylinderGeometry(0.36, 0.3, 0.14, 16), new THREE.MeshLambertMaterial({ color: 0x3a3a44 }), -0.2, 0.77); const br = new THREE.Group(); br.position.set(0.38, 0.8, 0); br.rotation.z = -0.5; g.add(br);
+    meshS(br, new THREE.CylinderGeometry(0.035, 0.035, 0.8, 6), MAT.wood, 0, 0.5); const tip = meshS(br, new THREE.ConeGeometry(0.08, 0.28, 8), new THREE.MeshLambertMaterial({ color: 0x1a1a22 }), 0, -0.02); tip.rotation.x = Math.PI; let k = 0; FX2.push((t, dt) => { k = Math.max(0, k - dt); br.rotation.x = Math.sin(t * 9) * 0.35 * Math.min(1, k); }); return () => { k = 2; MF.tone(500, 380, 0.3, 'sine', 0.03); }; });
+  findS('s_ink', x, z, 2.8, '🖌️ 磨墨看看', '🖌️ 墨是怎麼來的？', ['墨是用燒木頭留下來的<b>黑煙灰</b>，加上膠做成的。', '寫字以前，在硯臺上加一點水，把墨條慢慢磨，就變成墨汁了。', '墨的顏色不容易褪掉，所以一千年前寫的字，今天還看得到！'], act); }
+{ const [x, z, act] = placeS(16, -48, 1, g => { const f = new THREE.Group(); f.position.y = 0.9; g.add(f); const m = meshS(f, new THREE.SphereGeometry(0.4, 10, 8), new THREE.MeshLambertMaterial({ color: 0xd8c0a0 })); m.scale.set(0.45, 1, 0.08); meshS(f, new THREE.CylinderGeometry(0.02, 0.03, 1.2, 5), MAT.wood, 0, -0.1); meshS(g, new THREE.DodecahedronGeometry(0.35, 0), STONES, 0, 0.15); let k = 0; FX2.push((t, dt) => { k = Math.max(0, k - dt); f.position.y = 0.9 + Math.sin(t * 2) * 0.06 + k * 0.5; f.rotation.y = t * 0.6; }); return () => { k = 1.5; }; });
+  findS('s_owl', x, z, 2.8, '🪶 看看大羽毛', '🪶 不會發出聲音的翅膀', ['這是貓頭鷹的羽毛，摸起來像絨毛一樣軟。', '羽毛的邊邊像一把小梳子，可以把風的聲音變小，所以貓頭鷹飛起來<b>幾乎沒有聲音</b>。', '老鼠聽不到牠來了，貓頭鷹卻聽得到老鼠走路的聲音！'], act); }
+findS('s_gnomon', 17, -36, 3.8, '🔭 看看大圓環', '🔭 古代的星星儀器', ['這個一圈一圈的儀器叫做<b>渾天儀</b>。', '古代人用它來看星星在天空的哪一個位置。', '每一個圓環都代表天空裡的一條線，轉一轉，就能對準星星。'], () => chord([784, 988, 1175]));
+findS('s_whisper', -66, 14, 3, '👂 貼著牆聽聽看', '👂 會說悄悄話的牆', ['（牆壁傳來很小的聲音……）「你好——」咦，是誰在說話？', '聲音可以沿著<b>又硬又彎的牆</b>跑很遠，所以在這邊小聲說，另一頭也聽得到。', '有名的老教堂和神殿裡，也有這種「耳語牆」喔！'], () => { MF.tone(300, 260, 0.6, 'sine', 0.02); MF.tone(300, 260, 0.6, 'sine', 0.012, 0.7); });
+{ const [x, z] = MF.spot(40, -12, 1.4); slot('印章桌', x, z, 1.6); solidCirc(x, z, 0.9);
+  findS('s_seal', x, z, 3, '🔖 蓋一下印章', '🔖 左右相反的字', ['蓋好了！紙上出現一個漂亮的「星」字。', '仔細看印章：上面刻的字是<b>左右相反</b>的，蓋出來才會是正的。', '這跟照鏡子一樣！在紙上寫字，再拿去照鏡子看看。'], () => MF.tone(220, 160, 0.15, 'square', 0.05)); }
+
+// ── Tripo 模型：開場 2.5 秒後才下載 ──
+setTimeout(async () => { const LT = await LTQ, L = await LT.loadAll('../模型/石語城', [...new Set(SLOTS.map(s => s.name))]);
+  for (const s of SLOTS) if (L[s.name]) { const m = LT.fit(L[s.name], 0, s.h, 0, SLOT_YAW[s.name] || 0); LT.fade(m, nearFade); s.g.add(m); } }, 2500);
+const SLOT_YAW = { 古書: 0, 密碼石: 0, 印章桌: 0 };
+window.__QS = { Q, BOOKS, NPCS, CHESTS, EXTRA, CODE };   // 除錯用
 // ════════ 區域名稱 ════════
 const areaEl = document.getElementById('area'); let curArea = '';
 function areaAt(x, z) {

@@ -44,6 +44,7 @@ export function applyBooks(MD) {
   if (relics().includes('石紋護腕')) MD.taken = (MD.taken ?? 1) * 0.95;
   if (relics().includes('星文指環')) MD.crit = (MD.crit || 0) + 0.03;
   if (relics().includes('古語墜鍊')) MD.energy = (MD.energy || 0) * 1.08;
+  if (relics().includes('賢者書籤')) MD.luck = (MD.luck || 0) + 0.05;   // 石語城神殿後面的密碼寶箱
   MD.atk = (MD.atk ?? 1) * relicAtk();   // 2026-12-23 修：遺物攻擊加成原本只算到燃燒，一般攻擊沒吃到
   return MD;
 }
