@@ -1771,7 +1771,7 @@ window.__MF = MF;   // debug 2026-12-24：下面一般 <script> 的小鳥叫聲�
     return ['風車轉一圈，石磨也轉一圈。', '一袋麥子可以磨出好多麵粉，做成小麥的星星餅乾喔！'];
   }, Math.PI, 0x8a6a3a);
   window.__QST.BAGS = BAGS; window.__QST.millCur = () => cur;
-}
+} for (const [nm, [f, h]] of Object.entries({ '考古學家・岩紋': ['村民_考古岩紋', 2.4], '護林人・松柏': ['村民_護林松柏', 2.45], '磨坊主・麥叔': ['村民_磨坊麥叔', 2.4] })) lazyNpcModel(NPCS.find(q => q.name === nm), f, { h, load: loadChar, fade: nearFade });   // 2026-12-24 v285：這三位比上面 NPC_FILES 晚建立，另外接 Tripo 模型（同一行，免得山谷組裝的行號跑掉）
 
 // ⑫ 湖上的鴨子一家：鴨媽媽帶著 4 隻小鴨排成一列，繞著湖游泳；按一下鴨媽媽會「呱呱」叫
 { const { shade, tone, dist, cyc, say } = MF;

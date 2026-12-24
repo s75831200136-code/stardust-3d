@@ -1453,6 +1453,13 @@ function areaAt(x, z) {
   return ['', ''];
 }
 
+// ════════ 2026-12-24 v285：山谷 NPC 換 Tripo 3D 模型（走近 48 公尺才下載；失敗就維持程式做的村民）════════
+const NPC_FILES = {
+  '山谷嚮導・風叔': ['村民_山谷風叔', 2.45], '風鈴師・鈴婆婆': ['村民_風鈴鈴婆婆', 2.2],
+  '地圖繪師・遠帆': ['村民_繪師遠帆', 2.35], '牧羊少女・小雲': ['村民_牧羊小雲', 1.95],
+};
+for (const [nm, [f, h]] of Object.entries(NPC_FILES)) lazyNpcModel(NPCS.find(q => q.name === nm), f, { h, load: loadChar, fade: nearFade });
+
 // ════════ 小地圖（2026-12-22 精細版）：高解析底圖＋地形陰影＋樹和石頭；平常放大看勇者附近 80 公尺，點一下看全圖；上方固定指北針 ════════
 const mini = document.getElementById('mini'), mgx = mini.getContext('2d'), MS = 340;
 mini.style.pointerEvents = 'auto'; mini.style.cursor = 'pointer'; mini.title = '點一下切換：附近／全圖';
