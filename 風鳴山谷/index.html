@@ -580,7 +580,7 @@ const SHEEP_CHEST = chest(...nearFree(PAST.x + 8, PAST.z + 9, 1.2), 'hidden', { 
 chest(LKT.x - 2, LKT.z - 2.5, 'hidden', { gold: 150, pot: ['big', 1], text: '💰 150 金幣、🧪 星光大藥水 ×1' });
 chest(...nearFree(STONEF.x - 8, STONEF.z - 8, 1.2), 'open', { gold: 0, mats: [['霧嶺鐵砂', 2]], text: '⛓ 霧嶺鐵砂 ×2（放進材料背包）' });
 const CHIME_CHEST = chest(-39, 42, 'hidden', { gold: 0, mats: [['嵐心晶片', 1]], pot: ['small', 2], text: '💠 嵐心晶片 ×1、🧪 星露小藥水 ×2' }, { locked: true });
-const PUZZLE_CHEST = chest(94, 64, 'hidden', { gold: 0, mats: [['風羽', 2], ['蒼穹星砂', 1]], text: '🪶 風羽 ×2、✨ 蒼穹星砂 ×1（放進材料背包）' }, { locked: true });
+const PUZZLE_CHEST = chest(94, 64, 'hidden', { gold: 0, item: '嵐羽飾帶', mats: [['風羽', 1]], text: '🎀 山谷寶物「嵐羽飾帶」（帶在身上，戰鬥爆擊率 +5%）、🪶 風羽 ×1' }, { locked: true });   // 2026-12-24 v282：比照森林數字水晶→裂晶護符，謎題寶箱給寶物
 const MAP_CHEST = chest(...nearFree(LKT.x + 12, LKT.z + 12, 1.2), 'hidden', { gold: 100, mats: [['嵐心晶片', 1]], text: '💰 100 金幣、💠 嵐心晶片 ×1' }, { locked: true });
 const TOTAL_CHESTS = CHESTS.length;
 // 星紋碎片（旋風裂縫最裡面）
@@ -835,6 +835,7 @@ function addPot(id, n) { try { const b = JSON.parse(localStorage.getItem('stardu
   (d.chests || []).forEach(i => { const C = CHESTS[i]; if (!C) return; C.open = true; C.locked = false; C.glow.intensity = 0; C.lid.rotation.x = -1.1; HERO.opened++; });
   if (d.frag) { HERO.frag = 1; FRAG.visible = false; FRAG.userData.light.intensity = 0; }
   HERO.items = d.items || [];
+  if ((d.chests || []).includes(CHESTS.indexOf(PUZZLE_CHEST)) && !HERO.items.includes('嵐羽飾帶')) { HERO.items.push('嵐羽飾帶'); setTimeout(saveValley, 0); }   // v282 前就開過風車寶箱的存檔：補發寶物
   (d.seen || []).forEach(nm => { const n = NPCS.find(q => q.name === nm); if (n) n.seen = true; });
 })();
 const WALLET_KEY = 'stardust3d-progress-v1';   // 金幣和星落鎮共用（資料/背包.js 同一份）

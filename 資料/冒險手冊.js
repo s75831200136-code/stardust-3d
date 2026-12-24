@@ -71,7 +71,7 @@ function questRows() {
     fs('🎐 鈴婆婆的風鈴', '風鳴山谷・風鈴師鈴婆婆', `找回被大風吹走的 3 個風鈴（梯田、河灘、嵐石原）${vq.bell === 'on' ? `（${bits(vq.chimes)}/3）` : ''}`, ms(vq.bell, bits(vq.chimes) >= 3));
     fs('🐑 羊毛捆算一算', '風鳴山谷・牧羊少女小雲', `幫小雲連算 3 題數學，答案寫在羊毛捆上${vq.sheep === 'on' ? `（${Math.min(3, vq.sheepR | 0)}/3）` : ''}`, ms(vq.sheep, (vq.sheepR | 0) >= 3));
     fs('🗺️ 地圖繪師的石堆', '風鳴山谷・地圖繪師遠帆', `在旋風裂縫入口、吊橋北端、梯田東北角的石堆做記號${vq.map === 'on' ? `（${bits(vq.cairns)}/3）` : ''}`, ms(vq.map, bits(vq.cairns) >= 3));
-    fs('🌬️ 風向謎題', '風鳴山谷・風車梯田', '讓三座風車的扇葉都迎著西北風', vq.wind ? 'done' : 'none');
+    fs('🌬️ 風向謎題', '風鳴山谷・風車梯田', '讓三座風車的扇葉都迎著西北風，打開寶物「嵐羽飾帶」的寶箱', vq.wind ? 'done' : 'none');
     fs('🦅 打倒嵐羽鷹王', '風鳴山谷・鷹王之巔', '打倒 4 隻魔物後，挑戰嵐羽鷹王，找回山谷的星紋碎片', V.boss ? 'done' : 'none'); }
   return rows;
 }
@@ -180,6 +180,15 @@ const FINDS_VALLEY = [   // 風鳴山谷（2026-12-24）：key 加 v_ 前綴
   ['v_balance', '⚖️', '嵐石原的平衡石', '嵐石原裡，有三顆大石頭疊得搖搖晃晃的。', '重心在下面石頭的正上方就不會倒；風會把石頭磨成怪形狀。'],
   ['v_cloud', '🔭', '山路邊的望遠鏡', '往鷹王之巔的山路起點附近，有一架望遠鏡對著雲海。', '雲是小水滴；每往上 100 公尺約降 0.6 度。']
 ];
+// 野外寶物（帶在身上就有效；效果寫在 背包.js applyBooks／relicAtk／relicHp，改這裡也要對）
+const RELICS = [
+  ['霧行斗篷', '🌫️', '戰鬥閃避 +5%', '迷霧森林・霧散了才看得到的寶箱'],
+  ['裂晶護符', '💎', '攻擊 +5%', '迷霧森林・照 2→4→6→8→10 敲亮數字水晶'],
+  ['晨露短劍', '⚔', '攻擊 +5%', '晨星草原・湖中小島'],
+  ['麥穗護符', '🌾', '最大生命 +10%', '晨星草原・幫磨坊主算完麥袋'],
+  ['晨星之盾', '🛡', '答錯少扣 8%', '晨星草原・高原東北角'],
+  ['嵐羽飾帶', '🎀', '爆擊率 +5%', '風鳴山谷・讓三座風車都迎著西北風'],
+];
 const FINDS_FOREST = [
   ['f_woodpecker', '🐦', '霧之林道的啄木鳥', '森林入口的林道旁，有一棵枯樹幹傳來「篤篤篤」的聲音。', '頭骨像安全帽一樣避震；硬尾羽撐在樹上當三腳架。'],
   ['f_fern', '🌿', '西坡道的蕨類', '西邊坡道旁，有一大叢像羽毛一樣的葉子。', '蕨類沒有花和種子，靠孢子繁殖，比恐龍還早出現。'],
@@ -284,7 +293,10 @@ function draw(detail) {
       return `<div class="q"><div class="n"><b>${ok ? `${ic} ${n}` : '❔ ？？？'}</b><small>${ok ? desc + (k === 'fishing' ? `（魚圖鑑 ${fishN}/4）` : '') : '提示：' + hint}</small></div><span class="tag ${ok ? 't-done' : 't-none'}">${ok ? '✔ 找到了' : '還沒找到'}</span></div>`; };
     const sec = (name, L, title) => { const g = L.filter(x => f[x[0]]).length;
       return `<div class="sum">${name}小發現 <b>${g} / ${L.length}</b>・${g >= L.length ? `🏅 全部找到了！稱號「${title}」` : '到處走走看看，每個角落都有小驚喜'}</div>${L.map(row).join('')}`; };
-    body = sec('星落鎮', FINDS, '星落鎮小達人') + sec('🌾 晨星草原', FINDS_MEADOW, '草原博物學家') + sec('🌲 迷霧森林', FINDS_FOREST, '森林觀察家') + sec('⛰️ 風鳴山谷', FINDS_VALLEY, '山谷探險家');
+    body = sec('星落鎮', FINDS, '星落鎮小達人') + sec('🌾 晨星草原', FINDS_MEADOW, '草原博物學家') + sec('🌲 迷霧森林', FINDS_FOREST, '森林觀察家') + sec('⛰️ 風鳴山谷', FINDS_VALLEY, '山谷探險家') + (() => {
+      const have = ['stardust3d-forest-v1', 'stardust3d-meadow', 'stardust3d-valley'].flatMap(k => rd(k).items || []), g = RELICS.filter(r => have.includes(r[0])).length;
+      return `<div class="sum">🎁 野外寶物 <b>${g} / ${RELICS.length}</b>・帶在身上就有效，不用裝備</div>` + RELICS.map(([n, ic, eff, hint]) => { const ok = have.includes(n);
+        return `<div class="q"><div class="n"><b>${ok ? `${ic} ${n}` : '❔ ？？？'}</b><small>${ok ? '效果：' + eff : '提示：' + hint}</small></div><span class="tag ${ok ? 't-done' : 't-none'}">${ok ? '✔ 帶在身上' : '還沒拿到'}</span></div>`; }).join(''); })();
   } else {
     const R = questRows(), done = R.filter(r => r.s === 'done').length;
     const tg = { done: ['t-done', '✔ 完成'], on: ['t-on', '進行中'], ready: ['t-ready', '⭐ 可回報'], none: ['t-none', '還沒開始'], lock: ['t-lock', '🔒 之後開放'] };
