@@ -623,13 +623,13 @@ async function run({ type, lv, lv0, boss = false, first = false, why = '', rewar
     if (counter) pop('mon', '⚔️ 反擊！', '#ffb07a'); else if (rage > 1) pop('mon', `怒氣 ×${rage}`, '#ff9a6a');
     if (strongHit) pop('mon', `🛡 強項科目 ×${STRONG_MUL}`, '#8ab8ff');
     const kind = boss ? nextKind() : null; if (boss) B.atkN++;
-    if (kind) { const mv = document.createElement('div'); mv.className = 'bt-move'; mv.textContent = { root: '🌿 根鬚纏繞！', leaf: '🍂 落葉迷蹤！', smash: '🪵 巨木重擊！' }[kind]; document.body.appendChild(mv); setTimeout(() => mv.remove(), 1600); }
+    if (kind) { const mv = document.createElement('div'); mv.className = 'bt-move'; mv.textContent = { root: '🌿 根鬚纏繞！', leaf: '🍂 落葉迷蹤！', smash: '🪵 巨木重擊！' }[kind] || FN?.kinds[kind]?.n || ''; document.body.appendChild(mv); setTimeout(() => mv.remove(), 1600); }
     if (kind && !counter && LION_KIND_VID[kind]) await playVideo(...LION_KIND_VID[kind], true);   // 全畫面招式影片（答錯時的正式出招才播；答對後的小反擊不播，免得每題都卡 6 秒）
     const atk = boss ? (fn => STAGE.bossAttack(kind, fn)) : (fn => STAGE.monAttack(fn, nm => { const mv = document.createElement('div'); mv.className = 'bt-move'; mv.textContent = nm + '！'; document.body.appendChild(mv); setTimeout(() => mv.remove(), 1300); }));   // v324：魔物招式名稱
     if (B.st.h.shield) { delete B.st.h.shield; await atk(() => { pop('hero', '🛡️ 守護擋下！', '#7cc8ff'); STAGE.aura?.('hero', 0x7cc8ff); drawBars(); }); delete B.st.m.freeze; await wait(350); return; }   // 守護：整下擋掉
     if (Math.random() < MD.dodge) { await atk(() => { pop('hero', '🌀 閃避！', '#7ce8ff'); }); await wait(350); return; }   // 閃避能力
     await atk(() => { SFX.hit(); H.hp = Math.max(0, H.hp - dmg); pop('hero', '-' + dmg + (blocked > 0 ? `（🛡 擋下 ${blocked}）` : ''), '#ff6a6a'); drawBars(); hurtFlash(dmg / maxHp()); });
-    if (kind === 'root' && !counter && B.hp > 0) { const hl = Math.round(B.max * 0.05); B.hp = Math.min(B.max, B.hp + hl); pop('mon', '🌿 +' + hl, '#8aff6a'); drawBars(); await wait(300); }   // 根鬚纏繞：吸回生命（答錯時才吸）
+    if ((kind === 'root' || kind === 'cage') && !counter && B.hp > 0) { const hl = Math.round(B.max * 0.05); B.hp = Math.min(B.max, B.hp + hl); pop('mon', '🌿 +' + hl, '#8aff6a'); drawBars(); await wait(300); }   // 根鬚纏繞：吸回生命（答錯時才吸）
     delete B.st.m.freeze;   // 魔物的凍僵用掉
     { const ail = boss ? BOSS_AIL[kind] : MON_AIL[type]; if (ail && H.hp > 0 && Math.random() < (boss ? AIL_RATE.boss : AIL_RATE.mon) * (counter ? 0.5 : 1)) { await wait(250); addSt('h', ail[0], ail[1]); } }   // 魔物的招式附帶狀態
     await wait(350);
