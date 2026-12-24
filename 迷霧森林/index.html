@@ -386,12 +386,12 @@ function freeSpot(x, z, pad = 2) {   // 擺東西用：不在路上、不在懸�
 }
 
 // ════════ 入口：星落鎮西門（背後）＋獵人小屋 ════════
-for (const s of [-1, 1]) { box(2.4, 7, 30, MAT.wall, 108, H(106, ENT.z) + 3, ENT.z + s * 27); solidBox(108, ENT.z + s * 27, 2.4, 30); }
+for (const s of [-1, 1]) { box(2.4, 7, 30, MAT.wall, 108, H(106, ENT.z) + 3, ENT.z + s * 27); solidBox(108, ENT.z + s * 27, 2.4, 30); } const LM = {};   // v290：森林地標換 Tripo（資料/森林地標.js）用到的物件
 label('→ 星落鎮西門', 104, 13, ENT.z, '#ffe27a', 1.1);
-{ const x = 90, z = -76, y = H(x, z);   // 獵人的小木屋
+{ const x = 90, z = -76, y = H(x, z); const n0 = scene.children.length;   // 獵人的小木屋
   box(7, 4, 6, M(0x7a5a3a), x, y + 2, z); const roof = new THREE.Mesh(new THREE.ConeGeometry(5.6, 3, 4), M(0x4a6a3a)); roof.rotation.y = Math.PI / 4; roof.position.set(x, y + 5.4, z); roof.castShadow = true; scene.add(roof);
   box(1.4, 2.4, 0.3, MAT.dark, x - 3.55, y + 1.2, z); solidBox(x, z, 7.4, 6.4);
-  for (let i = 0; i < 4; i++) box(0.5, 0.5, 1.6, MAT.wood, x - 5, y + 0.25 + i * 0.5, z + 2 - (i % 2) * 0.3); }   // 柴堆
+  for (let i = 0; i < 4; i++) box(0.5, 0.5, 1.6, MAT.wood, x - 5, y + 0.25 + i * 0.5, z + 2 - (i % 2) * 0.3); LM.hut = { x, y, z, old: scene.children.slice(n0) }; }   // 柴堆
 
 // ════════ 霧團：低低飄著的霧（林道和懸崖特別濃） ════════
 const PUFF = (() => { const c = document.createElement('canvas'); c.width = 256; c.height = 128; const g = c.getContext('2d');
@@ -484,7 +484,7 @@ const SPRING = new THREE.Mesh(new THREE.CircleGeometry(2.6, 32), new THREE.MeshP
 SPRING.rotation.x = -Math.PI / 2; SPRING.position.set(REST.x, H(REST.x, REST.z) + 0.25, REST.z); scene.add(SPRING);
 for (let i = 0; i < 10; i++) { const a = i / 10 * 6.28, x = REST.x + Math.cos(a) * 3.1, z = REST.z + Math.sin(a) * 3.1; box(0.9, 0.5, 0.7, MAT.stone, x, H(x, z) + 0.2, z).rotation.y = -a; }
 const SAVE = { x: REST.x + 6, z: REST.z - 3 };
-{ const y = H(SAVE.x, SAVE.z); cyl(0.9, 1.1, 2.6, MAT.stone, SAVE.x, y + 1.3, SAVE.z, 8); solidCirc(SAVE.x, SAVE.z, 1.1);
+{ const y = H(SAVE.x, SAVE.z); SAVE.old = cyl(0.9, 1.1, 2.6, MAT.stone, SAVE.x, y + 1.3, SAVE.z, 8); solidCirc(SAVE.x, SAVE.z, 1.1);
   const st = new THREE.Mesh(new THREE.OctahedronGeometry(0.55), new THREE.MeshBasicMaterial({ color: 0x9af4ff })); st.position.set(SAVE.x, y + 3.3, SAVE.z); scene.add(st); SAVE.st = st;
   const L = new THREE.PointLight(0x9af4ff, 8, 8); L.position.set(SAVE.x, y + 3.3, SAVE.z); scene.add(L); }
 label('林間泉水', REST.x, H(REST.x, REST.z) + 5, REST.z, '#bfefff', 0.8);
@@ -493,10 +493,10 @@ label('林間泉水', REST.x, H(REST.x, REST.z) + 5, REST.z, '#bfefff', 0.8);
 { const { x, z } = ALTAR, y = ALTAR_Y;
   const disc = new THREE.Mesh(new THREE.CircleGeometry(11, 64), new THREE.MeshLambertMaterial({ color: 0x5a4438 })); disc.rotation.x = -Math.PI / 2; disc.position.set(x, y + 0.04, z); disc.receiveShadow = true; scene.add(disc);
   for (let i = 0; i < 13; i++) { const a = i / 13 * Math.PI * 2, px = x + Math.cos(a) * 11.5, pz = z + Math.sin(a) * 11.5; if (Math.abs(Math.atan2(Math.sin(a + 2.2), Math.cos(a + 2.2))) < 0.45) continue;   // 東北邊留入口
-    const h = 3 + (i % 3) * 2, m = new THREE.Mesh(new THREE.ConeGeometry(1.4, h, 5), M(0x4a3a34)); m.position.set(px, y + h / 2 - 0.3, pz); m.rotation.z = (rnd() - 0.5) * 0.3; m.castShadow = true; scene.add(m); solidCirc(px, pz, 1.2); }
+    const h = 3 + (i % 3) * 2, m = new THREE.Mesh(new THREE.ConeGeometry(1.4, h, 5), M(0x4a3a34)); m.position.set(px, y + h / 2 - 0.3, pz); m.rotation.z = (rnd() - 0.5) * 0.3; m.castShadow = true; scene.add(m); solidCirc(px, pz, 1.2); (LM.den ||= []).push([m, h]); }
   const ey = H(EXIT.x, EXIT.z);
-  for (const s of [-1, 1]) { cyl(1.4, 1.6, 10, MAT.wall, EXIT.x + s * 6, ey + 5, EXIT.z, 12); solidCirc(EXIT.x + s * 6, EXIT.z, 1.6); }
-  box(14.6, 1.6, 2.4, MAT.wall, EXIT.x, ey + 10.4, EXIT.z);
+  LM.arch = { x: EXIT.x, y: ey, z: EXIT.z, old: [] }; for (const s of [-1, 1]) { LM.arch.old.push(cyl(1.4, 1.6, 10, MAT.wall, EXIT.x + s * 6, ey + 5, EXIT.z, 12)); solidCirc(EXIT.x + s * 6, EXIT.z, 1.6); }
+  LM.arch.old.push(box(14.6, 1.6, 2.4, MAT.wall, EXIT.x, ey + 10.4, EXIT.z));
 }
 const BARRIER = new THREE.Mesh(new THREE.PlaneGeometry(10, 9), new THREE.MeshBasicMaterial({ color: 0xff9a5a, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
 BARRIER.position.set(EXIT.x, H(EXIT.x, EXIT.z) + 4.6, EXIT.z); scene.add(BARRIER);
@@ -504,7 +504,7 @@ EXIT_LABEL = label('往更深的森林（打倒星焰獅王後開啟）', EXIT.x
 label('獅王巢穴', ALTAR.x, ALTAR_Y + 10, ALTAR.z, '#ffb27a', 1.0);
 
 // ════════ 空心老樹（樹洞裡藏著星紋碎片） ════════
-{ const { x, z } = HOLLOW, y = H(x, z);
+{ const { x, z } = HOLLOW, y = H(x, z); const n0 = scene.children.length;
   const trunk = new THREE.Mesh(new THREE.CylinderGeometry(2.4, 3.4, 9, 12, 1, true), MAT.wood); trunk.position.set(x, y + 4.5, z); trunk.castShadow = true; scene.add(trunk);
   const hole = new THREE.Mesh(new THREE.CircleGeometry(1.1, 16), MAT.dark); hole.position.set(x + 3.0, y + 1.3, z); hole.rotation.y = Math.PI / 2; scene.add(hole);
   // 樹冠：14 團「細分＋隨機凹凸」的葉團（不是一顆顆方正多面體），深淺兩色交錯、外圈往下垂
@@ -519,7 +519,7 @@ label('獅王巢穴', ALTAR.x, ALTAR_Y + 10, ALTAR.z, '#ffb27a', 1.0);
   for (let i = 0; i < 9; i++) { const a = i * 0.7 + 0.3, len = 2.2 + (i % 4) * 0.9, v = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.08, len, 4), LV[0]);
     v.position.set(x + Math.cos(a) * 4.6, y + 8.4 - len / 2, z + Math.sin(a) * 4.6); scene.add(v); }
   for (let i = 0; i < 5; i++) { const a = i * 1.26, r = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.6, 4, 6), MAT.wood); r.position.set(x + Math.cos(a) * 3.4, y + 0.5, z + Math.sin(a) * 3.4); r.rotation.z = Math.cos(a) * 1.1; r.rotation.x = -Math.sin(a) * 1.1; scene.add(r); }
-  solidCirc(x, z, 3.2); }
+  solidCirc(x, z, 3.2); LM.hollow = { x, y, z, old: scene.children.slice(n0) }; }
 
 // ════════ 路標 ════════
 const SIGNS = [];
@@ -527,13 +527,13 @@ function sign(x, z, name, lines, face = 0) {
   const y = H(x, z), g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = face;
   const post = new THREE.Mesh(new THREE.BoxGeometry(0.25, 2.2, 0.25), MAT.wood); post.position.y = 1.1; post.castShadow = true; g.add(post);
   const bd = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.9, 0.12), M(0xb07a44)); bd.position.y = 1.9; bd.castShadow = true; g.add(bd);
-  scene.add(g); solidCirc(x, z, 0.4); SIGNS.push({ x, z, name, lines });
+  scene.add(g); solidCirc(x, z, 0.4); SIGNS.push({ x, z, name, lines, g });
 }
 sign(4, -15, '📜 分岔路的木牌', ['← 西：裂晶石林（水晶會回應數字）', '→ 東南：墨色詩碑林（石碑缺了字）', '兩條路最後都會走上「迷霧深處」的懸崖。', '最深的地方……有獅子的吼聲。']);
 sign(88, -66, '📜 森林入口', ['歡迎來到迷霧森林！', '霧濃的時候，魔物會突然從霧裡衝出來。', '走路慢慢靠近，就能從背後偷襲。']);
 sign(-54, 2, '📜 西坡道', ['往上走就是「迷霧深處」。', '高處有幻音翼龍盤旋，小心！']);
 sign(VIEW.x - 2, VIEW.z + 2, '📜 懸崖邊的刻字', ['「從這裡往東北看——', '霧散的時候，看得到很遠很遠的星落遺跡。」', '（那是小四要去的地方）']);
-sign(-48, 66, '📜 焦黑的木牌', ['前面就是獅王巢穴。', '先在泉水邊休息一下吧。']);
+sign(-48, 66, '📜 焦黑的木牌', ['前面就是獅王巢穴。', '先在泉水邊休息一下吧。']); setTimeout(() => import('../資料/森林地標.js').then(m => m.default({ THREE, scene, H, LM, SIGNS, SAVE, CRYS_ALL, NUM_CRYS, CRYS_MAT, SHROOMS, LAMPS, FRAG, nearFade })).catch(e => console.warn('森林地標', e)), 1500);
 
 // ════════ 會說話的 NPC＋小任務 ════════
 const NPCS = [];
@@ -636,7 +636,7 @@ const SHROOMS = (() => { const cap = new THREE.SphereGeometry(0.32, 10, 6, 0, 6.
     if (pm < 0.05 || pm > 0.5 || slope(x, z) > 0.9) continue;   // 長在路邊
     for (let j = 0; j < 3 && k < n; j++) { const px = x + (rnd() - 0.5) * 1.6, pz = z + (rnd() - 0.5) * 1.6, s = 0.6 + rnd() * 0.9;
       m4.makeScale(s, s, s).setPosition(px, H(px, pz), pz); ci.setMatrixAt(k, m4); si.setMatrixAt(k, m4); ci.setColorAt(k, col.setHSL(rnd() < 0.7 ? 0.48 : 0.78, 0.8, 0.62)); k++; } }
-  ci.count = si.count = k; scene.add(ci, si); return ci; })();
+  ci.count = si.count = k; scene.add(ci, si); ci.userData.stem = si; return ci; })();
 const BEAMS = [];
 { const tex = (() => { const c = document.createElement('canvas'); c.width = 64; c.height = 256; const g = c.getContext('2d'); const gr = g.createLinearGradient(0, 0, 0, 256);
     gr.addColorStop(0, 'rgba(255,250,220,0)'); gr.addColorStop(0.3, 'rgba(255,250,220,.55)'); gr.addColorStop(1, 'rgba(255,250,220,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 256);
@@ -1231,7 +1231,7 @@ const PATH = { stones: [], chest: null };   // 霧生第二段的小路
     const cap = new THREE.Mesh(new THREE.ConeGeometry(0.5, 0.4, 8), M(0x3a2a1a)); cap.position.y = 3.35; g.add(cap);
     const lt = new THREE.PointLight(0xffc860, 0, 14); lt.position.y = 2.9; g.add(lt);
     scene.add(g); solidCirc(px, pz, 0.5);
-    const L = { i, x: px, z: pz, mat, lt }; LAMPS.push(L);
+    const L = { i, x: px, z: pz, mat, lt, g }; LAMPS.push(L);
     EXTRA.push({ x: px, z: pz, r: 3, txt: '🏮 點亮霧燈', ok: () => FQ.lamp.s === 'on' && !FQ.lamp.lit.includes(i), act: () => {
       FQ.lamp.lit.push(i); lampOn(L); toast(`🏮 霧燈亮了！（${FQ.lamp.lit.length} / 3）`);
       if (FQ.lamp.lit.length >= 3) { FQ.lamp.s = 'ready'; setTimeout(() => toast('✔ 3 盞霧燈都亮了！回去找旅人霧生吧'), 1600); }

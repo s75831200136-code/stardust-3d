@@ -404,7 +404,7 @@ function freeSpot(x, z, pad = 2) {   // 擺東西用：不在路上、不在水�
 }
 
 // ════════ 星落鎮北門（出生點背後）＋城牆 ════════
-for (const s of [-1, 1]) { const m = box(36, 7, 2.4, MAT.wall, s * 31, H(s * 31, 108) + 3, 108); solidBox(s * 31, 108, 36, 2.4); }
+for (const s of [-1, 1]) { const m = box(36, 7, 2.4, MAT.wall, s * 31, H(s * 31, 108) + 3, 108); solidBox(s * 31, 108, 36, 2.4); } const LM = {};   // v290：草原地標換 Tripo（資料/草原地標.js）用到的物件
 label('↓ 星落鎮', 0, 15, 106, '#ffe27a', 1.1);
 
 // ════════ 踏腳石（漁夫任務後浮出） ════════
@@ -430,7 +430,7 @@ label('晨曦瀑布', 30, BASE + CLIFF_H + 5, -66, '#bfefff', 0.9);
 // ════════ 風車農地 ════════
 const MILL = new THREE.Group();
 { const x = 90, z = 44, y = H(x, z);
-  cyl(3.2, 4.2, 13, MAT.wall, x, y + 6.5, z, 16); cyl(0.2, 4.6, 4, M(0x8a3a2a), x, y + 15, z, 16); solidCirc(x, z, 4.3);
+  LM.mill = { x, y, z, old: [cyl(3.2, 4.2, 13, MAT.wall, x, y + 6.5, z, 16), cyl(0.2, 4.6, 4, M(0x8a3a2a), x, y + 15, z, 16)] }; solidCirc(x, z, 4.3);
   MILL.position.set(x - 4.6, y + 11, z);
   const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.6, 1, 10), MAT.dark); hub.rotation.z = Math.PI / 2; MILL.add(hub);
   for (let i = 0; i < 4; i++) { const arm = new THREE.Group(); arm.rotation.x = i * Math.PI / 2;
@@ -445,13 +445,13 @@ const MILL = new THREE.Group();
     if (Math.hypot(xx - 66, zz - 64) < 4) continue;   // 稻草人空地
     const px = xx + (rnd() - 0.5) * 0.4, pz = zz + (rnd() - 0.5) * 0.4, s = 0.8 + rnd() * 0.5;
     m4.makeScale(s, s, s).setPosition(px, H(px, pz) + 0.7 * s, pz); wheat.setMatrixAt(n, m4); wheat.setColorAt(n++, c.setHSL(0.12 + rnd() * 0.04, 0.65, 0.55 + rnd() * 0.15)); }
-  wheat.count = n; wheat.castShadow = true; scene.add(wheat);
-  for (const [hx, hz] of [[52, 46], [56, 44], [84, 84], [44, 84]]) { const hy = H(hx, hz); cyl(1.6, 1.9, 2.2, M(0xd8b048), hx, hy + 1.1, hz, 14); cyl(0.1, 1.7, 1.2, M(0xe0bc58), hx, hy + 2.8, hz, 14); solidCirc(hx, hz, 1.9); }
+  wheat.count = n; wheat.castShadow = true; scene.add(wheat); LM.wheat = wheat;
+  for (const [hx, hz] of [[52, 46], [56, 44], [84, 84], [44, 84]]) { const hy = H(hx, hz); (LM.hay ||= []).push({ x: hx, y: hy, z: hz, old: [cyl(1.6, 1.9, 2.2, M(0xd8b048), hx, hy + 1.1, hz, 14), cyl(0.1, 1.7, 1.2, M(0xe0bc58), hx, hy + 2.8, hz, 14)] }); solidCirc(hx, hz, 1.9); }
   { const sx = 66, sz = 64, sy = H(sx, sz), g = new THREE.Group(); g.position.set(sx, sy, sz);
     const part = (geo, col, yy, rz = 0) => { const m = new THREE.Mesh(geo, M(col)); m.position.y = yy; m.rotation.z = rz; m.castShadow = true; g.add(m); };
     part(new THREE.CylinderGeometry(0.12, 0.14, 2.8, 8), 0x6b4a2a, 1.4); part(new THREE.CylinderGeometry(0.45, 0.55, 1.3, 10), 0x5a7ad2, 1.8);
     part(new THREE.SphereGeometry(0.38, 12, 10), 0xe6c870, 2.75); part(new THREE.ConeGeometry(0.7, 0.5, 12), 0xc89a40, 3.15); part(new THREE.CylinderGeometry(0.08, 0.08, 2, 6), 0x6b4a2a, 2.1, Math.PI / 2);
-    scene.add(g); solidCirc(sx, sz, 0.6); }
+    scene.add(g); LM.scare = [g]; solidCirc(sx, sz, 0.6); }
 }
 
 // ════════ 古代石環 ════════
@@ -472,9 +472,9 @@ const RUNE = new THREE.Mesh(new THREE.RingGeometry(3.2, 4.2, 48), new THREE.Mesh
   RUNE.rotation.x = -Math.PI / 2; RUNE.position.set(x, y + 0.12, z); scene.add(RUNE);
   const c = box(3, 1, 3, RUIN_MAT, x, y + 0.5, z); solidBox(x, z, 3, 3);
   for (let i = 0; i < 11; i++) { const a = i / 11 * Math.PI * 2, r = 9, sx = x + Math.cos(a) * r, sz = z + Math.sin(a) * r;
-    if (i === 4 || i === 8) { const f = box(1.6, 1.4, 4.6, RUIN_MAT, sx, H(sx, sz) + 0.6, sz); f.rotation.y = a + 0.4; solidCirc(sx, sz, 1.6); ruinDeco(sx, H(sx, sz) - 0.1, sz, 1.6, 1.4, 4.6, a + 0.4, false);
+    if (i === 4 || i === 8) { const f = box(1.6, 1.4, 4.6, RUIN_MAT, sx, H(sx, sz) + 0.6, sz); f.rotation.y = a + 0.4; solidCirc(sx, sz, 1.6); (LM.fall ||= []).push([f, ruinDeco(sx, H(sx, sz) - 0.1, sz, 1.6, 1.4, 4.6, a + 0.4, false)]);
       for (let k = 0; k < 3; k++) { const mo = new THREE.Mesh(new THREE.SphereGeometry(0.4, 7, 5), RUIN_MOSS); mo.scale.y = 0.3; mo.position.set(0, 0.7, (k - 1) * 1.3); f.add(mo); } continue; }   // 倒下的石柱
-    const h = 4.5 + (i % 3) * 1.2, m = box(1.6, h, 1.1, RUIN_MAT, sx, H(sx, sz) + h / 2 - 0.3, sz); m.rotation.y = -a; m.rotation.z = (rnd() - 0.5) * 0.12; solidCirc(sx, sz, 0.95);
+    const h = 4.5 + (i % 3) * 1.2, m = box(1.6, h, 1.1, RUIN_MAT, sx, H(sx, sz) + h / 2 - 0.3, sz); m.rotation.y = -a; m.rotation.z = (rnd() - 0.5) * 0.12; solidCirc(sx, sz, 0.95); (LM.pil ||= []).push([m, h]);
     const dg = ruinDeco(0, -h / 2, 0, 1.6, h, 1.1, 0, i % 2 === 0); scene.remove(dg); m.add(dg);   // 跟著石柱一起歪；爬藤長在外側
     const glow = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.6), new THREE.MeshBasicMaterial({ color: 0x7ce8ff, transparent: true, opacity: 0.8 }));
     glow.position.set(sx - Math.cos(a) * 0.57, H(sx, sz) + h * 0.6, sz - Math.sin(a) * 0.57); glow.lookAt(x, glow.position.y, z); scene.add(glow); }
@@ -486,12 +486,12 @@ const BARRIER = new THREE.Mesh(new THREE.PlaneGeometry(10, 9), new THREE.MeshBas
 { const { x, z } = ALTAR, y = ALTAR_Y;
   const disc = new THREE.Mesh(new THREE.CircleGeometry(10, 96), worldMat(TEX.plaza, 10, 0xffffff, { mode: 'disc', size: [10, 10] })); disc.rotation.x = -Math.PI / 2; disc.position.set(x, y + 0.03, z); disc.receiveShadow = true; scene.add(disc);
   for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + 0.3, px = x + Math.cos(a) * 9.2, pz = z + Math.sin(a) * 9.2;
-    cyl(0.8, 1, 6, MAT.wall, px, y + 3, pz, 10); solidCirc(px, pz, 1);
+    (LM.alt ||= []).push(cyl(0.8, 1, 6, MAT.wall, px, y + 3, pz, 10)); solidCirc(px, pz, 1);
     const cr = new THREE.Mesh(new THREE.OctahedronGeometry(0.7), new THREE.MeshBasicMaterial({ color: 0x9af4ff })); cr.position.set(px, y + 7, pz); scene.add(cr); CRYSTALS.push(cr); }
   // 出口拱門
   const ey = H(0, -101);
-  for (const s of [-1, 1]) { cyl(1.4, 1.6, 10, MAT.wall, s * 6, ey + 5, -101, 12); solidCirc(s * 6, -101, 1.6); }
-  box(14.6, 1.6, 2.4, MAT.wall, 0, ey + 10.4, -101);
+  LM.arch = { x: 0, y: ey, z: -101, old: [] }; for (const s of [-1, 1]) { LM.arch.old.push(cyl(1.4, 1.6, 10, MAT.wall, s * 6, ey + 5, -101, 12)); solidCirc(s * 6, -101, 1.6); }
+  LM.arch.old.push(box(14.6, 1.6, 2.4, MAT.wall, 0, ey + 10.4, -101));
   BARRIER.position.set(0, ey + 4.6, -101); scene.add(BARRIER);
   EXIT_LABEL = label('往風語森境（打倒守護者後開啟）', 0, ey + 13, -101, '#bfefff', 0.8);
 }
@@ -502,12 +502,12 @@ function sign(x, z, name, lines, face = 0) {
   const y = H(x, z), g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = face;
   const post = new THREE.Mesh(new THREE.BoxGeometry(0.25, 2.2, 0.25), MAT.wood); post.position.y = 1.1; post.castShadow = true; g.add(post);
   const bd = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.9, 0.12), M(0xb07a44)); bd.position.y = 1.9; bd.castShadow = true; g.add(bd);
-  scene.add(g); solidCirc(x, z, 0.4); SIGNS.push({ x, z, name, lines });
+  scene.add(g); solidCirc(x, z, 0.4); SIGNS.push({ x, z, name, lines, g });
 }
 sign(5, 6, '📜 路標', ['↑ 北：古代石環、晨曦瀑布', '← 西：古樹之丘、晨光花海', '→ 東：晨星湖', '↓ 南：回星落鎮']);
 sign(-9, -48, '📜 石環的刻字', ['「星光在石環中央歇息。」', '「能偷偷靠近魔物的人，就能先出手。」']);
 sign(18, -60, '📜 瀑布邊的木牌', ['「瀑布的水聲後面，', '好像有星星在唱歌……」']);
-sign(-88, -50, '📜 風之坡道', ['往上走就是星辰高原。', '守護者在晨星祭壇等著勇者。']);
+sign(-88, -50, '📜 風之坡道', ['往上走就是星辰高原。', '守護者在晨星祭壇等著勇者。']); setTimeout(() => import('../資料/草原地標.js').then(m => m.default({ THREE, scene, H, LM, SIGNS, STONE_MESH, MILL, nearFade })).catch(e => console.warn('草原地標', e)), 1500);
 
 // ════════ 會說話的 NPC＋小任務 ════════
 const NPCS = [];
@@ -1403,7 +1403,7 @@ window.__MF = MF;   // debug 2026-12-24：下面一般 <script> 的小鳥叫聲�
   const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.03, 16), strawM); brim.position.y = 2.48; g.add(brim);
   const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.26, 0.25, 12), strawM); crown.position.y = 2.6; g.add(crown);
   const ribbon = new THREE.Mesh(new THREE.CylinderGeometry(0.265, 0.265, 0.05, 12), M(0xc03030)); ribbon.position.y = 2.52; g.add(ribbon);
-  shade(g); solidCirc(x, z, 0.6);
+  shade(g); LM.scare.push(g); solidCirc(x, z, 0.6);
   const ckM = M(0x15151c), bkM = M(0x3a3a3a);
   const CR = []; for (let i = 0; i < 4; i++) { const c = new THREE.Group(); const bd = new THREE.Mesh(new THREE.SphereGeometry(0.13, 8, 6), ckM); bd.scale.set(0.8, 0.8, 1.35); bd.position.y = 0.2; c.add(bd);
     const hd = new THREE.Mesh(new THREE.SphereGeometry(0.075, 8, 6), ckM); hd.position.set(0, 0.3, 0.17); c.add(hd);
