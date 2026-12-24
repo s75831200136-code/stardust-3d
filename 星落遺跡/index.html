@@ -257,6 +257,7 @@ const SHARDS = { x: 60, z: 56 };                         // 星晶碎片坡
 const STATUES = { x: 60, z: -60 };                       // 石像花園
 const STARGATE = { x: -60, z: -62 };                     // 星門殘柱
 const AQD = { x: -84, z0: 24, z1: -40 };                  // 水道迴廊（南北向）
+const WESTGATE = { x: -104, z: 46 };                    // v309：往石語城的路口
 const CRACK = { x: -105, z: -46 };                       // 地下書庫（西邊坑壁的石門）
 const STREAM = [[-86, -46], [-84, -30], [-72, -18], [-52, -10], [-34, -6], [-22, -5]];   // 水道流進湖裡的小溪（淺，可以涉水）
 const BRIDGE = { hw: 2.3, z0: LAKE.z - ISLE_R + 0.8, z1: LAKE.z - LAKE.r - 2.4 };   // 北橋：從北岸走到落星島（x 在 ±hw 之間；z0 靠島、z1 靠岸）
@@ -302,6 +303,7 @@ function H(x, z) {
   let wall = 16 * smooth(0, 4, e);
   const ck = (1 - smooth(1.8, 2.8, Math.abs(z - CRACK.z))) * smooth(-108.5, -107, x);
   wall *= 1 - ck;
+  if (x < 0) wall *= smooth(5, 7.5, Math.abs(z - WESTGATE.z));   // v309：西邊出口（往石語城）
   if (!(z > 0 && Math.abs(x) < 13)) h += wall;
   return h;
 }
@@ -363,6 +365,7 @@ const PATHS = [
   [[20, -26], [36, -42], [STATUES.x - 6, STATUES.z + 4]],                             // → 石像花園
   [[-20, -26], [-38, -44], [STARGATE.x + 8, STARGATE.z + 6], [-86, -50], [CRACK.x + 4, CRACK.z]],   // → 星門殘柱 → 地下書庫
   [[0, LAKE.z - RING_R], [0, -42], [MRAMP.ax, MRAMP.az]],                             // → 神殿大階梯
+  [[MARKET.x - 4, MARKET.z - 2], [-72, 47], [-90, WESTGATE.z], [-111, WESTGATE.z]],   // v309：古代市集 → 往石語城
   ringPts
 ];
 mg0.globalCompositeOperation = 'lighter'; mg0.lineCap = mg0.lineJoin = 'round';
@@ -709,7 +712,7 @@ setTimeout(async () => {
   if (L['石燈']) RL.lamp.forEach(p => put(LT.fit(L['石燈'], 0, 2.8), p.x, p.z, H(p.x, p.z) - 0.05, Math.atan2(LAKE.x - p.x, LAKE.z - p.z)));
   if (L['市集石攤']) RL.stall.forEach(p => put(LT.fit(L['市集石攤'], 0, 2.3, 0, -Q), p.x, p.z, H(p.x, p.z) - 0.05, p.face));
   LT.load('../模型/風鳴山谷/木牌.glb').then(src => src && SIGNS.forEach(sg => { const f = LT.fit(src, 0, 2.4, 0, -Q); sg.g.children.forEach(o => o.visible = false); sg.g.add(f); }));   // 路標共用山谷的 Tripo 木牌
-  import('../資料/野外山壁.js').then(m => m.default({ scene, H, W, nearFade, SKYC, seed: 5, tint: 0xf0dcc8, far: { R: 250, h: 150, y: -4, fog: false, mix: 0.4, at: [[-2.2, 0], [-1.2, 1], [0.3, 0]] } })).catch(e => console.warn('野外山壁', e));   // 坑壁岩殼＋遠山
+  import('../資料/野外山壁.js').then(m => m.default({ scene, H, W, nearFade, SKYC, excl: [[-104, WESTGATE.z, 8.5]], seed: 5, tint: 0xf0dcc8, far: { R: 250, h: 150, y: -4, fog: false, mix: 0.4, at: [[-2.2, 0], [-1.2, 1], [0.3, 0]] } })).catch(e => console.warn('野外山壁', e));   // 坑壁岩殼＋遠山
 }, 1500);
 
 // ════════ Tripo 小物件：樹、灌木、岩石、花叢（InstancedMesh） ════════
@@ -741,7 +744,7 @@ for (let t = 0; t < 3000 && PROPS.花叢.length < 90; t++) { const g = PROPS.花
 { let sd = 7717; const r3 = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
   for (const side of [0, 1, 2, 3]) for (let u = -W + 4; u < W - 4; u += 7 + r3() * 7) {
     const d = W - 6 + r3() * 9, x = side < 2 ? (side ? d : -d) : u, z = side < 2 ? u : (side === 2 ? -d : d);
-    if (side === 3 && Math.abs(x) < 24) continue; if (side === 0 && Math.abs(z - CRACK.z) < 6) continue;
+    if (side === 3 && Math.abs(x) < 24) continue; if (side === 0 && (Math.abs(z - CRACK.z) < 6 || Math.abs(z - WESTGATE.z) < 10)) continue;
     PROPS.大樹.push({ x, z, y: H(x, z) - 0.4, s: 0.75 + r3() * 0.6, rot: r3() * 6.28 }); } }
 loadGLB('大樹').then(gl => placeInstanced('大樹', gl, PROPS.大樹)).catch(() => {});
 for (const k of ['灌木', '岩石', '花叢']) loadGLB(k).then(gl => placeInstanced(k, gl, PROPS[k])).catch(() => {});
@@ -993,6 +996,8 @@ addEventListener('keydown', e => { keys[e.code] = true; if (e.code === 'KeyE' ||
 addEventListener('keyup', e => keys[e.code] = false);
 let camYaw = 0, camPitch = 0.32, camDist = 11;
 if (/from=west/.test(location.search)) camYaw = -Math.PI / 2;label('⛰ 往風鳴山谷', 9, ground(9, 103) + 4.5, 103, '#ffe27a', 0.8);   /* v300：南門旁走回風鳴山谷 */
+if (/from=shiyu/.test(location.search)) { P.x = -97; P.z = WESTGATE.z; camYaw = -Math.PI / 2; }   /* v309：從石語城走回來 */
+{ label('📚 往石語城', WESTGATE.x, ground(WESTGATE.x, WESTGATE.z) + 10, WESTGATE.z, '#ffe27a', 0.95); setTimeout(() => import('../資料/地標工具.js').then(LT => LT.load('../模型/石語城/城門.glb').then(src => { if (!src) return; const f = LT.fit(src, 0, 9, 0, -Math.PI / 2); f.rotation.y = Math.PI / 2; f.position.set(WESTGATE.x - 3, ground(WESTGATE.x - 3, WESTGATE.z) - 0.2, WESTGATE.z); LT.fade(f, nearFade); scene.add(f); })).catch(() => {}), 2000); }
 if (/from=north/.test(location.search)) camYaw = Math.PI;   // 從草原回來：鏡頭朝鎮內（南）
 const joyEl = document.getElementById('joy'), knob = document.getElementById('knob');
 let joy = { id: null, x: 0, y: 0, cx: 0, cy: 0 }, look = { id: null, lx: 0, ly: 0 };
@@ -1060,7 +1065,7 @@ function doAct() {
     C.open = true; HERO.opened++; C.glow.intensity = 0; C.lid.rotation.x = -1.1; HERO.gold += C.reward.gold; if (C.reward.item) HERO.items.push(C.reward.item); if (C.reward.pot) addPot(...C.reward.pot); if (C.reward.mats) import('../資料/材料掉落.js').then(D => D.addToBag(C.reward.mats)).catch(() => {}); saveValley();
     toast(`${C.kind === 'hidden' ? '🌟 隱藏寶箱！' : ''}獲得 ${C.reward.text}`); hud(); return; }
   if (n.kind === 'frag') { if (HERO.frag) return; HERO.frag = 1; FRAG.visible = false; FRAG.userData.light.intensity = 0; saveValley(); hud(); flash(`✨ 獲得星紋碎片！（${fragTotal()}/7）`, '#9af4ff'); return; }
-  if (n.kind === 'gate') { saveValley(); import('../資料/過場.js').then(m => m.go('../星落鎮格局/?from=west', 'town')).catch(() => location.href = '../星落鎮格局/?from=west'); return; } if (n.kind === 'gate2') { saveValley(); import('../資料/過場.js').then(m => m.go('../風鳴山谷/?from=ruins', 'valley')).catch(() => location.href = '../風鳴山谷/?from=ruins'); return; }
+  if (n.kind === 'gate') { saveValley(); import('../資料/過場.js').then(m => m.go('../星落鎮格局/?from=west', 'town')).catch(() => location.href = '../星落鎮格局/?from=west'); return; } if (n.kind === 'gate3') { saveValley(); import('../資料/過場.js').then(m => m.go('../石語城/', 'shiyu')).catch(() => location.href = '../石語城/'); return; } if (n.kind === 'gate2') { saveValley(); import('../資料/過場.js').then(m => m.go('../風鳴山谷/?from=ruins', 'valley')).catch(() => location.href = '../風鳴山谷/?from=ruins'); return; }
 }
 function toast(t) { t = String(t); toastEl.textContent = t; toastEl.style.fontSize = t.length > 26 ? '22px' : ''; toastEl.style.opacity = 1; clearTimeout(toast.h); toast.h = setTimeout(() => toastEl.style.opacity = 0, Math.min(8000, Math.max(1900, t.length * 110))); }
 function flash(t, c) { toastEl.style.color = c; toast(t); setTimeout(() => toastEl.style.color = '', 2000); }
@@ -1076,7 +1081,7 @@ function interactables() {
   SIGNS.forEach(o => L.push({ kind: 'sign', o, x: o.x, z: o.z, txt: '📜 看看' }));
   CHESTS.forEach(o => { if (!o.open) L.push({ kind: 'chest', o, x: o.x, z: o.z, txt: o.locked ? '🔒 寶箱' : '📦 打開' }); });
   if (FRAG.visible) L.push({ kind: 'frag', x: FRAG.position.x, z: FRAG.position.z, txt: '✨ 拿取' });
-  L.push({ kind: 'gate', x: 0, z: 103, txt: '🏰 回星落鎮', r: 4.5 }); L.push({ kind: 'gate2', x: 9, z: 103, txt: '⛰ 往風鳴山谷', r: 4.5 });   /* v300：南門旁走回風鳴山谷（地圖不設進入限制） */
+  L.push({ kind: 'gate', x: 0, z: 103, txt: '🏰 回星落鎮', r: 4.5 }); L.push({ kind: 'gate3', x: WESTGATE.x, z: WESTGATE.z, txt: '📚 往石語城', r: 5 }); L.push({ kind: 'gate2', x: 9, z: 103, txt: '⛰ 往風鳴山谷', r: 4.5 });   /* v300：南門旁走回風鳴山谷（地圖不設進入限制） */
   EXTRA.forEach(o => { if (o.ok()) L.push({ kind: 'extra', o, x: o.x, z: o.z, txt: o.txt, r: o.r }); });
   return L;
 }
@@ -1364,6 +1369,7 @@ function areaAt(x, z) {
   { const [t, ld] = rampInfo(x, z); if (t > 0 && t < 1 && ld < 6) return ['神殿大階梯', '一階一階往上，星光越來越亮']; }
   if (dm < 30) return ['星核神殿', '四層的古代神殿'];
   if (x < -98 && Math.abs(z - CRACK.z) < 6) return ['地下書庫', '石門後面暗暗的……'];
+  if (x < -94 && Math.abs(z - WESTGATE.z) < 8) return ['往石語城的路', '遠遠看得到一座藍屋頂的城'];
   if (rl < ISLE_R + 1.5 || onBridge(x, z)) return ['落星島', '落星石一直在發光'];
   if (Math.abs(rl - RING_R) < 4.5) return ['環湖石道', '繞著星隕湖走一圈'];
   if (Math.hypot(x - LKT.x, z - LKT.z) < 7) return ['觀星台', '整個隕石坑都看得到！'];
@@ -1561,9 +1567,9 @@ function tick() {
   renderer.render(scene, camera);
   requestAnimationFrame(tick);
 }
-P.y = ground(P.x, P.z); camYaw = 0; camera.position.set(P.x, 8, P.z + 11); hud();
+P.y = ground(P.x, P.z); camYaw = 0; camera.position.set(P.x, 8, P.z + 11); if (/from=shiyu/.test(location.search)) { P.yaw = Math.PI / 2; camYaw = -Math.PI / 2; camera.position.set(P.x - 11, P.y + 5, P.z); } hud();
 tick();
-window.__HA = () => heroAnim && { cur: heroAnim.cur, busy: heroAnim.busy, slash: !!heroAnim.act.slash, t: heroAnim.act.slash?.time, dur: heroAnim.act.slash?.getClip().duration, run: heroAnim.act.slash?.isRunning(), en: heroAnim.act.slash?.enabled, w: heroAnim.act.slash?.getEffectiveWeight() }; window.__near = () => findNear()?.txt; window.__TRUNKS = TRUNKS; window.__blk = blockedAt; window.__ITEMS = interactables; window.__act = doAct; window.__R = renderer; window.__S = scene; window.__C = camera; window.__P = P; window.__MONS = MONS; window.__Q = Q; window.__H = H; window.__HERO = HERO; window.__battle = () => battle; window.__end = endBattle; window.__CHESTS = CHESTS; window.__MILLS = MILLS; window.__ground = ground; window.__BOSS = BOSS; window.__saveValley = saveValley;
+window.__HA = () => heroAnim && { cur: heroAnim.cur, busy: heroAnim.busy, slash: !!heroAnim.act.slash, t: heroAnim.act.slash?.time, dur: heroAnim.act.slash?.getClip().duration, run: heroAnim.act.slash?.isRunning(), en: heroAnim.act.slash?.enabled, w: heroAnim.act.slash?.getEffectiveWeight() }; window.__near = () => findNear()?.txt; window.__TRUNKS = TRUNKS; window.__blk = blockedAt; window.__steep = steepUp; window.__ITEMS = interactables; window.__act = doAct; window.__R = renderer; window.__S = scene; window.__C = camera; window.__P = P; window.__MONS = MONS; window.__Q = Q; window.__H = H; window.__HERO = HERO; window.__battle = () => battle; window.__end = endBattle; window.__CHESTS = CHESTS; window.__MILLS = MILLS; window.__ground = ground; window.__BOSS = BOSS; window.__saveValley = saveValley;
 
 // 冒險手冊（魔物圖鑑＋任務日誌）：按鈕放在左上金幣列下面，按 B 也能打開
 import('../資料/冒險手冊.js').then(m => m.mountButton(() => document.getElementById('gold'))).catch(() => {});

@@ -9,16 +9,17 @@ import { go } from './過場.js';
 
 const read = k => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch { return {}; } };
 // 回星落鎮站在哪個城門內側：草原走北門、森林和山谷走西門（跟各地圖「🏰 回星落鎮」一樣）
-const TOWN_FROM = { meadow: '?from=north', forest: '?from=west', valley: '?from=west', ruins: '?from=west', town: '' };
+const TOWN_FROM = { meadow: '?from=north', forest: '?from=west', valley: '?from=west', ruins: '?from=west', shiyu: '?from=west', town: '' };
 const DEST = [
   { id: 'town', icon: '🏰', name: '星落鎮', dir: '星落鎮格局', sub: '勇者們的家', ok: () => true },
   { id: 'meadow', icon: '🌾', name: '晨星草原', dir: '晨星草原', sub: '北門外', ok: () => true },
   { id: 'forest', icon: '🌲', name: '迷霧森林', dir: '迷霧森林', sub: '西門外', ok: () => true },
   { id: 'valley', icon: '⛰️', name: '風鳴山谷', dir: '風鳴山谷', sub: '森林深處的拱門外', ok: () => true },
   { id: 'ruins', icon: '🏛️', name: '星落遺跡', dir: '星落遺跡', sub: '古城廢墟・山谷北邊', ok: () => true },   // v300
+  { id: 'shiyu', icon: '📚', name: '石語城', dir: '石語城', sub: '學者之城・遺跡西邊', ok: () => true },   // v309 王國城鎮
 ];
 // 這些畫面打開時不能傳送（戰鬥、對話、過場、手冊、冒險地圖、商店、合成、試煉塔、進化、殿堂、片頭……）
-const BUSY = ['battle', 'dlg', 'book', 'wmap', 'craft', 'craftFx', 'shop', 'sdIns', 'opening', 'fadeK', 'tw', 'evoT', 'evoFx', 'evoCine', 'intro', 'hall', 'scopeOv', 'outfitFlash', 'sgPanel'];
+const BUSY = ['battle', 'dlg', 'book', 'wmap', 'craft', 'craftFx', 'shop', 'sdIns', 'opening', 'fadeK', 'tw', 'evoT', 'evoFx', 'evoCine', 'intro', 'hall', 'scopeOv', 'outfitFlash', 'sgPanel', 'syShop', 'syGame'];
 const shown = el => { if (!el) return false; const s = getComputedStyle(el); return s.display !== 'none' && s.visibility !== 'hidden' && +s.opacity > 0.05 && el.offsetWidth > 0; };
 export const busy = () => BUSY.some(id => shown(document.getElementById(id))) || !!document.querySelector('#fade.on');
 
@@ -28,7 +29,8 @@ const CSS = `
 #sgBtn i{font-style:normal;display:inline-block;animation:sgSpin 3s linear infinite}
 @keyframes sgSpin{to{transform:rotate(360deg)}}
 #sgPanel{position:fixed;inset:0;z-index:95;display:none;align-items:center;justify-content:center;background:#0009;font-family:"Microsoft JhengHei","PingFang TC",sans-serif}
-#sgPanel .box{width:min(460px,92vw);background:linear-gradient(#1a3a5c,#0e2240);border:3px solid #c9a227;border-radius:18px;padding:16px 16px 12px;color:#fff;box-shadow:0 10px 40px #000a}
+#sgPanel .box{width:min(460px,92vw);background:linear-gradient(#1a3a5c,#0e2240);border:3px solid #c9a227;border-radius:18px;padding:16px 16px 12px;color:#fff;box-shadow:0 10px 40px #000a;max-height:94vh;overflow:auto;box-sizing:border-box}
+@media (min-width:760px){#sgPanel .box{width:min(760px,94vw);display:grid;grid-template-columns:1fr 1fr;gap:0 12px}#sgPanel .box>:not(.d){grid-column:1/-1}}
 #sgPanel h3{margin:0 0 4px;text-align:center;color:#ffe27a;font-size:22px;letter-spacing:3px}
 #sgPanel .tip{text-align:center;font-size:13.5px;color:#cfd8f0;margin-bottom:10px}
 #sgPanel .d{display:flex;align-items:center;gap:12px;width:100%;margin:7px 0;padding:10px 14px;border-radius:14px;border:2px solid #ffffff33;background:#ffffff12;color:#fff;font:inherit;text-align:left;cursor:pointer}
@@ -60,7 +62,7 @@ export function mount(here) {
     panel.innerHTML = `<div class="box"><h3>🌀 星門傳送</h3><div class="tip">星門會先幫你存好進度，再把你送到那裡的入口</div>${DEST.map(d => {
       const isHere = d.id === here, ok = d.ok();
       const cls = isHere ? 'here' : ok ? '' : 'lock', tag = isHere ? '📍 你在這裡' : ok ? '傳送 ▶' : '🔒 未解鎖';
-      return `<button class="d ${cls}" data-id="${d.id}" ${isHere || !ok ? 'disabled' : ''}><span class="ic">${ok || isHere ? d.icon : '🔒'}</span><span><b>${d.name}</b><small>${!ok && !isHere ? d.need : d.sub}</small></span><span class="tg">${tag}</span></button>`; }).join('')}<label class="fp"><input type="checkbox" id="sgFps" ${localStorage.getItem('stardust_showFps') === '1' || /[?&]fps=1/.test(location.search) ? 'checked' : ''}> 📊 顯示效能數字<small>（左下角，看 iPad 順不順；四個場景都會記得）</small></label><button class="x">取消（Esc）</button></div>`;
+      return `<button class="d ${cls}" data-id="${d.id}" ${isHere || !ok ? 'disabled' : ''}><span class="ic">${ok || isHere ? d.icon : '🔒'}</span><span><b>${d.name}</b><small>${!ok && !isHere ? d.need : d.sub}</small></span><span class="tg">${tag}</span></button>`; }).join('')}<label class="fp"><input type="checkbox" id="sgFps" ${localStorage.getItem('stardust_showFps') === '1' || /[?&]fps=1/.test(location.search) ? 'checked' : ''}> 📊 顯示效能數字<small>（左下角，看 iPad 順不順；每張地圖都會記得）</small></label><button class="x">取消（Esc）</button></div>`;
     panel.style.display = 'flex';
   };
   const jump = id => {

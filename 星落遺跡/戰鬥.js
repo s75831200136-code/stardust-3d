@@ -341,7 +341,7 @@ const POT_SHORT = { small: '小藥水', big: '大藥水', cookie: '餅乾', hint
 addEventListener('keydown', e => {
   if (getComputedStyle(BTL).display === 'none' || e.repeat) return;
   if (rbox.style.display === 'flex') { if (e.key === 'Enter') rbox.querySelector('button')?.click(); return; }
-  const n = '12345'.indexOf(e.key); if (n >= 0) { const b = PANEL.querySelectorAll('[data-o]')[n]; if (b && !b.disabled) { b.click(); e.preventDefault(); } return; }
+  const n = '123456'.indexOf(e.key); if (n >= 0) { const b = PANEL.querySelectorAll('[data-o]')[n]; if (b && !b.disabled) { b.click(); e.preventDefault(); } return; }
   if (e.key === 'Enter') { const b = PANEL.querySelector('.bt-exp .bt-go') || PANEL.querySelector('[data-go]:not(:disabled)'); if (b) { b.click(); e.preventDefault(); } }
 });
 
