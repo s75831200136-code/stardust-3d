@@ -783,19 +783,19 @@ const texLoader = new THREE.TextureLoader(), ATLAS = {};
 const MONS = [];
 const SHADOW_TEX = glowTex('rgba(0,0,0,.45)', 'rgba(0,0,0,.3)');
 for (const [type, x, z, lv] of MON_SPAWNS) {
-  const T = MON_TYPES[type]; ATLAS[type] ||= texLoader.load(`../模型/晨星草原/怪物/${encodeURIComponent(type)}_待機.webp`, t => { t.colorSpace = THREE.SRGBColorSpace; for (const c of t.userData.clones || []) c.needsUpdate = true; });
+  const T = MON_TYPES[type]; ATLAS[type] ||= T.noSprite ? new THREE.Texture() : texLoader.load(`../模型/晨星草原/怪物/${encodeURIComponent(type)}_待機.webp`, t => { t.colorSpace = THREE.SRGBColorSpace; for (const c of t.userData.clones || []) c.needsUpdate = true; });
   // 2026-12-23：圖還沒下載完就 clone → 每一幀都噴「no image data」警告（上百行）。改成先不上傳，圖到了再通知每個 clone
   const tex = ATLAS[type].clone(); tex.colorSpace = THREE.SRGBColorSpace; tex.repeat.set(1 / 6, 1 / 3);
   if (!ATLAS[type].image) { tex.version = 0; (ATLAS[type].userData.clones ||= []).push(tex); }
-  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, alphaTest: 0.35 })); sp.center.set(0.5, 0.02); sp.scale.set(T.h * T.asp, T.h, 1); scene.add(sp);
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, alphaTest: 0.35, opacity: T.noSprite ? 0 : 1 })); sp.center.set(0.5, 0.02); sp.scale.set(T.h * T.asp, T.h, 1); scene.add(sp);
   const sh = new THREE.Mesh(new THREE.CircleGeometry(T.h * 0.32, 16), new THREE.MeshBasicMaterial({ map: SHADOW_TEX, transparent: true, depthWrite: false })); sh.rotation.x = -Math.PI / 2; scene.add(sh);
-  const lb = label(`Lv${lv} ${type}`, x, 0, z, '#ffffff', 0.55), ex = label('❗', x, 0, z, '#ff5a3a', 0.7); ex.visible = false;
-  MONS.push({ type, T, lv, lv0: lv, off: (lv % 3) - 1, sp, tex, sh, lb, ex, x, z, hx: x, hz: z, tx: x, tz: z, state: 'wander', fa: rnd() * 6.28, wait: rnd() * 2, f: rnd() * 18, flip: false, dead: false, respawn: 0, stun: 0, vx: 0, vz: 0 });
+  const lb = label(`Lv${lv} ${T.rare ? '✨' : ''}${type}`, x, 0, z, '#ffffff', 0.55), ex = label('❗', x, 0, z, '#ff5a3a', 0.7); ex.visible = false;
+  MONS.push({ type, T, lv, lv0: lv, off: (lv % 3) - 1, sp, tex, sh, lb, ex, x, z, hx: x, hz: z, tx: x, tz: z, state: 'wander', fa: rnd() * 6.28, wait: rnd() * 2, f: rnd() * 18, flip: false, dead: false, respawn: 0, stun: 0, vx: 0, vz: 0 }); if (T.rare) rareRoll(MONS[MONS.length - 1]);
 }
 // ── 野外魔物跟著勇者等級變強（2026-12-23 yi）──
 // 每隻魔物＝max(地圖原本等級, 勇者等級 −1～+1)；高等級勇者回到前面的地圖，魔物也會一起變強（血量、傷害、題目難度都跟著等級）
 // 經驗／金幣：地圖原本等級照舊算，多出來的等級只給一半（避免升級太快，進化 Lv 10／20／35／50 才有份量）
-function monReward(m) { const b = m.lv0 ?? m.lv, x = Math.max(0, m.lv - b); return { e: 6 + b * 4 + x * 2, gld: 5 + b * 6 + x * 3 }; }
+function monReward(m) { const b = m.lv0 ?? m.lv, x = Math.max(0, m.lv - b); const k = m.T?.rare ? 2 : 1; return { e: (6 + b * 4 + x * 2) * k, gld: (5 + b * 6 + x * 3) * k }; }   /* v305：稀有魔物的經驗和金幣加倍 */
 function relabel(s, text, color = '#ffffff', size = 0.55) {   // 換掉名牌上的字（同一個 sprite，不新增）
   const c = document.createElement('canvas'), g = c.getContext('2d'); g.font = 'bold 44px "Microsoft JhengHei","PingFang TC",sans-serif';
   const w = Math.ceil(g.measureText(text).width) + 40; c.width = w; c.height = 72; g.font = 'bold 44px "Microsoft JhengHei","PingFang TC",sans-serif';
@@ -805,11 +805,11 @@ function relabel(s, text, color = '#ffffff', size = 0.55) {   // 換掉名牌上
 let scaledLv = -1;
 function scaleMons() {
   if (HERO.lv === scaledLv) return; scaledLv = HERO.lv;
-  for (const m of MONS) { const nl = Math.max(m.lv0, HERO.lv + m.off); if (nl !== m.lv) { m.lv = nl; relabel(m.lb, `Lv${nl} ${m.type}`); } }
+  for (const m of MONS) { const nl = Math.max(m.lv0, HERO.lv + m.off); if (nl !== m.lv) { m.lv = nl; relabel(m.lb, `Lv${nl} ${m.T.rare ? '✨' : ''}${m.type}`); } }
   const bl = Math.max(BOSS.lv0, HERO.lv + 2); if (bl !== BOSS.lv) { BOSS.lv = bl; if (BOSS.lb) relabel(BOSS.lb, `${BOSS.name} Lv${bl}`, '#9ae8ff', 0.75); }
 }
 setInterval(scaleMons, 800);
-function monVisible(m, v) { m.sp.visible = m.sh.visible = m.lb.visible = v; if (!v) m.ex.visible = false; }
+function monVisible(m, v) { m.sp.visible = m.sh.visible = m.lb.visible = v; if (!v) m.ex.visible = false; }   /* v305 稀有魔物：T.rare＝每次出現的機率；沒抽中就躲起來，60 秒後勇者離遠一點再抽一次 */ function rareRoll(m) { if (!m.T.rare || Math.random() < m.T.rare) { m.told = 0; return true; } m.dead = true; m.respawn = performance.now() + 60000; monVisible(m, false); return false; }
 function monWalkable(x, z) { const h = H(x, z); return h > WATER + 0.1 && slope(x, z) < 1.0 && Math.max(Math.abs(x), Math.abs(z)) < W - 13 && !CIRCS.some(c => c.r > 1.5 && (x - c.x) ** 2 + (z - c.z) ** 2 < c.r * c.r); }
 
 
@@ -1677,7 +1677,7 @@ function tick() {
   // 魔物 AI
   const [crx, crz] = camRight();
   for (const m of MONS) {
-    if (m.dead) { if (now > m.respawn && Math.hypot(m.hx - P.x, m.hz - P.z) > 25) { m.dead = false; m.x = m.hx; m.z = m.hz; m.state = 'wander'; monVisible(m, true); } continue; }
+    if (m.T.rare && !m.dead && !m.told && Math.hypot(P.x - m.x, P.z - m.z) < 34) { m.told = 1; toast('✨ 附近有稀有魔物的氣息……快找找看！'); } if (m.dead) { if (now > m.respawn && Math.hypot(m.hx - P.x, m.hz - P.z) > 25 && rareRoll(m)) { m.dead = false; m.x = m.hx; m.z = m.hz; m.state = 'wander'; monVisible(m, true); } continue; }
     const T = m.T, dh = Math.hypot(P.x - m.x, P.z - m.z);
     if (m.stun > 0) m.stun -= dt;
     let sp = 0;
@@ -1707,7 +1707,7 @@ function tick() {
       b.position.y = T.hover ? Math.sin(t * 3 + m.hx) * 0.15 : (sp > 0 ? Math.abs(Math.sin(t * 9 + m.hx)) * 0.12 : 0); b.scale.y = 1 + Math.sin(t * 3 + m.hx) * 0.025; if (m.anim) MA.tick(m.anim, b, sp, T.sp, dt, dh < 30); }
     m.sp.position.set(m.x, hy, m.z); m.sh.position.set(m.x, gy + 0.05, m.z); m.sh.material.opacity = T.hover ? 0.55 : 0.85;
     m.lb.position.set(m.x, hy + T.h + 0.55, m.z); m.ex.position.set(m.x, hy + T.h + 1.4, m.z);
-    m.lb.material.color.set(m.lv >= HERO.lv + 5 ? 0xff7a6a : 0xffffff);
+    m.lb.material.color.set(m.lv >= HERO.lv + 5 ? 0xff7a6a : m.T.rare ? 0xffe27a : 0xffffff);
     if (dh < 1.5 + T.h * 0.15 && m.stun <= 0 && P.inv <= 0) startBattle(m, m.state !== 'chase');
   }
   // 首領：嵐羽鷹王在鷹王之巔上空盤旋（打倒前要先擊敗 4 隻魔物才會降落對決）

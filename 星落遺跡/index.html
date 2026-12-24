@@ -239,7 +239,7 @@ function fadeLabels() { const near = s => Math.min(1, Math.max(0, (s.position.di
 
 
 // ════════════════════════════════════════════════════════════════
-// 星落遺跡（四年級野外地圖，2026-12-24）— 星落鎮西南方
+// 星落遺跡（野外地圖，2026-12-24）— 星落鎮西南方
 // 北方 = -Z。地圖範圍 ±W。出生點在南邊（斷柱大道）。
 // 整張地圖是一個大隕石坑：外圈是古城廢墟（高地），往中間慢慢往下，坑底是圓形的星隕湖，湖中央小島上是落星石。
 // 北邊是四層的星核神殿（首領），西北坑壁有地下書庫（星紋碎片）。
@@ -664,7 +664,7 @@ const RL = { col: [], wall: [], shard: [], statue: [], aq: [], lamp: [], stall: 
   // 星晶碎片坡：地上插滿碎塊（湖心島旁也有幾塊）
   for (let t = 0; t < 400 && RL.shard.length < 14; t++) { const a = rnd() * 6.28, r = 3 + Math.sqrt(rnd()) * 20, x = SHARDS.x + Math.cos(a) * r, z = SHARDS.z + Math.sin(a) * r;
     if (!freeSpot(x, z, 1.2)) continue; const s = 1.2 + rnd() * 1.4; RL.shard.push({ x, z, s, rot: rnd() * 6.28 }); solidCirc(x, z, s * 0.45); }
-  for (let i = 0; i < 4; i++) { const a = i * 1.57 + 0.5, x = LAKE.x + Math.cos(a) * (ISLE_R - 2.2), z = LAKE.z + Math.sin(a) * (ISLE_R - 2.2); RL.shard.push({ x, z, s: 1.2, rot: a }); solidCirc(x, z, 0.5); }
+  for (let i = 0; i < 4; i++) { const a = i * 1.57 + 0.5, x = LAKE.x + Math.cos(a) * 3.1, z = LAKE.z + Math.sin(a) * 3.1; RL.shard.push({ x, z, s: 1.2, rot: a }); }   /* v305：原本離島邊太近，把繞島的路堵住、寶箱拿不到 → 靠到落星石旁邊（在落星石的碰撞圈裡，不用另外加碰撞） */
   // 石像花園：一圈 6 座星賢石像（面向中間）；神殿階梯口兩座
   for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2, x = STATUES.x + Math.cos(a) * 11, z = STATUES.z + Math.sin(a) * 11; RL.statue.push({ x, z, face: Math.atan2(STATUES.x - x, STATUES.z - z) }); solidCirc(x, z, 1.1); }
   for (const s of [-1, 1]) { const x = MRAMP.ax + s * 6, z = MRAMP.az + 2; RL.statue.push({ x, z, face: 0, big: true }); solidCirc(x, z, 1.3); }
@@ -790,7 +790,10 @@ const GRASS_T = { value: 0 };
 const MON_TYPES = {
   // v299 星落遺跡的 4 種魔物（Tripo 文字生 3D；星砂蜥蜴四足骨架、古像守衛兩足骨架）
   石紋甲蟲: { h: 1.7, hover: 0, sp: 3.2, asp: 0.793, see: 8, noSprite: 1 }, 遺跡幽燈: { h: 1.9, hover: 1.2, sp: 3.4, asp: 0.793, see: 9, noSprite: 1 },
-  星砂蜥蜴: { h: 1.8, hover: 0, sp: 5.2, asp: 0.793, see: 10, noSprite: 1 }, 古像守衛: { h: 2.8, hover: 0, sp: 2.6, asp: 0.793, see: 8, noSprite: 1 }
+  星砂蜥蜴: { h: 1.8, hover: 0, sp: 5.2, asp: 0.793, see: 10, noSprite: 1 }, 古像守衛: { h: 2.8, hover: 0, sp: 2.6, asp: 0.793, see: 8, noSprite: 1 },
+  // v305 新增 4 種（Kling 原圖 → Tripo 3D）；星角鹿是稀有魔物：每次有 35% 機率出現
+  星盤蝸牛: { h: 1.9, hover: 0, sp: 1.6, asp: 0.793, see: 7, noSprite: 1 }, 壁畫狐: { h: 1.9, hover: 0, sp: 5.4, asp: 0.793, see: 10, noSprite: 1 },
+  陶罐精: { h: 2.0, hover: 0, sp: 3.4, asp: 0.793, see: 8, noSprite: 1 }, 星角鹿: { h: 3.0, hover: 0, sp: 5.8, asp: 0.793, see: 9, noSprite: 1, rare: 0.35 }
 };
 const MON_SPAWNS = [
   ['石紋甲蟲', -14, 80, 18], ['石紋甲蟲', 14, 74, 18], ['石紋甲蟲', -10, 66, 18],          // 斷柱大道
@@ -801,7 +804,11 @@ const MON_SPAWNS = [
   ['遺跡幽燈', -74, -6, 21], ['遺跡幽燈', -74, -28, 21],                                 // 水道迴廊
   ['古像守衛', 52, -50, 22], ['古像守衛', 72, -66, 22],                                  // 石像花園
   ['古像守衛', -46, -52, 22], ['遺跡幽燈', -74, -72, 22],                                // 星門殘柱
-  ['古像守衛', 36, -36, 23], ['星砂蜥蜴', -36, -36, 23]                                  // 神殿外圍
+  ['古像守衛', 36, -36, 23], ['星砂蜥蜴', -36, -36, 23],                                 // 神殿外圍
+  ['陶罐精', -56, 54, 19], ['陶罐精', -72, 58, 19], ['陶罐精', -34, 62, 18],             // 古代市集（v305）
+  ['星盤蝸牛', 24, 24, 20], ['星盤蝸牛', 72, -2, 21],                                    // 環湖石道、觀星台
+  ['壁畫狐', -58, -20, 21], ['壁畫狐', 26, -44, 22],                                     // 水道迴廊、神殿外圍
+  ['星角鹿', 90, 84, 23]                                                                 // 稀有：星晶碎片坡最東南的角落
 ].map(([t, x, z, lv]) => [t, ...nearFree(x, z, 1), lv]);   // 落在地標、水裡就往旁邊挪
 
 const texLoader = new THREE.TextureLoader(), ATLAS = {};
@@ -814,13 +821,13 @@ for (const [type, x, z, lv] of MON_SPAWNS) {
   if (!ATLAS[type].image) { tex.version = 0; (ATLAS[type].userData.clones ||= []).push(tex); }
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, alphaTest: 0.35, opacity: T.noSprite ? 0 : 1 })); sp.center.set(0.5, 0.02); sp.scale.set(T.h * T.asp, T.h, 1); scene.add(sp);
   const sh = new THREE.Mesh(new THREE.CircleGeometry(T.h * 0.32, 16), new THREE.MeshBasicMaterial({ map: SHADOW_TEX, transparent: true, depthWrite: false })); sh.rotation.x = -Math.PI / 2; scene.add(sh);
-  const lb = label(`Lv${lv} ${type}`, x, 0, z, '#ffffff', 0.55), ex = label('❗', x, 0, z, '#ff5a3a', 0.7); ex.visible = false;
-  MONS.push({ type, T, lv, lv0: lv, off: (lv % 3) - 1, sp, tex, sh, lb, ex, x, z, hx: x, hz: z, tx: x, tz: z, state: 'wander', fa: rnd() * 6.28, wait: rnd() * 2, f: rnd() * 18, flip: false, dead: false, respawn: 0, stun: 0, vx: 0, vz: 0 });
+  const lb = label(`Lv${lv} ${T.rare ? '✨' : ''}${type}`, x, 0, z, '#ffffff', 0.55), ex = label('❗', x, 0, z, '#ff5a3a', 0.7); ex.visible = false;
+  MONS.push({ type, T, lv, lv0: lv, off: (lv % 3) - 1, sp, tex, sh, lb, ex, x, z, hx: x, hz: z, tx: x, tz: z, state: 'wander', fa: rnd() * 6.28, wait: rnd() * 2, f: rnd() * 18, flip: false, dead: false, respawn: 0, stun: 0, vx: 0, vz: 0 }); if (T.rare) rareRoll(MONS[MONS.length - 1]);
 }
 // ── 野外魔物跟著勇者等級變強（2026-12-23 yi）──
 // 每隻魔物＝max(地圖原本等級, 勇者等級 −1～+1)；高等級勇者回到前面的地圖，魔物也會一起變強（血量、傷害、題目難度都跟著等級）
 // 經驗／金幣：地圖原本等級照舊算，多出來的等級只給一半（避免升級太快，進化 Lv 10／20／35／50 才有份量）
-function monReward(m) { const b = m.lv0 ?? m.lv, x = Math.max(0, m.lv - b); return { e: 6 + b * 4 + x * 2, gld: 5 + b * 6 + x * 3 }; }
+function monReward(m) { const b = m.lv0 ?? m.lv, x = Math.max(0, m.lv - b); const k = m.T?.rare ? 2 : 1; return { e: (6 + b * 4 + x * 2) * k, gld: (5 + b * 6 + x * 3) * k }; }   /* v305：稀有魔物的經驗和金幣加倍 */
 function relabel(s, text, color = '#ffffff', size = 0.55) {   // 換掉名牌上的字（同一個 sprite，不新增）
   const c = document.createElement('canvas'), g = c.getContext('2d'); g.font = 'bold 44px "Microsoft JhengHei","PingFang TC",sans-serif';
   const w = Math.ceil(g.measureText(text).width) + 40; c.width = w; c.height = 72; g.font = 'bold 44px "Microsoft JhengHei","PingFang TC",sans-serif';
@@ -830,11 +837,11 @@ function relabel(s, text, color = '#ffffff', size = 0.55) {   // 換掉名牌上
 let scaledLv = -1;
 function scaleMons() {
   if (HERO.lv === scaledLv) return; scaledLv = HERO.lv;
-  for (const m of MONS) { const nl = Math.max(m.lv0, HERO.lv + m.off); if (nl !== m.lv) { m.lv = nl; relabel(m.lb, `Lv${nl} ${m.type}`); } }
+  for (const m of MONS) { const nl = Math.max(m.lv0, HERO.lv + m.off); if (nl !== m.lv) { m.lv = nl; relabel(m.lb, `Lv${nl} ${m.T.rare ? '✨' : ''}${m.type}`); } }
   const bl = Math.max(BOSS.lv0, HERO.lv + 2); if (bl !== BOSS.lv) { BOSS.lv = bl; if (BOSS.lb) relabel(BOSS.lb, `${BOSS.name} Lv${bl}`, '#9ae8ff', 0.75); }
 }
 setInterval(scaleMons, 800);
-function monVisible(m, v) { m.sp.visible = m.sh.visible = m.lb.visible = v; if (!v) m.ex.visible = false; }
+function monVisible(m, v) { m.sp.visible = m.sh.visible = m.lb.visible = v; if (!v) m.ex.visible = false; }   /* v305 稀有魔物：T.rare＝每次出現的機率；沒抽中就躲起來，60 秒後勇者離遠一點再抽一次 */ function rareRoll(m) { if (!m.T.rare || Math.random() < m.T.rare) { m.told = 0; return true; } m.dead = true; m.respawn = performance.now() + 60000; monVisible(m, false); return false; }
 function monWalkable(x, z) { const h = H(x, z); return h > WATER + 0.1 && slope(x, z) < 1.0 && Math.max(Math.abs(x), Math.abs(z)) < W - 13 && !CIRCS.some(c => c.r > 1.5 && (x - c.x) ** 2 + (z - c.z) ** 2 < c.r * c.r); }
 
 
@@ -927,7 +934,7 @@ function fitChar(gl, height, face, front) {
 }
 // ════════ 野外魔物換成 3D 模型（跟戰鬥用同一批 Tripo 模型）；載入失敗就維持原本的看板圖 ════════
 // face：模型本身正面朝 +Z 時要轉的角度；cutX：幻音翼龍原圖音波圈變成的圓盤，載入時刪掉
-const MON3D = { 石紋甲蟲: { face: Math.PI }, 遺跡幽燈: { face: -Math.PI / 2 }, 星砂蜥蜴: { face: Math.PI }, 古像守衛: { face: -Math.PI / 2 } };   // v299 星落遺跡（甲蟲、蜥蜴正面朝 −Z；幽燈、守衛正面朝 +X）
+const MON3D = { 石紋甲蟲: { face: Math.PI }, 遺跡幽燈: { face: -Math.PI / 2 }, 星砂蜥蜴: { face: Math.PI }, 古像守衛: { face: -Math.PI / 2 }, 星盤蝸牛: { face: Math.PI }, 壁畫狐: { face: Math.PI }, 陶罐精: { face: -Math.PI / 2 }, 星角鹿: { face: Math.PI } };   // v299 星落遺跡（甲蟲、蜥蜴正面朝 −Z；幽燈、守衛正面朝 +X）
 function cutPlate3D(gl, cutX) {
   gl.scene.updateMatrixWorld(true); const v = new THREE.Vector3();
   gl.scene.traverse(o => { if (!o.isMesh) return; const g = o.geometry, p = g.attributes.position, idx = g.index ? g.index.array : [...Array(p.count).keys()], keep = [];
@@ -1477,7 +1484,7 @@ function tick() {
   // 魔物 AI
   const [crx, crz] = camRight();
   for (const m of MONS) {
-    if (m.dead) { if (now > m.respawn && Math.hypot(m.hx - P.x, m.hz - P.z) > 25) { m.dead = false; m.x = m.hx; m.z = m.hz; m.state = 'wander'; monVisible(m, true); } continue; }
+    if (m.T.rare && !m.dead && !m.told && Math.hypot(P.x - m.x, P.z - m.z) < 34) { m.told = 1; toast('✨ 附近有稀有魔物的氣息……快找找看！'); } if (m.dead) { if (now > m.respawn && Math.hypot(m.hx - P.x, m.hz - P.z) > 25 && rareRoll(m)) { m.dead = false; m.x = m.hx; m.z = m.hz; m.state = 'wander'; monVisible(m, true); } continue; }
     const T = m.T, dh = Math.hypot(P.x - m.x, P.z - m.z);
     if (m.stun > 0) m.stun -= dt;
     let sp = 0;
@@ -1507,7 +1514,7 @@ function tick() {
       b.position.y = T.hover ? Math.sin(t * 3 + m.hx) * 0.15 : (sp > 0 ? Math.abs(Math.sin(t * 9 + m.hx)) * 0.12 : 0); b.scale.y = 1 + Math.sin(t * 3 + m.hx) * 0.025; if (m.anim) MA.tick(m.anim, b, sp, T.sp, dt, dh < 30); }
     m.sp.position.set(m.x, hy, m.z); m.sh.position.set(m.x, gy + 0.05, m.z); m.sh.material.opacity = T.hover ? 0.55 : 0.85;
     m.lb.position.set(m.x, hy + T.h + 0.55, m.z); m.ex.position.set(m.x, hy + T.h + 1.4, m.z);
-    m.lb.material.color.set(m.lv >= HERO.lv + 5 ? 0xff7a6a : 0xffffff);
+    m.lb.material.color.set(m.lv >= HERO.lv + 5 ? 0xff7a6a : m.T.rare ? 0xffe27a : 0xffffff);
     if (dh < 1.5 + T.h * 0.15 && m.stun <= 0 && P.inv <= 0) startBattle(m, m.state !== 'chase');
   }
   // 首領：星核巨像坐在神殿頂端（打倒 4 隻魔物前不會站起來；靠近會被星光震退）

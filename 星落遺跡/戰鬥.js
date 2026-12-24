@@ -22,7 +22,7 @@ const BOSS_VID = {};   // 全畫面影片（Kling，第五批）：做好後填 
 const KIND_NAME = { fist: '👊 星石重拳！', rain: '☄️ 落星雨！', nova: '💥 星核爆發！' };
 const LION_KIND_VID = Object.fromEntries(Object.entries(KIND_NAME).filter(([k]) => BOSS_VID[k]).map(([k, n]) => [k, [BOSS_VID[k], n]]));   // 沿用森林版的變數名，少改程式
 // 主題怪：一場裡有一半題目出自己的科目（舊版：今日怪物 數理／詩詞／語言）
-const THEME = { 裂晶算獸: ['math'], 墨焰詩魄: ['chinese', 'poetry'], 幻音翼龍: ['english'], 星粉蛾: ['english'], 麥田影貓: ['math'], 符紋石偶: ['chinese', 'poetry'], 風鈴蛾: ['english'], 峭壁山羊: ['math'], 嵐石獸: ['chinese', 'poetry'], 石紋甲蟲: ['math'], 遺跡幽燈: ['english'], 古像守衛: ['chinese', 'poetry'] };   // 旋風蝠、星砂蜥蜴：什麼科目都出
+const THEME = { 裂晶算獸: ['math'], 墨焰詩魄: ['chinese', 'poetry'], 幻音翼龍: ['english'], 星粉蛾: ['english'], 麥田影貓: ['math'], 符紋石偶: ['chinese', 'poetry'], 風鈴蛾: ['english'], 峭壁山羊: ['math'], 嵐石獸: ['chinese', 'poetry'], 石紋甲蟲: ['math'], 遺跡幽燈: ['english'], 古像守衛: ['chinese', 'poetry'], 星盤蝸牛: ['math'], 壁畫狐: ['chinese', 'poetry'], 陶罐精: ['math'], 星角鹿: ['english'] };   // 旋風蝠、星砂蜥蜴：什麼科目都出
 // 必殺三招（舊版數值）
 const SKILLS = [
   { name: '星痕・裂天斬', sub: '一道劍光，劈開夜空', tag: '💥 一擊最痛・❄️ 凍僵', mult: 3.8 },

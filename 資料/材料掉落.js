@@ -6,6 +6,8 @@
 import { MATERIAL_FAMILIES } from './合成配方.js';
 
 export const TIER_RATE = [0.45, 0.18, 0.08];   // 一般魔物：一階／二階／三階
+export const RARE_RATE = [1, 0.7, 0.4];         // 稀有魔物（v305）：難得遇到，掉落機率高很多
+export const RARE = new Set(['星角鹿']);
 export const STARSAND_RATE = 0.10;             // 小怪也有機會掉蒼穹星砂（修正星砂卡關）
 
 // [材料, 階級]
@@ -33,6 +35,11 @@ export const DROP_TABLE = {
   遺跡幽燈: [['晨露珠', 0], ['星塵幻粉', 1], ['遺跡星紋片', 2]],
   星砂蜥蜴: [['星塵原石', 1], ['琥珀碎片', 1], ['遺跡星核', 2]],
   古像守衛: [['強化石', 0], ['遺跡星紋片', 1], ['遺跡星核', 2]],
+  // v305 星落遺跡新增 4 種
+  星盤蝸牛: [['琥珀碎片', 0], ['機關齒輪', 1], ['遺跡星紋片', 2]],
+  壁畫狐: [['松脂塊', 0], ['星塵幻粉', 1], ['遺跡星紋片', 2]],
+  陶罐精: [['霧嶺鐵砂', 0], ['強化石', 1], ['機械機核', 2]],
+  星角鹿: [['星塵原石', 0], ['遺跡星紋片', 1], ['遺跡星核', 2]],
 };
 // 首領只打一次：固定掉落（獅王焰心是隱藏配方「星君斷空劍」要用的）
 export const BOSS_DROPS = {
@@ -52,8 +59,8 @@ export function rollDrops(type, { boss = false, rematch = false, rnd = Math.rand
   if (boss) return (BOSS_DROPS[type] || []).map(r => [...r]);
   const table = DROP_TABLE[type]; if (!table) return [];
   const got = {};
-  for (const [n, t] of table) if (rnd() < TIER_RATE[t]) got[n] = (got[n] || 0) + 1;
-  if (rnd() < STARSAND_RATE) got['蒼穹星砂'] = (got['蒼穹星砂'] || 0) + 1;
+  for (const [n, t] of table) if (rnd() < (RARE.has(type) ? RARE_RATE : TIER_RATE)[t]) got[n] = (got[n] || 0) + 1;
+  if (rnd() < STARSAND_RATE * (RARE.has(type) ? 5 : 1)) got['蒼穹星砂'] = (got['蒼穹星砂'] || 0) + 1;
   if (!Object.keys(got).length) { const low = table.reduce((a, b) => b[1] < a[1] ? b : a); got[low[0]] = 1; }   // 保底：最常見的那一種
   return Object.entries(got);
 }

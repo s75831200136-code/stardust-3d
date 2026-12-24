@@ -8,6 +8,7 @@ const IMG = {
   石紋甲蟲: ['石紋甲蟲_旋甲環', '石紋甲蟲_星甲爆'],
   遺跡幽燈: ['遺跡幽燈_幽火彈', '遺跡幽燈_幽火柱'],
   星砂蜥蜴: ['星砂蜥蜴_星砂爪', '星砂蜥蜴_星砂旋'],
+  星盤蝸牛: ['星盤蝸牛_星盤', '石紋甲蟲_星甲爆'], 壁畫狐: ['壁畫狐_彩尾'], 陶罐精: ['陶罐精_陶片爆'], 星角鹿: ['星角鹿_星月環', '形態/mage_t4_effect_金色流星'],   // v305
   星核巨像: ['古像守衛_石拳爆', '古像守衛_星紋震波', '形態/mage_t4_effect_金色流星', '形態/mage_t5_ult_effect_星河爆'],   // 首領（v303）：沿用現成的特效圖
 };
 const tex = {};
@@ -96,6 +97,56 @@ const SK = {
       C.cam(1.6, 1.4); const at = new V(x0, 1, 0.8); C.fl.charge(at, 0xffd070, 12, 0.4, 2.2); await tween(0.4, k => { if (b) b.rotation.y = Math.PI * 2 * k * k * (3 - 2 * k); }); if (b) b.rotation.y = 0; C.sfx('揮劍', 1, 0.6);
       C.cam(-1.6); C.fl.charge(at, 0xffd070, 24, 0.63, 3.4); const go = sprite(C, '星砂蜥蜴_星砂旋', new V(x0, 1.4, 0.5), 1, 1.05, (k, m) => { const q = Math.min(1, k / 0.6), h = 1.6 + 2 * q; m.position.set(x0 + (HX + 0.1 - x0) * q + Math.sin(k * 26) * 0.12, h * 0.47, 0.5); at.x = m.position.x; m.scale.set(h * (0.88 + 0.12 * Math.sin(k * 60)), h, 1); m.material.opacity = k < 0.72 ? 1 : (1 - k) / 0.28; });
       await C.wait(640); C.spark(C.center(C.hero, 1), 0xffd070, 14, 6, 0.5, 0.5); strike(C, 1.5, 0.9, 0xffd070, 9); await go;
+    } }],
+  星盤蝸牛: [
+    { name: '星盤光陣', async run(C) {   // 背上的星盤升起來轉 → 光陣鋪到勇者腳下 → 光柱爆開
+      const { mon, wait, HX, V } = C, up = C.center(mon, 2.3).add(new V(-0.2, 0, 0.6)); C.cam(1.8, 1.3); C.sfx('魔法', 0.8, 0.7); C.fl.charge(up, 0xffd070, 20, 0.6, 2.8);
+      await sprite(C, '星盤蝸牛_星盤', up, 0.4, 0.6, (k, m) => { m.scale.setScalar(0.4 + 1.9 * k); m.material.rotation = k * 4; m.material.opacity = k < 0.8 ? 1 : (1 - k) * 5; });
+      C.cam(-1.6); const g = ground(C, '星盤蝸牛_星盤', HX, 0.6, 1.15, (k, m) => { m.scale.setScalar(0.6 + 3.8 * Math.min(1, k * 2.5)); m.rotation.z = -k * 5; m.material.opacity = k < 0.7 ? 1 : (1 - k) / 0.3; }); C.fl.charge(new V(HX, 0.5, 0.6), 0x7ce8ff, 18, 0.5, 2.4);
+      await wait(620); C.sfx('魔法', 1, 1.1); burst(C, '石紋甲蟲_星甲爆', C.center(C.hero, 1.2).add(new V(0.2, 0, 0.6)), 3.6); C.spark(C.center(C.hero, 0.6), 0xffd070, 16, 7, 0.6, 0.5); strike(C, 1.4, 0.8, 0xffd070, 5); await g;
+    } },
+    { name: '星盤飛輪', async run(C) {   // 星盤像飛盤一樣貼地滾過去
+      const { mon, V } = C, from = C.center(mon, 1.5).add(new V(-0.6, 0, 0.5)), to = C.center(C.hero, 1.2).add(new V(0.2, 0, 0.5)), at = from.clone(); C.cam(1.6, 1.2); C.fl.charge(at, 0xffd070, 22, 0.95, 3);
+      await sprite(C, '星盤蝸牛_星盤', from, 0.3, 0.4, (k, m) => { m.scale.setScalar(0.3 + 1.7 * k); m.material.rotation = -k * 8; }); C.sfx('揮劍', 1, 0.7); C.cam(1, -0.6);
+      await sprite(C, '星盤蝸牛_星盤', from, 2, 0.48, (k, m) => { m.position.lerpVectors(from, to, k * k); at.copy(m.position); m.material.rotation = -8 - k * 26; });
+      burst(C, '星盤蝸牛_星盤', to, 4); strike(C, 1.5, 0.9, 0xffd070, 6); await C.wait(260);
+    } }],
+  壁畫狐: [
+    { name: '彩尾橫掃', async run(C) {   // 壓低身體 → 撲過去轉一圈 → 尾巴的顏料畫出一道大弧
+      const { mon, tween, wait, V } = C, b = mon.userData.body || mon, home = mon.userData.home ?? 3.1, x0 = mon.position.x, x1 = C.contactX(0.3);
+      C.cam(1.7, 1.2); C.fl.charge(() => C.center(mon, 1.2).add(new V(0.6, 0, 0.6)), 0x7ce8ff, 16, 0.4, 2.4); await tween(0.3, k => { mon.position.x = x0 + 0.5 * k; b.scale.y = 1 - 0.16 * k; }); b.scale.y = 1;
+      C.cam(2.2, -0.8); C.sfx('揮劍', 1, 0.8); await tween(0.24, k => { mon.position.x = x0 + 0.5 + (x1 - x0 - 0.5) * k; mon.position.y = Math.sin(k * Math.PI) * 1.2; }); mon.position.y = 0; C.dashFX(mon, 1);
+      const hc = C.center(C.hero, 1.25).add(new V(0.3, 0, 0.6)); sprite(C, '壁畫狐_彩尾', hc, 3, 0.62, (k, m) => { const q = Math.min(1, k * 2.4); m.material.rotation = 2.4 - 3.6 * q; m.scale.setScalar(2.4 + 1.8 * q); m.material.opacity = k < 0.5 ? 1 : (1 - k) / 0.5; });
+      await tween(0.2, k => { b.rotation.y = Math.PI * 2 * k; }); b.rotation.y = 0; C.fl.slash(hc, 0.5, 0x7ce8ff, 2.1); C.spark(hc, 0xffa070, 12, 7, 0.5, 0.5); strike(C, 1.5, 0.9, 0x7ce8ff, 5);
+      await wait(260); C.cam(0); await C.hopX(mon, home, 0.45, 2, 0.4);
+    } },
+    { name: '畫筆旋風', async run(C) {   // 尾巴在空中畫圈，彩色顏料捲成一團飛過去
+      const { mon, tween, V } = C, b = mon.userData.body || mon, from = C.center(mon, 1.6).add(new V(-0.7, 0, 0.5)), to = C.center(C.hero, 1.2).add(new V(0.2, 0, 0.5)), at = from.clone(); C.cam(1.7, 1.3); C.fl.charge(at, 0x7ce8ff, 20, 0.95, 2.8);
+      const c = sprite(C, '壁畫狐_彩尾', from, 0.4, 0.42, (k, m) => { m.scale.setScalar(0.4 + 1.8 * k); m.material.rotation = k * 9; }); await tween(0.42, k => { b.rotation.y = Math.PI * 2 * k * k * (3 - 2 * k); }); b.rotation.y = 0; await c; C.sfx('魔法', 0.9, 1.1); C.cam(0.8, -0.5);
+      await sprite(C, '壁畫狐_彩尾', from, 2.2, 0.5, (k, m) => { m.position.lerpVectors(from, to, k); m.position.y += Math.sin(k * Math.PI) * 0.9; at.copy(m.position); m.material.rotation = 9 + k * 18; });
+      burst(C, '壁畫狐_彩尾', to, 4.2); C.spark(to, 0xffa070, 14, 7, 0.5, 0.5); strike(C, 1.4, 0.8, 0x7ce8ff, 4); await C.wait(260);
+    } }],
+  陶罐精: [
+    { name: '陶罐頭錘', async run(C) {   // 助跑跳過去揮拳 → 陶片四散
+      const { mon, wait, V } = C, home = mon.userData.home ?? 3.1; C.cam(1.6, 0.6); await C.hopX(mon, C.contactX(0.3), 0.5, 3, 0.45); const d = C.monClip('attack') || 0.7; await wait(Math.min(600, d * 400));
+      C.cam(2.4, -0.8); C.sfx('命中', 1.1, 1.1); burst(C, '陶罐精_陶片爆', C.center(C.hero, 1.2).add(new V(0.3, 0, 0.6)), 3.6, 0.5); strike(C, 1.6, 1, 0xffb060, 10); await wait(380); C.cam(0); await C.hopX(mon, home, 0.55, 3, 0.35);
+    } },
+    { name: '爆裂陶罐', async run(C) {   // 跳起來丟出小陶罐，落地炸開
+      const { mon, tween, HX, V } = C, from = C.center(mon, 2).add(new V(-0.4, 0, 0.5)), to = new V(HX + 0.2, 0.9, 0.6); C.cam(1.4, 1); C.monClip('attack'); await tween(0.3, k => { mon.position.y = Math.sin(k * Math.PI) * 0.8; }); mon.position.y = 0; C.sfx('揮劍', 1, 0.6);
+      const at = from.clone(); C.fl.charge(at, 0xffb060, 16, 0.5, 2.2); await sprite(C, '陶罐精_陶片爆', from, 1.1, 0.5, (k, m) => { m.position.lerpVectors(from, to, k); m.position.y += Math.sin(k * Math.PI) * 2.2; at.copy(m.position); m.material.rotation = k * 12; });
+      C.cam(-1.4); C.sfx('命中', 1.2, 0.8); burst(C, '陶罐精_陶片爆', to.clone().setY(1.2), 4.2, 0.55); strike(C, 1.6, 1.1, 0xffb060, 12); await C.wait(320);
+    } }],
+  星角鹿: [
+    { name: '星月衝角', async run(C) {   // 角上聚起星月環 → 低頭衝刺 → 環在勇者身上炸開
+      const { mon, tween, wait, V } = C, home = mon.userData.home ?? 3.1, x0 = mon.position.x, x1 = C.contactX(0.4), head = () => C.center(mon, 2.5).add(new V(-0.9, 0, 0.6)); C.cam(1.8, 1.4); C.sfx('魔法', 0.9, 1.2); C.fl.charge(head, 0x9ab8ff, 24, 0.95, 3);
+      let on = true; const r = sprite(C, '星角鹿_星月環', head(), 0.4, 1.0, (k, m) => { m.position.copy(head()); m.scale.setScalar(on ? Math.min(2.6, 0.4 + k * 5) : 0.01); m.material.rotation = k * 9; });
+      await tween(0.45, k => { mon.position.x = x0 + 0.6 * k; }); C.cam(2.2, -0.8); C.sfx('揮劍', 1, 0.7); let n = 0; await tween(0.28, k => { mon.position.x = x0 + 0.6 + (x1 - x0 - 0.6) * k * k; mon.position.y = Math.abs(Math.sin(k * Math.PI * 2)) * 0.5; if (++n % 5 === 0) C.dashFX(mon, 1); }); mon.position.y = 0;
+      on = false; burst(C, '星角鹿_星月環', C.center(C.hero, 1.3).add(new V(0.3, 0, 0.6)), 4.6, 0.55); C.spark(C.center(C.hero, 1), 0xffe27a, 18, 8, 0.6, 0.5); strike(C, 1.7, 1.1, 0x9ab8ff, 7); await wait(300); C.cam(0); await C.hopX(mon, home, 0.55, 2, 0.6); await r;
+    } },
+    { name: '星月流光', async run(C) {   // 仰頭 → 天上張開星月環 → 三道流星落下
+      const { mon, wait, tween, HX, V } = C, sky = new V(HX + 1.4, 4.2, 0.4); C.cam(-1.2); C.sfx('魔法', 0.9, 0.8); C.fl.charge(sky, 0x9ab8ff, 24, 1.3, 4);
+      const ring = sprite(C, '星角鹿_星月環', sky, 0.5, 1.55, (k, m) => { m.scale.setScalar(0.5 + 3.2 * Math.min(1, k * 4)); m.material.rotation = k * 4; m.material.opacity = k < 0.8 ? 1 : (1 - k) * 5; }); await tween(0.45, k => { mon.position.y = Math.sin(k * Math.PI) * 0.6; }); mon.position.y = 0;
+      for (let i = 0; i < 3; i++) { const to = new V(HX + [-0.7, 0.7, 0][i], 0.8, 0.6), last = i === 2; const f = sprite(C, '形態/mage_t4_effect_金色流星', sky, last ? 2.8 : 1.8, 0.34, (k, m) => { m.position.lerpVectors(sky, to, k * k); m.material.rotation = METEOR; }); const e = f.then(() => { C.spark(to, 0xffe27a, last ? 18 : 8, 6, 0.5, 0.45); if (last) { C.sfx('命中', 1, 0.8); strike(C, 1.7, 1.1, 0x9ab8ff, 7); } else C.shake(0.35); }); if (last) await e; else await wait(180); } await ring;
     } }],
   // 首領・星核巨像：由 bossAttack(kind) 指定招式（key）
   星核巨像: [

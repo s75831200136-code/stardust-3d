@@ -35,9 +35,13 @@ const MON = {   // h＝高度、col＝招式顏色、melee＝近身撲擊（否�
   遺跡幽燈: { h: 2.1, col: 0x6affe0, fly: 0.9, glb: '../怪物3D/遺跡幽燈', rot: TX },
   星砂蜥蜴: { h: 2.0, col: 0xffc85a, melee: true, glb: '../怪物3D/星砂蜥蜴_動作', rot: FR },
   古像守衛: { h: 3.0, col: 0x7ce8ff, melee: true, glb: '../怪物3D/古像守衛_動作', rot: TX },
+  星盤蝸牛: { h: 2.1, col: 0xffd070, glb: '../怪物3D/星盤蝸牛', rot: FR },   // v305 新增 4 種
+  壁畫狐: { h: 2.2, col: 0x7ce8ff, melee: true, glb: '../怪物3D/壁畫狐_動作', rot: FR },
+  陶罐精: { h: 2.2, col: 0xffb060, melee: true, glb: '../怪物3D/陶罐精_動作', rot: TX },
+  星角鹿: { h: 3.2, col: 0x9ab8ff, melee: true, glb: '../怪物3D/星角鹿_動作', rot: FR },
   星核巨像: { h: 4.4, col: 0x7ce8ff, melee: true, glb: '../怪物3D/星核巨像_動作', rot: TX }   // 首領（v303）
 };
-const ATK_STYLE = { 草露史萊姆: 'bounce', 裂影狼: 'claw', 岩甲龜: 'quake', 疾風翼獸: 'gust', 裂晶算獸: 'shard', 墨焰詩魄: 'lob', 幻音翼龍: 'sonic', 星粉蛾: 'gust', 麥田影貓: 'claw', 湖光泡泡魚: 'lob', 符紋石偶: 'quake', 風鈴雀: 'sonic', 風鈴蛾: 'sonic', 峭壁山羊: 'claw', 旋風蝠: 'gust', 嵐石獸: 'quake', 石紋甲蟲: 'bounce', 遺跡幽燈: 'lob', 星砂蜥蜴: 'claw', 古像守衛: 'quake' };   // 各魔物招式
+const ATK_STYLE = { 草露史萊姆: 'bounce', 裂影狼: 'claw', 岩甲龜: 'quake', 疾風翼獸: 'gust', 裂晶算獸: 'shard', 墨焰詩魄: 'lob', 幻音翼龍: 'sonic', 星粉蛾: 'gust', 麥田影貓: 'claw', 湖光泡泡魚: 'lob', 符紋石偶: 'quake', 風鈴雀: 'sonic', 風鈴蛾: 'sonic', 峭壁山羊: 'claw', 旋風蝠: 'gust', 嵐石獸: 'quake', 石紋甲蟲: 'bounce', 遺跡幽燈: 'lob', 星砂蜥蜴: 'claw', 古像守衛: 'quake', 星盤蝸牛: 'lob', 壁畫狐: 'claw', 陶罐精: 'bounce', 星角鹿: 'claw' };   // 各魔物招式
 const HX = -3.1, MX = 3.1;
 
 // ════════ 形態專屬招式（2026-12-23 yi 問卷：每個形態用自己的普攻、必殺技和特效）════════

@@ -6,7 +6,7 @@
 // - 省 iPad 效能：只有 30 公尺內、看得到的魔物才更新動作，遠的停在原地不算
 import * as THREE from '../模型/three/build/three.module.js';
 
-export const ANIM = new Set(['裂影狼', '岩甲龜', '峭壁山羊', '裂晶算獸', '麥田影貓', '符紋石偶', '古樹守衛', '星砂蜥蜴', '古像守衛']);   /* v299 星落遺跡 */
+export const ANIM = new Set(['裂影狼', '岩甲龜', '峭壁山羊', '裂晶算獸', '麥田影貓', '符紋石偶', '古樹守衛', '星砂蜥蜴', '古像守衛', '壁畫狐', '陶罐精', '星角鹿']);   /* v299 星落遺跡 */
 export const file = t => ANIM.has(t) ? t + '_動作' : t;
 
 // 動作名稱（Tripo 預設動作名）→ 遊戲裡用的五種
