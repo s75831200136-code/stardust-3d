@@ -6,7 +6,7 @@ import { formTier } from '../資料/勇者能力.js';   // 目前穿第幾階形
 import { GLTFLoader } from '../模型/three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from '../模型/three/examples/jsm/libs/meshopt_decoder.module.js';
 
-const FL = -Math.PI / 2 + 0.45, FR = Math.PI / 2 + 0.45;   // 原圖頭朝左＝FL、朝右＝FR（轉成面向勇者、略朝鏡頭）
+const FL = -Math.PI / 2 + 0.45, FR = Math.PI / 2 + 0.45, TX = -Math.PI + 0.45;   /* TX：模型正面朝 +X（古像守衛、遺跡幽燈）轉成朝勇者；正面朝 −Z 的用 FR */   // 原圖頭朝左＝FL、朝右＝FR（轉成面向勇者、略朝鏡頭）
 const MON = {   // h＝高度、col＝招式顏色、melee＝近身撲擊（否則放飛彈）、fly＝離地高度、glb＝3D 模型
   草露史萊姆: { h: 1.9, col: 0x2ee6a8, melee: true, glb: '../怪物3D/草露史萊姆', rot: FL },
   裂影狼: { h: 2.3, col: 0xb07cff, melee: true, glb: '../怪物3D/裂影狼_動作', rot: FL },
@@ -28,9 +28,14 @@ const MON = {   // h＝高度、col＝招式顏色、melee＝近身撲擊（否�
   峭壁山羊: { h: 2.4, col: 0xe8d8b0, melee: true, glb: '../怪物3D/峭壁山羊_動作', rot: FL },
   旋風蝠: { h: 2.1, col: 0x8ad0ff, fly: 1.1, glb: '../怪物3D/旋風蝠', rot: FL },
   嵐石獸: { h: 2.9, col: 0x7ab8ff, melee: true, glb: '../怪物3D/嵐石獸', rot: FL },
-  嵐羽鷹王: { h: 4.2, col: 0x7ce8ff, fly: 0.9, glb: '../怪物3D/嵐羽鷹王', rot: FL }   // 風鳴山谷首領
+  嵐羽鷹王: { h: 4.2, col: 0x7ce8ff, fly: 0.9, glb: '../怪物3D/嵐羽鷹王', rot: FL },   // 風鳴山谷首領
+  // v299 星落遺跡的魔物（Tripo 文字生 3D；甲蟲、蜥蜴正面朝 −Z，守衛、幽燈正面朝 +X）
+  石紋甲蟲: { h: 1.8, col: 0x7ce8ff, melee: true, glb: '../怪物3D/石紋甲蟲', rot: FR },
+  遺跡幽燈: { h: 2.1, col: 0x6affe0, fly: 0.9, glb: '../怪物3D/遺跡幽燈', rot: TX },
+  星砂蜥蜴: { h: 2.0, col: 0xffc85a, melee: true, glb: '../怪物3D/星砂蜥蜴_動作', rot: FR },
+  古像守衛: { h: 3.0, col: 0x7ce8ff, melee: true, glb: '../怪物3D/古像守衛_動作', rot: TX }
 };
-const ATK_STYLE = { 草露史萊姆: 'bounce', 裂影狼: 'claw', 岩甲龜: 'quake', 疾風翼獸: 'gust', 裂晶算獸: 'shard', 墨焰詩魄: 'lob', 幻音翼龍: 'sonic', 星粉蛾: 'gust', 麥田影貓: 'claw', 湖光泡泡魚: 'lob', 符紋石偶: 'quake', 風鈴雀: 'sonic', 風鈴蛾: 'sonic', 峭壁山羊: 'claw', 旋風蝠: 'gust', 嵐石獸: 'quake' };   // 各魔物招式
+const ATK_STYLE = { 草露史萊姆: 'bounce', 裂影狼: 'claw', 岩甲龜: 'quake', 疾風翼獸: 'gust', 裂晶算獸: 'shard', 墨焰詩魄: 'lob', 幻音翼龍: 'sonic', 星粉蛾: 'gust', 麥田影貓: 'claw', 湖光泡泡魚: 'lob', 符紋石偶: 'quake', 風鈴雀: 'sonic', 風鈴蛾: 'sonic', 峭壁山羊: 'claw', 旋風蝠: 'gust', 嵐石獸: 'quake', 石紋甲蟲: 'bounce', 遺跡幽燈: 'lob', 星砂蜥蜴: 'claw', 古像守衛: 'quake' };   // 各魔物招式
 const HX = -3.1, MX = 3.1;
 
 // ════════ 形態專屬招式（2026-12-23 yi 問卷：每個形態用自己的普攻、必殺技和特效）════════
@@ -343,7 +348,7 @@ function init() {
   const sp = new Float32Array(300 * 3); for (let i = 0; i < 300; i++) sp.set([(Math.random() - 0.5) * 30, Math.random() * 9, (Math.random() - 0.5) * 20 - 3], i * 3);
   const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(sp, 3));
   const dust = new THREE.Points(sg, new THREE.PointsMaterial({ map: GLOW, color: 0xffe9a0, size: 0.18, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); dust.name = 'dust'; scene.add(dust);
-  import('../資料/戰鬥場景.js').then(T => T.normal({ map: '山谷', scene, ground, NORMAL: null })).catch(e => console.warn('戰鬥場景', e));   /* v295：圓台周圍換 Tripo 物件 */
+  import('../資料/戰鬥場景.js').then(T => T.normal({ map: '遺跡', scene, ground, NORMAL: null })).catch(e => console.warn('戰鬥場景', e));   /* v295：圓台周圍換 Tripo 物件 */
   addEventListener('resize', size);
 }
 // ════════ 首領戰場地：風鳴山谷・鷹王之巔（雲海、雪山、被強風吹過的嵐羽）════════

@@ -1,4 +1,5 @@
-// ════════ 風鳴山谷：側面答題戰鬥（2026-12-24 以晨星草原版為底，首領換成嵐羽鷹王；題目以小三為主，題庫不夠時從目前年級補） ════════
+// ════════ 星落遺跡：側面答題戰鬥（v299 以風鳴山谷版為底；首領星核巨像第四批接上；出題年級看 MAP_GRADE，題庫不夠時從目前年級補） ════════
+const MAP_GRADE = 2;   // yi 2026-12-24：7 張地圖題目一律小二（派工原寫小四；要改小四就把 2 改 4）
 // 對外：window.BATTLE.run({ type, lv, boss, first, why }) → Promise<'win' | 'lose' | 'run' | 'flee'>
 //   win＝打倒、lose＝勇者力竭、run＝勇者逃跑、flee＝題目用完魔物逃走
 import { picHTML } from '../資料/題圖.js';
@@ -20,7 +21,7 @@ const BOSS_NAME = '嵐羽鷹王';
 const BOSS_VID = { intro: '嵐羽鷹王_全畫面_登場', gale: '嵐羽鷹王_全畫面_旋風羽刃', dive: '嵐羽鷹王_全畫面_俯衝雙爪', storm: '嵐羽鷹王_全畫面_嵐羽裂空' };
 const LION_KIND_VID = { gale: [BOSS_VID.gale, '🌪️ 旋風羽刃！'], dive: [BOSS_VID.dive, '🦅 俯衝雙爪！'], storm: [BOSS_VID.storm, '⚡ 嵐羽裂空！'] };   // 沿用森林版的變數名，少改程式
 // 主題怪：一場裡有一半題目出自己的科目（舊版：今日怪物 數理／詩詞／語言）
-const THEME = { 裂晶算獸: ['math'], 墨焰詩魄: ['chinese', 'poetry'], 幻音翼龍: ['english'], 星粉蛾: ['english'], 麥田影貓: ['math'], 符紋石偶: ['chinese', 'poetry'], 風鈴蛾: ['english'], 峭壁山羊: ['math'], 嵐石獸: ['chinese', 'poetry'] };   // 旋風蝠：什麼科目都出
+const THEME = { 裂晶算獸: ['math'], 墨焰詩魄: ['chinese', 'poetry'], 幻音翼龍: ['english'], 星粉蛾: ['english'], 麥田影貓: ['math'], 符紋石偶: ['chinese', 'poetry'], 風鈴蛾: ['english'], 峭壁山羊: ['math'], 嵐石獸: ['chinese', 'poetry'], 石紋甲蟲: ['math'], 遺跡幽燈: ['english'], 古像守衛: ['chinese', 'poetry'] };   // 旋風蝠、星砂蜥蜴：什麼科目都出
 // 必殺三招（舊版數值）
 const SKILLS = [
   { name: '星痕・裂天斬', sub: '一道劍光，劈開夜空', tag: '💥 一擊最痛・❄️ 凍僵', mult: 3.8 },
@@ -437,7 +438,7 @@ async function drawQuestions(type, n, lv = 1, boss = false, lv0 = lv) {
   const theme = THEME[type], diff = QE.diffFor(lv, lv0, boss);   // 難度由家長設定決定（出題設定頁：跟魔物等級／看地圖／固定）
   let qs = [];
   const rq = QE.retryTake?.();   // 錯題必回：到期的錯題這場一定出（每場最多 1 題）
-  const G3 = Math.max(QE.settings?.().grade || 2, 3);   // 風鳴山谷是小三程度：先從小三題庫抽，不夠再用目前年級補
+  const G3 = Math.max(QE.settings?.().grade || 2, MAP_GRADE);   // 星落遺跡：先從 MAP_GRADE 年級題庫抽，不夠再用目前年級補
   if (theme) { qs = await QE.draw(Math.ceil(n / 2), { subj: theme, diff, grade: G3 }); if (qs.length < Math.ceil(n / 2)) for (const q of await QE.draw(Math.ceil(n / 2), { subj: theme, diff })) { if (qs.length >= Math.ceil(n / 2)) break; if (!qs.some(x => x.id === q.id)) qs.push(q); } }
   const rest = [...await QE.draw(n * 2, { diff, grade: G3 }), ...await QE.draw(n, { diff })];
   for (const q of rest) { if (qs.length >= n) break; if (!qs.some(x => x.id === q.id)) qs.push(q); }
@@ -675,7 +676,7 @@ async function run({ type, lv, lv0, boss = false, first = false, why = '', rewar
           PANEL.querySelector('[data-go]').onclick = () => {
             const ans = picked.map(i => q.words[i]).join(' ').replace(/\s+/g, ' ').trim();
             const ok = ans === String(q.answer).replace(/\s+/g, ' ').trim();
-            QE.record(q, ok, performance.now() - t0, `風鳴山谷・${name}`); PANEL.insertAdjacentHTML('beforeend', ok ? '<div class="bt-judge ok">⭕ 答對了！</div>' : '<div class="bt-judge no">❌ 再想想</div>'); PANEL.querySelectorAll('button').forEach(b => b.disabled = true); res({ ok, dec: B.decOn, shown: q.answer, ms: performance.now() - t0 });
+            QE.record(q, ok, performance.now() - t0, `星落遺跡・${name}`); PANEL.insertAdjacentHTML('beforeend', ok ? '<div class="bt-judge ok">⭕ 答對了！</div>' : '<div class="bt-judge no">❌ 再想想</div>'); PANEL.querySelectorAll('button').forEach(b => b.disabled = true); res({ ok, dec: B.decOn, shown: q.answer, ms: performance.now() - t0 });
           };
         };
         render(); return;
@@ -696,7 +697,7 @@ async function run({ type, lv, lv0, boss = false, first = false, why = '', rewar
         PANEL.querySelectorAll('[data-o]').forEach((b, i) => { b.disabled = true; if (opts[i] === q.answer) b.classList.add('ok'); else if (i === sel) b.classList.add('no'); });
         PANEL.querySelectorAll('.bt-row button').forEach(b => b.disabled = true);
         PANEL.insertAdjacentHTML('beforeend', ok ? '<div class="bt-judge ok">⭕ 答對了！</div>' : '<div class="bt-judge no">❌ 再想想</div>');
-        QE.record(q, ok, performance.now() - t0, `風鳴山谷・${name}`); res({ ok, shown: q.answer, ms: performance.now() - t0, dec: B.decOn });
+        QE.record(q, ok, performance.now() - t0, `星落遺跡・${name}`); res({ ok, shown: q.answer, ms: performance.now() - t0, dec: B.decOn });
       };
     });
   }
@@ -777,7 +778,7 @@ async function run({ type, lv, lv0, boss = false, first = false, why = '', rewar
     if (Math.random() < MD.luck) { lucky = 5 + lv * 6; H.gold = (H.gold || 0) + lucky; } }   // 幸運能力：多一份金幣
   const note = { win: [lucky ? `🍀 幸運！多撿到 ${lucky} 金幣` : '', B.chal ? `⭐ 挑戰題答對 ${B.chal} 題` : '', B.fast ? `⚡ 神速作答 ${B.fast} 次` : ''].filter(Boolean).join('　'), lose: '回到附近休息一下，HP 恢復一半。不會掉金幣和經驗。', run: '', flee: '題目答完還沒打倒，魔物跑掉了（不扣東西）。' }[result];
   rbox.innerHTML = `<div class="${result === 'win' ? (boss ? 'bosswin win' : 'win') : result}"><h2>${title}</h2>${boss && result === 'win' ? '<p class="bw-sub">「……風會記得你的勇氣。」嵐羽鷹王收起翅膀，讓出了山巔</p>' : ''}${result === 'win' ? winExtra(reward, B.right, B.wrong) + (expGain ? expBarHtml(HERO().lv, HERO().exp | 0) : '') : ''}<p>答對 ${B.right} 題・答錯 ${B.wrong} 題</p>${B.wrong ? '<p style="color:#9ae8ff">答錯的題目已記進錯題本，之後會更常出現喔！</p>' : ''}<p>${note}</p>
-    <div class="bt-row"><button class="bt-go">回到山谷 ▶</button></div></div>`;
+    <div class="bt-row"><button class="bt-go">回到遺跡 ▶</button></div></div>`;
   rbox.classList.toggle('side', result === 'win'); if (result === 'win') PANEL.style.visibility = 'hidden';   // 勝利時把題目面板收起來，左半邊只看勇者
   rbox.style.display = 'flex'; countUp(rbox); if (result === 'win' && expGain) expBarRun(rbox, HERO().lv, HERO().exp | 0, expGain);
   await new Promise(r => rbox.querySelector('button').onclick = r);

@@ -755,19 +755,31 @@ const GRASS_T = { value: 0 };
 
 // ════════ 魔物：會巡邏的立體看板（3D 模型載入後換掉） ════════
 const MON_TYPES = {
-  // 第二批放 4 種遺跡魔物
+  // v299 星落遺跡的 4 種魔物（Tripo 文字生 3D；星砂蜥蜴四足骨架、古像守衛兩足骨架）
+  石紋甲蟲: { h: 1.7, hover: 0, sp: 3.2, asp: 0.793, see: 8, noSprite: 1 }, 遺跡幽燈: { h: 1.9, hover: 1.2, sp: 3.4, asp: 0.793, see: 9, noSprite: 1 },
+  星砂蜥蜴: { h: 1.8, hover: 0, sp: 5.2, asp: 0.793, see: 10, noSprite: 1 }, 古像守衛: { h: 2.8, hover: 0, sp: 2.6, asp: 0.793, see: 8, noSprite: 1 }
 };
-const MON_SPAWNS = [];   // 第二批補
+const MON_SPAWNS = [
+  ['石紋甲蟲', -14, 80, 18], ['石紋甲蟲', 14, 74, 18], ['石紋甲蟲', -10, 66, 18],          // 斷柱大道
+  ['石紋甲蟲', -48, 64, 19], ['石紋甲蟲', -68, 44, 19], ['遺跡幽燈', -62, 60, 19],       // 古代市集
+  ['星砂蜥蜴', 50, 66, 19], ['星砂蜥蜴', 70, 48, 20], ['星砂蜥蜴', 64, 72, 20],          // 星晶碎片坡
+  ['遺跡幽燈', -28, 8, 20], ['遺跡幽燈', 28, 12, 20],                                    // 環湖石道
+  ['星砂蜥蜴', 84, 6, 21],                                                               // 觀星台
+  ['遺跡幽燈', -74, -6, 21], ['遺跡幽燈', -74, -28, 21],                                 // 水道迴廊
+  ['古像守衛', 52, -50, 22], ['古像守衛', 72, -66, 22],                                  // 石像花園
+  ['古像守衛', -46, -52, 22], ['遺跡幽燈', -74, -72, 22],                                // 星門殘柱
+  ['古像守衛', 36, -36, 23], ['星砂蜥蜴', -36, -36, 23]                                  // 神殿外圍
+].map(([t, x, z, lv]) => [t, ...nearFree(x, z, 1), lv]);   // 落在地標、水裡就往旁邊挪
 
 const texLoader = new THREE.TextureLoader(), ATLAS = {};
 const MONS = [];
 const SHADOW_TEX = glowTex('rgba(0,0,0,.45)', 'rgba(0,0,0,.3)');
 for (const [type, x, z, lv] of MON_SPAWNS) {
-  const T = MON_TYPES[type]; ATLAS[type] ||= texLoader.load(`../模型/晨星草原/怪物/${encodeURIComponent(type)}_待機.webp`, t => { t.colorSpace = THREE.SRGBColorSpace; for (const c of t.userData.clones || []) c.needsUpdate = true; });
+  const T = MON_TYPES[type]; ATLAS[type] ||= T.noSprite ? new THREE.Texture() : texLoader.load(`../模型/晨星草原/怪物/${encodeURIComponent(type)}_待機.webp`, t => { t.colorSpace = THREE.SRGBColorSpace; for (const c of t.userData.clones || []) c.needsUpdate = true; });
   // 2026-12-23：圖還沒下載完就 clone → 每一幀都噴「no image data」警告（上百行）。改成先不上傳，圖到了再通知每個 clone
   const tex = ATLAS[type].clone(); tex.colorSpace = THREE.SRGBColorSpace; tex.repeat.set(1 / 6, 1 / 3);
   if (!ATLAS[type].image) { tex.version = 0; (ATLAS[type].userData.clones ||= []).push(tex); }
-  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, alphaTest: 0.35 })); sp.center.set(0.5, 0.02); sp.scale.set(T.h * T.asp, T.h, 1); scene.add(sp);
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, alphaTest: 0.35, opacity: T.noSprite ? 0 : 1 })); sp.center.set(0.5, 0.02); sp.scale.set(T.h * T.asp, T.h, 1); scene.add(sp);
   const sh = new THREE.Mesh(new THREE.CircleGeometry(T.h * 0.32, 16), new THREE.MeshBasicMaterial({ map: SHADOW_TEX, transparent: true, depthWrite: false })); sh.rotation.x = -Math.PI / 2; scene.add(sh);
   const lb = label(`Lv${lv} ${type}`, x, 0, z, '#ffffff', 0.55), ex = label('❗', x, 0, z, '#ff5a3a', 0.7); ex.visible = false;
   MONS.push({ type, T, lv, lv0: lv, off: (lv % 3) - 1, sp, tex, sh, lb, ex, x, z, hx: x, hz: z, tx: x, tz: z, state: 'wander', fa: rnd() * 6.28, wait: rnd() * 2, f: rnd() * 18, flip: false, dead: false, respawn: 0, stun: 0, vx: 0, vz: 0 });
@@ -882,7 +894,7 @@ function fitChar(gl, height, face, front) {
 }
 // ════════ 野外魔物換成 3D 模型（跟戰鬥用同一批 Tripo 模型）；載入失敗就維持原本的看板圖 ════════
 // face：模型本身正面朝 +Z 時要轉的角度；cutX：幻音翼龍原圖音波圈變成的圓盤，載入時刪掉
-const MON3D = {};   // 第二批：4 種遺跡魔物
+const MON3D = { 石紋甲蟲: { face: Math.PI }, 遺跡幽燈: { face: -Math.PI / 2 }, 星砂蜥蜴: { face: Math.PI }, 古像守衛: { face: -Math.PI / 2 } };   // v299 星落遺跡（甲蟲、蜥蜴正面朝 −Z；幽燈、守衛正面朝 +X）
 function cutPlate3D(gl, cutX) {
   gl.scene.updateMatrixWorld(true); const v = new THREE.Vector3();
   gl.scene.traverse(o => { if (!o.isMesh) return; const g = o.geometry, p = g.attributes.position, idx = g.index ? g.index.array : [...Array(p.count).keys()], keep = [];

@@ -16,6 +16,7 @@ const FILES = {
   風車塔: `${M}/風鳴山谷/風車塔.glb`, 風鈴架: `${M}/風鳴山谷/風鈴架.glb`, 羽紋石柱: `${M}/風鳴山谷/羽紋石柱.glb`, 風蝕石: `${M}/風鳴山谷/風蝕石.glb`, 麥叢: `${M}/風鳴山谷/麥叢.glb`,
   岩壁_石柱: `${M}/野外共用/岩壁_石柱.glb`, 遠山_尖峰: `${M}/野外共用/遠山_尖峰.glb`,
   空心老樹: `${M}/迷霧森林/地標/空心老樹.glb`, 發光香菇: `${M}/迷霧森林/地標/發光香菇.glb`, 霧燈: `${M}/迷霧森林/地標/霧燈.glb`, 焦黑岩刺: `${M}/迷霧森林/地標/焦黑岩刺.glb`,
+  斷柱: `${M}/星落遺跡/斷柱.glb`, 拱門: `${M}/星落遺跡/拱門.glb`, 觀星塔: `${M}/星落遺跡/觀星塔.glb`, 星晶碎塊: `${M}/星落遺跡/星晶碎塊.glb`, 石燈: `${M}/星落遺跡/石燈.glb`, 石牆: `${M}/星落遺跡/石牆.glb`,   // v299 星落遺跡
   藤蔓枯樹: `${M}/戰鬥場景/藤蔓枯樹.glb`, 巨樹根: `${M}/戰鬥場景/巨樹根.glb`, 熔岩岩塊: `${M}/戰鬥場景/熔岩岩塊.glb`, 寶箱底座: `${M}/戰鬥場景/寶箱底座.glb`, 寶箱蓋: `${M}/戰鬥場景/寶箱蓋.glb`,
 };
 const Q = Math.PI / 2;   // Tripo 模型正面朝 +X；yaw −Q 轉成朝鏡頭（+Z）
@@ -37,6 +38,12 @@ const NORMAL_SET = {
     ['風車塔', 14, -22, 10, -Q - 0.6, { far: true }], ['風蝕石', -11.5, -13, 2.6, 0.3], ['羽紋石柱', -1.5, -13.5, 5.5, -Q],
     ['風鈴架', -11.5, -3, 3.2, -Q + 0.7], ['風蝕石', 11.5, -3, 0, 0.8, { w: 2.6 }],
     ['麥叢', 9, -5.5, 0, 0.5, { w: 1.8 }],
+  ],
+  遺跡: [   // v299 星落遺跡：古城廢墟（斷柱、半塌拱門、遠方觀星塔、發光星晶）
+    ['觀星塔', 13, -26, 12, -Q - 0.5, { far: true }],
+    ['斷柱', -10.5, -11, 5, -Q + 0.3], ['斷柱', 10, -13, 4.2, -Q - 0.4], ['拱門', -1.5, -15.5, 6.5, -Q],
+    ['石牆', -13, -5, 0, -Q + 1.1, { w: 4.2 }], ['石燈', 11.5, -3.5, 2.4, -Q - 0.6],
+    ['星晶碎塊', -9, -6.5, 1.2, 1.3, { glow: 0x7ce8ff }], ['星晶碎塊', 12.5, -8, 1.6, 0.4, { glow: 0x9a7cff }],
   ],
 };
 const BOSS_SET = {
@@ -89,10 +96,22 @@ function gravelTex() {
   const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(5, 5); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 
+// 砂岩石板地（星落遺跡）：米黃石板＋縫隙小草（v299）
+function flagTex() {
+  const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d');
+  g.fillStyle = '#6a5a48'; g.fillRect(0, 0, 512, 512);
+  for (let y = 0; y < 512; y += 64) for (let x = (y / 64 % 2) * 32 - 32; x < 512; x += 64) { const l = 58 + Math.random() * 14;
+    g.fillStyle = `hsl(${32 + Math.random() * 10},${18 + Math.random() * 12}%,${l}%)`; g.fillRect(x + 3, y + 3, 58, 58);
+    for (let k = 0; k < 40; k++) { g.fillStyle = `hsla(30,15%,${l - 12 + Math.random() * 20}%,.5)`; g.fillRect(x + 3 + Math.random() * 56, y + 3 + Math.random() * 56, 2, 2); } }
+  for (let i = 0; i < 900; i++) { g.fillStyle = `hsl(${90 + Math.random() * 25},${35 + Math.random() * 20}%,${30 + Math.random() * 12}%)`; const k = Math.random() * 512 | 0; g.fillRect(Math.random() < 0.5 ? (k >> 6 << 6) + Math.random() * 4 : Math.random() * 512, Math.random() < 0.5 ? Math.random() * 512 : (k >> 6 << 6) + Math.random() * 4, 1.4, 2 + Math.random() * 3); }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(6, 6); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+
 export function normal({ map, scene, ground, NORMAL }) {
   const set = NORMAL_SET[map]; if (!set || OFF) return;
   clearOld(NORMAL ? NORMAL.children : scene.children);
   if (map === '山谷' && ground) { ground.material.map = gravelTex(); ground.material.needsUpdate = true; }
+  if (map === '遺跡' && ground) { ground.material.map = flagTex(); ground.material.needsUpdate = true; }
   const P = new THREE.Group(); P.name = 'tripo戰鬥場景';
   if (NORMAL) NORMAL.add(P); else { P.rotation.x = Math.PI / 2; ground.add(P); }   // 掛在草地底下（草地轉了 -90°，這裡轉回來）：首領戰藏草地時一起藏
   window.__BATTLE_P = P;
