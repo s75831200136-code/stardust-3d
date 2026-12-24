@@ -43,6 +43,7 @@ const CSS = `
 `;
 
 export function mount(here) {
+  import('./效能顯示.js').then(m => m.start()).catch(() => {});   // v287：網址加 ?fps=1 顯示每秒畫面數與繪製次數
   if (document.getElementById('sgBtn')) return;
   const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
   const btn = document.createElement('button'); btn.id = 'sgBtn'; btn.innerHTML = '<i>🌀</i> 星門傳送'; btn.title = '星門傳送：一鍵回星落鎮或到別張地圖';
