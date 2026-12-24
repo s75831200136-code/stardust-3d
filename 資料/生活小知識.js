@@ -157,7 +157,7 @@ const GAMES = {
     const lead = '北斗七星像一支大<b>湯匙</b>。<br>點一點湯匙<b>離把手最遠</b>的兩顆星！', far = () => { bx.innerHTML = draw(true); };
     if (r === 0) return { lead, scene, q: '延長 5 格，附近那顆亮亮的星，就是<b>北極星</b>！<br>它是哪一顆？', opts: [...Array(C.length).keys()], ans: at, name: i => `${L[i]} 星`, hint: '看黃色的線，走到第 5 格的旁邊，哪一顆星最近？', yes: '找到北極星了！面向它，就是大約的北方。', won: far };
     if (r === 1) { const [w, d, h] = [['右手邊', '東方', '面向北方時，右手邊是太陽升起的那一邊。'], ['左手邊', '西方', '面向北方時，左手邊是太陽下山的那一邊。'], ['背後', '南方', '北方的正對面是哪裡？']][ri(0, 2)]; return { lead: `北斗七星會慢慢轉，今天的樣子不一樣了。<br>再點一次湯匙<b>離把手最遠</b>的兩顆星！`, scene, q: `找到北極星了！你面向它，就是面向<b>北方</b>。<br>這時候，你的<b>${w}</b>是哪一個方向？`, opts: ['東方', '西方', '南方', '北方', '東北方', '西南方'], ans: d, name: o => o, hint: h, yes: `面向北方，${w}就是${d}。` }; }
-    const c = ri(2, 6); on = [0, 1]; return { lead: '', scene: (b, ask) => { bx = b; b.innerHTML = draw(); ask(); }, q: `在星空圖上，黃色的兩顆星相距 <b>${c} 公分</b>。<br>北極星大約在它的 <b>5 倍</b>遠。要往外量大約幾公分？`, opts: six(c * 5, [c + 5, c * 4, c * 6, c * 5 + 5]), ans: c * 5, unit: ' 公分', hint: `${c} 公分的 5 倍，就是 5 個 ${c}。`, yes: `${c} × 5 ＝ ${c * 5}，大約 ${c * 5} 公分。`, won: () => { step = 5; far(); } };
+    const c = ri(2, 6); on = [0, 1]; return { lead: '', scene: (b, ask) => { bx = b; b.innerHTML = draw(); ask(); }, q: `在星空圖上，黃色的兩顆星相距 <b>${c} 公分</b>。<br>北極星大約在它的 <b>5 倍</b>遠。從<b>勺口那顆星</b>開始，要往外量大約幾公分？`, opts: six(c * 5, [c + 5, c * 4, c * 6, c * 5 + 5]), ans: c * 5, unit: ' 公分', hint: `${c} 公分的 5 倍，就是 5 個 ${c}。`, yes: `${c} × 5 ＝ ${c * 5}，大約 ${c * 5} 公分。`, won: () => { step = 5; far(); } };
   },
 };
 

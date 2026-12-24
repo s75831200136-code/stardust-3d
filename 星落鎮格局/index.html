@@ -2280,7 +2280,7 @@ label('練習靶', 8.5, 3.6, 28, '#ffe27a', 0.8);
   solidCirc(TX, TZ, 0.8); bakeStatic([scope]);
   const C = [
     { n: '北斗七星（大熊座）', s: [['天樞', .33, .50], ['天璇', .36, .63], ['天璣', .52, .67], ['天權', .55, .54], ['玉衡', .67, .52], ['開陽', .77, .48], ['搖光', .88, .55], ['北極星', .24, .14, 1]],
-      l: [[0, 1], [1, 2], [2, 3], [3, 0], [3, 4], [4, 5], [5, 6]], dash: [[1, 7]], f: '把勺口的「天璇」和「天樞」連起來，往外延長大約 5 倍，就會找到北極星。北極星幾乎不會移動，古時候的人靠它在夜裡認方向。' },
+      l: [[0, 1], [1, 2], [2, 3], [3, 0], [3, 4], [4, 5], [5, 6]], dash: [[1, 7]], f: '把勺口的「天璇」和「天樞」連起來，往外延長大約 5 倍，就會找到北極星。北極星幾乎不會移動，古時候的人靠它在夜裡認方向。（這是示意圖，畫的距離比較短）' },
     { n: '獵戶座', s: [['參宿四', .35, .24, 2], ['參宿五', .63, .27], ['', .43, .52], ['', .50, .50], ['', .57, .48], ['參宿六', .40, .80], ['參宿七', .67, .77, 3]],
       l: [[0, 1], [0, 2], [1, 4], [2, 3], [3, 4], [2, 5], [4, 6]], extra: [['獵戶腰帶（參宿一、二、三）', .30, .61]], f: '腰上三顆排成一直線的星叫「獵戶腰帶」。左上紅紅的參宿四是一顆紅超巨星，比太陽大好幾百倍；右下藍白色的參宿七則是全天最亮的星星之一。' },
     { n: '仙后座', s: [['王良一', .16, .40], ['王良四', .34, .61], ['策', .50, .42], ['閣道三', .66, .63], ['閣道二', .84, .45]],
@@ -2311,10 +2311,10 @@ label('練習靶', 8.5, 3.6, 28, '#ffe27a', 0.8);
 @media (max-height:620px){#scopeOv{flex-direction:row;gap:20px}#scopeOv canvas{width:min(84vh,62vw);height:min(84vh,62vw)}#scopeOv .side{max-width:42vw}#scopeOv .t{font-size:20px}#scopeOv .f{font-size:15px;text-align:left}#scopeOv button{font-size:15px;padding:8px 12px}}`;
       document.head.appendChild(st);
       ov.innerHTML = `<canvas width="640" height="640"></canvas><div class="side"><div class="t"></div><div class="f"></div><div class="k"></div>
-        <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center"><button class="nx" style="background:#1a3a5c;color:#ffe27a">✨ 看下一個星座</button><button class="cl" style="background:#c9a227;color:#2a1a00">✕ 離開望遠鏡</button></div></div>`;
+        <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center"><button class="nx" style="background:#1a3a5c;color:#ffe27a">✨ 看下一個星座</button><button class="np" style="background:#2f7a4a;color:#fff">🧭 找找北方在哪裡</button><button class="cl" style="background:#c9a227;color:#2a1a00">✕ 離開望遠鏡</button></div></div>`;
       document.body.appendChild(ov);
       ov.querySelector('.nx').onclick = () => { idx = (idx + 1) % C.length; localStorage.setItem('stardust3d-scope', idx); draw(); };
-      ov.querySelector('.cl').onclick = () => { ov.style.display = 'none'; };
+      ov.querySelector('.cl').onclick = () => { ov.style.display = 'none'; }; ov.querySelector('.np').onclick = () => { ov.style.display = 'none'; import('../資料/生活小知識.js').then(m => m.openTip('dipper', { pay: g => window.__G?.addGold(g) })).catch(e => console.warn('生活小知識', e)); };
       addEventListener('keydown', e => { if (ov.style.display === 'flex' && (e.key === 'Escape' || e.key === 'e' || e.key === 'E')) { ov.style.display = 'none'; e.stopPropagation(); } }, true); }
     ov.style.display = 'flex'; draw(); };
   ACTS.push({ x: TX, z: TZ, r: 2.3, btn: '🔭 看望遠鏡', act: open });
