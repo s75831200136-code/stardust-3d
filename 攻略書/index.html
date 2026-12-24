@@ -24,10 +24,10 @@
 <header class="cover" id="cover">
   <span class="badge">STARDUST HERO 3D ・ 勇者專用</span>
   <h1><small>星塵勇者 3D</small>勇者冒險攻略書</h1>
-  <p class="sub">打敗魔物的武器不是劍，是你的腦袋。<br>這本書把戰鬥的祕密、每一隻魔物的招式、三張地圖的寶箱，還有題庫裡的解題絕招，全部攤開給你看。</p>
+  <p class="sub">打敗魔物的武器不是劍，是你的腦袋。<br>這本書把戰鬥的祕密、每一隻魔物的招式、每張地圖的寶箱，還有題庫裡的解題絕招，全部攤開給你看。</p>
   <div class="ring" id="ring"></div>
   <a class="go" href="#toc">翻開攻略 ▼</a>
-  <p class="meta">收錄：7 種魔物＋1 位首領・3 張地圖・19 個寶箱・10 種戰鬥狀態・24 道精選題</p>
+  <p class="meta">收錄：<span data-n="mons"></span> 種魔物＋<span data-n="boss"></span> 位首領（都有最終形態）・<span data-n="wild"></span> 張冒險地圖＋<span data-n="town"></span> 座城鎮・<span data-n="chests"></span> 個寶箱・<span data-n="states"></span> 種戰鬥狀態・<span data-n="tips"></span> 個生活小知識・<span data-n="qs"></span> 道精選題</p>
 </header>
 
 <main>
@@ -39,11 +39,11 @@
     <div class="grid" style="--w:300px">
       <a class="card" href="#c1" style="text-decoration:none;border-color:var(--c1)"><div class="ic">🌟</div><b class="n">第 1 章　冒險出發</b><div class="d">星核的故事、怎麼操作、6 位勇者誰適合你</div></a>
       <a class="card" href="#c2" style="text-decoration:none;border-color:var(--c2)"><div class="ic">⚔️</div><b class="n">第 2 章　戰鬥大全</b><div class="d">答題攻擊的規則、傷害加成、必殺技、10 種狀態</div></a>
-      <a class="card" href="#c3" style="text-decoration:none;border-color:var(--c3)"><div class="ic">👾</div><b class="n">第 3 章　魔物圖鑑</b><div class="d">12 種魔物的招式、弱點、掉落，還有首領古樹守衛、星焰獅王</div></a>
-      <a class="card" href="#c4" style="text-decoration:none;border-color:var(--c4)"><div class="ic">🗺️</div><b class="n">第 4 章　地圖攻略</b><div class="d">星落鎮、晨星草原、迷霧森林的路線、寶箱、謎題答案</div></a>
+      <a class="card" href="#c3" style="text-decoration:none;border-color:var(--c3)"><div class="ic">👾</div><b class="n">第 3 章　魔物圖鑑</b><div class="d"><span data-n="mons"></span> 種魔物的招式、弱點、掉落，還有 <span data-n="boss"></span> 位首領和他們的最終形態</div></a>
+      <a class="card" href="#c4" style="text-decoration:none;border-color:var(--c4)"><div class="ic">🗺️</div><b class="n">第 4 章　地圖攻略</b><div class="d"><span data-n="wild"></span> 張冒險地圖、<span data-n="town"></span> 座城鎮，還有水裡的鏡之湖：路線、寶箱、謎題答案</div></a>
       <a class="card" href="#c5" style="text-decoration:none;border-color:var(--c5)"><div class="ic">🛡️</div><b class="n">第 5 章　裝備與道具</b><div class="d">武器、防具、藥水、秘笈、合成材料</div></a>
       <a class="card" href="#c6" style="text-decoration:none;border-color:var(--c6)"><div class="ic">🧠</div><b class="n">第 6 章　題型挑戰區</b><div class="d">24 道題庫真題，自己先答，再看解題絕招</div></a>
-      <a class="card" href="#c7" style="text-decoration:none;border-color:var(--c7)"><div class="ic">🗝️</div><b class="n">第 7 章　勇者祕技</b><div class="d">高手才知道的 18 個小祕密＋冒險進度清單</div></a>
+      <a class="card" href="#c7" style="text-decoration:none;border-color:var(--c7)"><div class="ic">🗝️</div><b class="n">第 7 章　勇者祕技</b><div class="d">高手才知道的 20 個小祕密＋<span data-n="tips"></span> 個生活小知識＋冒險進度清單</div></a>
     </div>
   </div>
 </section>
@@ -55,8 +55,8 @@
     <h3>星核的故事</h3>
     <div class="secret" style="padding-left:62px"><b class="t">很久很久以前……</b>
       天空中有一顆守護世界的<b>「星核」</b>。它的光讓萬物生長，也讓人們記得學過的每一件事。<br>
-      有一天，<b>深淵惡魔</b>從地底醒來，一口氣打碎了星核。星核碎成 <b>12 片星紋碎片</b>，散落到世界的 12 個角落。<br>
-      星光熄滅前，星核用最後的力量落在星落鎮，選中了 <b>6 位勇者</b>。目標只有一個──<b>找回 12 片星紋碎片，讓星核重新發光！</b></div>
+      有一天，<b>深淵惡魔</b>從地底醒來，一口氣打碎了星核。星核碎成好幾片<b>星紋碎片</b>，散落到世界的各個角落。<br>
+      星光熄滅前，星核用最後的力量落在星落鎮，選中了 <b>6 位勇者</b>。目標只有一個──<b>找回星紋碎片，讓星核重新發光！</b></div>
     <div class="shotgrid">
       <figure><img src="img/shot_town.webp" alt="星落鎮" loading="lazy"><figcaption>🏘️ 星落鎮：勇者們的家，冒險從這裡出發</figcaption></figure>
       <figure><img src="img/shot_meadow.webp" alt="晨星草原" loading="lazy"><figcaption>🌾 晨星草原：北門外，有風車、湖泊和花海</figcaption></figure>
@@ -164,7 +164,8 @@
       <div class="card"><div class="ic">💢</div><b class="n">蓄力</b><div class="d">每 4 題的第 4 題（第 4、8、12 題），魔物會蓄力。<b>答對就打斷</b>它（還 ×1.3），<b>答錯會吃 1.8 倍重擊</b>。</div></div>
       <div class="card"><div class="ic">😡</div><b class="n">怒氣</b><div class="d">連續答錯，魔物越打越痛：第 2 題 ×1.2、第 3 題 ×1.4、之後 ×1.6。答對一題就消氣。</div></div>
       <div class="card"><div class="ic">☠️</div><b class="n">附帶狀態</b><div class="d">被打中時，有 45% 機率中魔物的招式狀態（首領 60%）。每種魔物都不一樣，看第 3 章。</div></div>
-      <div class="card"><div class="ic">💨</div><b class="n">題目用完</b><div class="d">題目全部答完還沒打倒，魔物會<b>逃走</b>，沒有獎勵。所以每一題都要拚！</div></div>
+      <div class="card"><div class="ic">🛡</div><b class="n">強項科目</b><div class="d">每隻魔物都有一科特別厲害。這一科<b>答錯</b>，受到的傷害 ×1.5。看到「🛡 強項科目」的牌子，要多想一下再選。</div></div>
+      <div class="card"><div class="ic">💨</div><b class="n">題目用完</b><div class="d">題目全部答完還沒打倒，魔物會<b>逃走</b>，沒有獎勵。但是首領<b>變身之後就不會逃走</b>，題目用完會再補給你，一定可以打完！</div></div>
     </div>
 
     <h3>✨ 必殺技</h3>
@@ -218,63 +219,18 @@
   <div class="band"><div class="no">3</div><div><h2>魔物圖鑑</h2><p>知己知彼：每隻魔物的招式、弱點、出沒地點</p></div></div>
   <div class="inner">
     <p class="lead">每隻魔物都有<b>自己的招式</b>和<b>待機動作</b>。看牠在原地怎麼動，就知道等一下會怎麼打你。</p>
-    <div class="tip"><b class="t">圖鑑卡怎麼看</b>⭐ 越多越危險。「弱點」科目答對 ×1.4；「主題」代表一場有一半題目出這科。掉落的百分比是打贏時掉出來的機率，另外每隻都有 10% 機率掉<b>蒼穹星砂</b>，而且<b>每場至少掉 1 個材料</b>。</div>
+    <div class="tip"><b class="t">圖鑑卡怎麼看</b>點地圖的名字，就會打開那裡的魔物。「弱點」科目答對 ×1.4；「強項」科目答錯受傷 ×1.5。魔物會<b>跟著你一起變強</b>，寫的等級是牠最低的等級。掉落的百分比是打贏時掉出來的機率，另外每隻都有 10% 機率掉<b>蒼穹星砂</b>，而且<b>每場至少掉 1 個材料</b>。<br>✨ <b>稀有魔物</b>每張冒險地圖有 1 種，不是每次都遇得到。牠的經驗和金幣是兩倍，也更容易掉稀有材料。</div>
     <div class="mons" id="mons"></div>
 
-    <h3>👑 草原首領：古樹守衛</h3>
-    <div class="boss" id="boss-treant">
-      <div class="top">
-        <img src="img/shot_treant_intro.webp" alt="古樹守衛登場" loading="lazy">
-        <div class="info">
-          <h4>古樹守衛</h4>
-          <p style="color:#d8ffc8;margin:2px 0 8px">從古樹之丘那棵千年古樹誕生的守護者。胸口的綠色星核一亮，整片草原的樹根都會跟著動起來。</p>
-          <p><span class="chip">👑 Lv14</span><span class="chip">📝 14 題</span><span class="chip">🎯 弱點：數學</span><span class="chip">🛡 強項：國語</span></p>
-          <p style="font-size:16px">📍 晨星草原・晨星祭壇（高原上，從最西邊的風之坡道上去）</p>
-          <p style="font-size:16px">🔓 出現條件：在草原先打倒 <b>4 隻</b>魔物，它才會醒來。</p>
-          <p style="font-size:16px">🏆 獎勵：強化石 ×2、蒼穹星砂 ×2、<b>星落星核</b>、<b>古樹心核</b>（首領專屬，第一次必掉）</p>
-        </div>
-      </div>
-      <div style="padding:0 20px 6px"><p style="margin:12px 0 6px;font-size:17px;color:#b8ff8a"><b>古樹守衛有三個階段</b>，每一招都會先播全畫面動畫：</p></div>
-      <div class="phases">
-        <div class="ph"><b>第一階段</b><div class="hpbar"><i style="left:66%;right:0"></i></div>血量 100% → 66%<br>🍂 落葉迷蹤（迷霧）→ 🌿 根鬚纏繞（麻痺）</div>
-        <div class="ph"><b>第二階段・秋風</b><div class="hpbar"><i style="left:33%;right:34%"></i></div>血量 66% → 33%<br>場地變成秋天；🌿 根鬚 → 🪵 巨木重擊（破甲）</div>
-        <div class="ph"><b>最終階段・千年神木甦醒</b><div class="hpbar"><i style="left:0;right:67%"></i></div>血量剩 1/3<br>場地變金色；重擊 → 落葉 → 根鬚輪流來</div>
-      </div>
+    <h3>👑 首領戰的規則</h3>
+    <div class="grid" style="--w:260px">
+      <div class="card"><div class="ic">🔓</div><b class="n">先打倒 4 隻魔物</b><div class="d">在<b>同一張地圖</b>打倒 4 隻魔物，那裡的首領才會接受挑戰。</div></div>
+      <div class="card"><div class="ic">✨</div><b class="n">首領一定會變身</b><div class="d">血量剩 1/3 時，首領會變成<b>最終形態</b>，換上 3 個新招式。就算你一擊超級痛，牠也會先撐住、變身，再跟你打完。</div></div>
+      <div class="card"><div class="ic">🛡️</div><b class="n">變身時送你守護</b><div class="d">首領的血<b>不會補滿</b>，身上的狀態會清掉；你會得到一次「守護」，可以完整擋下一次攻擊。</div></div>
+      <div class="card"><div class="ic">📢</div><b class="n">看下一招預告</b><div class="d">血條下面會寫首領的下一招。大招蓄力時<b>答對就能打斷</b>！也可以把必殺技留到變身以後再放。</div></div>
+      <div class="card"><div class="ic">🔁</div><b class="n">可以再戰</b><div class="d">打倒以後還能再挑戰。再戰的獎勵比較少，但是有 25% 機率再掉一次表上最後那種材料。首領的等級會跟著你變高。</div></div>
     </div>
-    <div class="secret"><b class="t">打古樹守衛的勇者祕技</b>
-      ① <b>根鬚纏繞</b>打中你的時候，它會<b>吸回 5% 生命</b>！看到預告是根鬚，那一題要特別認真。<br>
-      ② 弱點是<b>數學</b>，數學題答對 ×1.4；國語是它的強項，傷害會變少。<br>
-      ③ 先去古樹之丘幫<b>護林人松柏</b>點亮樹根，他會偷偷告訴你古樹守衛的弱點。</div>
-
-    <h3>👑 森林首領：星焰獅王</h3>
-    <div class="boss" id="boss">
-      <div class="top">
-        <img src="img/shot_boss_intro.webp" alt="星焰獅王登場" loading="lazy">
-        <div class="info">
-          <h4>星焰獅王</h4>
-          <p style="color:#ffd8a8;margin:2px 0 8px">守護星紋碎片的首領。鬃毛燒著星焰，一聲咆哮就能讓整片森林安靜下來。</p>
-          <p><span class="chip">👑 Lv12</span><span class="chip">📝 14 題</span><span class="chip">⭐ 挑戰題 3 題</span><span class="chip">🎯 弱點：英文</span></p>
-          <p style="font-size:16px">📍 迷霧森林・獅王巢穴（西南最深處）</p>
-          <p style="font-size:16px">🔓 出現條件：在<b>同一張地圖</b>先打倒 <b>4 隻</b>魔物。還不夠就靠近，牠會吼一聲把你推開，還告訴你差幾隻。</p>
-          <p style="font-size:16px">🏆 獎勵：經驗 +80、金幣 +200、星焰鬃毛、蒼穹星砂、<b>獅王焰心</b>（隱藏配方「星君斷空劍」要用！）</p>
-        </div>
-      </div>
-      <div style="padding:0 20px 6px"><p style="margin:12px 0 6px;font-size:17px;color:#ffd27a"><b>迷霧森林的獅王會變身三個階段</b>（血條上有兩條金線）：</p></div>
-      <div class="phases">
-        <div class="ph"><b>第一階段</b><div class="hpbar"><i style="left:66%;right:0"></i></div>血量 100% → 66%<br>招式輪流：🦁 烈焰飛撲（破甲）→ 📢 咆哮衝擊波（虛弱）</div>
-        <div class="ph"><b>第二階段・怒吼</b><div class="hpbar"><i style="left:33%;right:34%"></i></div>血量 66% → 33%<br>攻擊力 ×1.15；招式：咆哮 → 飛撲</div>
-        <div class="ph"><b>最終階段・星焰覺醒</b><div class="hpbar"><i style="left:0;right:67%"></i></div>血量剩 1/3<br>攻擊力 ×1.3；☄️ 星焰流星雨（灼傷）→ 飛撲 → 流星雨</div>
-      </div>
-      <div class="shotgrid" style="padding:0 20px 20px">
-        <figure><img src="img/shot_boss.webp" alt="首領戰" loading="lazy"><figcaption style="color:#ffd8a8">血條下面會預告「下一招」和答錯會中什麼狀態</figcaption></figure>
-        <figure><img src="img/shot_boss_hit.webp" alt="烈焰飛撲" loading="lazy"><figcaption style="color:#ffd8a8">🦁 烈焰飛撲！答錯時獅王會撲過來</figcaption></figure>
-      </div>
-    </div>
-    <div class="secret"><b class="t">打獅王的勇者祕技</b>
-      ① 先把必殺技能量留著，等「最終階段」再放，因為那時候牠最痛。<br>
-      ② 看預告：下一招是「星焰流星雨」時，先喝藥水把血補起來。<br>
-      ③ 弱點是<b>英文</b>，英文題要拚神速。挑戰題答錯只受一半傷害，別害怕。<br>
-      ④ 帶上🪶 鴉羽提示，遇到沒把握的難題用掉它。</div>
+    <div id="bosses"></div>
   </div>
 </section>
 
@@ -287,6 +243,9 @@
       <span><b style="color:#c53030">●</b> 魔物（數字是等級）</span><span><b style="color:#d4a017">┅┅</b> 建議路線</span><span>⛰ 坡道</span>
     </div>
 
+    <div class="tip"><b class="t">🌀 星門傳送：每個地方都能直接去</b>按小地圖下面的「🌀 星門傳送」，就能一鍵到任何一張地圖或城鎮，<b>一開始就全部開放</b>。用走的也到得了：星落鎮 → 迷霧森林 → 風鳴山谷 → 星落遺跡 → 石語城 → 雷光高原 → 星砂海岸 → 潮汐港。走在路上會發現更多東西喔！</div>
+    <div class="tw"><table id="maptbl"></table></div>
+
     <h3>🏘️ 星落鎮（主城）</h3>
     <div class="mapgrid">
       <div class="mapwrap" id="mapTown"></div>
@@ -295,7 +254,7 @@
         <ul>
           <li><b>北門</b> → 晨星草原</li>
           <li><b>西門</b> → 迷霧森林</li>
-          <li><b>南門</b> → 打開「冒險地圖」，<b>直接傳送</b>到草原或森林</li>
+          <li><b>南門</b> → 打開「冒險地圖」，看每個地方的進度，也可以<b>直接傳送</b></li>
         </ul>
         <h4>📦 4 個寶箱，共 450 金</h4>
         <ul class="check" data-g="town">
@@ -312,7 +271,7 @@
       <li data-k="f1"><span><b>① 橋邊的石縫</b>：走到溪的西岸、石橋南邊，伸手進石縫。</span></li>
       <li data-k="f2"><span><b>② 屋頂觀星台</b>：從住宅高台的鷹架一路往上跳到屋頂（西北角）。</span></li>
       <li data-k="f3"><span><b>③ 四盞星燈</b>：照旗子上的星星數 1 → 2 → 3 → 4 點燈（南 → 東 → 北 → 西）。點錯會全部熄掉！全亮後火種掉在噴泉南邊。</span></li>
-      <li data-k="f4"><span><b>④ 智慧之碑</b>：觀測台西邊，答對 3 題。</span></li>
+      <li data-k="f4"><span><b>④ 智慧之碑</b>：觀測台西邊，答對 3 題數學。題目會照「出題設定」的年級出，每題 6 個選項。</span></li>
       <li data-k="f5"><span><b>⑤ 城牆巡邏道</b>：從鍛造坊後面的長梯爬上西牆，走到西北角瞭望台。</span></li>
       <li data-k="f6"><span><b>⑥ 夜光花</b>：先住旅店到<b>晚上</b>，勇者之泉的劍光會指路到東北角。</span></li>
       <li data-k="f7"><span><b>⑦ 夜鴉的暗號</b>：問夜鴉 3 題，線索藏在星眠、薄荷、岩爺說的話裡。<details style="margin:6px 0 0;--c:var(--c4)"><summary style="font-size:15px;padding:4px 0">偷看答案</summary><div>紫色、咕咕、7</div></details></span></li>
@@ -414,6 +373,16 @@
       <tr><td>吟遊詩人・墨白</td><td>詩碑缺字</td><td>詩劍墨玉寶箱</td></tr>
       <tr><td>採菇少女・小苔</td><td>只採 3 的倍數的星光菇</td><td>50 金＋星辰大藥水</td></tr>
     </table></div>
+
+    <div id="lands"></div>
+
+    <h3>🪞 鏡之湖（藏在星落鎮的水裡）</h3>
+    <div class="grid" style="--w:260px">
+      <div class="card"><div class="ic">💧</div><b class="n">怎麼進去</b><div class="d">黃昏的時候，到星落鎮的勇者之泉<b>看看水面</b>。第一次看完以後，就能從噴泉走進水裡的倒影。晚上天黑看不清楚。</div></div>
+      <div class="card"><div class="ic">💠</div><b class="n">錯題碎片</b><div class="d">水裡的小鎮左右相反。以前答錯的題目會變成碎片，答對就變回星光；答錯<b>不會受傷</b>，再想一次就好。每個星期一換新的。</div></div>
+      <div class="card"><div class="ic">⚔️</div><b class="n">和自己對決</b><div class="d">碎片變回星光<b>七成</b>以後，噴泉前面會出現「鏡像勇者」。他會用你的招式。他不是首領，<b>沒有最終形態</b>。</div></div>
+      <div class="card"><div class="ic">🎁</div><b class="n">打贏的寶物</b><div class="d"><b>鏡面盾</b>：每場首領戰反彈一次攻擊。<b>鏡之倒影</b>：出招時有銀藍色的分身跟著你。</div></div>
+    </div>
   </div>
 </section>
 
@@ -465,24 +434,7 @@
 
     <h3>⚒️ 合成材料（鍛造坊・岩爺，Lv10 開放）</h3>
     <p>打魔物掉的材料可以拿去合成藥水和裝備，也可以賣給市集小麥（一階 6 金、二階 15 金、三階 35 金）。合成<b>失敗不扣材料</b>，連續失敗 2 次，下一次一定成功。</p>
-    <div class="tw"><table>
-      <tr><th>材料</th><th>誰會掉</th><th>機率</th></tr>
-      <tr><td>草藥、晨露珠</td><td>草露史萊姆</td><td>45%</td></tr>
-      <tr><td>晨露珠／星塵幻粉</td><td>星粉蛾</td><td>45%／18%</td></tr>
-      <tr><td>河光貝殼／霧海珍珠</td><td>湖光泡泡魚</td><td>45%／18%</td></tr>
-      <tr><td>松脂塊／影貓鬍鬚</td><td>麥田影貓</td><td>45%／18%</td></tr>
-      <tr><td>風羽／星語羽／嵐心晶片</td><td>風鈴雀</td><td>45%／18%／8%</td></tr>
-      <tr><td>霧嶺鐵砂／強化石、遺跡星紋片</td><td>符紋石偶</td><td>45%／18%</td></tr>
-      <tr><td>狼牙、松脂塊／楓火木芯</td><td>裂影狼</td><td>45%／18%</td></tr>
-      <tr><td>強化石、霧嶺鐵砂</td><td>岩甲龜</td><td>18%</td></tr>
-      <tr><td>風羽、雲羽鱗片</td><td>疾風翼獸</td><td>18%</td></tr>
-      <tr><td>琥珀碎片／機械機核</td><td>裂晶算獸</td><td>18%／8%</td></tr>
-      <tr><td>詩劍墨玉</td><td>墨焰詩魄</td><td>8%</td></tr>
-      <tr><td>河光貝殼／風羽</td><td>幻音翼龍</td><td>45%／18%</td></tr>
-      <tr><td>蒼穹星砂</td><td>所有魔物</td><td>10%</td></tr>
-      <tr><td>強化石 ×2、蒼穹星砂 ×2、星落星核、古樹心核</td><td>古樹守衛</td><td>打贏一定掉</td></tr>
-      <tr><td>星焰鬃毛、蒼穹星砂、獅王焰心</td><td>星焰獅王</td><td>打贏一定掉</td></tr>
-    </table></div>
+    <div class="tw"><table id="mats"></table></div>
   </div>
 </section>
 
@@ -502,11 +454,12 @@
     <div class="qs" id="qs"></div>
 
     <h3>題庫裡有哪些單元？</h3>
+    <p>小二到小六的題目，全部加起來有 <b data-n="bankAll"></b> 題。遊戲裡每一題都有 <b>6 個選項</b>。</p>
     <div class="grid" style="--w:250px">
-      <div class="card"><span class="chip math">🔢 數學・525 題</span><div class="d">加法、減法、位值、乘法、除法、時間與錢幣、三位數加減、分數、小數、周長與面積、單位換算、幾何與空間、規律與推理</div></div>
-      <div class="card"><span class="chip chinese">📖 國語・491 題</span><div class="d">形近字、多音字、近反義詞、標點、關聯詞、成語、病句、譬喻、擬人、誇飾、閱讀理解（30 篇文章）</div></div>
-      <div class="card"><span class="chip poetry">🏮 古詩・56 題</span><div class="d">〈春曉〉〈憫農〉〈江雪〉〈靜夜思〉〈望廬山瀑布〉〈出塞〉〈題西林壁〉〈登鸛雀樓〉……</div></div>
-      <div class="card"><span class="chip english">🔤 英文・469 題</span><div class="d">所有格、can／like 句型、比較級、第三人稱、過去式、be 動詞、代名詞、疑問句、排句子、閱讀</div></div>
+      <div class="card"><span class="chip math">🔢 數學・<span data-bank="math"></span> 題</span><div class="d">加法、減法、位值、乘法、除法、時間與錢幣、三位數加減、分數、小數、周長與面積、單位換算、幾何與空間、規律與推理</div></div>
+      <div class="card"><span class="chip chinese">📖 國語・<span data-bank="chinese"></span> 題</span><div class="d">形近字、多音字、近反義詞、標點、關聯詞、成語、病句、譬喻、擬人、誇飾、閱讀理解（30 篇文章）</div></div>
+      <div class="card"><span class="chip poetry">🏮 古詩・<span data-bank="poetry"></span> 題</span><div class="d">〈春曉〉〈憫農〉〈江雪〉〈靜夜思〉〈望廬山瀑布〉〈出塞〉〈題西林壁〉〈登鸛雀樓〉……</div></div>
+      <div class="card"><span class="chip english">🔤 英文・<span data-bank="english"></span> 題</span><div class="d">所有格、can／like 句型、比較級、第三人稱、過去式、be 動詞、代名詞、疑問句、排句子、閱讀</div></div>
     </div>
     <div class="tip"><b class="t">遊戲裡還有一種「排句題」</b>把單字卡依序點下去排成句子，點錯可以按「↺ 重排」。小心！裡面常常藏著一張<b>多出來的干擾卡</b>。</div>
     <div class="secret"><b class="t">數學答錯時的祕密武器</b>加、減、乘的題目答錯，解說裡會畫出<b>直式</b>，一步一步告訴你哪裡進位、哪裡借位（連遇到 0 的連續借位都會畫）。看懂它，下次就不會錯了。</div>
@@ -532,13 +485,17 @@
       <div class="sk" data-n="12"><b>💫 輸了不會掉東西</b><p>勇者力竭只會 HP 回到一半，金幣和經驗一點都不會少。勇敢挑戰比你強的魔物！</p></div>
       <div class="sk" data-n="13"><b>🌙 晚上才找得到的東西</b><p>住一晚旅店（20 金）會變成晚上，月光草和夜光花只在晚上出現。</p></div>
       <div class="sk" data-n="14"><b>📋 每日委託</b><p>星落鎮廣場東邊、森林存檔石旁的告示板，每天 3 個任務。3 個都領完，加碼 50 金＋流星碎晶！</p></div>
-      <div class="sk" data-n="15"><b>🗺️ 南門是傳送門</b><p>從星落鎮南門出去會打開冒險地圖，可以直接選要去草原還是森林，不用走路。</p></div>
-      <div class="sk" data-n="16"><b>👑 先打 4 隻再找首領</b><p>在同一張地圖打倒第 4 隻魔物時會跳出提示，那時候首領（草原的古樹守衛、森林的星焰獅王）才會接受你的挑戰。</p></div>
+      <div class="sk" data-n="15"><b>🗺️ 南門是傳送門</b><p>從星落鎮南門出去會打開冒險地圖，可以看到每個地方的進度，也能直接選要去哪裡。每張地圖還有「🌀 星門傳送」按鈕。</p></div>
+      <div class="sk" data-n="16"><b>👑 先打 4 隻再找首領</b><p>在同一張地圖打倒第 4 隻魔物時會跳出提示，那時候首領才會接受你的挑戰。每張冒險地圖都一樣。</p></div>
       <div class="sk" data-n="17"><b>💧 獅王巢穴前的泉水</b><p>迷霧森林的林間泉水<b>免費回滿血</b>，旁邊的存檔石可以存檔。打獅王前一定要先繞過來！</p></div>
       <div class="sk" data-n="18"><b>💰 開局先撿 450 金</b><p>星落鎮 4 個寶箱加起來 450 金，剛好把武器店全買齊。再用炸彈、迴旋鏢、弓、盾牌的小遊戲賺零用錢。</p></div>
       <div class="sk" data-n="19"><b>🪞 水裡有另一個星落鎮</b><p>黃昏的時候，到勇者之泉<b>看看水面</b>。水裡的小鎮左右相反，答錯過的題目會變成碎片，每個星期一換新的。答對就會變回星光，答錯也不會受傷。</p></div>
       <div class="sk" data-n="20"><b>⚔️ 和自己對決</b><p>碎片變回星光七成，噴泉前面會出現另一個你，會用你的每一招！打贏可以拿到<b>鏡面盾</b>（每場首領戰反彈一次攻擊）和<b>鏡之倒影</b>（分身跟著你出招）。</p></div>
     </div>
+
+    <h3>💡 生活小知識：平常也用得到</h3>
+    <p>地圖上藏著 <b data-n="tips"></b> 個生活小知識。先觀察、再數一數、用簡單的方法算。第一次學會有 60 金幣，之後在「冒險手冊 → 生活小知識」都能翻回來看。</p>
+    <div class="grid" style="--w:300px" id="lifetips"></div>
 
     <h3>✅ 我的冒險進度</h3>
     <p class="mut">打勾會記在這台裝置上，下次打開攻略書還在。</p>
@@ -546,13 +503,21 @@
       <li data-k="p1">跟鎮長・星語婆婆說話，聽星核的故事</li>
       <li data-k="p2">第一次「偷偷靠近成功」先攻</li>
       <li data-k="p3">第一次用出必殺技</li>
-      <li data-k="p4">在冒險手冊裡看過全部 12 種魔物</li>
+      <li data-k="p4">在冒險手冊裡看過全部 <b data-n="mons"></b> 種魔物</li>
       <li data-k="p5">買下第一件防具</li>
-      <li data-k="p6">打倒晨星草原的古樹守衛（3 階段）</li>
-      <li data-k="p7">打倒迷霧森林的星焰獅王（3 階段）</li>
+      <li data-k="p6">打倒晨星草原的古樹守衛（變身：千年樹王）</li>
+      <li data-k="p7">打倒迷霧森林的星焰獅王（變身：星焰獅皇）</li>
       <li data-k="p8">找到 2 片星紋碎片（草原瀑布後、森林老樹洞）</li>
       <li data-k="p9">集滿 7 顆星燈火種，打開星門</li>
       <li data-k="p10">做完一天的 3 個每日委託</li>
+      <li data-k="p11">打倒風鳴山谷的嵐羽鷹王（變身：天穹嵐皇）</li>
+      <li data-k="p12">打倒星落遺跡的星核巨像（變身：星墜古神）</li>
+      <li data-k="p13">打倒雷光高原的雷霆龍王（變身：萬雷龍皇）</li>
+      <li data-k="p14">打倒星砂海岸的星潮鯨皇（變身：萬潮神鯨）</li>
+      <li data-k="p15">找到 4 片新的星紋碎片（山谷、遺跡、高原、海岸）</li>
+      <li data-k="p16">逛過石語城和潮汐港</li>
+      <li data-k="p17">在鏡之湖打贏鏡像勇者</li>
+      <li data-k="p18">學會全部 <b data-n="tips"></b> 個生活小知識</li>
     </ul>
     <div style="text-align:center;margin-top:20px"><a class="go" href="../星落鎮格局/" style="display:inline-block;text-decoration:none;font-weight:900;font-size:20px;color:#3a2200;padding:12px 32px;border-radius:40px;background:linear-gradient(#ffe9a0,#f0a020);box-shadow:0 5px 0 #a86a00">⚔️ 回到星落鎮，出發冒險！</a></div>
   </div>
@@ -563,7 +528,9 @@
 <button class="totop" id="totop" title="回到最上面">▲</button>
 
 <script src="data.js"></script>
+<script src="全圖鑑.js"></script>
 <script src="maps.js"></script>
+<script src="各地攻略.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

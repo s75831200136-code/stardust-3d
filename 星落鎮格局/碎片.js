@@ -28,7 +28,7 @@ css.textContent = `
 .quizM .pr i{flex:1;height:10px;border-radius:5px;background:#ffffff22}
 .quizM .pr i.ok{background:#7ce8ff;box-shadow:0 0 8px #7ce8ff}
 .quizM .q{font-size:30px;font-weight:bold;text-align:center;margin:16px 0;color:#ffe27a}
-.quizM .ch{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.quizM .ch{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
 .quizM .ch button{font:bold 26px 'Microsoft JhengHei',sans-serif;padding:14px;border-radius:14px;border:2px solid #c9a227;background:#16204a;color:#fff;cursor:pointer}
 .quizM .ch button:hover{background:#24306a}
 .quizM .ch button.right{background:#2a8a5a;border-color:#7cffb0}
@@ -226,36 +226,63 @@ MINIS.push((g, T) => {
   S.obj.visible = false;   // 已拿過就不再出現；還沒解開時藏著
 
   // 題庫：依年級出題；接上出題引擎（錯題更常出、答對越來越少出，每題都記錄）
-  const grade = +(localStorage.getItem('stardust3d-grade') || 2);
-  const R = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
-  const GEN = grade <= 1 ? {
-    '10以內加法': () => { const a = R(2, 9), b = R(1, 9); return `${a} + ${b} = ?`; },
-    '10以內減法': () => { const a = R(2, 9), b = R(1, 9); return `${a + b} − ${b} = ?`; }
-  } : grade === 2 ? {
+  // 年級跟著家長設定（出題設定頁），每一題都重新讀；6 個選項（2026-12-25）
+  const gradeNow = () => Math.max(1, window.QE?.settings?.().grade || 2), GNAME = ['', '小一', '小二', '小三', '小四', '小五', '小六', '國一', '國二', '國三', '高一', '高二', '高三'];
+  const R = (a, b) => a + Math.floor(Math.random() * (b - a + 1)), fix = v => Math.round(v * 100) / 100;
+  const GENS = [null, {
+    '20以內加法': () => { const a = R(2, 9), b = R(1, 9); return `${a} + ${b} = ?`; },
+    '20以內減法': () => { const a = R(2, 9), b = R(1, 9); return `${a + b} − ${b} = ?`; }
+  }, {
     '二位數加法': () => `${R(12, 68)} + ${R(11, 29)} = ?`,
     '二位數減法': () => `${R(40, 95)} − ${R(12, 38)} = ?`,
     '乘法（2~5的段）': () => `${R(2, 5)} × ${R(2, 9)} = ?`,
     '錢幣計算': () => `${R(3, 9)} 個 5 元硬幣是幾元？`
-  } : {
+  }, {
     '乘法（6~9的段）': () => `${R(6, 9)} × ${R(6, 9)} = ?`,
     '除法': () => { const b = R(3, 9), c = R(4, 12); return `${b * c} ÷ ${b} = ?`; },
     '三位數加法': () => `${R(120, 480)} + ${R(110, 390)} = ?`,
     '三位數減法': () => `${R(500, 900)} − ${R(120, 380)} = ?`
-  };
-  const ansOf = t => { const n = t.match(/\d+/g).map(Number);
-    return t.includes('+') ? n[0] + n[1] : t.includes('−') ? n[0] - n[1] : t.includes('×') ? n[0] * n[1] : t.includes('÷') ? n[0] / n[1] : n[0] * 5; };
+  }, {
+    '二位數乘二位數': () => `${R(12, 39)} × ${R(11, 25)} = ?`,
+    '三位數除以一位數': () => { const b = R(3, 9), c = R(34, 98); return `${b * c} ÷ ${b} = ?`; },
+    '四位數加法': () => `${R(1200, 4800)} + ${R(1100, 3900)} = ?`,
+    '四位數減法': () => `${R(5000, 9000)} − ${R(1200, 3800)} = ?`
+  }, {
+    '小數加法': () => `${R(12, 89) / 10} + ${R(12, 89) / 10} = ?`,
+    '小數減法': () => `${R(60, 99) / 10} − ${R(12, 55) / 10} = ?`,
+    '小數乘整數': () => `${R(12, 49) / 10} × ${R(3, 9)} = ?`,
+    '三位數除以二位數': () => { const b = R(12, 25), c = R(12, 38); return `${b * c} ÷ ${b} = ?`; }
+  }, {
+    '百分率計算': () => `${R(2, 18) * 20} 的 ${R(1, 19) * 5}% 是多少？`,
+    '小數乘小數': () => `${R(12, 49) / 10} × ${R(3, 9) / 10} = ?`,
+    '除以小數': () => { const b = R(3, 9), c = R(12, 48); return `${b * c / 10} ÷ ${b / 10} = ?`; }
+  }];
+  const nums = t => t.match(/\d+(\.\d+)?/g).map(Number);
+  const ansOf = t => { const n = nums(t);
+    return fix(t.includes('%') ? n[0] * n[1] / 100 : t.includes('+') ? n[0] + n[1] : t.includes('−') ? n[0] - n[1] : t.includes('×') ? n[0] * n[1] : t.includes('÷') ? n[0] / n[1] : n[0] * 5); };
+  // 錯誤選項＝小朋友常犯的錯：進位／借位忘記、背到隔壁一句、位數弄錯；不夠再用接近的數補
+  function choices(t, ans) {
+    const [a, b] = nums(t), dp = v => (String(v).split('.')[1] || '').length, u = t.includes('÷') || t.includes('%') ? 1 : fix(10 ** -Math.max(dp(ans), dp(a), dp(b || 0))), ok = new Set([ans]), W = [];
+    if (t.includes('%')) W.push(ans * 2, ans / 2, a * (b + 5) / 100, a * (b - 5) / 100, a - ans);
+    else if (t.includes('÷')) W.push(ans + 1, ans - 1, ans + 2, ans - 2, ans + 10, ans - 10);
+    else if (t.includes('×')) W.push(ans + a, ans - a, ans + b, ans - b, ans + 10 * u, ans - 10 * u);
+    else if (/[+−]/.test(t)) W.push(ans + 10 * u, ans - 10 * u, ans + u, ans - u, ans + 2 * u, ans + (t.includes('+') ? -11 : 11) * u);
+    else W.push(ans + 5, ans - 5, ans + 10, a + 5, ans + 1);
+    for (const v of W.map(fix).sort(() => Math.random() - .5)) if (!(ans < 20 * u && Math.abs(v - ans) >= 10 * u) && ok.size < 6 && v > 0 && (u < 1 || !Number.isInteger(ans) || Number.isInteger(v))) ok.add(v);
+    for (let k = 1; ok.size < 6; k++) for (const v of [fix(ans + k * u), fix(ans - k * u)]) if (ok.size < 6 && v >= 0) ok.add(v);
+    return [...ok].sort(() => Math.random() - .5);
+  }
   const mk = (unit, text) => ({ id: 'tab:' + text, unit, subj: 'math', text });
   function makeQ() {
-    const QE = window.QE;
+    const QE = window.QE, GEN = GENS[Math.min(6, gradeNow())];   // 國中以上用小六的題型
     const cands = [];
     for (const [u, f] of Object.entries(GEN)) for (let i = 0; i < 4; i++) { const t = f(); if (!cands.some(c => c.text === t)) cands.push(mk(u, t)); }
     // 以前做過的石碑題（含錯題）也放進候選，錯過的就有機會再出現
     if (QE) for (const [id, st] of Object.entries(QE.data().q)) if (id.startsWith('tab:') && GEN[st.unit] && !cands.some(c => c.id === id)) cands.push(mk(st.unit, id.slice(4)));
-    const Q = (QE ? QE.pick(cands, 1)[0] : null) || cands[0];
-    const ans = ansOf(Q.text), ch = new Set([ans]);
-    while (ch.size < 4) { const d = ans + [-10, -2, -1, 1, 2, 10, -5, 5][R(0, 7)]; if (d >= 0) ch.add(d); }
-    return { ...Q, q: Q.text, ans, ch: [...ch].sort(() => Math.random() - .5), t0: performance.now() };
+    const Q = (QE ? QE.pick(cands, 1)[0] : null) || cands[0], ans = ansOf(Q.text);
+    return { ...Q, q: Q.text, ans, ch: choices(Q.text, ans), t0: performance.now() };
   }
+  window.__TABLET = { GENS, ansOf, choices, makeQ };   // 測試用
   const box = document.createElement('div'); box.className = 'quizM'; document.body.appendChild(box);
   let streak = 0;
   function open() {
@@ -264,7 +291,7 @@ MINIS.push((g, T) => {
   }
   function ask(msg = '') {
     const Q = makeQ();
-    box.innerHTML = `<div class="box"><button class="close">✕ 先離開</button><div class="hd">🗿 智慧之碑・${grade} 年級</div>
+    box.innerHTML = `<div class="box"><button class="close">✕ 先離開</button><div class="hd">🗿 智慧之碑・${GNAME[gradeNow()]}</div>
       <div class="pr">${[0, 1, 2].map(i => `<i class="${i < streak ? 'ok' : ''}"></i>`).join('')}</div>
       <div class="q">${Q.q}</div><div class="ch">${Q.ch.map(c => `<button>${c}</button>`).join('')}</div><div class="msg">${msg}</div></div>`;
     box.querySelector('.close').onclick = () => { box.style.display = 'none'; };
@@ -444,9 +471,9 @@ const NIGHT = { v: 0, target: 0 };
 // ════════ #7 夜鴉的暗號：三個關於他的問題，線索在其他 NPC 的對話裡 ════════
 {
   const QS = [
-    { q: '我最喜歡什麼顏色？', ch: ['紫色', '紅色', '藍色', '綠色'], a: '紫色' },
-    { q: '我的貓頭鷹叫什麼名字？', ch: ['咕咕', '喵喵', '小白', '阿福'], a: '咕咕' },
-    { q: '我的幸運數字是多少？', ch: ['7', '3', '5', '9'], a: '7' }
+    { q: '我的斗篷是什麼顏色？', ch: ['紫色', '紅色', '藍色', '綠色', '黃色', '橘色'], a: '紫色' },
+    { q: '我的貓頭鷹叫什麼名字？', ch: ['咕咕', '喵喵', '小白', '阿福', '嘟嘟', '小黑'], a: '咕咕' },
+    { q: '我的幸運數字是多少？', ch: ['7', '3', '5', '9', '6', '8'], a: '7' }
   ];
   const S7 = addShard({ id: 'crow', name: '夜鴉的秘密寶物', x: 52.6, y: 1.3, z: 1.8, visible: false });
   const box = document.createElement('div'); box.className = 'quizM'; document.body.appendChild(box);
@@ -567,11 +594,11 @@ window.__NIGHT = NIGHT;   // 測試用
       } catch (e) { }
     }
     const a = R(2, 9), b = R(2, 9), ans = gr <= 1 ? a + b : a * b, ch = new Set([ans]);
-    while (ch.size < 4) { const d = ans + [-3, -2, -1, 1, 2, 3][R(0, 5)]; if (d >= 0) ch.add(d); }
+    while (ch.size < 6) { const d = ans + [-3, -2, -1, 1, 2, 3][R(0, 5)]; if (d >= 0) ch.add(d); }
     return { src: null, q: gr <= 1 ? `${a} + ${b} = ?` : `${a} × ${b} = ?`, a: String(ans), ch: [...ch].map(String).sort(() => Math.random() - .5) };
   }
   const css2 = document.createElement('style');
-  css2.textContent = `.quizM.gate .q{font-size:24px;line-height:1.45}.quizM.gate .ch button{font-size:19px;padding:12px}.quizM.gate .pr i{height:12px}
+  css2.textContent = `.quizM.gate .ch{grid-template-columns:1fr 1fr}.quizM.gate .q{font-size:24px;line-height:1.45}.quizM.gate .ch button{font-size:19px;padding:12px}.quizM.gate .pr i{height:12px}
   .quizM.gate .ok2{font-size:17px;line-height:1.8;color:#cfe8ff;text-align:center;margin:14px 0}`;
   document.head.appendChild(css2);
   const box = document.createElement('div'); box.className = 'quizM gate'; document.body.appendChild(box);

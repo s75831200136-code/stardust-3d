@@ -12,13 +12,13 @@
   const npc = (x, z, n, dx = 0, dz = -4) => `<circle cx="${x}" cy="${z}" r="1.8" fill="#ffd34a" stroke="#6a4a00" stroke-width="0.5"/>${txt(x + dx, z + dz, n, 3.3, '#5a3a00')}`;
   const route = (pts, col = '#d4a017') => `<polyline points="${pts.map(p => p.join(',')).join(' ')}" fill="none" stroke="${col}" stroke-width="1.6" stroke-dasharray="3 2" stroke-linecap="round" stroke-linejoin="round"><animate attributeName="stroke-dashoffset" from="10" to="0" dur="1s" repeatCount="indefinite"/></polyline>`;
   const north = (x, z) => `<g transform="translate(${x},${z})"><circle r="6" fill="#fff" stroke="#1a3a5c" stroke-width="0.8"/><polygon points="0,-4.5 2.2,1.5 0,0.3 -2.2,1.5" fill="#c53030"/>${txt(0, 4.6, '北', 2.8, '#1a3a5c')}</g>`;
-  const MC = { 蛾: '#c89ad8', 魚: '#3ab0d0', 貓: '#6a4a2a', 雀: '#4a8ae8', 偶: '#5a8a7a', 史: '#2eb88a', 狼: '#8a5ad8', 龜: '#c88a3a', 翼: '#2aa8d8', 算: '#2a9a9a', 詩: '#d85a2a', 龍: '#c84aa8' };
+  // 魔物的位置、等級、圖例：讀 全圖鑑.js（遊戲資料自動產生）
+  const PAL = ['#2eb88a', '#c89ad8', '#e0862a', '#3ab0d0', '#6a4a2a', '#d85a7a', '#4a8ae8', '#5a8a7a', '#8a5ad8', '#c84aa8', '#7a8a2a'];
+  const mons = m => window.GUIDE.all.maps[m].mons.map((o, i) => o.at.map(([x, z, lv]) => mon(x, z, lv, PAL[i % 11])).join('')).join('');
+  const legend = m => window.GUIDE.all.maps[m].mons.map((o, i) => `<span><b style="color:${PAL[i % 11]}">●</b> ${o.rare ? '✨ ' : ''}${o.n}</span>`).join('');
   const svg = (vb, body, minW = 560) => `<svg viewBox="${vb}" style="min-width:${minW}px" role="img">${body}</svg>`;
   const wrap = (id, html, note) => { const el = document.getElementById(id); el.style.overflowX = 'auto'; el.innerHTML = html + (note ? `<div class="legend2">${note}</div>` : ''); };
-  const legendMon = Object.entries({ 史: '草露史萊姆', 狼: '裂影狼', 龜: '岩甲龜', 翼: '疾風翼獸', 算: '裂晶算獸', 詩: '墨焰詩魄', 龍: '幻音翼龍' })
-    .map(([k, n]) => `<span><b style="color:${MC[k]}">●</b> ${n}</span>`).join('');
-  const legendMeadow = Object.entries({ 史: '草露史萊姆', 蛾: '星粉蛾', 魚: '湖光泡泡魚', 貓: '麥田影貓', 雀: '風鈴雀', 偶: '符紋石偶' })   // 2026-12-23 草原換成草原專屬魔物
-    .map(([k, n]) => `<span><b style="color:${MC[k]}">●</b> ${n}</span>`).join('');
+  const legendMon = legend('迷霧森林'), legendMeadow = legend('晨星草原');
 
   // ── 星落鎮（±70）──
   {
@@ -58,16 +58,13 @@
     [[40, 40], [32, 46], [44, 50]].forEach(([x, z]) => b += emo(x, z, '🍎', 5));
     b += `<circle cx="-15" cy="-42" r="9" fill="#e0e8f0" stroke="#8a9ab0" stroke-width=".8"/><circle cx="-15" cy="-42" r="4" fill="none" stroke="#7ce8ff" stroke-width="1"/>${txt(-15, -29.5, '古代石環', 4)}`;
     b += `<rect x="25" y="-74" width="10" height="9" fill="#9ae0ff"/><ellipse cx="30" cy="-63" rx="9" ry="4" fill="#7cc4f0"/>${txt(44, -66, '💧 晨曦瀑布', 4, '#1a5a8a', 'start')}`;
-    b += `<rect x="-7" y="-95" width="14" height="10" fill="#f0c890" stroke="#c87a30" stroke-width=".8" rx="2"/>${emo(0, -90, '🌳', 8)}${txt(0, -80.5, '晨星祭壇・古樹守衛 Lv14', 3.8, '#c53030')}`;
-    b += txt(0, -103, '往風語森境（之後開放）', 3.4, '#6a5a3a');
+    b += `<rect x="-7" y="-95" width="14" height="10" fill="#f0c890" stroke="#c87a30" stroke-width=".8" rx="2"/>${emo(0, -90, '🌳', 8)}${txt(0, -80.5, '晨星祭壇・古樹守衛 Lv12', 3.8, '#c53030')}`;
     b += route([[0, 96], [0, 2], [-15, -34], [-74, -46], [-93, -52], [-93, -78], [-30, -90], [-7, -90]]);
     [[8, 80], [-18, 26], [10, 28], [-62, -16], [41, -65]].forEach(([x, z]) => b += chest(x, z));
     [[47, 10], [97, 40], [94, -92], [-12, -39], [-72, -7], [-44, 28]].forEach(([x, z]) => b += chest(x, z, true));
     [[22, -54], [-90, -38], [-46, 52]].forEach(([x, z]) => b += emo(x, z, '🪨', 4.4));   // 考古學家的 3 塊符文石
     b += star(30, -77) + txt(36, -79, '碎片（瀑布後面）', 3.4, '#a86a00', 'start');
-    b += [['史', [[-14, 80, 1], [16, 86, 1], [-20, 66, 2], [18, 58, 2], [8, 48, 3]]], ['蛾', [[-42, 32, 3], [-28, 46, 3], [-48, 50, 4]]], ['魚', [[12, 32, 4], [26, -14, 4], [68, 26, 5]]],
-      ['雀', [[-50, 10, 6], [-82, -28, 7], [-44, -24, 6], [12, -62, 9]]], ['貓', [[58, 86, 5], [78, 90, 5], [40, 78, 6]]], ['偶', [[-6, -54, 8], [-28, -32, 7], [46, -60, 9]]]]
-      .map(([k, L]) => L.map(([x, z, lv]) => mon(x, z, lv, MC[k])).join('')).join('');
+    b += mons('晨星草原');
     b += npc(8, 10, '石伯', 5, 1) + npc(60, 46, '農夫阿穗', 0, -3.5) + npc(14, 16, '漁夫湖伯', 0, 5) + npc(-26, 52, '小葵', 6, 1) + npc(-2, -35, '考古學家', 6, 1) + npc(-60, -4, '護林人', 6, 1) + npc(79, 39, '磨坊主', 0, -3.5);
     b += gate(0, 116.4, '▼ 回星落鎮（北門）', 4) + north(100, 100);
     wrap('mapMeadow', svg('-118 -118 236 236', b), legendMeadow + '<span>🪨 符文石</span>' + '<span>📦 虛線框＝隱藏寶箱</span>');
@@ -89,16 +86,14 @@
     b += emo(24, -66, '🌳', 8) + txt(24, -74, '空心老樹', 3.6);
     b += emo(4, -15, '🪧', 5);
     b += `<circle cx="-36" cy="60" r="5" fill="#7cc4f0" stroke="#fff" stroke-width=".8"/>${txt(-36, 69.5, '泉水＋存檔石（回滿血）', 3.4, '#1a5a8a')}`;
-    b += `<circle cx="-62" cy="76" r="13" fill="#3a2a2a" stroke="#ff8a3a" stroke-width="1.2"/>${emo(-62, 76, '🦁', 9)}${txt(-62, 94, '獅王巢穴・Lv12', 4, '#c53030')}`;
+    b += `<circle cx="-62" cy="76" r="13" fill="#3a2a2a" stroke="#ff8a3a" stroke-width="1.2"/>${emo(-62, 76, '🦁', 9)}${txt(-62, 94, '獅王巢穴・Lv12', 4, '#c53030')}${txt(-62, 100, '🚪 往風鳴山谷', 3.6, '#1a4a8a')}`;
     b += route([[94, -60], [60, -55], [30, -40], [4, -15], [-30, -24], [-48, -30], [-56, 4], [-56, 23], [-28, 44], [-36, 56], [-56, 70]]);
     b += route([[4, -15], [30, 6], [44, 24], [28, 50], [7, 50], [-28, 44]], '#e07a20');
     [[84, -72], [-8, -18], [-64, -30], [58, 14], [-46, 50]].forEach(([x, z]) => b += chest(x, z));
     [[38, -26], [-56, -46], [44, 19]].forEach(([x, z]) => b += chest(x, z, true));
     b += star(27.6, -66) + txt(27, -59, '碎片（樹洞）', 3.4, '#a86a00');
     [[2, -62, -20], [4, -30, -32], [6, -38, -40], [8, -42, -16], [10, -60, -38]].forEach(([n, x, z]) => b += `<g><polygon points="${x},${z - 2.6} ${x + 2},${z} ${x},${z + 2.6} ${x - 2},${z}" fill="#9ae8ff" stroke="#3a7ab0" stroke-width=".4"/>${txt(x, z - 3.2, n, 3, '#3a4aa8')}</g>`);
-    b += [['史', [[80, -70, 1], [66, -50, 1], [62, -72, 2]]], ['龜', [[84, -82, 2], [56, -66, 3]]], ['狼', [[44, -46, 3], [22, -30, 4]]], ['翼', [[52, -60, 3], [10, -20, 4]]],
-      ['算', [[-44, -36, 5], [-58, -24, 5], [-34, -42, 6]]], ['詩', [[50, 30, 5], [36, 24, 6], [56, 18, 6]]], ['龍', [[-14, 40, 8], [-30, 52, 9]]]]
-      .map(([k, L]) => L.map(([x, z, lv]) => mon(x, z, lv, MC[k])).join('')).join('');
+    b += mons('迷霧森林');
     b += npc(92, -56, '獵人阿杉', 0, 5) + npc(78, -50, '松鼠奶奶', 0, -3.5) + npc(-36, -20, '算爺', 0, -3.5) + npc(34, 12, '墨白', -4.5, 0) + npc(30, -34, '霧生', 0, -3.5) + npc(-26, 50, '小苔', 5, -2);
     b += `<text x="115" y="-60" font-size="4" fill="#fff" text-anchor="middle" ${F} transform="rotate(90 113 -60)">回星落鎮西門 ▶</text>` + north(-100, -100);
     wrap('mapForest', svg('-118 -118 236 236', b), legendMon + '<span><b style="color:#d4a017">┅</b> 西線（數學）</span><span><b style="color:#e07a20">┅</b> 東線（國語）</span><span>💎 數字水晶 2～10</span>');

@@ -610,7 +610,7 @@ async function run({ type, lv, lv0, boss = false, first = false, why = '', rewar
   // 勇者攻擊
   function dealer(mult, hits = 1, color = '#ffe27a') {   // 每打中一下扣一次血
     return () => { const crit = Math.random() < MD.crit;   // 爆擊
-      const dmg = Math.round(baseAtk() * MD.atk * mult * stOut() / hits * (0.92 + Math.random() * 0.16) * (crit ? 1.5 : 1)); B.hp -= dmg; SFX.hit(); pop('mon', (crit ? '💥爆擊 ' : '') + '-' + dmg, crit ? '#ff9a3a' : color); drawBars(); };
+      const dmg = Math.round(baseAtk() * MD.atk * mult * stOut() / hits * (0.92 + Math.random() * 0.16) * (crit ? 1.5 : 1)); B.hp -= dmg; holdHp(); SFX.hit(); pop('mon', (crit ? '💥爆擊 ' : '') + '-' + dmg, crit ? '#ff9a3a' : color); drawBars(); };
   }
   async function heroHit(mult) { const tier = B.combo >= 8 ? 3 : B.combo >= 5 ? 2 : 1; showName(STAGE.attackName()); await STAGE.slash(dealer(mult, tier), tier);   // 連擊越高刀數越多（總傷害不變，分成幾下）
     if (B.st.h.freeze) { delete B.st.h.freeze; drawBars(); } }   // 凍僵：用掉一次
@@ -628,7 +628,7 @@ async function run({ type, lv, lv0, boss = false, first = false, why = '', rewar
     if (kind && !counter && LION_KIND_VID[kind]) await playVideo(...LION_KIND_VID[kind], true);   // 全畫面招式影片（答錯時的正式出招才播；答對後的小反擊不播，免得每題都卡 6 秒）
     const atk = boss ? (fn => STAGE.bossAttack(kind, fn)) : (fn => STAGE.monAttack(fn, nm => { const mv = document.createElement('div'); mv.className = 'bt-move'; mv.textContent = nm + '！'; document.body.appendChild(mv); setTimeout(() => mv.remove(), 1300); }));   // v324：魔物招式名稱
     if (B.st.h.shield) { delete B.st.h.shield; await atk(() => { pop('hero', '🛡️ 守護擋下！', '#7cc8ff'); STAGE.aura?.('hero', 0x7cc8ff); drawBars(); }); delete B.st.m.freeze; await wait(350); return; }   // 守護：整下擋掉
-    if (boss && !counter && !B.mirS && hasShield()) { B.mirS = 1; await atk(() => { const d = Math.round(B.max * REFLECT); B.hp = Math.max(1, B.hp - d); pop('hero', '🪞 鏡面盾反彈！', '#bfe8ff'); pop('mon', '🪞 -' + d, '#bfe8ff'); STAGE.aura?.('hero', 0xbfe8ff); drawBars(); }); delete B.st.m.freeze; await wait(350); return; }   // 鏡之湖獎勵：每場首領戰一次
+    if (boss && !counter && !B.mirS && hasShield()) { B.mirS = 1; await atk(() => { const d = Math.round(B.max * REFLECT); B.hp = Math.max(1, B.hp - d); holdHp(); pop('hero', '🪞 鏡面盾反彈！', '#bfe8ff'); pop('mon', '🪞 -' + d, '#bfe8ff'); STAGE.aura?.('hero', 0xbfe8ff); drawBars(); }); delete B.st.m.freeze; await wait(350); return; }   // 鏡之湖獎勵：每場首領戰一次
     if (Math.random() < MD.dodge) { await atk(() => { pop('hero', '🌀 閃避！', '#7ce8ff'); }); await wait(350); return; }   // 閃避能力
     await atk(() => { SFX.hit(); H.hp = Math.max(0, H.hp - dmg); pop('hero', '-' + dmg + (blocked > 0 ? `（🛡 擋下 ${blocked}）` : ''), '#ff6a6a'); drawBars(); hurtFlash(dmg / maxHp()); });
     if (kind === 'storm' && !counter && H.hp > 0) { const ex = Math.max(1, Math.round(dmg * 0.3)); H.hp = Math.max(1, H.hp - ex); pop('hero', '⚡ 餘波 -' + ex, '#9ae8ff'); drawBars(); await wait(300); }   // 嵐羽裂空：多一道餘波（不會直接打倒）
@@ -639,7 +639,7 @@ async function run({ type, lv, lv0, boss = false, first = false, why = '', rewar
   // 灼燒（龍息破）
   async function tickBurn() {
     if (B.burn <= 0 || B.hp <= 0) return;
-    B.burn--; STAGE.burn(); const d = Math.round(heroAtk() * 0.55); B.hp -= d; pop('mon', '🔥-' + d, '#7ce8ff'); drawBars(); await wait(500); await checkPhase();
+    B.burn--; STAGE.burn(); const d = Math.round(heroAtk() * 0.55); B.hp -= d; holdHp(); pop('mon', '🔥-' + d, '#7ce8ff'); drawBars(); await wait(500); await checkPhase();
   }
 
   // 一題：回傳 true＝答對
@@ -729,6 +729,17 @@ async function run({ type, lv, lv0, boss = false, first = false, why = '', rewar
     PANEL.innerHTML = `<div class="bt-q" style="text-align:center;color:#ffe27a">✨ ${name} 進化成 ${FN.name} 了！</div>`; await STAGE.evolve(FN);
     addSt('h', 'shield', 3); drawBars(); pop('hero', '🛡️ 星光守護：擋下一次攻擊！', '#7cc8ff'); await wait(700);
   }
+  // 首領一定先變身再倒下（2026-12-25 yi）：還沒變身前，血量最低停在 1/3（傷害數字照實顯示）；變身後照常可以打倒。必殺、連擊、反彈、灼燒都會經過這裡
+  function holdHp() {
+    if (!boss || !FN || B.evo) return; const fl = Math.max(1, Math.floor(B.max / 3)); if (B.hp >= fl) return;
+    B.hp = fl; if (!B.held) { B.held = true; setTimeout(() => pop('mon', '✨ 首領撐住了，開始變身！', '#ffe27a'), 350); }
+  }
+  // 變身後題目用完還沒打倒：補題讓他能打完（一次補 3 題，不會變成首領逃走）
+  async function moreQs() {
+    const diff = QE.diffFor(lv, lv0 ?? lv, true), used = new Set(qs.map(q => q.id)); let add = [];
+    try { add = (await QE.draw(12, { diff })).filter(q => !used.has(q.id)).slice(0, 3); } catch (e) { console.warn('補題失敗，改用自動出題', e); }
+    while (add.length < 3) add.push(GEN.make(diff)); qs.push(...add);
+  }
   async function checkPhase() {
     if (!boss || B.hp <= 0) return;
     const want = B.hp <= B.max / 3 ? 3 : B.hp <= B.max * 2 / 3 ? 2 : 1;
@@ -749,8 +760,10 @@ async function run({ type, lv, lv0, boss = false, first = false, why = '', rewar
 
   let result = null;
   while (!result) {
+    if (H.hp > 0) await checkPhase();   // 反彈、灼燒也可能剛好打到變身的血量
     if (B.hp <= 0) { result = 'win'; break; }
     if (H.hp <= 0) { result = 'lose'; break; }
+    if (B.i >= qs.length && boss && B.evo) await moreQs();
     if (B.i >= qs.length) { result = 'flee'; break; }
     const q = qs[B.i]; B.curQ = q;
     if (!B.charge && B.i % 4 === 3) { B.charge = true; pop('mon', '💢 蓄力中！', '#ff7a3a'); STAGE.aura?.('mon', 0xff5a2a); drawBars(); await wait(450); }   // 魔物蓄力：答對打斷、答錯重擊

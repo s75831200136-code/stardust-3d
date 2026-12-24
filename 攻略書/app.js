@@ -3,7 +3,7 @@
   const G = window.GUIDE, $ = s => document.querySelector(s), esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
   // 封面：魔物頭像圈
-  $('#ring').innerHTML = G.mons.map(m => `<img src="img/mon_${m.img}.webp" alt="${m.n}" title="${m.n}">`).join('');
+  $('#ring').innerHTML = G.all.wild.map(w => G.all.boss[w].fin).map(n => `<img src="img/final_${n}.webp" alt="${n}" title="${n}">`).join('');
 
   // 勇者卡
   $('#heroes').innerHTML = G.heroes.map(h => `<div class="hero" style="--hc:${h.c}">
@@ -22,26 +22,7 @@
   [[24, 21], [84, 21], [80, 24.5], [4.5, 69.5], [12, 69.5], [93, 69.5], [33, 80.5], [50, 95.5]].forEach(([x, y], i) => {
     const p = document.createElement('span'); p.className = 'pin'; p.textContent = i + 1; p.style.left = x + '%'; p.style.top = y + '%'; $('#anno').appendChild(p); });
 
-  // 魔物圖鑑卡
-  const SUBJ = G.subj;
-  $('#mons').innerHTML = G.mons.map((m, k) => `<article class="mon" style="--mc:${m.c}">
-    <div class="art"><span class="lv">No.${k + 1}</span><span class="danger" title="危險度">${'⭐'.repeat(m.danger)}</span>
-      <img src="img/mon_${m.img}.webp" alt="${m.n}" loading="lazy"></div>
-    <div class="bd"><h4>${m.n}</h4><p class="lore">${m.lore}</p>
-      <div class="move"><b>⚔ 招式：${m.move}</b>
-        <div class="steps">${m.steps.map((s, i) => `${i ? '<em>→</em>' : ''}<span>${s}</span>`).join('')}</div>
-        <div style="font-size:15px;margin-top:6px">被打中有 45% 機率：<span class="chip bad">${m.ail[0]} ${m.ail[1]} ${m.ail[2]} 回合</span><small class="mut">${m.ail[3]}</small></div></div>
-      <div class="row"><i>🎯 弱點</i><span><span class="chip ${m.weak}">${SUBJ[m.weak]}</span> 答對 ×1.4</span></div>
-      ${m.theme ? `<div class="row"><i>📚 主題</i><span><span class="chip ${m.theme}">${m.theme === 'chinese' ? '國語＋古詩' : SUBJ[m.theme]}</span> 一場有一半題目</span></div>` : ''}
-      <div class="row"><i>👀 認牠</i><span>${m.idle}</span></div>
-      <div class="row"><i>📍 出沒</i><span>${m.where.map(w => `${w[0]}・${w[1]} <b>${w[2]}</b>`).join('<br>')}</span></div>
-      <div class="row"><i>🎒 掉落</i><span>${m.drop.map(d => `${d[0]} <small class="mut">${d[1]}%</small>`).join('、')}</span></div>
-      <div class="how">🗝️ ${m.how}</div>
-    </div></article>`).join('') + `<article class="quick"><h4>🎯 弱點速查表</h4><p style="font-size:15px;margin:0 0 6px;color:#d8e2ff">遇到牠，就用這一科狠狠打！</p>
-    <table>${G.mons.map(m => `<tr><td><b>${m.n}</b></td><td><span class="chip ${m.weak}">${SUBJ[m.weak]}</span></td><td>${m.ail[0]} ${m.ail[1]}</td></tr>`).join('')}
-    <tr><td><b>👑 古樹守衛</b></td><td><span class="chip math">數學</span></td><td>⚡☁️💔</td></tr>
-    <tr><td><b>👑 星焰獅王</b></td><td><span class="chip english">英文</span></td><td>💔🥀🔥</td></tr></table>
-    <p style="font-size:14.5px;color:#d8e2ff;margin:10px 0 0">第三欄是牠會讓你中的壞狀態。</p></article>`;
+  const SUBJ = G.subj;   // 魔物圖鑑、首領、弱點速查表改在 各地攻略.js 產生
 
   // 加成計算機
   const cr = $('#cr'), on = new Set();
@@ -60,7 +41,7 @@
   // 題型挑戰區
   let right = 0, done = 0;
   const sc = () => $('#score').textContent = `🎯 答對 ${right} / ${done}　（共 ${G.qs.length} 題）`;
-  const NUM = ['1', '2', '3', '4', '5'];
+  const NUM = ['1', '2', '3', '4', '5', '6'];
   $('#qs').innerHTML = G.qs.map((q, i) => `<div class="q" data-s="${q.s}" data-i="${i}">
     <div class="hd"><span class="chip ${q.s}">${SUBJ[q.s]}</span><span class="chip">${q.g}・${q.u}</span><span class="lvl" title="難度">${'★'.repeat(q.d)}</span></div>
     ${q.pass ? `<div class="pass">📖 ${esc(q.pass)}</div>` : ''}
@@ -103,7 +84,7 @@
   // 進場動畫、目前章節、回到頂端
   { const o = new URLSearchParams(location.search).get('only'); if (o) document.querySelectorAll('header.cover,section.chap').forEach(s => { if (!o.split(',').includes(s.id)) s.style.display = 'none'; }); }   // 截圖檢查用：只看某幾章
   if (/noanim/.test(location.search)) document.documentElement.classList.add('noanim'), document.querySelectorAll('.rv').forEach(el => el.classList.add('in'));   // 截圖檢查用
-  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: 0.04 });
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: 0 });
   document.querySelectorAll('.rv').forEach(el => io.observe(el));
   const chs = [...document.querySelectorAll('section.chap[id^=c]')], links = [...document.querySelectorAll('nav.top a.ch')];
   const tt = $('#totop'); tt.onclick = () => scrollTo({ top: 0, behavior: 'smooth' });
