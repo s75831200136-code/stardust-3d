@@ -401,10 +401,10 @@ function pop(who, text, color) {   // who：'hero' | 'mon'（位置跟著 3D 角
 function playVideo(file, title, full = false, maxMs = 6500) {
   return new Promise(res => {
     const v = vbox.querySelector('video'); let done = false;
-    const fin = () => { if (done) return; done = true; vbox.style.display = 'none'; try { v.pause(); } catch (e) { } res(); };
+    const fin = () => { if (done) return; done = true; vbox.style.display = 'none'; try { v.onended = v.onerror = null; v.pause(); v.removeAttribute('src'); v.load(); } catch (e) { } res(); };   // v330：播完就釋放影片記憶體
     vbox.querySelector('b').textContent = title; vbox.classList.toggle('full', full); vbox.style.display = 'flex'; vbox.onclick = fin;
     v.onended = fin; v.onerror = fin; v.muted = localStorage.getItem('starfall3d-muted') === '1'; v.src = VID + encodeURIComponent(file) + '.mp4';
-    v.play().catch(() => { v.muted = true; v.play().catch(fin); });
+    v.play().catch(() => { if (done) return; v.muted = true; v.play().catch(fin); });
     setTimeout(fin, maxMs);
   });
 }

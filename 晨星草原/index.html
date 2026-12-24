@@ -1826,14 +1826,14 @@ function startBattle(m, first, why = '') {
       for (let k = 0; k < 10; k++) { const rr = k % 2 ? p.s * 0.4 : p.s, aa = k * Math.PI / 5; sg.lineTo(Math.cos(aa) * rr, Math.sin(aa) * rr); } sg.fill(); sg.restore(); }
     if (t < 0.85) requestAnimationFrame(frame); else { SHT.style.display = 'none'; openBattle(why); } })();
 }
-function openBattle(why) {
+/* v330 戰鬥程式沒載入成功就自動重抓（最多 3 次），還是不行就安全退開，不會卡在黑畫面 */ function loadBattle() { if (window.BATTLE) return Promise.resolve(); const w = ms => new Promise(r => setTimeout(r, ms)); return window.__LB ||= import('./戰鬥.js').catch(() => w(700).then(() => import('./戰鬥.js?r=1'))).catch(() => w(1500).then(() => import('./戰鬥.js?r=2'))).finally(() => { window.__LB = null; }); } window.loadBattle = loadBattle; function openBattle(why) {
   const { m, first } = battle, boss = m === BOSS;
   document.getElementById('btitle').textContent = boss ? `守護者對決！Lv${BOSS.lv} 古樹守衛` : `遭遇！Lv${m.lv} ${m.type}`;
   document.getElementById('bfirst').textContent = first ? `${why || '🤫 偷偷靠近成功'}：勇者先攻！（第一題答對傷害加成）` : '被魔物發現了！正常開打';
   document.getElementById('bfirst').style.color = first ? '#ffe27a' : '#ffb0a0';
   BTL.style.display = 'flex'; for (const c of [BCV, HCV]) { c.width = c.clientWidth; c.height = c.clientHeight; } window.__BGM_BATTLE?.(true, boss);
   // 答題戰鬥（戰鬥.js）：結果 win／lose／run／flee
-  window.BATTLE.run({ type: boss ? '古樹守衛' : m.type, lv: boss ? BOSS.lv : m.lv, lv0: boss ? 12 : m.lv0, boss, first, why, reward: boss ? (BOSS.rematch ? '⭐ EXP +40　💰 +60　🎒 首領材料（再戰）' : '⭐ EXP +80　💰 +200　🎒 首領材料') : `⭐ EXP +${monReward(m).e}　💰 +${monReward(m).gld}` }).then(r => endBattle(r));
+  loadBattle().then(() => window.BATTLE.run({ type: boss ? '古樹守衛' : m.type, lv: boss ? BOSS.lv : m.lv, lv0: boss ? 12 : m.lv0, boss, first, why, reward: boss ? (BOSS.rematch ? '⭐ EXP +40　💰 +60　🎒 首領材料（再戰）' : '⭐ EXP +80　💰 +200　🎒 首領材料') : `⭐ EXP +${monReward(m).e}　💰 +${monReward(m).gld}` }), () => { toast('📡 網路不穩，戰鬥沒載入好，先退開，等一下再試！'); return 'run'; }).then(r => endBattle(r));
 }
 // ── 打倒魔物掉落合成材料（資料／材料掉落.js；放進鍛造坊共用的背包）──
 const FAM_COLOR = { 草藥類: '#7be06a', 水露類: '#5ab8ff', 礦石類: '#ff8a4a', 晶石類: '#c08bff', 星砂類: '#ffd84a', 獸羽類: '#f2f4ff', 地圖核心: '#9ff0ff', 首領之心: '#ff5a6a' };
@@ -2139,7 +2139,7 @@ import('../資料/過場.js').then(m => { m.arrive('meadow'); setTimeout(() => m
 import('../資料/星門傳送.js').then(m => m.mount('meadow')).catch(() => {});   // 2026-12-24 v283：🌀 星門傳送按鈕（小地圖下方）
 
 </script>
-<script type="module" src="戰鬥.js"></script>
+<script type="module" src="戰鬥.js" onerror="setTimeout(() => window.loadBattle?.().catch(() => {}), 500)"></script>
 <script type="module" src="../星落鎮格局/出題.js"></script>
 <style>/* 戰鬥時藏起全螢幕／音樂鈕，免得蓋到魔物 */body:has(#battle[style*="flex"]) #fsBtn,body:has(#battle[style*="flex"]) #bgmBtn{display:none!important}</style>
 <button id="fsBtn" title="全螢幕（F 鍵）" style="position:fixed;right:14px;bottom:170px;z-index:50;width:52px;height:52px;border:2px solid #c9a227;border-radius:50%;background:#16204aD9;color:#ffe27a;font:bold 24px sans-serif;cursor:pointer">⛶</button>

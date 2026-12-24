@@ -19,7 +19,7 @@ const VID = '../模型/星落遺跡/戰鬥/';
 const MON_VIDEO = { 草露史萊姆: 1, 裂影狼: 1, 岩甲龜: 1, 疾風翼獸: 1, 裂晶算獸: 1, 墨焰詩魄: 1, 幻音翼龍: 1 };
 // ── 晨星草原首領：古樹守衛（2026-12-23 yi：星焰獅王只留在迷霧森林；首領進場、每次放招都播全畫面 Kling 影片）──
 const BOSS_NAME = '星核巨像';
-const BOSS_VID = {};   // 全畫面影片（Kling，第五批）：做好後填 { intro, fist, rain, nova } 檔名（不含 .mp4），沒填的就只播 3D 演出
+const BOSS_VID = { intro: '星核巨像_全畫面_登場', fist: '星核巨像_全畫面_星石重拳', rain: '星核巨像_全畫面_落星雨', nova: '星核巨像_全畫面_星核爆發' };   // 全畫面影片（Kling 2026-12-24 v330）
 const KIND_NAME = { fist: '👊 星石重拳！', rain: '☄️ 落星雨！', nova: '💥 星核爆發！' };
 const LION_KIND_VID = Object.fromEntries(Object.entries(KIND_NAME).filter(([k]) => BOSS_VID[k]).map(([k, n]) => [k, [BOSS_VID[k], n]]));   // 沿用森林版的變數名，少改程式
 // 主題怪：一場裡有一半題目出自己的科目（舊版：今日怪物 數理／詩詞／語言）
@@ -402,10 +402,10 @@ function pop(who, text, color) {   // who：'hero' | 'mon'（位置跟著 3D 角
 function playVideo(file, title, full = false, maxMs = 6500) {
   return new Promise(res => {
     const v = vbox.querySelector('video'); let done = false;
-    const fin = () => { if (done) return; done = true; vbox.style.display = 'none'; try { v.pause(); } catch (e) { } res(); };
+    const fin = () => { if (done) return; done = true; vbox.style.display = 'none'; try { v.onended = v.onerror = null; v.pause(); v.removeAttribute('src'); v.load(); } catch (e) { } res(); };   // v330：播完就釋放影片記憶體
     vbox.querySelector('b').textContent = title; vbox.classList.toggle('full', full); vbox.style.display = 'flex'; vbox.onclick = fin;
     v.onended = fin; v.onerror = fin; v.muted = localStorage.getItem('starfall3d-muted') === '1'; v.src = VID + encodeURIComponent(file) + '.mp4';
-    v.play().catch(() => { v.muted = true; v.play().catch(fin); });
+    v.play().catch(() => { if (done) return; v.muted = true; v.play().catch(fin); });
     setTimeout(fin, maxMs);
   });
 }
