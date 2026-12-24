@@ -85,7 +85,7 @@ const NPC3D = [], PEND = [];
 export const NPC_MODELS = NPC3D;
 const R_LOAD = 48;
 export function lazyNpcModel(n, file, opt) { if (n) PEND.push({ n, file, opt }); }
-function wear(n, gl, { h = 2.5, rot = -Math.PI / 2, fade } = {}) {   // Tripo 匯出的模型正面朝 +X → 轉成朝 +Z
+function wear(n, gl, opt = {}) { const { h = 2.5, rot = -Math.PI / 2, fade } = opt;   // Tripo 匯出的模型正面朝 +X → 轉成朝 +Z
   const m = gl.scene; m.rotation.y = rot; m.updateMatrixWorld(true);
   let bb = new THREE.Box3().setFromObject(m); m.scale.multiplyScalar(h / bb.getSize(new THREE.Vector3()).y); m.updateMatrixWorld(true);
   bb = new THREE.Box3().setFromObject(m); const c = bb.getCenter(new THREE.Vector3()); m.position.set(-c.x, -bb.min.y, -c.z);
@@ -97,11 +97,32 @@ function wear(n, gl, { h = 2.5, rot = -Math.PI / 2, fade } = {}) {   // Tripo �
   const idle = idleC && mixer.clipAction(idleC), greet = greetC && mixer.clipAction(greetC);
   if (idle) { idle.play(); idle.time = Math.random() * idleC.duration; idle.timeScale = 0.9 + Math.random() * 0.2; }   // 每個人節奏錯開
   if (greet) { greet.setLoop(THREE.LoopOnce, 1); greet.clampWhenFinished = true; }
-  mixer.addEventListener('finished', e => { if (e.action === greet && idle) { idle.reset().play(); greet.crossFadeTo(idle, 0.45, false); } });
-  const M = { n, mixer, idle, greet, base: n.g.rotation.y, yaw: n.g.rotation.y, near: false, cd: 0 };
-  NPC3D.push(M); n.model = M; return M;
+  mixer.addEventListener('finished', e => { if (e.action !== idle && idle) { idle.reset().play(); e.action.crossFadeTo(idle, 0.45, false); } });   /* 招呼或日常動作做完 → 回待機 */
+  const M = { n, mixer, idle, greet, base: n.g.rotation.y, yaw: n.g.rotation.y, near: false, cd: 0, acts: [], next: 0, acc: 0 };
+  NPC3D.push(M); n.model = M; attachDaily(M, m, opt.load); return M;
+}
+// v294：日常小動作（佇列 E）。27 位村民是同一套骨架，所以動作只做一份：模型/角色/村民_日常動作.glb（沒有網格，只有骨架＋10 段動作）
+// 每位村民用名字當種子固定挑 2～3 段，待機中每 6～12 秒做一次；勇者靠近時照樣打招呼
+// 只留轉動，不帶位移（每個人身高不同，帶位移會浮起來或陷下去）
+const DAILY_FILE = '村民_日常動作', DAILY = { clips: null, p: null };
+function dailyClips(load) {
+  return DAILY.p ||= load(DAILY_FILE).then(gl => (DAILY.clips = gl.animations.map(c => { const k = c.clone(); k.tracks = k.tracks.filter(t => t.name.endsWith('.quaternion')); return k; })));
+}
+function seeded(str) { let h = 2166136261; for (const ch of str) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return () => ((h = Math.imul(h ^ (h >>> 15), 2246822507) ^ Math.imul(h ^ (h >>> 13), 3266489909)) >>> 0) / 4294967296; }
+function attachDaily(M, root, load) {
+  if (!load || !M.idle) return;
+  dailyClips(load).then(clips => { if (!clips.length) return; const r = seeded(M.n.name || 'npc'), pool = clips.slice(), k = 2 + Math.floor(r() * 2);
+    for (let i = 0; i < k && pool.length; i++) { const c = pool.splice(Math.floor(r() * pool.length), 1)[0], a = M.mixer.clipAction(c, root); a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; M.acts.push(a); }
+    M.rnd = r; M.next = 3 + r() * 6; }).catch(e => console.warn('村民日常動作載入失敗（照樣待機）', e));
+}
+function dailyTick(M, dt, busy) {
+  if (!M.acts.length) return; M.next -= dt; if (M.next > 0 || busy) return;
+  const a = M.acts[Math.floor(M.rnd() * M.acts.length)]; M.next = 6 + M.rnd() * 6 + a.getClip().duration;
+  if ((M.greet && M.greet.isRunning()) || M.acts.some(x => x.isRunning())) return;
+  a.reset().setEffectiveWeight(1).play(); M.idle.crossFadeTo(a, 0.4, false);
 }
 function greetNow(M) {
+  M.acts.forEach(a => { if (a.isRunning()) a.fadeOut(0.25); });
   if (!M.greet || !M.idle) return;
   M.greet.reset().setEffectiveWeight(1).play(); M.idle.crossFadeTo(M.greet, 0.3, false);
 }
@@ -117,7 +138,8 @@ function npcModelTick(t, px, pz) {
   for (const M of NPC3D) {
     const dx = px - M.n.x, dz = pz - M.n.z, d = Math.hypot(dx, dz);
     if (d > 60) continue;   // 太遠：不算動作（省效能）
-    M.mixer.update(dt); M.cd -= dt;
+    M.acc += dt; if (d > 20 && M.acc < 0.12) continue;   /* v294：20 公尺外動作降到每秒約 8 格（iPad 省效能），20 公尺內每幀都算 */
+    M.mixer.update(M.acc); M.acc = 0; M.cd -= dt; if (d < 20) dailyTick(M, dt, d < 7);
     const near = d < 5.5;
     if (near && !M.near && M.cd <= 0) { greetNow(M); M.cd = 10; }
     if (d > 7) M.near = false; else if (near) M.near = true;
