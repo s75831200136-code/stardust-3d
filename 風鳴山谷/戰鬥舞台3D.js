@@ -343,6 +343,7 @@ function init() {
   const sp = new Float32Array(300 * 3); for (let i = 0; i < 300; i++) sp.set([(Math.random() - 0.5) * 30, Math.random() * 9, (Math.random() - 0.5) * 20 - 3], i * 3);
   const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(sp, 3));
   const dust = new THREE.Points(sg, new THREE.PointsMaterial({ map: GLOW, color: 0xffe9a0, size: 0.18, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); dust.name = 'dust'; scene.add(dust);
+  import('../資料/戰鬥場景.js').then(T => T.normal({ map: '山谷', scene, ground, NORMAL: null })).catch(e => console.warn('戰鬥場景', e));   /* v295：圓台周圍換 Tripo 物件 */
   addEventListener('resize', size);
 }
 // ════════ 首領戰場地：風鳴山谷・鷹王之巔（雲海、雪山、被強風吹過的嵐羽）════════
@@ -407,6 +408,7 @@ function bossArena() {
   const eg = new THREE.BufferGeometry(); eg.setAttribute('position', new THREE.BufferAttribute(ep, 3));
   const motes = new THREE.Points(eg, new THREE.PointsMaterial({ map: GLOW, color: 0xd8f4ff, size: 0.2, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); G.add(motes);
   Object.assign(G.userData, { motes, ground, rune });
+  import('../資料/戰鬥場景.js').then(T => T.boss({ map: '山谷', G })).catch(e => console.warn('首領戰場', e));   /* v295：首領戰場加 Tripo 物件 */
   return G;
 }
 function bossTick(dt, t) {
@@ -1082,4 +1084,4 @@ const STAGE = {
 };
 window.STAGE3D = STAGE;
 export default STAGE;
-window.__BT = { get hero() { return hero; }, get mon() { return mon; }, get cam() { return cam; }, get anim() { return heroAnim; }, play };   // 除錯用
+window.__BT = { get R() { return R; }, get hero() { return hero; }, get mon() { return mon; }, get cam() { return cam; }, get anim() { return heroAnim; }, play };   // 除錯用

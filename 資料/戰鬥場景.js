@@ -1,0 +1,107 @@
+// 戰鬥場景的 Tripo 物件（2026-12-24 v295，佇列 G；yi：「戰鬥場景也用 Tripo 做」）
+// 三張地圖的 戰鬥舞台3D.js 共用：
+//   normal({ map, scene, ground, NORMAL })：一般戰場。拿掉圓台外圈的程式石頭／樹，換成這張地圖的 Tripo 物件（前景、中景、後景）
+//   boss({ map, G })：首領戰場。加上首領專屬的 Tripo 物件（祭壇／樹根、火焰巢穴岩石、山頂岩柱）
+// 擺放原則（鏡頭在 z≈+13～+20 往 -z 看，勇者 x=-3.1、魔物 x=+3.1）：
+//   中間 |x|<6 的戰鬥區一律不放；後景 z≤-8 而且避開勇者和魔物正後方；中景擺在左右兩側 |x|≥8.5
+//   戰鬥鏡頭很低、畫面下半被答題面板蓋住，所以不放前景（放了也看不到，白花效能）
+// 模型都是野外地圖已經有的 Tripo 模型；不夠的（藤蔓、巨樹根、熔岩岩塊、寶箱）放在 模型/戰鬥場景/
+import * as THREE from 'three';
+import { load, fit } from './地標工具.js';
+
+const M = '../模型';
+const FILES = {
+  石環石柱: `${M}/晨星草原/地標/石環石柱.glb`, 祭壇石柱: `${M}/晨星草原/地標/祭壇石柱.glb`, 倒下石柱: `${M}/晨星草原/地標/倒下石柱.glb`,
+  大樹: `${M}/晨星草原/野外/大樹.glb`, 花叢: `${M}/晨星草原/野外/花叢.glb`,
+  風車塔: `${M}/風鳴山谷/風車塔.glb`, 風鈴架: `${M}/風鳴山谷/風鈴架.glb`, 羽紋石柱: `${M}/風鳴山谷/羽紋石柱.glb`, 風蝕石: `${M}/風鳴山谷/風蝕石.glb`, 麥叢: `${M}/風鳴山谷/麥叢.glb`,
+  岩壁_石柱: `${M}/野外共用/岩壁_石柱.glb`, 遠山_尖峰: `${M}/野外共用/遠山_尖峰.glb`,
+  空心老樹: `${M}/迷霧森林/地標/空心老樹.glb`, 發光香菇: `${M}/迷霧森林/地標/發光香菇.glb`, 霧燈: `${M}/迷霧森林/地標/霧燈.glb`, 焦黑岩刺: `${M}/迷霧森林/地標/焦黑岩刺.glb`,
+  藤蔓枯樹: `${M}/戰鬥場景/藤蔓枯樹.glb`, 巨樹根: `${M}/戰鬥場景/巨樹根.glb`, 熔岩岩塊: `${M}/戰鬥場景/熔岩岩塊.glb`, 寶箱底座: `${M}/戰鬥場景/寶箱底座.glb`, 寶箱蓋: `${M}/戰鬥場景/寶箱蓋.glb`,
+};
+const Q = Math.PI / 2;   // Tripo 模型正面朝 +X；yaw −Q 轉成朝鏡頭（+Z）
+// [模型, x, z, 高度, 轉向, 選項]；高度 0＝用 opt.w（寬度）
+const NORMAL_SET = {
+  草原: [
+    ['風車塔', -12, -26, 13, -Q + 0.5, { far: true }],    // 遠景剪影（霧裡）
+    ['石環石柱', -9.5, -10, 4.2, -Q + 0.3], ['石環石柱', 9.5, -13, 4.6, -Q - 0.4], ['倒下石柱', 1.5, -14, 0, -Q, { w: 4 }],
+    ['大樹', 13.5, -9, 8.5, 0.6],
+    ['花叢', -11, -3, 0, 0.3, { w: 2.6 }], ['花叢', 10.5, -4.5, 0, 1.2, { w: 2.2 }],
+  ],
+  森林: [
+    ['空心老樹', -10.5, -10, 9, -Q + 0.5], ['大樹', 9.5, -12, 9.5, 2.1], ['霧燈', 7, -10.5, 3.6, -Q - 0.3],
+    ['藤蔓枯樹', -12.5, -2.5, 4.2, -Q + 0.8], ['發光香菇', 11.5, -2, 1.5, 0.4, { glow: 0x6ad8ff }],
+    ['發光香菇', -8.5, -6.5, 1.1, 1.1, { glow: 0x9a7cff }],
+  ],
+  山谷: [
+    ['遠山_尖峰', 6, -32, 18, 0.4, { far: true }],
+    ['風車塔', 14, -22, 10, -Q - 0.6, { far: true }], ['風蝕石', -11.5, -13, 2.6, 0.3], ['羽紋石柱', -1.5, -13.5, 5.5, -Q],
+    ['風鈴架', -11.5, -3, 3.2, -Q + 0.7], ['風蝕石', 11.5, -3, 0, 0.8, { w: 2.6 }],
+    ['麥叢', 9, -5.5, 0, 0.5, { w: 1.8 }],
+  ],
+};
+const BOSS_SET = {
+  草原: [   // 古樹守衛：古代祭壇（兩根祭壇石柱＋中間封印的寶箱）、巨大樹根拱門、後方的千年神木
+    ['空心老樹', -2, -16, 13, -Q + 0.2, { far: true }],
+    ['祭壇石柱', -3.8, -9.5, 4.4, -Q], ['祭壇石柱', 3.8, -9.5, 4.4, -Q], ['寶箱底座', 0, -9.5, 0, -Q, { w: 1.5, chest: true }],
+    ['巨樹根', -11.5, -5, 6.5, -Q + 0.9], ['巨樹根', 11.5, -6.5, 7, -Q - 0.9],
+  ],
+  森林: [   // 星焰獅王：火焰巢穴（熔岩岩塊、焦黑岩刺）
+    ['熔岩岩塊', -9.5, -8.5, 3.2, 0.3, { lava: true }], ['熔岩岩塊', 10.5, -9.5, 3.8, 2.0, { lava: true }],
+    ['焦黑岩刺', -2, -12.5, 4.2, -Q], ['焦黑岩刺', -12, -2.5, 3.0, 0.9], ['焦黑岩刺', 12, -2, 2.6, 2.4],
+    ['熔岩岩塊', -6.5, -12.5, 1.6, 1.0, { lava: true }],
+  ],
+  山谷: [   // 嵐羽鷹王：山頂岩柱（雲海、雪山背景沿用原本的程式天空）
+    ['岩壁_石柱', -11, -9, 8, 0.2, { w: 2.6 }], ['岩壁_石柱', 11.5, -11, 9.5, 1.4, { w: 2.8 }], ['羽紋石柱', -3, -12.5, 6.5, -Q],
+    ['岩壁_石柱', 6.5, -17, 7, 2.6, { w: 2.4, far: true }], ['遠山_尖峰', -14, -30, 20, 1.0, { far: true }],
+    ['風蝕石', -11.5, -3, 0, 0.6, { w: 2.4 }],
+  ],
+};
+const cache = {};
+const OFF = /[?&]noscene/.test(location.search);   // 量效能用：網址加 ?noscene 就維持舊場景
+const get = k => cache[k] ||= load(FILES[k]);
+
+async function place(list, P) {
+  const srcs = await Promise.all([...new Set(list.map(r => r[0]))].map(async k => [k, await get(k)]));
+  const S = Object.fromEntries(srcs);
+  for (const [k, x, z, h, yaw, o = {}] of list) {
+    const src = S[k]; if (!src) continue;
+    let H = h, W = o.w || 0;
+    if (!H) { const u = new THREE.Box3().setFromObject(fit(src, 0, 1, 0, yaw)).getSize(new THREE.Vector3()); H = W / u.x; W = 0; }   /* 只給寬度：依比例算高度 */
+    const f = fit(src, W, H, 0, yaw); f.position.set(x, 0, z);
+    f.traverse(m => { if (!m.isMesh) return; m.castShadow = !o.far && Math.hypot(x, z) < 14; m.receiveShadow = !o.far;
+      if (o.glow || o.lava) { m.material = m.material.clone(); m.material.emissive = new THREE.Color(o.glow || 0xff6a20); m.material.emissiveMap = m.material.map; m.material.emissiveIntensity = o.lava ? 0.9 : 0.6; } });
+    P.add(f);
+    if (o.chest) { const lid = await get('寶箱蓋'); if (lid) { const b = new THREE.Box3().setFromObject(f), lu = new THREE.Box3().setFromObject(fit(lid, 0, 1, 0, yaw)).getSize(new THREE.Vector3()), l = fit(lid, 0, o.w / lu.x, 0, yaw); l.position.set(x, b.max.y - 0.02, z); P.add(l); } }
+  }
+}
+// 一般戰場：拿掉圓台外圈的程式石頭、星石、樹（離中心 5 公尺外的簡單幾何），草叢、霧、星塵、光圈保留
+const OLD = new Set(['DodecahedronGeometry', 'OctahedronGeometry', 'CylinderGeometry', 'ConeGeometry', 'IcosahedronGeometry', 'SphereGeometry']);
+const far5 = o => Math.hypot(o.position.x, o.position.z) > 5;
+function clearOld(list) { list.filter(o => far5(o) && ((o.isMesh && !o.isInstancedMesh && OLD.has(o.geometry?.type)) || (o.isSprite && o.scale.x > 2))).forEach(o => o.parent.remove(o)); }
+
+// 碎石地（風鳴山谷）：灰褐碎石＋小草
+function gravelTex() {
+  const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d');
+  g.fillStyle = '#7c7462'; g.fillRect(0, 0, 512, 512);
+  for (let i = 0; i < 2600; i++) { const s = 2 + Math.random() * 7, l = 38 + Math.random() * 30; g.fillStyle = `hsl(${30 + Math.random() * 20},${8 + Math.random() * 12}%,${l}%)`;
+    g.beginPath(); g.ellipse(Math.random() * 512, Math.random() * 512, s, s * (0.6 + Math.random() * 0.4), Math.random() * 3, 0, 7); g.fill(); }
+  for (let i = 0; i < 2200; i++) { g.fillStyle = `hsl(${85 + Math.random() * 25},${30 + Math.random() * 20}%,${30 + Math.random() * 15}%)`; g.fillRect(Math.random() * 512, Math.random() * 512, 1.4, 2 + Math.random() * 4); }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(5, 5); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+
+export function normal({ map, scene, ground, NORMAL }) {
+  const set = NORMAL_SET[map]; if (!set || OFF) return;
+  clearOld(NORMAL ? NORMAL.children : scene.children);
+  if (map === '山谷' && ground) { ground.material.map = gravelTex(); ground.material.needsUpdate = true; }
+  const P = new THREE.Group(); P.name = 'tripo戰鬥場景';
+  if (NORMAL) NORMAL.add(P); else { P.rotation.x = Math.PI / 2; ground.add(P); }   // 掛在草地底下（草地轉了 -90°，這裡轉回來）：首領戰藏草地時一起藏
+  window.__BATTLE_P = P;
+  return place(set, P).catch(e => console.warn('戰鬥場景物件', e));
+}
+export function boss({ map, G }) {
+  const set = BOSS_SET[map]; if (!set || OFF) return;
+  if (map === '草原') G.children.filter(o => o.isMesh && o.geometry?.type === 'TorusGeometry').forEach(o => G.remove(o));   // 程式樹根拱門 → Tripo 巨樹根
+  if (map === '山谷') G.children.filter(o => o.isMesh && o.geometry?.type === 'ConeGeometry').forEach(o => G.remove(o));    // 程式尖錐山峰 → Tripo 岩柱
+  const P = new THREE.Group(); P.name = 'tripo首領戰場'; G.add(P); window.__BATTLE_B = P;
+  return place(set, P).catch(e => console.warn('首領戰場物件', e));
+}

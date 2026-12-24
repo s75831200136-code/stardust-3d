@@ -337,6 +337,7 @@ function init() {
   const sp = new Float32Array(300 * 3); for (let i = 0; i < 300; i++) sp.set([(Math.random() - 0.5) * 30, Math.random() * 9, (Math.random() - 0.5) * 20 - 3], i * 3);
   const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(sp, 3));
   const dust = new THREE.Points(sg, new THREE.PointsMaterial({ map: GLOW, color: 0xffe9a0, size: 0.18, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); dust.name = 'dust'; scene.add(dust);
+  import('../資料/戰鬥場景.js').then(T => T.normal({ map: '草原', scene, ground, NORMAL: null })).catch(e => console.warn('戰鬥場景', e));   /* v295：圓台周圍換 Tripo 物件 */
   addEventListener('resize', size);
 }
 // ════════ 首領戰場地：古樹之丘的千年神木林（黃昏、巨大樹根拱門、飄落的葉子、綠色精靈光點）════════
@@ -400,6 +401,7 @@ function bossArena() {
   const eg = new THREE.BufferGeometry(); eg.setAttribute('position', new THREE.BufferAttribute(ep, 3));
   const motes = new THREE.Points(eg, new THREE.PointsMaterial({ map: GLOW, color: 0xb8ff8a, size: 0.22, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); G.add(motes);
   Object.assign(G.userData, { motes, ground, rune });
+  import('../資料/戰鬥場景.js').then(T => T.boss({ map: '草原', G })).catch(e => console.warn('首領戰場', e));   /* v295：首領戰場加 Tripo 物件 */
   return G;
 }
 function bossTick(dt, t) {
@@ -1072,4 +1074,4 @@ const STAGE = {
 };
 window.STAGE3D = STAGE;
 export default STAGE;
-window.__BT = { get hero() { return hero; }, get mon() { return mon; }, get cam() { return cam; }, get anim() { return heroAnim; }, play };   // 除錯用
+window.__BT = { get R() { return R; }, get hero() { return hero; }, get mon() { return mon; }, get cam() { return cam; }, get anim() { return heroAnim; }, play };   // 除錯用
