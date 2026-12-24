@@ -5,6 +5,7 @@ import { applyLook } from '../資料/形態換色.js';
 import { formTier } from '../資料/勇者能力.js';   // 目前穿第幾階形態（形態專屬招式用）   // 其他勇者第 2、4 階換色外觀（2026-12-23）
 import { GLTFLoader } from '../模型/three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from '../模型/three/examples/jsm/libs/meshopt_decoder.module.js';
+import * as MSK from '../資料/魔物招式.js';   // v301 魔物專屬招式（Kling 特效圖）
 
 const FL = -Math.PI / 2 + 0.45, FR = Math.PI / 2 + 0.45, TX = -Math.PI + 0.45;   /* TX：模型正面朝 +X（古像守衛、遺跡幽燈）轉成朝勇者；正面朝 −Z 的用 FR */   // 原圖頭朝左＝FL、朝右＝FR（轉成面向勇者、略朝鏡頭）
 const MON = {   // h＝高度、col＝招式顏色、melee＝近身撲擊（否則放飛彈）、fly＝離地高度、glb＝3D 模型
@@ -467,7 +468,7 @@ const loadChar = f => charCache[f] ||= new Promise((ok, no) => loader.load(`../�
 // v289：魔物 Tripo 骨架動作（預設動作名 → 待機／走路／攻擊／受擊／倒下）；沒有的動作照舊用程式演
 const CLIPK = [['idle', /idle/], ['walk', /walk|march/], ['attack', /box|slash|punch|attack/], ['hit', /hit|hurt/], ['die', /fall|defeat|die/]];
 function monClips(cl) { const o = {}; for (const c of cl || []) for (const [k, re] of CLIPK) if (!o[k] && re.test(c.name)) { o[k] = c; break; } if (!o.walk && !o.idle && cl?.[0]) o.walk = cl[0]; return o; }
-function monClip(k) { const U = mon?.userData, a = U?.acts?.[k]; if (!a || U.oneT > 1e8) return; a.reset(); a.setEffectiveWeight(1); a.fadeIn(0.08).play(); U.oneT = k === 'die' ? 1e9 : a.getClip().duration * 0.9; U.oneA = a; }
+function monClip(k) { const U = mon?.userData, a = U?.acts?.[k]; if (!a || U.oneT > 1e8) return; a.reset(); a.setEffectiveWeight(1); a.fadeIn(0.08).play(); U.oneT = k === 'die' ? 1e9 : a.getClip().duration * 0.9; U.oneA = a; return a.getClip().duration; }
 const clone = gl => gl;   // 同一時間只有一場戰鬥，直接重複使用同一份模型
 
 async function makeHero() {
@@ -778,7 +779,7 @@ function loop() {
 const STAGE = {
   async open(type, opt = {}) {
     if (!R) init(); R.setPixelRatio(Math.min(window.__AQ?.pr ?? 1.25, 1.25)); size(); FX.forEach(f => f.o?.parent?.remove(f.o)); FX.length = 0; camX = camAim = 0; camHold = camHoldT = 0;   // 跟草原的自動畫質同步
-    isBoss = !!opt.boss; phaseN = 1; camOv = null; shake = 0;
+    isBoss = !!opt.boss; phaseN = 1; camOv = null; shake = 0; if (!isBoss) MSK.preload(type, THREE);
     if (isBoss) BOSSSET ||= bossArena();
     NORMALS?.forEach(o => { o.visible = !isBoss; }); if (BOSSSET) BOSSSET.visible = isBoss;
     scene.background = isBoss ? BOSSSET.userData.bg : bgNormal; scene.fog.color.set(isBoss ? 0x3a5070 : 0x1a2450);
@@ -974,8 +975,10 @@ const STAGE = {
   aura(who, col) { const o = who === 'hero' ? hero : mon; if (!o) return; spark(center(o, 1.1), col, 16, 2.6, 0.45, 0.8); flashRing(center(o, 0.15), col, 0.7); },   // 戰鬥狀態：中招／生效時身上冒光
   burn() { if (!mon) return; const p = center(mon, 0.6); for (let k = 0; k < 4; k++) setTimeout(() => spark(p.clone().add(new THREE.Vector3((Math.random() - 0.5), 0, 0)), 0x4aa8ff, 8, 2.5, 0.6, 0.7), k * 120); },
   // 魔物攻擊：近身撲擊或放飛彈
-  async monAttack(onHit) {
-    const T = mon.userData.T || {}; monClip('attack');
+  async monAttack(onHit, onName) {
+    const T = mon.userData.T || {}, nm = Object.keys(MON).find(k => MON[k] === T);
+    if (await MSK.play(nm, { THREE, scene, FX, hero, mon, HX, onHit, onName, center, tween, wait, spark, flashRing, hopX, contactX, dashFX, hurt, hitStop, monClip, sfx, shake: v => { shake = Math.max(shake, v); } })) return;   // v301：有專屬招式就用
+    monClip('attack');
     // ── 每種魔物自己的招式（2026-12-22）：史萊姆飛撲壓、狼爪連抓、龜震地波、翼獸風刃、算獸晶刺雨、詩魄火球、翼龍音波 ──
     const sty = ATK_STYLE[Object.keys(MON).find(k => MON[k] === T)], home = mon.userData.home ?? MX, b = mon.userData.body, col = T.col || 0xffffff;
     const hitNow = (pw = 1, s = 0.6) => { hurt(hero, -1, pw); onHit?.(); shake = s; };
