@@ -244,6 +244,7 @@ const PLAZA = { x: 0, z: 0, r: 17 }, LIB = { x: 0, z: -50 }, TEMPLE = { x: -56, 
 const MASON = { x: 36, z: 17 }, TEA = { x: -26, z: 32 }, DECODE = { x: 0, z: 42, r: 13 }, POND = { x: -38, z: -36, r: 9 };
 const TERRACE = { x1: -41, z: 21, y: 5.4 };                    // 石語神殿的高台
 const TRAMP = { x0: -41, x1: -29, hw: 5 };                     // 上高台的斜坡（東西向，坡度約 0.28）
+const NGATE = { x: 46 };                                       // v312：北門（東北角，往雷光高原）
 let rs = 77; const rnd = () => (rs = (rs * 16807) % 2147483647) / 2147483647;
 function natural(x, z) {
   let h = BASE + (0.35 * Math.sin(x * 0.06 + 0.7) * Math.cos(z * 0.055) + 0.2 * Math.sin((x + z) * 0.09)) * smooth(18, 34, Math.hypot(x, z)) * smooth(5, 11, Math.abs(z) + (x < 0 ? 9 : 0));
@@ -256,7 +257,7 @@ function H(x, z) {
   { const out = Math.max(x - TERRACE.x1, Math.abs(z) - TERRACE.z); if (out < 0.7) h += (TERRACE.y - h) * (1 - smooth(0, 0.7, out)); }            // 神殿高台
   if (x > TRAMP.x0 - 0.5 && x < TRAMP.x1) { const rh = TERRACE.y + (natural(TRAMP.x1, z) - TERRACE.y) * Math.min(1, Math.max(0, (x - TRAMP.x0) / (TRAMP.x1 - TRAMP.x0))), b = 1 - smooth(TRAMP.hw, TRAMP.hw + 0.7, Math.abs(z)); h += (rh - h) * b; }
   const e = Math.max(Math.abs(x), Math.abs(z)) - (WALL + 4);      // 城牆外：慢慢升高的草坡（走不到）
-  const road = x > 0 ? 1 - smooth(5, 12, Math.abs(z)) : 0;
+  const road = Math.max(x > 0 ? 1 - smooth(5, 12, Math.abs(z)) : 0, z < 0 ? 1 - smooth(5, 12, Math.abs(x - NGATE.x)) : 0);   // 東門、北門（v312 往雷光高原）
   return h + 11 * smooth(0, 20, e) * (1 - road);
 }
 const ground = H, onBridge = () => false;
@@ -304,6 +305,7 @@ const PATHS = [
   [4.6, [[-10, 12], [-20, 20], [-26, 25]]], [4.6, [[-10, 41], [-20, 42], [-34, 44], [-44, 34], [-40, 20], [-26, 24]]],   // → 茶館、西南住宅區
   [4.2, [[-10, -12], [-20, -24], [-26, -34], [-30, -46], [-44, -48], [-52, -36], [-47, -26], [-34, -23], [-20, -24]]],   // 墨池花園繞一圈
   [4.6, [[10, 43], [24, 44], [40, 46], [56, 42], [58, 28], [46, 27], [22, 27], [11, 12]]],   // 東南住宅區
+  [5, [[40, -28], [47, -34], [46, -48], [46, -60], [46, -84]]],   // v312：圖鑑研究所 → 北門 → 雷光高原
   [4.2, [[36, -28], [50, -30], [58, -34]]], [5, [[-49, 0], [-46, 16], [-66, 16], [-66, -16], [-46, -16], [-46, 0]]],   // 東北住宅、神殿外圍
   [3, [[-12, -42], [-16, -50], [-15, -61], [0, -63], [15, -61], [16, -50], [12, -42]]]   // 圖書館後面的小路
 ];
@@ -480,8 +482,10 @@ for (const s of [-1, 1]) PLANT.push({ x: s * 13.5, z: -40.8 }, { x: s * 4.5, z: 
 PLANT.push({ x: -20.5, z: 25.6 }, { x: -31.5, z: 25.6 });
 PLANT.forEach((p, i) => { p.face = i * 1.3; solidCirc(p.x, p.z, 0.8); });
 // 城牆：四邊（東邊留城門），每段 8 公尺
-for (let u = -WALL + 4; u < WALL; u += 8) { WALLS.push({ x: u, z: -WALL, face: 0 }, { x: u, z: WALL, face: 0 }, { x: -WALL, z: u, face: Q90 }); if (Math.abs(u) > 9) WALLS.push({ x: WALL, z: u, face: Q90 }); }
+for (let u = -WALL + 4; u < WALL; u += 8) { if (u !== NGATE.x) WALLS.push({ x: u, z: -WALL, face: 0 }); WALLS.push({ x: u, z: WALL, face: 0 }, { x: -WALL, z: u, face: Q90 }); if (Math.abs(u) > 9) WALLS.push({ x: WALL, z: u, face: Q90 }); }
 for (const s of [-1, 1]) solidCirc(WALL, s * 7.4, 2.2);
+for (const s of [-1, 1]) solidCirc(NGATE.x + s * 4.6, -WALL, 1.6);
+label('⚡ 往雷光高原', NGATE.x, H(NGATE.x, -72) + 11, -72, '#ffe27a', 1.05);
 label('→ 星落遺跡', 72, H(72, 0) + 12, 0, '#ffe27a', 1.05);
 [['大圖書館', LIB.x, LIB.z + 8, 24], ['石語神殿', TEMPLE.x + 8, TEMPLE.z, 17.5], ['圖鑑研究所', INST.x, INST.z + 7, 14.5], ['石匠鋪', MASON.x, MASON.z - 5, 12.4], ['茗香茶館', TEA.x, TEA.z - 5, 12.4], ['解讀廣場', DECODE.x, DECODE.z + 8, 6.5]].forEach(([t, x, z, h]) => label(t, x, H(x, z) + h, z, '#ffe0a8', 0.95));
 
@@ -491,7 +495,7 @@ function sign(x, z, name, lines, face = 0) {
   const y = H(x, z), g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = face;
   scene.add(g); solidCirc(x, z, 0.4); SIGNS.push({ x, z, name, lines, g });
 }
-sign(61, -5.8, '📜 石語城的歡迎牌', ['「歡迎來到石語城！這裡的石頭會說話，只要你看得懂。」', '← 西：書市街、中央廣場　↖ 西北：圖鑑研究所、大圖書館', '最西邊的高台是石語神殿；廣場南邊是解讀廣場。', '→ 東：走出城門就是星落遺跡'], Q90);
+sign(61, -5.8, '📜 石語城的歡迎牌', ['「歡迎來到石語城！這裡的石頭會說話，只要你看得懂。」', '← 西：書市街、中央廣場　↖ 西北：圖鑑研究所、大圖書館', '最西邊的高台是石語神殿；廣場南邊是解讀廣場。', '→ 東：走出城門就是星落遺跡　↗ 東北的北門：通往雷光高原'], Q90);
 sign(-6, 20.5, '📜 廣場路牌', ['↑ 北：大圖書館　← 西：石語神殿', '→ 東：書市街、東門　↓ 南：解讀廣場', '↙ 西南：茗香茶館　↖ 西北：墨池花園']);
 sign(-24.5, -27, '📜 墨池的故事', ['「學者們每天在這裡洗毛筆，洗了三百年，池水就變成墨色了。」', '「池裡的魚，聽說會寫自己的名字。」'], 0.8);
 sign(-37, 9.2, '📜 神殿石刻', ['「很久以前，一顆星星碎成好多片。」', '「石語族把每一片掉下去的方向，刻在石頭上，等看得懂的人來。」'], Q90);
@@ -526,7 +530,7 @@ setTimeout(async () => {
   LTM = await LTP; const dir = '../模型/石語城', one = n => LTM.load(`${dir}/${encodeURIComponent(n)}.glb`);
   const put = (src, h, x, z, face, yaw = -Q90, dy = 0.1) => { if (!src) return null; const m = LTM.fit(src, 0, h, 0, yaw); m.position.set(x, H(x, z) - dy, z); m.rotation.y = face; LTM.fade(m, nearFade); scene.add(m); return m; };
   await Promise.all(BLD.map(async ([n, x, z, h, f]) => { TOWN[n] = put(await one(n), h, x, z, f, -Q90, 0.25); }));
-  one('城門').then(s => { TOWN.gate = put(s, 14, WALL, 0, Q90, -Q90, 0.3); });
+  one('城門').then(s => { TOWN.gate = put(s, 14, WALL, 0, Q90, -Q90, 0.3); TOWN.ngate = put(s, 10.5, NGATE.x, -WALL, 0, -Q90, 0.3); });
   one('民宅甲').then(s => many(s, 0, 8, 0, -Q90, HOUSE.民宅甲)); one('民宅乙').then(s => many(s, 0, 9, 0, -Q90, HOUSE.民宅乙));
   one('城牆段').then(s => many(s, 8.3, 3.8, 1.8, Q90, WALLS));
   const L = await LTM.loadAll(dir, ['書攤', '古物攤', '點心攤', '創城者石像', '渾天儀', '解讀桌', '圖鑑書台', '書推車', '貓頭鷹像', '古文石碑', '石燈', '石椅', '花壇', '柏樹']);
@@ -557,7 +561,7 @@ for (let t = 0; t < 3000 && PROPS.花叢.length < 70; t++) { const g = PROPS.花
   if (!freeSpot(x, z, 0.4)) continue; PROPS.花叢.push({ x, z, y: H(x, z), s: 0.6 + rnd() * 0.5, rot: rnd() * 6.28 }); }
 { let sd = 991; const r3 = () => (sd = (sd * 16807) % 2147483647) / 2147483647;   // 城牆外的樹（走不到，不用碰撞）
   for (const side of [0, 1, 2, 3]) for (let u = -78; u < 78; u += 13 + r3() * 9) { const d = 78 + r3() * 10, x = side < 2 ? (side ? d : -d) : u, z = side < 2 ? u : (side === 2 ? -d : d);
-    if (side === 1 && Math.abs(z) < 14) continue; PROPS.大樹.push({ x, z, y: H(x, z) - 0.4, s: 0.9 + r3() * 0.5, rot: r3() * 6.28 }); } }
+    if (side === 1 && Math.abs(z) < 14) continue; if (side === 2 && Math.abs(x - NGATE.x) < 13) continue; PROPS.大樹.push({ x, z, y: H(x, z) - 0.4, s: 0.9 + r3() * 0.5, rot: r3() * 6.28 }); } }
 const nearFree = (x, z, pad = 1.5) => { for (let r = 0; r <= 14; r++) for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2 + r, px = x + Math.sin(a) * r, pz = z + Math.cos(a) * r; if (freeSpot(px, pz, pad)) return [px, pz]; } return [x, z]; };
 // 寶箱順序就是存檔編號：以後只能往後加，不能插隊或刪掉
 chest(...nearFree(52, -27, 1.2), 'open', { gold: 80, text: '💰 80 金幣' });
@@ -655,7 +659,8 @@ const P = { x: 54, z: 0, y: 0, vy: 0, yaw: -Math.PI / 2, onGround: true, R: 0.6,
 function blockedAt(x, z, fromY) {
   if (Math.abs(x) > W - 2 || Math.abs(z) > W - 2) return true;
   if (x > 77 || (x > WALL + 1 && Math.abs(z) > 5)) return true;   // 東門外只到路口
-  if (Math.abs(z) > WALL - 1.6 || x < -WALL + 1.6 || (x > WALL - 1.6 && Math.abs(z) > 5.2)) return true;   // 城牆
+  if (z < -77) return true;   // 北門外只到路口
+  if (z > WALL - 1.6 || (z < -WALL + 1.6 && Math.abs(x - NGATE.x) > 3.4) || x < -WALL + 1.6 || (x > WALL - 1.6 && Math.abs(z) > 5.2)) return true;   // 城牆
   const g = ground(x, z);
   if (g < WATER - 0.35) return true;                 // 不能游泳（淺水可以涉水）
   if (g - fromY > 0.55) return true;                 // 太陡的山壁爬不上去
@@ -784,6 +789,7 @@ function doAct() {
     const C = n.o; if (C.open) return; if (C.locked) { toast('🔒 上鎖了……好像要鑰匙'); return; }
     C.open = true; HERO.opened++; C.glow.intensity = 0; C.lid.rotation.x = -1.1; HERO.gold += C.reward.gold; if (C.reward.item) HERO.items.push(C.reward.item); if (C.reward.pot) addPot(...C.reward.pot); if (C.reward.mats) import('../資料/材料掉落.js').then(D => D.addToBag(C.reward.mats)).catch(() => {}); saveValley();
     toast(`${C.kind === 'hidden' ? '🌟 隱藏寶箱！' : ''}獲得 ${C.reward.text}`); hud(); return; }
+  if (n.kind === 'gate4') { saveValley(); import('../資料/過場.js').then(m => m.go('../雷光高原/', 'thunder')).catch(() => location.href = '../雷光高原/'); return; }
   if (n.kind === 'gate') { saveValley(); import('../資料/過場.js').then(m => m.go('../星落遺跡/?from=shiyu', 'ruins')).catch(() => location.href = '../星落遺跡/?from=shiyu'); return; }
 }
 function toast(t) { t = String(t); toastEl.textContent = t; toastEl.style.fontSize = t.length > 26 ? '22px' : ''; toastEl.style.opacity = 1; clearTimeout(toast.h); toast.h = setTimeout(() => toastEl.style.opacity = 0, Math.min(8000, Math.max(1900, t.length * 110))); }
@@ -798,7 +804,7 @@ function interactables() {
   NPCS.forEach(o => L.push({ kind: 'npc', o, x: o.x, z: o.z, txt: '💬 對話' }));
   SIGNS.forEach(o => L.push({ kind: 'sign', o, x: o.x, z: o.z, txt: '📜 看看' }));
   CHESTS.forEach(o => { if (!o.open) L.push({ kind: 'chest', o, x: o.x, z: o.z, txt: o.locked ? '🔒 寶箱' : '📦 打開' }); });
-  L.push({ kind: 'gate', x: 74, z: 0, txt: '🏛 往星落遺跡', r: 4.8 });
+  L.push({ kind: 'gate', x: 74, z: 0, txt: '🏛 往星落遺跡', r: 4.8 }); L.push({ kind: 'gate4', x: NGATE.x, z: -74, txt: '⚡ 往雷光高原', r: 4.8 });
   EXTRA.forEach(o => { if (o.ok()) L.push({ kind: 'extra', o, x: o.x, z: o.z, txt: o.txt, r: o.r }); });
   return L;
 }
@@ -889,7 +895,7 @@ QT.dec = () => {
   return null; };
 DECODER.todo = () => Q.dec === 'none' || (Q.dec === 'on' && !!Q.decT);
 let clueTold = false;
-QT.elder = () => { if (Q.dec !== 'done' || clueTold) return null; clueTold = true; return ['「大星星掉在很多山的地方，那裡一直有雷聲。」……', '我知道了，是<b>雷光高原</b>！那裡的山很高，雲裡一直在打雷。', '其他王國也在找。不過他們只看得懂地圖，看不懂石頭。', '現在上高原的路還被雷雲擋著。等雲散開，你一定要比他們先到！']; };
+QT.elder = () => { if (Q.dec !== 'done' || clueTold) return null; clueTold = true; return ['「大星星掉在很多山的地方，那裡一直有雷聲。」……', '我知道了，是<b>雷光高原</b>！那裡的山很高，雲裡一直在打雷。', '其他王國也在找。不過他們只看得懂地圖，看不懂石頭。', '雷雲散開一些了，從<b>東北角的北門</b>就能走上高原。你一定要比他們先到！']; };
 
 // ── 支線二：拓拓「魔物觀察報告」＋圖鑑收集獎勵（遇過 8／16／24／32 種）──
 const DEXR = [[8, 60, 'small', 2, '🧪 星露小藥水 ×2'], [16, 100, 'big', 1, '⚗️ 星辰大藥水 ×1'], [24, 150, 'hint', 2, '🪶 鴉羽提示 ×2'], [32, 220, 'ult', 2, '🌠 流星碎晶 ×2']];
@@ -957,6 +963,7 @@ window.__QS = { Q, BOOKS, NPCS, CHESTS, EXTRA, CODE };   // 除錯用
 const areaEl = document.getElementById('area'); let curArea = '';
 function areaAt(x, z) {
   if (x > 62 && Math.abs(z) < 9) return ['石語城東門', '門外就是星落遺跡'];
+  if (z < -58 && Math.abs(x - NGATE.x) < 9) return ['石語城北門', '門外的天空，有雷光一閃一閃'];
   if (Math.hypot(x, z) < PLAZA.r + 1) return ['中央廣場', '創城者的石像，和一圈還沒人看懂的古文字'];
   if (x < -58 && Math.abs(z) < 20) return ['神殿後面', '好安靜……牆上好像有字'];
   if (x < TERRACE.x1 && Math.abs(z) < TERRACE.z) return ['石語神殿', '石語族最古老的地方'];
@@ -1095,7 +1102,7 @@ function tick() {
   renderer.render(scene, camera);
   requestAnimationFrame(tick);
 }
-P.y = ground(P.x, P.z); camYaw = Math.PI / 2; camera.position.set(P.x + 11, 8, P.z); hud();
+P.y = ground(P.x, P.z); camYaw = Math.PI / 2; camera.position.set(P.x + 11, 8, P.z); if (/from=thunder/.test(location.search)) { P.x = NGATE.x; P.z = -63; P.y = ground(P.x, P.z); P.yaw = 0; camYaw = Math.PI; camera.position.set(P.x, 8, P.z - 11); } hud();
 tick();
 window.__HA = () => heroAnim && { cur: heroAnim.cur, busy: heroAnim.busy, slash: !!heroAnim.act.slash, t: heroAnim.act.slash?.time, dur: heroAnim.act.slash?.getClip().duration, run: heroAnim.act.slash?.isRunning(), en: heroAnim.act.slash?.enabled, w: heroAnim.act.slash?.getEffectiveWeight() }; window.__near = () => findNear()?.txt; window.__TRUNKS = TRUNKS; window.__blk = blockedAt; window.__steep = steepUp; window.__ITEMS = interactables; window.__act = doAct; window.__R = renderer; window.__S = scene; window.__C = camera; window.__P = P; window.__MONS = MONS; window.__Q = Q; window.__H = H; window.__HERO = HERO; window.__CHESTS = CHESTS; window.__ground = ground; window.__saveValley = saveValley;
 

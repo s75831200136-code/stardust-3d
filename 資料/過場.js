@@ -8,6 +8,7 @@ export const PLACES = {
   valley: { name: '風鳴山谷', sub: '風聲在峽谷裡迴盪，吊橋和風車都在唱歌', icon: '⛰️', bg: 'linear-gradient(#2a3a5a,#0a1222)' },
   ruins: { name: '星落遺跡', sub: '古城廢墟裡，落下的星石還在發光', icon: '🏛️', bg: 'linear-gradient(#3a2a5a,#120a22)' },   /* v298 */
   shiyu: { name: '石語城', sub: '石頭會說話的學者之城，藏著星核碎片的線索', icon: '📚', bg: 'linear-gradient(#2a5a7a,#0c1c2c)' },   /* v309 */
+  thunder: { name: '雷光高原', sub: '雲裡一直在打雷，最高的岩柱頂端好像有什麼', icon: '⚡', bg: 'linear-gradient(#4a3a8a,#120e30)' },   /* v312 */
 };
 const KEY = 'stardust3d-arrive';
 const CSS = `
