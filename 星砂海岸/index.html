@@ -704,7 +704,23 @@ const GRASS_T = { value: 0 };
 }
 
 // ════════ 魔物：會巡邏的立體看板（3D 模型載入後換掉） ════════
-const MON_TYPES = {}, MON_SPAWNS = [];   // 第二批放魔物
+// v317 星砂海岸 8 種魔物（Kling 原圖 → Tripo 3D）；珍珠蝦騎士是稀有魔物：每次有 35% 機率出現
+const MON_TYPES = {
+  寄居星蟹: { h: 1.7, hover: 0, sp: 3.2, asp: 0.793, see: 7, noSprite: 1 }, 泡泡海馬: { h: 2.1, hover: 0.9, sp: 3.8, asp: 0.793, see: 8, noSprite: 1 },
+  椰殼猴: { h: 2.2, hover: 0, sp: 4.6, asp: 0.793, see: 9, noSprite: 1 }, 鼓氣河豚: { h: 1.8, hover: 1.0, sp: 3.0, asp: 0.793, see: 8, noSprite: 1 },
+  旋星海星: { h: 2.1, hover: 0, sp: 4.2, asp: 0.793, see: 8, noSprite: 1 }, 企鵝船長: { h: 2.4, hover: 0, sp: 3.4, asp: 0.793, see: 8, noSprite: 1 },
+  章魚墨客: { h: 2.4, hover: 0, sp: 2.6, asp: 0.793, see: 8, noSprite: 1 }, 珍珠蝦騎士: { h: 2.6, hover: 0, sp: 5.4, asp: 0.793, see: 9, noSprite: 1, rare: 0.35 }
+};
+const MON_SPAWNS = [
+  ['椰殼猴', -16, 80, 26], ['椰殼猴', 18, 78, 26], ['椰殼猴', -22, 42, 27], ['椰殼猴', 24, 40, 27],   // 椰林
+  ['泡泡海馬', -34, 58, 26], ['泡泡海馬', -76, 34, 27], ['泡泡海馬', -88, 58, 27],                  // 藍潟湖邊
+  ['寄居星蟹', 82, 62, 26], ['寄居星蟹', 30, 14, 27], ['寄居星蟹', -26, -24, 28],                  // 漁村外、廣場、沙灘
+  ['鼓氣河豚', -34, 16, 27], ['鼓氣河豚', 20, -34, 28], ['鼓氣河豚', 56, -30, 29],                 // 往望海崖、沙灘
+  ['旋星海星', 6, -26, 28], ['旋星海星', -48, -26, 28], ['旋星海星', 32, -36, 29],                 // 星砂灘
+  ['企鵝船長', 62, -12, 29], ['企鵝船長', 90, -10, 29], ['企鵝船長', 88, -30, 30],                 // 沉船灣
+  ['章魚墨客', -58, 4, 29], ['章魚墨客', -84, 6, 29], ['章魚墨客', -90, -28, 30],                   // 望海崖
+  ['珍珠蝦騎士', 94, 90, 31]                                                                      // 稀有：漁村後面最東南的角落
+].map(([t, x, z, lv]) => [t, ...nearFree(x, z, 1), lv]);   // 落在地標、水裡就往旁邊挪
 const texLoader = new THREE.TextureLoader(), ATLAS = {};
 const MONS = [];
 const SHADOW_TEX = glowTex('rgba(0,0,0,.45)', 'rgba(0,0,0,.3)');
@@ -828,7 +844,7 @@ function fitChar(gl, height, face, front) {
 }
 // ════════ 野外魔物換成 3D 模型（跟戰鬥用同一批 Tripo 模型）；載入失敗就維持原本的看板圖 ════════
 // face：模型本身正面朝 +Z 時要轉的角度；cutX：幻音翼龍原圖音波圈變成的圓盤，載入時刪掉
-const MON3D = {};
+const MON3D = { 寄居星蟹: { face: -Math.PI / 2 }, 泡泡海馬: { face: 0 }, 椰殼猴: { face: -Math.PI / 2 }, 鼓氣河豚: { face: -Math.PI / 2 }, 旋星海星: { face: -Math.PI / 2 }, 企鵝船長: { face: -Math.PI / 2 }, 章魚墨客: { face: -Math.PI / 2 }, 珍珠蝦騎士: { face: -Math.PI / 2 } };   // v317 星砂海岸（正面朝 +X；海馬朝 +Z）
 function cutPlate3D(gl, cutX) {
   gl.scene.updateMatrixWorld(true); const v = new THREE.Vector3();
   gl.scene.traverse(o => { if (!o.isMesh) return; const g = o.geometry, p = g.attributes.position, idx = g.index ? g.index.array : [...Array(p.count).keys()], keep = [];
@@ -1331,6 +1347,8 @@ import('../資料/過場.js').then(m => { m.arrive('shore'); setTimeout(() => m.
 import('../資料/星門傳送.js').then(m => m.mount('shore')).catch(() => {});   // 2026-12-24 v283：🌀 星門傳送按鈕（小地圖下方）
 
 </script>
+<script type="module" src="戰鬥.js"></script>
+<script type="module" src="../星落鎮格局/出題.js"></script>
 <style>/* 戰鬥時藏起全螢幕／音樂鈕，免得蓋到魔物 */body:has(#battle[style*="flex"]) #fsBtn,body:has(#battle[style*="flex"]) #bgmBtn{display:none!important}</style>
 <button id="fsBtn" title="全螢幕（F 鍵）" style="position:fixed;right:14px;bottom:170px;z-index:50;width:52px;height:52px;border:2px solid #c9a227;border-radius:50%;background:#16204aD9;color:#ffe27a;font:bold 24px sans-serif;cursor:pointer">⛶</button>
 <button id="bgmBtn" title="背景音樂（M 鍵）" style="position:fixed;right:14px;bottom:232px;z-index:50;width:52px;height:52px;border:2px solid #c9a227;border-radius:50%;background:#16204aD9;color:#ffe27a;font:bold 22px sans-serif;cursor:pointer">🔊</button>

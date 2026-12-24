@@ -18,6 +18,7 @@ const FILES = {
   空心老樹: `${M}/迷霧森林/地標/空心老樹.glb`, 發光香菇: `${M}/迷霧森林/地標/發光香菇.glb`, 霧燈: `${M}/迷霧森林/地標/霧燈.glb`, 焦黑岩刺: `${M}/迷霧森林/地標/焦黑岩刺.glb`,
   星賢石像: `${M}/星落遺跡/星賢石像.glb`, 星門石環: `${M}/星落遺跡/星門石環.glb`, 斷柱: `${M}/星落遺跡/斷柱.glb`, 拱門: `${M}/星落遺跡/拱門.glb`, 觀星塔: `${M}/星落遺跡/觀星塔.glb`, 星晶碎塊: `${M}/星落遺跡/星晶碎塊.glb`, 石燈: `${M}/星落遺跡/石燈.glb`, 石牆: `${M}/星落遺跡/石牆.glb`,   // v299 星落遺跡
   避雷塔: `${M}/雷光高原/避雷塔.glb`, 六角岩柱: `${M}/雷光高原/六角岩柱.glb`, 雷晶簇: `${M}/雷光高原/雷晶簇.glb`, 電燈: `${M}/雷光高原/電燈.glb`, 避雷針: `${M}/雷光高原/避雷針.glb`, 雷擊樹: `${M}/雷光高原/雷擊樹.glb`, 雷王座: `${M}/雷光高原/雷王座.glb`,   // v313 雷光高原
+  椰子樹: `${M}/星砂海岸/椰子樹.glb`, 珊瑚叢: `${M}/星砂海岸/珊瑚叢.glb`, 沉船: `${M}/星砂海岸/沉船.glb`, 星星海燈: `${M}/星砂海岸/星星海燈.glb`, 陽傘: `${M}/星砂海岸/陽傘.glb`, 小船: `${M}/星砂海岸/小船.glb`, 海皇座: `${M}/星砂海岸/海皇座.glb`,   // v317 星砂海岸
   藤蔓枯樹: `${M}/戰鬥場景/藤蔓枯樹.glb`, 巨樹根: `${M}/戰鬥場景/巨樹根.glb`, 熔岩岩塊: `${M}/戰鬥場景/熔岩岩塊.glb`, 寶箱底座: `${M}/戰鬥場景/寶箱底座.glb`, 寶箱蓋: `${M}/戰鬥場景/寶箱蓋.glb`,
 };
 const Q = Math.PI / 2;   // Tripo 模型正面朝 +X；yaw −Q 轉成朝鏡頭（+Z）
@@ -45,6 +46,11 @@ const NORMAL_SET = {
     ['六角岩柱', -10.5, -11, 6, 0.3], ['六角岩柱', 9.5, -13.5, 5, 1.5], ['雷擊樹', 13, -8, 6, 0.8], ['避雷針', -1.5, -13, 4.6, -Q],
     ['雷晶簇', -9.5, -5.5, 2, 1.2, { glow: 0xffc84a }], ['雷晶簇', 11.5, -3.5, 1.5, 0.4, { glow: 0xb08aff }], ['電燈', -12.5, -2.5, 4, -Q + 0.5],
   ],
+  海岸: [   // v317 星砂海岸：椰子樹、沉船、陽傘、珊瑚
+    ['沉船', 13, -16.5, 9, -0.3, { far: true }],
+    ['椰子樹', -10.5, -10.5, 7.5, 0.4], ['椰子樹', 10, -12, 6.8, 2.2], ['陽傘', -12.5, -4, 3.4, 0.6], ['小船', -2, -14, 0, 0.3, { w: 4 }],
+    ['珊瑚叢', 11.5, -4, 2.2, 0.5], ['珊瑚叢', -8.6, -6.5, 1.5, 1.6], ['星星海燈', 13, -8, 3.6, -Q - 0.4],
+  ],
   遺跡: [   // v299 星落遺跡：古城廢墟（斷柱、半塌拱門、遠方觀星塔、發光星晶）
     ['觀星塔', 13, -26, 12, -Q - 0.5, { far: true }],
     ['斷柱', -10.5, -11, 5, -Q + 0.3], ['斷柱', 10, -13, 4.2, -Q - 0.4], ['拱門', -1.5, -15.5, 6.5, -Q],
@@ -71,6 +77,10 @@ const BOSS_SET = {
   高原: [   // 雷霆龍王：雷王座（後方王座、兩側六角岩柱、避雷針、雷晶；v315）
     ['雷王座', 0, -14, 9, -Q], ['六角岩柱', -10, -9.5, 7.5, 0.3], ['六角岩柱', 10.5, -10.5, 6.5, 1.4],
     ['避雷針', -7.2, -7, 4.6, -Q], ['避雷針', 7.4, -7.5, 4.6, -Q], ['雷晶簇', -12, -4, 2.4, 0.6, { glow: 0xffc84a }], ['雷晶簇', 12, -4.5, 2.2, 1.8, { glow: 0xb08aff }],
+  ],
+  海岸: [   // 星潮鯨皇：海皇礁（後方海皇座、兩側珊瑚、海燈；v319）
+    ['海皇座', 0, -14, 8, Q], ['珊瑚叢', -9.5, -8.5, 4, 0.3], ['珊瑚叢', 10, -9.5, 4.6, 1.8], ['珊瑚叢', -12.5, -3.5, 2.6, 2.4], ['珊瑚叢', 12.5, -4, 2.4, 0.9],
+    ['星星海燈', -7.4, -7.5, 3.8, -Q], ['星星海燈', 7.4, -7.5, 3.8, -Q],
   ],
   遺跡: [   // 星核巨像：神殿頂（後方星門石環、兩側斷柱、星賢石像、星燈；v303）
     ['星門石環', 0, -14, 9, -Q, { glow: 0x3a5a9a }], ['斷柱', -9.5, -9, 6, -Q + 0.3], ['斷柱', 9.8, -10, 5.2, -Q - 0.4],
@@ -111,6 +121,15 @@ function gravelTex() {
   const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(5, 5); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 
+// 沙灘（星砂海岸）：沙紋、小貝殼、星砂亮點（v317）
+function sandTex() {
+  const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d'); g.fillStyle = '#e2c890'; g.fillRect(0, 0, 512, 512);
+  for (let y = 0; y < 512; y += 16) { g.strokeStyle = y % 32 ? 'rgba(255,240,200,.35)' : 'rgba(170,130,80,.28)'; g.lineWidth = 5; g.beginPath(); for (let x = 0; x <= 512; x += 16) g.lineTo(x, y + Math.sin(x / 512 * Math.PI * 4 + (y >> 6) * Math.PI) * 5); g.stroke(); }
+  for (let i = 0; i < 5200; i++) { g.fillStyle = Math.random() < 0.5 ? 'rgba(150,112,66,.35)' : 'rgba(255,248,220,.5)'; g.fillRect(Math.random() * 512, Math.random() * 512, 1.6, 1.6); }
+  for (let i = 0; i < 26; i++) { g.fillStyle = ['#ffe0dc', '#fff6e8', '#f8c8a8'][i % 3]; g.beginPath(); g.arc(Math.random() * 512, Math.random() * 512, 3 + Math.random() * 3, Math.PI, 0); g.fill(); }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(5, 5); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+
 // 砂岩石板地（星落遺跡）：米黃石板＋縫隙小草（v299）
 function flagTex() {
   const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d');
@@ -127,6 +146,7 @@ export function normal({ map, scene, ground, NORMAL }) {
   clearOld(NORMAL ? NORMAL.children : scene.children);
   if (map === '山谷' && ground) { ground.material.map = gravelTex(); ground.material.needsUpdate = true; }
   if (map === '高原' && ground) { ground.material.map = gravelTex(); ground.material.color.set(0xa8b8d0); ground.material.needsUpdate = true; }
+  if (map === '海岸' && ground) { ground.material.map = sandTex(); ground.material.color.set(0xffffff); ground.material.needsUpdate = true; }
   if (map === '遺跡' && ground) { ground.material.map = flagTex(); ground.material.needsUpdate = true; }
   const P = new THREE.Group(); P.name = 'tripo戰鬥場景';
   if (NORMAL) NORMAL.add(P); else { P.rotation.x = Math.PI / 2; ground.add(P); }   // 掛在草地底下（草地轉了 -90°，這裡轉回來）：首領戰藏草地時一起藏
