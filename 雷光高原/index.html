@@ -901,6 +901,15 @@ import('../資料/防具資料.js').then(m => { if (LOOK.id && LOOK.id !== 'swor
   .then(wearHero).catch(() => wearHero('勇者_動作')).catch(e => console.warn('勇者模型載入失敗，維持方塊人', e));
 
 
+// 首領模型（v315）：Tripo 骨架版雷霆龍王；開場 3 秒後才載。打倒 4 隻魔物前慢慢打呼，之後身上有小電光
+solidCirc(ALTAR.x, ALTAR.z, 2.2);
+setTimeout(() => loader.load(`../模型/怪物3D/${encodeURIComponent('雷霆龍王_動作')}.glb`, gl => {
+  const g = fitChar(gl, 7.2, -0.5, 'S'); g.position.set(ALTAR.x, ALTAR_Y, ALTAR.z); scene.add(g); BOSS.g = g; BOSS.body = g.children[0];
+  BOSS.lb = label(`${BOSS.name} Lv${BOSS.lv}`, ALTAR.x, ALTAR_Y + 8.6, ALTAR.z, '#ffe27a', 0.75);
+  const zz = label('💤', ALTAR.x + 1.6, ALTAR_Y + 6.4, ALTAR.z + 2, '#ffffff', 0.9), sp = [0, 1, 2].map(() => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex('rgba(255,255,255,1)', 'rgba(255,220,110,.6)'), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); s.scale.setScalar(0.7); scene.add(s); return s; });
+  FX2.push(t => { const on = Math.hypot(P.x - ALTAR.x, P.z - ALTAR.z) < 60, sleep = HERO.beaten < 4 && !BOSS.beaten; zz.visible = on && sleep; sp.forEach((s, i) => { s.visible = on && !sleep; if (s.visible) { const a = t * 1.6 + i * 2.1; s.position.set(ALTAR.x + Math.cos(a) * 3, ALTAR_Y + 2.6 + Math.sin(a * 1.7) * 1.6, ALTAR.z + Math.sin(a) * 2.4); } });
+    if (!on) return; const b = Math.sin(t * (sleep ? 1.1 : 2.2)); g.scale.set(1 + b * 0.006, 1 + b * (sleep ? 0.018 : 0.012), 1); zz.position.y = ALTAR_Y + 6.4 + Math.sin(t * 1.1) * 0.4; });
+}, undefined, e => console.warn('雷霆龍王載入失敗', e)), 3000);
 
 // ════════ 輸入：鍵盤／滑鼠／觸控 ════════
 const keys = {};
@@ -1180,7 +1189,7 @@ function openBattle(why) {
   document.getElementById('bfirst').style.color = first ? '#ffe27a' : '#ffb0a0';
   BTL.style.display = 'flex'; for (const c of [BCV, HCV]) { c.width = c.clientWidth; c.height = c.clientHeight; } window.__BGM_BATTLE?.(true, boss);
   // 答題戰鬥（戰鬥.js）：結果 win／lose／run／flee
-  window.BATTLE.run({ type: boss ? '雷霆龍王' : m.type, lv: boss ? BOSS.lv : m.lv, lv0: boss ? BOSS.lv0 : m.lv0, boss, first, why, reward: boss ? (BOSS.rematch ? '⭐ EXP +40　💰 +60　🎒 首領材料（再戰）' : '⭐ EXP +80　💰 +200　🎒 首領材料') : `⭐ EXP +${monReward(m).e}　💰 +${monReward(m).gld}` }).then(r => endBattle(r));
+  window.BATTLE.run({ type: boss ? '雷霆龍王' : m.type, lv: boss ? BOSS.lv : m.lv, lv0: boss ? BOSS.lv0 : m.lv0, boss, first, why, reward: boss ? (BOSS.rematch ? '⭐ EXP +50　💰 +80　🎒 首領材料（再戰）' : '⭐ EXP +100　💰 +260　🎒 首領材料') : `⭐ EXP +${monReward(m).e}　💰 +${monReward(m).gld}` }).then(r => endBattle(r));
 }
 // ── 打倒魔物掉落合成材料（資料／材料掉落.js；放進鍛造坊共用的背包）──
 const FAM_COLOR = { 草藥類: '#7be06a', 水露類: '#5ab8ff', 礦石類: '#ff8a4a', 晶石類: '#c08bff', 星砂類: '#ffd84a', 獸羽類: '#f2f4ff', 地圖核心: '#9ff0ff', 首領之心: '#ff5a6a' };
