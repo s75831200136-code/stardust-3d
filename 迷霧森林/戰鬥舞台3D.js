@@ -15,9 +15,13 @@ const MON = {   // h＝高度、col＝招式顏色、melee＝近身撲擊（否�
   裂晶算獸: { h: 2.3, col: 0xc08cff, glb: '../怪物3D/裂晶算獸_動作', rot: FL },
   墨焰詩魄: { h: 2.4, col: 0xff7a3a, fly: 0.6, glb: '../怪物3D/墨焰詩魄', rot: FL },
   幻音翼龍: { h: 2.6, col: 0xff8ad8, fly: 1.1, glb: '../怪物3D/幻音翼龍', rot: -Math.PI + 0.45, cutX: 0.29 },   // cutX：原圖音波圈被做成實心圓盤（模型 +X 側的薄板），載入時把那些三角形刪掉
+  菇菇武士: { h: 2.4, col: 0xff6a50, melee: true, glb: '../怪物3D/菇菇武士_動作', rot: -Math.PI + 0.45 },   // v307
+  苔背野豬: { h: 2.2, col: 0x9ad860, melee: true, glb: '../怪物3D/苔背野豬_動作', rot: -Math.PI + 0.45 },
+  霧燈貓頭鷹: { h: 2.3, col: 0xffd86a, fly: 1.0, glb: '../怪物3D/霧燈貓頭鷹', rot: -Math.PI + 0.45 },
+  月影豹: { h: 2.5, col: 0xb8a0ff, melee: true, glb: '../怪物3D/月影豹_動作', rot: FL },
   星焰獅王: { h: 3.6, col: 0xffa030, melee: true, glb: '星焰獅王_動作', rot: -Math.PI / 2, mx: 3.5 }
 };
-const ATK_STYLE = { 草露史萊姆: 'bounce', 裂影狼: 'claw', 岩甲龜: 'quake', 疾風翼獸: 'gust', 裂晶算獸: 'shard', 墨焰詩魄: 'lob', 幻音翼龍: 'sonic' };   // 各魔物招式
+const ATK_STYLE = { 草露史萊姆: 'bounce', 裂影狼: 'claw', 岩甲龜: 'quake', 疾風翼獸: 'gust', 裂晶算獸: 'shard', 墨焰詩魄: 'lob', 幻音翼龍: 'sonic', 菇菇武士: 'quake', 苔背野豬: 'bounce', 霧燈貓頭鷹: 'sonic', 月影豹: 'claw' };   // 各魔物招式
 const HX = -3.1, MX = 3.1;
 
 // ════════ 形態專屬招式（2026-12-23 yi 問卷：每個形態用自己的普攻、必殺技和特效）════════

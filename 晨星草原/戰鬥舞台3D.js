@@ -22,9 +22,13 @@ const MON = {   // h＝高度、col＝招式顏色、melee＝近身撲擊（否�
   湖光泡泡魚: { h: 2.0, col: 0x8af0ff, fly: 0.7, glb: '../怪物3D/湖光泡泡魚', rot: FR },
   符紋石偶: { h: 2.6, col: 0x5affd8, melee: true, glb: '../怪物3D/符紋石偶_動作', rot: FL },
   風鈴雀: { h: 2.1, col: 0x9ad8ff, fly: 1.0, glb: '../怪物3D/風鈴雀', rot: FL },
+  蒲公英綿羊: { h: 2.0, col: 0xfff2b0, melee: true, glb: '../怪物3D/蒲公英綿羊_動作', rot: -Math.PI + 0.45 },   // v306
+  跳跳蘿蔔: { h: 2.0, col: 0xff8ab8, melee: true, glb: '../怪物3D/跳跳蘿蔔_動作', rot: -Math.PI + 0.45 },
+  蜜糖蜂: { h: 2.0, col: 0xffc040, fly: 0.9, glb: '../怪物3D/蜜糖蜂', rot: -Math.PI * 0.75 + 0.45 },
+  晨曦小馬: { h: 2.9, col: 0xffb0d8, melee: true, glb: '../怪物3D/晨曦小馬_動作', rot: FL },
   古樹守衛: { h: 3.8, col: 0x8aff6a, melee: true, glb: '../怪物3D/古樹守衛_動作', rot: FL }   // 晨星草原首領（2026-12-23）
 };
-const ATK_STYLE = { 草露史萊姆: 'bounce', 裂影狼: 'claw', 岩甲龜: 'quake', 疾風翼獸: 'gust', 裂晶算獸: 'shard', 墨焰詩魄: 'lob', 幻音翼龍: 'sonic', 星粉蛾: 'gust', 麥田影貓: 'claw', 湖光泡泡魚: 'lob', 符紋石偶: 'quake', 風鈴雀: 'sonic' };   // 各魔物招式
+const ATK_STYLE = { 草露史萊姆: 'bounce', 裂影狼: 'claw', 岩甲龜: 'quake', 疾風翼獸: 'gust', 裂晶算獸: 'shard', 墨焰詩魄: 'lob', 幻音翼龍: 'sonic', 星粉蛾: 'gust', 麥田影貓: 'claw', 湖光泡泡魚: 'lob', 符紋石偶: 'quake', 風鈴雀: 'sonic', 蒲公英綿羊: 'bounce', 跳跳蘿蔔: 'claw', 蜜糖蜂: 'lob', 晨曦小馬: 'gust' };   // 各魔物招式
 const HX = -3.1, MX = 3.1;
 
 // ════════ 形態專屬招式（2026-12-23 yi 問卷：每個形態用自己的普攻、必殺技和特效）════════

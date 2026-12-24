@@ -20,7 +20,7 @@ const BOSS_NAME = '古樹守衛';
 const BOSS_VID = { intro: '古樹守衛_全畫面_登場', root: '古樹守衛_全畫面_根鬚纏繞', leaf: '古樹守衛_全畫面_落葉迷蹤', smash: '古樹守衛_全畫面_巨木重擊' };
 const LION_KIND_VID = { root: [BOSS_VID.root, '🌿 根鬚纏繞！'], leaf: [BOSS_VID.leaf, '🍂 落葉迷蹤！'], smash: [BOSS_VID.smash, '🪵 巨木重擊！'] };   // 沿用森林版的變數名，少改程式
 // 主題怪：一場裡有一半題目出自己的科目（舊版：今日怪物 數理／詩詞／語言）
-const THEME = { 裂晶算獸: ['math'], 墨焰詩魄: ['chinese', 'poetry'], 幻音翼龍: ['english'], 星粉蛾: ['english'], 麥田影貓: ['math'], 符紋石偶: ['chinese', 'poetry'] };
+const THEME = { 裂晶算獸: ['math'], 墨焰詩魄: ['chinese', 'poetry'], 幻音翼龍: ['english'], 星粉蛾: ['english'], 麥田影貓: ['math'], 符紋石偶: ['chinese', 'poetry'], 跳跳蘿蔔: ['math'], 蜜糖蜂: ['english'], 晨曦小馬: ['chinese', 'poetry'] };
 // 必殺三招（舊版數值）
 const SKILLS = [
   { name: '星痕・裂天斬', sub: '一道劍光，劈開夜空', tag: '💥 一擊最痛・❄️ 凍僵', mult: 3.8 },
