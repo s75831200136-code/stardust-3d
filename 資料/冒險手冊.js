@@ -231,6 +231,9 @@ const RELICS = [
   ['晨星之盾', '🛡', '答錯少扣 8%', '晨星草原・高原東北角'],
   ['嵐羽飾帶', '🎀', '爆擊率 +5%', '風鳴山谷・讓三座風車都迎著西北風'],
   ['星紋石環', '💫', '必殺能量累積 +10%', '星落遺跡・照石板的提示轉對四根符文石柱'],
+  ['石紋護腕', '🪨', '答錯少扣 5%', '石語城・石匠鋪'],
+  ['星文指環', '💍', '爆擊率 +3%', '石語城・石匠鋪'],
+  ['古語墜鍊', '📿', '必殺能量累積 +8%', '石語城・石匠鋪'],
 ];
 const FINDS_FOREST = [
   ['f_woodpecker', '🐦', '霧之林道的啄木鳥', '森林入口的林道旁，有一棵枯樹幹傳來「篤篤篤」的聲音。', '頭骨像安全帽一樣避震；硬尾羽撐在樹上當三腳架。'],
@@ -337,7 +340,7 @@ function draw(detail) {
     const sec = (name, L, title) => { const g = L.filter(x => f[x[0]]).length;
       return `<div class="sum">${name}小發現 <b>${g} / ${L.length}</b>・${g >= L.length ? `🏅 全部找到了！稱號「${title}」` : '到處走走看看，每個角落都有小驚喜'}</div>${L.map(row).join('')}`; };
     body = sec('星落鎮', FINDS, '星落鎮小達人') + sec('🌾 晨星草原', FINDS_MEADOW, '草原博物學家') + sec('🌲 迷霧森林', FINDS_FOREST, '森林觀察家') + sec('⛰️ 風鳴山谷', FINDS_VALLEY, '山谷探險家') + sec('🏛️ 星落遺跡', FINDS_RUINS, '遺跡探險家') + (() => {
-      const have = ['stardust3d-forest-v1', 'stardust3d-meadow', 'stardust3d-valley', 'stardust3d-ruins'].flatMap(k => rd(k).items || []), g = RELICS.filter(r => have.includes(r[0])).length;
+      const have = ['stardust3d-forest-v1', 'stardust3d-meadow', 'stardust3d-valley', 'stardust3d-ruins', 'stardust3d-shiyu'].flatMap(k => rd(k).items || []), g = RELICS.filter(r => have.includes(r[0])).length;
       return `<div class="sum">🎁 野外寶物 <b>${g} / ${RELICS.length}</b>・帶在身上就有效，不用裝備</div>` + RELICS.map(([n, ic, eff, hint]) => { const ok = have.includes(n);
         return `<div class="q"><div class="n"><b>${ok ? `${ic} ${n}` : '❔ ？？？'}</b><small>${ok ? '效果：' + eff : '提示：' + hint}</small></div><span class="tag ${ok ? 't-done' : 't-none'}">${ok ? '✔ 帶在身上' : '還沒拿到'}</span></div>`; }).join(''); })();
   } else {

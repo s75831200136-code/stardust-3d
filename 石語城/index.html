@@ -827,6 +827,37 @@ const MF = (() => {
   return { shade, tone, dist, cyc, say, spot, canvasTex, face, find, zone };
 })();
 window.__MF = MF;   // debug 2026-12-24：下面一般 <script> 的小鳥叫聲要用（原本直接寫 MF，每 7～16 秒報錯、也沒有鳥叫）
+// ════════ 居民（v310）：8 位，Tripo 模型走近 48 公尺才載入；支線對話由 t11 掛在 QT 上 ════════
+const QT = {};   // QT.名字 = () => 支線對話（回傳 null 就說平常的話）
+const chat = (id, sets) => { let i = 0; return () => { const q = QT[id]?.(); if (q) return q; const s = sets[i % sets.length]; i++; return s; }; };
+const shopCtx = { HERO, hud, save: saveValley, toast, pause: v => { paused = v; } };
+const shopOf = kind => () => { import('./商店.js').then(m => m.openShop(kind, shopCtx)).catch(e => { console.warn('商店載入失敗', e); toast('店門打不開……等一下再試試'); }); };
+const GUARD = npc(57, 4.6, 0x5a6a8a, '守衛・石岩', chat('guard', [
+  ['歡迎來到石語城！我是守東門的石岩。', '城裡沒有魔物，可以放心慢慢逛。', '往前走就是中央廣場，最高的那座藍色圓頂是大圖書館。'],
+  ['最近好多王國的人都跑來問星核碎片的事。', '他們都很急，可是古文字急不得，要一個一個慢慢看。'],
+  ['受傷的話，去西南邊的茶館喝杯熱茶吧！']]), Math.PI);
+const ELDER = npc(5, 3, 0x4a5a9a, '大學士・石墨', chat('elder', [
+  ['你好，年輕的勇者。我是這座城的大學士。', '很久以前，一顆星星碎成好多片，掉到世界各地。', '我們的祖先看見了，就把方向刻在石頭上。這就是「石語」。'],
+  ['其他王國想用星核碎片變強。', '可是石頭上寫著：「星星是用來照亮大家的。」', '我相信你會懂這句話的意思。'],
+  ['廣場地上那一圈古文字，三百年來還沒有人全部看懂。', '說不定你就是第一個！']]), Math.PI / 2);
+const LIBN = npc(2.8, -38.2, 0x7a4a6a, '圖書館員・書寧', chat('lib', [
+  ['噓……小聲一點，大家在看書。', '這裡有一萬多本書，我每一本都摸過。', '你最近在看什麼書呢？'],
+  ['看不懂的字，先猜猜看，再看看前後的句子。', '古代的學者也是這樣讀石頭的喔。'],
+  ['圖書館後面有一座小花園，是學者偷偷休息的地方。', '我可沒有告訴你喔！']]), 0);
+const RESEARCH = npc(38, -28.6, 0x3a8a7a, '研究員・拓拓', chat('inst', [
+  ['嗨！我是圖鑑研究所的拓拓，專門研究魔物！', '你知道嗎？每一種魔物都有弱點，也都有喜歡的東西。', '遇到新魔物，記得打開冒險手冊看看圖鑑！'],
+  ['屋頂上的望遠鏡，是用來看會飛的魔物的。', '溫室裡種的是魔物愛吃的草。']]), 0);
+const MASON_N = npc(34, 10.8, 0x8a5a3a, '石匠・磐叔', chat('mason', [['歡迎光臨！']]), Math.PI); MASON_N.shop = shopOf('mason');
+const TEA_N = npc(-23.6, 25.8, 0x5a8a4a, '茶館・茗姨', chat('tea', [['歡迎光臨！']]), Math.PI); TEA_N.shop = shopOf('tea');
+const DECODER = npc(4, 39.4, 0x6a5a3a, '解讀師・古文', chat('dec', [
+  ['你看這些石碑，上面的字好像小圖畫吧？', '古代的人先畫出東西的樣子，後來才慢慢變成字。', '太陽、月亮、水……你猜得出來嗎？'],
+  ['每塊石碑都是一句話，只是我們還沒全部讀懂。']]), Math.PI);
+const STUDENT = npc(30.8, -5, 0x4a7ab0, '學生・小紙', chat('stu', [
+  ['啊！你就是大家說的勇者嗎？好厲害！', '我在找一本講星星的書，可是攤子上的書好多喔。'],
+  ['我長大也要當大學士！', '所以我每天都來書市街看書。'],
+  ['偷偷告訴你，城裡有好幾座貓頭鷹石像，牠們好像都在看同一個地方。']]), Math.PI);
+for (const [n, f, h] of [[GUARD, '守衛石岩', 2.7], [ELDER, '大學士石墨', 2.5], [LIBN, '館員書寧', 2.4], [RESEARCH, '研究員拓拓', 2.3], [MASON_N, '石匠磐叔', 2.6], [TEA_N, '茶館茗姨', 2.4], [DECODER, '解讀師古文', 2.5], [STUDENT, '學生小紙', 1.9]])
+  lazyNpcModel(n, '村民_' + f, { h, load: loadChar, fade: nearFade });
 // ════════ 區域名稱 ════════
 const areaEl = document.getElementById('area'); let curArea = '';
 function areaAt(x, z) {
