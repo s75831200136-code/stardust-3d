@@ -55,7 +55,7 @@
 <main id="main"></main>
 
 <script type="module">
-{ const bk = new URLSearchParams(location.search).get('back'); if (bk && bk.startsWith('/')) { const a = document.getElementById('back'); a.href = bk; a.textContent = /迷霧森林/.test(decodeURIComponent(bk)) ? '← 回迷霧森林' : /晨星草原/.test(decodeURIComponent(bk)) ? '← 回晨星草原' : '← 返回'; } }
+{ const bk = new URLSearchParams(location.search).get('back'); if (bk && bk.startsWith('/')) { const a = document.getElementById('back'); a.href = bk; a.textContent = (n => n ? '← 回' + n[0] : '← 返回')(decodeURIComponent(bk).match(/晨星草原|迷霧森林|風鳴山谷|星落遺跡|雷光高原|星砂海岸|石語城|潮汐港/)); } }
 import QE from '../資料/出題引擎.js';
 const $ = s => document.querySelector(s), main = $('#main');
 const SUBJ = { math: '數學', chinese: '國語（含古詩）', english: '英文', poetry: '古詩', science: '自然', social: '社會' };
