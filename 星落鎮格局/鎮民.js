@@ -97,6 +97,14 @@ css.textContent = `
 #talk .tx{font-size:16px;line-height:1.5;min-height:0}
 #talk .nx{font-size:12.5px;margin-top:2px}
 }
+/* v342 平板：和 #dlg 同一套大小與位置（內文 23、名字 25、提示 17）；手機不變 */
+@media (min-width:700px) and (min-height:560px){
+#talk{box-sizing:border-box;left:50%;transform:translateX(-50%);bottom:186px;width:min(800px,calc(100vw - 150px));padding:18px 24px 14px}
+#talk .nm{font-size:25px;margin:-42px 0 8px -6px}
+#talk .tx{font-size:23px;line-height:1.6}
+#talk .nx{font-size:17px}
+#talk .fbtn,#dlg .fbtn{font-size:21px;padding:10px 18px}
+}
 #talkBtn{position:fixed;right:150px;bottom:96px;z-index:60;display:none;padding:12px 18px;border-radius:24px;border:2px solid #c9a227;background:#1a3a5cee;color:#ffe27a;font:900 16px 'Microsoft JhengHei',sans-serif;cursor:pointer;box-shadow:0 4px 14px #0008}
 @media (max-height:520px){#talkBtn{right:120px;bottom:80px;padding:9px 14px;font-size:14.5px}}
 `;

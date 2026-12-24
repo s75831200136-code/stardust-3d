@@ -30,7 +30,7 @@
   #knob{position:absolute;left:40px;top:40px;width:50px;height:50px;border-radius:50%;background:#fffc}
   #dlg{left:50%;bottom:120px;transform:translateX(-50%);width:min(640px,88vw);background:#1a3a5cee;border:2px solid #c9a227;border-radius:14px;color:#fff;padding:14px 18px;font-size:18px;line-height:1.6;display:none;pointer-events:auto}
   #dlg b{color:#ffe27a;font-size:19px}
-  #dlg .x{float:right;color:#ccc;font-size:13px}
+  #dlg .x{float:right;color:#ccc;font-size:13px}  /* v342 平板：對話字放大（內文 23、名字 25、提示 17），框加寬並移到「對話」鈕上方；手機不變 */ @media (min-width:700px) and (min-height:560px){#dlg{box-sizing:border-box;width:min(800px,calc(100vw - 150px));bottom:186px;padding:18px 24px;font-size:23px;line-height:1.6}#dlg b{font-size:inherit}#dlg .x+b{font-size:25px}#dlg .x{font-size:17px}}
   #toast{top:40%;left:50%;transform:translate(-50%,-50%);color:#ffe27a;font-size:26px;font-weight:bold;text-shadow:0 2px 8px #000;opacity:0;transition:opacity .4s;text-align:center;background:#0b1a33b8;padding:10px 20px;border-radius:16px;max-width:min(86vw,720px);width:max-content;line-height:1.45;pointer-events:none}
   #shatter{position:fixed;inset:0;z-index:40;display:none;pointer-events:none}
   #battle{position:fixed;inset:0;z-index:30;display:none;flex-direction:column;background:#0a1028 url('../模型/晨星草原/戰鬥背景_星落鎮周邊.webp') center/cover}
