@@ -10,32 +10,33 @@ const BASE = [
   { tag: '🔥 之後再燒 2 回合', mult: 2.6, burn: 0.55 },
 ];
 // name／sub＝選招畫面；atk＝第 1 階一般攻擊的名稱（第 2～5 階用形態技能自己的名稱）
+// el＝衝擊波和殘留的屬性（外圈、內圈；火 ice 冰 bolt 雷 holy 聖光 shadow 暗影 wind 風 star 星紋 earth 地裂），18 招的組合和顏色都不一樣
 // t0＝動作從第幾秒開始、peak＝出招瞬間、ts＝播放速度、dash＝衝到魔物面前才出手、jump＝出手前跳多高、fx／prop＝要先載好的特效圖和 3D 道具
 export const HERO_SKILL = {
   sword: { atk: '流光斬', list: [
-    { name: '星痕・裂天斬', sub: '一道劍光，劈開夜空', col: 0xffe27a, t0: 0.3, peak: 1.15, ts: 1, jump: 1.5, fx: ['sword_t2_effect_霧刃斬', 'sword_t4_effect_星冠流星斬'] },
-    { name: '曜夜・千刃嵐', sub: '千把光刃，如暴雨落下', col: 0xb0d8ff, t0: 0.3, peak: 0.7, ts: 0.6, fx: ['sword_t3_ult_effect_晨星破空突'] },
-    { name: '蒼焰・龍息破', sub: '蒼藍火焰，化作龍形', col: 0x4aa8ff, t0: 0.1, peak: 0.95, ts: 1, prop: ['dragon'], fx: ['berserker_t5_ult_effect_天璇滅世炎斬'] }] },
+    { name: '星痕・裂天斬', el: ['holy', 'star'], sub: '一道劍光，劈開夜空', col: 0xffe27a, t0: 0.3, peak: 1.15, ts: 1, jump: 1.5, fx: ['sword_t2_effect_霧刃斬', 'sword_t4_effect_星冠流星斬'] },
+    { name: '曜夜・千刃嵐', el: ['wind', 'star'], sub: '千把光刃，如暴雨落下', col: 0xb0d8ff, t0: 0.3, peak: 0.7, ts: 0.6, fx: ['sword_t3_ult_effect_晨星破空突'] },
+    { name: '蒼焰・龍息破', el: ['fire', 'wind'], sub: '蒼藍火焰，化作龍形', col: 0x4aa8ff, t0: 0.1, peak: 0.95, ts: 1, prop: ['dragon'], fx: ['berserker_t5_ult_effect_天璇滅世炎斬'] }] },
   mage: { atk: '星光彈', list: [
-    { name: '極寒・霜星隕落', sub: '巨大冰晶從天而降，瞬間結成冰山', col: 0x9ae8ff, t0: 0.15, peak: 0.9, ts: 0.9, jump: 1.1, prop: ['ice'], fx: ['mage_t2_ult_effect_霧嶺星霧陣'] },
-    { name: '銀河・萬星齊射', sub: '法陣全開，星星一顆接一顆射出去', col: 0xb48cff, t0: 0.1, peak: 0.5, ts: 1.1, fx: ['mage_t5_effect_天璇星辰彈', 'mage_t3_effect_晨星法陣'] },
-    { name: '焚天・炎星咒環', sub: '三道火環越縮越小，引爆火柱', col: 0xff8a3a, t0: 0.95, peak: 1.7, ts: 0.9, fx: ['berserker_t3_ult_effect_晨星烈焰旋', 'berserker_t3_effect_晨星爆炎劈'] }] },
+    { name: '極寒・霜星隕落', el: ['ice', 'ice'], sub: '巨大冰晶從天而降，瞬間結成冰山', col: 0x9ae8ff, t0: 0.15, peak: 0.9, ts: 0.9, jump: 1.1, prop: ['ice'], fx: ['mage_t2_ult_effect_霧嶺星霧陣'] },
+    { name: '銀河・萬星齊射', el: ['star', 'shadow'], sub: '法陣全開，星星一顆接一顆射出去', col: 0xb48cff, t0: 0.1, peak: 0.5, ts: 1.1, fx: ['mage_t5_effect_天璇星辰彈', 'mage_t3_effect_晨星法陣'] },
+    { name: '焚天・炎星咒環', el: ['fire', 'star'], sub: '三道火環越縮越小，引爆火柱', col: 0xff8a3a, t0: 0.95, peak: 1.7, ts: 0.9, fx: ['berserker_t3_ult_effect_晨星烈焰旋', 'berserker_t3_effect_晨星爆炎劈'] }] },
   knight: { atk: '鐵錘重擊', list: [
-    { name: '寒鐵・冰山盾擊', sub: '用盾牌推著整座冰山撞過去', col: 0x9ad8ff, t0: 0.4, peak: 0.95, ts: 0.8, prop: ['ice'], fx: ['knight_t3_effect_晨星盾擊'] },
-    { name: '震地・連環重錘', sub: '巨錘左右開弓，連砸五下', col: 0xffe0a0, t0: 1.05, peak: 1.5, ts: 0.65, prop: ['hammer'], fx: ['knight_t2_effect_霧嶺震地錘'] },
-    { name: '聖光・烈日聖盾', sub: '舉盾向天，召來一顆太陽', col: 0xffb040, t0: 0.05, peak: 0.95, ts: 1, prop: ['sunshield'], fx: ['knight_t4_effect_星冠聖盾衝鋒', 'berserker_t3_effect_晨星爆炎劈'] }] },
+    { name: '寒鐵・冰山盾擊', el: ['earth', 'ice'], sub: '用盾牌推著整座冰山撞過去', col: 0x9ad8ff, t0: 0.4, peak: 0.95, ts: 0.8, prop: ['ice'], fx: ['knight_t3_effect_晨星盾擊'] },
+    { name: '震地・連環重錘', el: ['earth', 'bolt'], sub: '巨錘左右開弓，連砸五下', col: 0xffe0a0, t0: 1.05, peak: 1.5, ts: 0.65, prop: ['hammer'], fx: ['knight_t2_effect_霧嶺震地錘'] },
+    { name: '聖光・烈日聖盾', el: ['fire', 'holy'], sub: '舉盾向天，召來一顆太陽', col: 0xffb040, t0: 0.05, peak: 0.95, ts: 1, prop: ['sunshield'], fx: ['knight_t4_effect_星冠聖盾衝鋒', 'berserker_t3_effect_晨星爆炎劈'] }] },
   assassin: { atk: '影刃斬', list: [
-    { name: '月影・寒月一閃', sub: '月亮升起的瞬間，刀光已經穿過', col: 0xc8d8ff, t0: 0.7, peak: 1.3, ts: 0.9, jump: 1.1, fx: ['assassin_t5_ult_effect_天璇月影滅', 'assassin_t3_effect_晨星瞬步刺'] },
-    { name: '幻夜・千影亂舞', sub: '到處都是影子，看不出哪個是真的', col: 0xc08aff, t0: 0.5, peak: 0.85, ts: 1.05, dash: 1, fx: ['assassin_t2_effect_霧影連斬', 'assassin_t5_effect_天璇千影殺'] },
-    { name: '冥火・紫焰迴刃', sub: '丟出彎月飛刃，繞一圈再飛回手上', col: 0xa04aff, t0: 0.8, peak: 1.4, ts: 0.9, prop: ['moonblade'], fx: ['assassin_t3_ult_effect_晨星影襲'] }] },
+    { name: '月影・寒月一閃', el: ['shadow', 'ice'], sub: '月亮升起的瞬間，刀光已經穿過', col: 0xc8d8ff, t0: 0.7, peak: 1.3, ts: 0.9, jump: 1.1, fx: ['assassin_t5_ult_effect_天璇月影滅', 'assassin_t3_effect_晨星瞬步刺'] },
+    { name: '幻夜・千影亂舞', el: ['shadow', 'shadow'], sub: '到處都是影子，看不出哪個是真的', col: 0xc08aff, t0: 0.5, peak: 0.85, ts: 1.05, dash: 1, fx: ['assassin_t2_effect_霧影連斬', 'assassin_t5_effect_天璇千影殺'] },
+    { name: '冥火・紫焰迴刃', el: ['fire', 'shadow'], sub: '丟出彎月飛刃，繞一圈再飛回手上', col: 0xa04aff, t0: 0.8, peak: 1.4, ts: 0.9, prop: ['moonblade'], fx: ['assassin_t3_ult_effect_晨星影襲'] }] },
   archer: { atk: '疾風箭', list: [
-    { name: '凜冬・冰羽狙擊', sub: '單膝瞄準，一箭冰封', col: 0xa8dcff, t0: 0.05, peak: 0.5, ts: 0.7, prop: ['ice'], fx: ['archer_t5_effect_天璇流星神箭', 'archer_t2_ult_effect_霧嶺穿雲箭'] },
-    { name: '追風・五星連珠', sub: '五支風箭連成一條線', col: 0x7af08a, t0: 0.1, peak: 0.45, ts: 1.2, fx: ['archer_t3_effect_晨星貫穿箭', 'archer_t3_ult_effect_晨星光羽陣'] },
-    { name: '燎原・赤羽火箭', sub: '火鳥衝上天空，再俯衝下來', col: 0xff8a3a, t0: 0.45, peak: 1.05, ts: 0.9, jump: 0.8, fx: ['archer_t4_ult_effect_星冠鳳凰箭', 'berserker_t3_effect_晨星爆炎劈'] }] },
+    { name: '凜冬・冰羽狙擊', el: ['wind', 'ice'], sub: '單膝瞄準，一箭冰封', col: 0xa8dcff, t0: 0.05, peak: 0.5, ts: 0.7, prop: ['ice'], fx: ['archer_t5_effect_天璇流星神箭', 'archer_t2_ult_effect_霧嶺穿雲箭'] },
+    { name: '追風・五星連珠', el: ['wind', 'wind'], sub: '五支風箭連成一條線', col: 0x7af08a, t0: 0.1, peak: 0.45, ts: 1.2, fx: ['archer_t3_effect_晨星貫穿箭', 'archer_t3_ult_effect_晨星光羽陣'] },
+    { name: '燎原・赤羽火箭', el: ['wind', 'fire'], sub: '火鳥衝上天空，再俯衝下來', col: 0xff8a3a, t0: 0.45, peak: 1.05, ts: 0.9, jump: 0.8, fx: ['archer_t4_ult_effect_星冠鳳凰箭', 'berserker_t3_effect_晨星爆炎劈'] }] },
   berserker: { atk: '烈火雙斧', list: [
-    { name: '極凍・冰河劈山', sub: '跳上天空劈下來，冰柱一路刺出去', col: 0x9ae0ff, t0: 0.55, peak: 1.6, ts: 1.1, jump: 1.8, prop: ['ice'], fx: ['berserker_t5_ult_effect_天璇滅世炎斬'] },
-    { name: '狂戰・狂斧五連', sub: '左右左右再一起，五斧停不下來', col: 0xff5a3a, t0: 0.5, peak: 0.9, ts: 1.3, dash: 1, fx: ['berserker_t2_effect_霧嶺迴旋斧', 'berserker_t2_ult_effect_霧嶺狂風斧'] },
-    { name: '火山・熔岩怒吼', sub: '大吼一聲，地面噴出岩漿', col: 0xffa030, t0: 0.85, peak: 1.5, ts: 0.9, fx: ['berserker_t4_effect_星冠熔岩震', 'berserker_t4_ult_effect_星冠火山崩'] }] },
+    { name: '極凍・冰河劈山', el: ['bolt', 'ice'], sub: '跳上天空劈下來，冰柱一路刺出去', col: 0x9ae0ff, t0: 0.55, peak: 1.6, ts: 1.1, jump: 1.8, prop: ['ice'], fx: ['berserker_t5_ult_effect_天璇滅世炎斬'] },
+    { name: '狂戰・狂斧五連', el: ['bolt', 'fire'], sub: '左右左右再一起，五斧停不下來', col: 0xff5a3a, t0: 0.5, peak: 0.9, ts: 1.3, dash: 1, fx: ['berserker_t2_effect_霧嶺迴旋斧', 'berserker_t2_ult_effect_霧嶺狂風斧'] },
+    { name: '火山・熔岩怒吼', el: ['earth', 'fire'], sub: '大吼一聲，地面噴出岩漿', col: 0xffa030, t0: 0.85, peak: 1.5, ts: 0.9, fx: ['berserker_t4_effect_星冠熔岩震', 'berserker_t4_ult_effect_星冠火山崩'] }] },
 };
 const heroOf = id => HERO_SKILL[id] || HERO_SKILL.sword;
 export const skillsOf = id => heroOf(id).list.map((s, i) => ({ ...BASE[i], name: s.name, sub: s.sub }));
@@ -175,12 +176,14 @@ function footLock(C) {
 // 放第 i 招：回傳 true＝演完（血一定扣滿 hits 次）；動作還沒載好 → false，走原本的演出
 export async function playSpecial(C, id, i, onHit, hits = 1, form = null) {
   id = HERO_SKILL[id] ? id : 'sword'; const S = HERO_SKILL[id].list[i], key = 'sp' + i, h = C.hero(), A = C.anim(); if (!h || !C.mon() || !A?.act[key]) return false;
-  let done = 0; const hit = (big, heavy = big) => { if (done >= hits) return; done++; C.hurt(big ? 1.6 : 1); onHit?.(done - 1); C.shake(heavy ? 1 : 0.55); C.stop(heavy ? 150 : 70); if (heavy) C.knock(1.4); };
+  let done = 0; const hit = (big, heavy = big) => { if (done >= hits) return; done++; C.hurt(big ? 1.6 : 1); onHit?.(done - 1); C.shake(heavy ? 1 : 0.55); C.stop(heavy ? 150 : 70); if (heavy) C.knock(1.4);
+    if (C.fx && C.mon()) { const c = C.center(C.mon()), end = done >= hits, o = { el: S.el[0], el2: S.el[1] }; C.fx.wave(c, S.col, end ? 4.6 : 2, o); if (end) { C.fx.wave(V(c.x, 0.1, 0), S.col, 5, o); C.fx.residue(c, S.el[1], S.col, 4, 2); C.cam(1.1, 2.6); } } };   // v329：最後一擊＝空中＋地面全尺寸衝擊波、地面裂紋、屬性殘留，鏡頭一推
   const HOME = C.HX, ry = h.rotation.y; h.userData.busy = true; let dim; const unlock = footLock(C);
   try {
     // ① 聚氣：擺好起手姿勢定格、腳下勇者自己的魔法陣、招式名稱大字、鏡頭特寫
     showName(S.name, S.col, true); dim = C.dim(); C.sfx('魔法', 0.9, 0.55); C.playForm(key, S); A.act[key].timeScale = 0;
     const mc = C.fxPlane('transform_t3_circle_' + id), y0 = C.center(h, 1.4); mc.position.set(h.position.x, 0.1, 0); C.scene.add(mc); let n = 0;
+    C.fx?.gather(y0, S.col, 0.6, { el: S.el[0], el2: S.el[1], size: 1.5 }); C.fx?.aura(h, S.col, 1.7, { el: S.el[0], el2: S.el[1], size: 1.2 });
     await C.tween(0.6, k => { C.cam(-1.3, 2.3 * Math.min(1, k * 3)); mc.scale.setScalar(0.2 + 4.2 * out(k)); mc.rotation.z = k * 2.4;
       if (++n % 4 === 0 && k < 0.85) { const a = Math.random() * 6.28, r = 2 + Math.random(); C.fly(C.glow(S.col, 0.35 + Math.random() * 0.3), y0.clone().add(V(Math.cos(a) * r, (Math.random() - 0.3) * 2, Math.sin(a) * r)), y0, 0.28); } });
     // ② 出手：動作播到出招瞬間；近戰的趁這段時間衝過去

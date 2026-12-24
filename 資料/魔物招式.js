@@ -51,7 +51,8 @@ const burst = (C, n, pos, size, life = 0.42) => sprite(C, n, pos, size * 0.3, li
 // 命中：勇者被打退、畫面震動、停格一下
 // v304：同時照亮勇者、噴碎石，再接一小段慢動作（col＝這招的光色）
 function strike(C, pw, shake, col = 0xfff0c0, rocks = 6) { C.hurt(C.hero, -1, pw); C.onHit(); C.shake(shake); C.hitStop(Math.round(50 * pw)); C.slowmo(Math.round(50 * pw) + 150);
-  const c = C.center(C.hero, 1.2); c.x += 0.5; c.z += 0.8; C.fl.flash(c, col, 13 * pw, 0.5, 3.6); C.fl.rocks(new C.V(C.HX + 0.3, 0.2, 0.4), rocks, 5); C.spark(c, col, 10, 8, 0.45, 0.4); }
+  const c = C.center(C.hero, 1.2); c.x += 0.5; c.z += 0.8; C.fl.flash(c, col, 13 * pw, 0.5, 3.6); C.fl.rocks(new C.V(C.HX + 0.3, 0.2, 0.4), rocks, 5); C.spark(c, col, 10, 8, 0.45, 0.4);
+  if (C.fx) { const r = (C.boss ? 3.5 : 1.9) + Math.max(0, pw - 1.4) * (C.boss ? 1 : 1.3), el = C.fx.ctx?.el; C.fx.wave(c, col, r, { el }); C.fx.wave(new C.V(C.HX + 0.2, 0.1, 0), col, r * 0.95, { el }); if (!C.boss) C.fx.residue(c, el || 'star', C.fx.ctx?.col ?? col, 3, 0.9); } }   // v329：命中點一圈、地面一圈＋屬性殘留；首領用全尺寸
 const NOFL = { flash() {}, charge() {}, slash() {}, rocks() {} };   // 還沒接光影的地圖
 
 const SK = {

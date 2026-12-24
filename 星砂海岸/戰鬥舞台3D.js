@@ -7,6 +7,8 @@ import { formTier } from '../資料/勇者能力.js';   // 目前穿第幾階形
 import { GLTFLoader } from '../模型/three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from '../模型/three/examples/jsm/libs/meshopt_decoder.module.js';
 import { create as makeFL } from '../資料/戰鬥光影.js';   // v304 招式打光、光暈、火花、碎石、刀光
+import { create as makeFXH, weaponTrail, elOf, HERO_EL, HERO_COL } from '../資料/華麗特效.js';   // v329 衝擊波、光彈、劍氣、聚氣、殘留、武器拖尾
+import { HERO_SKILL } from '../資料/勇者必殺.js';
 import * as MSK from '../資料/魔物招式.js';   // v301 魔物專屬招式（Kling 特效圖）
 
 const FL = -Math.PI / 2 + 0.45, FR = Math.PI / 2 + 0.45, TX = -Math.PI + 0.45;   // 原圖頭朝左＝FL、朝右＝FR（轉成面向勇者、略朝鏡頭）
@@ -138,7 +140,7 @@ function playForm(key, S) {   // 播形態動作（act.form／act.formUlt），�
   a.reset(); a.time = S.t0 || 0; a.timeScale = S.ts || 1; a.fadeIn(0.08).play(); if (A.cur && A.cur !== key) A.act[A.cur]?.fadeOut(0.08); A.cur = key;
   return Math.max(0, (S.peak - (S.t0 || 0)) / (S.ts || 1) * 1000);
 }
-function screenFlash(col = '#fff', ms = 380) { const d = document.createElement('div'), r = cv.getBoundingClientRect();
+function screenFlash(col = 'rgba(255,255,255,.25)', ms = 380) { col = col.replace(/([\d.]+)\)$/, (_, a) => Math.min(+a, 0.26) + ')'); const d = document.createElement('div'), r = cv.getBoundingClientRect();
   d.style.cssText = `position:fixed;pointer-events:none;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;background:${col};opacity:.85;transition:opacity ${ms}ms ease-out;z-index:5`;
   cv.after(d); requestAnimationFrame(() => requestAnimationFrame(() => d.style.opacity = '0')); setTimeout(() => d.remove(), ms + 60); }
 const spreadHits = (n, hits) => { const s = new Set(); for (let k = 0; k < hits; k++) s.add(Math.min(n - 1, Math.floor((k + 1) * n / hits) - 1)); return s; };   // n 下視覺裡挑 hits 下真的扣血
@@ -348,7 +350,7 @@ function init() {
   const sun = new THREE.DirectionalLight(0xfff0d8, 2.2); sun.position.set(-6, 12, 8); sun.castShadow = true;
   sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -10, right: 10, top: 10, bottom: -10 }); scene.add(sun);
   const rim = new THREE.PointLight(0x9ad8ff, 30, 30); rim.position.set(0, 6, -6); scene.add(rim);
-  { const V = (x, y, z) => new THREE.Vector3(x, y, z); FXL = makeFL({ THREE, scene, rim, glow: GLOW, lite: !!window.__LITE, crystals: [{ p: V(13, 3, -7.7), s: 3.4, c: 0xffe0a0 }, { p: V(11.5, 1, -3.6), s: 2.6, c: 0xff8ab0 }, { p: V(-8.6, 0.8, -6.1), s: 2.2, c: 0xff9ac0 }] }); }
+  { const V = (x, y, z) => new THREE.Vector3(x, y, z); FXH = makeFXH({ THREE, scene, lite: !!window.__LITE }); WTR = weaponTrail({ THREE, scene, lite: !!window.__LITE }); FXL = makeFL({ THREE, scene, rim, glow: GLOW, lite: !!window.__LITE, crystals: [{ p: V(13, 3, -7.7), s: 3.4, c: 0xffe0a0 }, { p: V(11.5, 1, -3.6), s: 2.6, c: 0xff8ab0 }, { p: V(-8.6, 0.8, -6.1), s: 2.2, c: 0xff9ac0 }] }); FXL.slash = FXH.slash; }
   // 圓形草地舞台＋外圈發光星石
   const ground = new THREE.Mesh(new THREE.CircleGeometry(16, 64), new THREE.MeshLambertMaterial({ map: grassTex() }));
   ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
@@ -389,7 +391,7 @@ function waveMesh(depth = 7) {
   for (let i = 0; i < p.count; i++) { const y = p.getY(i) / 3.9; q.copy(A).lerp(B, Math.min(1, y * 1.5)); if (y > 0.72) q.lerp(D, (y - 0.72) / 0.28); c.push(q.r, q.g, q.b); } g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3));
   return new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, emissive: 0x1a5a80, emissiveIntensity: 0.5, transparent: true, opacity: 0.92, side: THREE.DoubleSide, fog: false })); }
 function aimRing(x, col, life, r = 1.5) {   // 地上的預告圈：越縮越小，縮到底水柱就噴出來
-  const m = new THREE.Mesh(new THREE.RingGeometry(0.86, 1, 40), new THREE.MeshBasicMaterial({ color: col, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); m.rotation.x = -Math.PI / 2; m.position.set(x, 0.09, 0); scene.add(m);
+  const m = FXH.hoop(col, 0.9); m.rotation.x = -Math.PI / 2; m.position.set(x, 0.09, 0); scene.add(m);
   FX.push({ o: m, life, max: life, upd: k => { m.scale.setScalar(r * (1.7 - k)); m.material.opacity = 0.4 + 0.6 * k; }, end: () => { m.geometry.dispose(); m.material.dispose(); } }); }
 function bossArena() {
   // v319 星砂海岸：海皇礁——海中央的圓形礁石台，四周都是海；海水會跟著階段漲上來，最後一階段天黑、滿月升起（Tripo 海皇座、珊瑚、海燈由 戰鬥場景.js 放）
@@ -467,7 +469,7 @@ const loadChar = f => charCache[f] ||= new Promise((ok, no) => loader.load(`../�
 // v289：魔物 Tripo 骨架動作（預設動作名 → 待機／走路／攻擊／受擊／倒下）；沒有的動作照舊用程式演
 const CLIPK = [['idle', /idle/], ['walk', /walk|march/], ['attack', /box|slash|punch|attack/], ['hit', /hit|hurt/], ['die', /fall|defeat|die/]];
 const mskCtx = (onHit, onName) => ({ THREE, scene, FX, hero, mon, HX, onHit, onName, center, tween, wait, spark, flashRing, hopX, contactX, dashFX, hurt, hitStop, monClip, sfx, shake: v => { shake = Math.max(shake, v); },
-  fl: FXL, day: !isBoss, slowmo, cam: (z, x = 0) => { zoomAim = z * 1.4; camAim = x; }, ex: { geyser, waveMesh } });   // 魔物招式.js 用的工具
+  fl: FXL, fx: FXH, boss: isBoss, day: !isBoss, slowmo, cam: (z, x = 0) => { zoomAim = z * 1.4; camAim = x; }, ex: { geyser, waveMesh } });   // 魔物招式.js 用的工具
 function inPlace(c) { if (c.userData?.inp) return; (c.userData ||= {}).inp = 1; for (const t of c.tracks) { if (!/Hip\.position$/.test(t.name)) continue; const v = t.values.slice(), T0 = t.times[0], D = t.times[t.times.length - 1] - T0 || 1, n = v.length - 3;
   const d = [0, 1, 2].map(i => v[n + i] - v[i]); for (let k = 0; k < t.times.length; k++) for (let i = 0; i < 3; i++) v[k * 3 + i] -= d[i] * (t.times[k] - T0) / D; t.values = v; } }
 function monClips(cl) { const o = {}; for (const c of cl || []) for (const [k, re] of CLIPK) if (!o[k] && re.test(c.name)) { o[k] = c; break; } if (!o.walk && !o.idle && cl?.[0]) o.walk = cl[0]; return o; }
@@ -475,7 +477,7 @@ function monClip(k) { const U = mon?.userData, a = U?.acts?.[k]; if (!a || U.one
 const clone = gl => gl;   // 同一時間只有一場戰鬥，直接重複使用同一份模型
 
 // 6 位勇者各自的 3 招必殺（2026-12-24）：演出都在 資料/勇者必殺.js，這裡只把舞台的工具交過去
-const SP = { attachClip, loadChar: f => loadChar(f), fxSprite, fxPlane, get scene() { return scene; }, get FX() { return FX; }, tween, wait: ms => wait(ms), fly, spark, ring: flashRing, flash: screenFlash, center: (o, u) => center(o, u), monFront, glow: glowBall, sfx, play, playForm,
+const SP = { get fx() { return FXH; }, attachClip, loadChar: f => loadChar(f), fxSprite, fxPlane, get scene() { return scene; }, get FX() { return FX; }, tween, wait: ms => wait(ms), fly, spark, ring: flashRing, flash: screenFlash, center: (o, u) => center(o, u), monFront, glow: glowBall, sfx, play, playForm,
   hero: () => hero, mon: () => mon, anim: () => heroAnim, get HX() { return HX; }, dash: d => dashFX(hero, d), hurt: p => hurt(mon, 1, p), stop: ms => hitStop(ms), knock: d => knock(d, 0.3), burn: () => STAGE.burn(), ult: () => sfx('必殺'),
   shake: v => { shake = Math.max(shake, v); }, cam: (aim, push) => { camAim = aim; if (push != null) camPush = push; },
   dim() { const d = document.createElement('div'), r = cv.getBoundingClientRect(); d.style.cssText = `position:fixed;pointer-events:none;opacity:0;transition:opacity .3s;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;background:radial-gradient(ellipse at 30% 55%,transparent 25%,rgba(4,6,24,.72) 75%)`;
@@ -611,25 +613,13 @@ function cutPlate(gl, cutX) {
 }
 // ── 特效 ──
 function spark(pos, col, n, spd, sz, life) { FXL?.spark(pos, col, n, spd, sz, life); }   // v304：全部火花合成 1 次繪製（舊版每顆 1 次）
-function flashRing(pos, col, r = 3) {
-  const m = new THREE.Mesh(new THREE.RingGeometry(0.36, 0.45, 48), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));   // 細細一圈衝擊波，不再是一整團光球蓋住角色
-  m.position.copy(pos); m.lookAt(cam.position); scene.add(m); FX.push({ o: m, life: 0.4, max: 0.4, upd: k => { m.scale.setScalar(1 + k * r * 3); m.material.opacity = 0.8 * (1 - k) ** 1.5; } });
-}
+function flashRing(pos, col, r = 3) { FXH?.wave(pos, col, r); }   // v329：有能量紋理的衝擊波，全部合成 1 次繪製（舊版是一圈單色細線，每圈 1 次）
 // 從 a 飛到 b 的物體；到達時 onHit
 function fly(obj, a, b, dur, onHit, arc = 0, spin = 0) {
-  obj.position.copy(a); scene.add(obj);
+  obj.position.copy(a); scene.add(obj); FXH.follow(obj, obj.userData.trail ?? obj.material?.color?.getHex?.() ?? 0xffffff);
   return new Promise(res => FX.push({ o: obj, life: dur, max: dur, path: { a: a.clone(), b: b.clone(), arc }, spin, trail: obj.userData.trail, end: () => { onHit?.(); res(); } }));
 }
-function glowBall(col, s = 1.2) { const s1 = new THREE.Sprite(new THREE.SpriteMaterial({ map: GLOW, color: col, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); s1.scale.setScalar(s); s1.userData.trail = col; return s1; }
-function crescent(col, r = 1.6) {   // 劍氣：新月形
-  const m = new THREE.Mesh(new THREE.TorusGeometry(r, 0.16, 8, 40, Math.PI * 0.9), new THREE.MeshBasicMaterial({ color: col, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
-  m.rotation.z = -Math.PI * 0.45; const g = new THREE.Group(); g.add(m);
-  const halo = glowBall(col, r * 2.2); halo.material.opacity = 0.45; g.add(halo); g.userData.trail = col; return g;
-}
-function blade(col) {
-  const m = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.12, 0.12), new THREE.MeshBasicMaterial({ color: col, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
-  const g = new THREE.Group(); g.add(m); const h = glowBall(col, 1.1); g.add(h); g.userData.trail = col; return g;
-}
+function glowBall(col, s = 1.2) { return FXH.ball(col, s); } function crescent(col, r = 1.6) { return FXH.moon(col, r); } function blade(col) { return FXH.blade(col); }   // v329：核心＋外焰＋拖尾的光彈、有紋理的劍氣和光刃
 
 // 受擊：白閃＋後退
 // ── 戰鬥音效（2026-12-22，ElevenLabs 生成）：跑步、拔劍、揮劍、命中、放箭、施法、受擊、必殺 ──
@@ -657,7 +647,7 @@ function sfxStop(h, fade = 0.12) { if (!h) return; try { h.g.gain.setTargetAtTim
 function hurt(target, dir, power = 1) {   // power：1 一般、1.6 重擊（撲擊、飛撲）
   const mats = target === hero ? [] : target.userData.mats || [];
   if (target === hero) sfx('受擊', Math.min(1.3, power)); else { sfx('命中', power); const c = center(target, 1.2); c.z += 0.8; FXL?.flash(c, 0xfff0c0, 16 * power, 0.28, 2.6); FXL?.rocks(c.setY(0.3), Math.round(4 * power), 4); }
-  mats.forEach(m => m.color?.setRGB(4, 4, 4)); setTimeout(() => mats.forEach(m => m.color?.setRGB(1, 1, 1)), 110);
+  mats.forEach(m => m.color?.setRGB(1.9, 1.8, 1.6)); setTimeout(() => mats.forEach(m => m.color?.setRGB(1, 1, 1)), 110);
   if (target === hero) {
     // 真正的受擊動作（2026-12-22 Tripo hit_to_body_01，6 位勇者共用）：被打中縮身→回彈→站穩，播完回待機；施法、攻擊中不打斷
     { const A = heroAnim, ha = A?.act.hurt; if (ha && !hero.userData.busy && A.cur !== 'cast') {
@@ -674,8 +664,7 @@ function hurt(target, dir, power = 1) {   // power：1 一般、1.6 重擊（撲
     hero.traverse(o => { if (o.isMesh && o.material.emissive) { o.material.emissive.setRGB(0.32, 0.04, 0.04); setTimeout(() => o.material.emissive.setRGB(0, 0, 0), 120); } });
     // 命中點：白色衝擊星＋碎光
     const at = center(hero, 1.0).add(new THREE.Vector3(0.45, 0, 0.5));
-    const st = new THREE.Sprite(new THREE.SpriteMaterial({ map: GLOW, color: 0xffffff, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
-    st.position.copy(at); scene.add(st); FX.push({ o: st, life: 0.22, max: 0.22, upd: k => { st.scale.setScalar(0.35 + k * 1.5 * power); st.material.opacity = 0.8 * (1 - k); } });
+    FXH.flare(at, 0xffffff, 1.7 * power);
     spark(at, 0xffffff, Math.round(10 * power), 6, 0.5, 0.35);
     hitStop(Math.round(55 * power));
   } else if (target === mon && !mon.userData.busy) { monClip('hit');   // 魔物受擊：被打得往後一退、身體一扁，再彈回原位
@@ -700,11 +689,9 @@ function rootSpike(pos, hgt, col, bend = false) {
   spark(pos.clone().setY(0.1), 0x8a6a3a, 5, 2.5, 0.4, 0.4);
   FX.push({ o: m, life: 1.1, max: 1.1, upd: k => { m.scale.y = k < 0.2 ? k / 0.2 : k > 0.75 ? Math.max(0.01, (1 - k) / 0.25) : 1; } });
 }
-function leafMesh() { const m = new THREE.Mesh(new THREE.PlaneGeometry(0.4, 0.11), new THREE.MeshBasicMaterial({ color: [0xffffff, 0xd8f8ff, 0x8ae0ff, 0x5ab8f0][Math.random() * 4 | 0], side: THREE.DoubleSide, transparent: true })); return m; }   // 風鳴山谷：葉子換成嵐羽（白藍色羽毛）
-function leafBurst(pos, n = 30, spd = 6) { for (let i = 0; i < n; i++) { const m = leafMesh(); m.position.copy(pos); scene.add(m);
-  FX.push({ o: m, v: new THREE.Vector3((Math.random() - 0.5) * spd, Math.random() * spd * 0.6, (Math.random() - 0.5) * spd * 0.5), g: -3, life: 1.2, max: 1.2, upd: k => { m.rotation.x += 0.2; m.rotation.y += 0.15; } }); } }
+function leafBurst(pos, n = 30, spd = 6) { FXH.burst(pos, [0xffffff, 0xd8f8ff, 0x8ae0ff, 0x5ab8f0], n, spd, 'feather'); }   // v329：併進共用批次（舊版每片 1 次繪製，一把 40～60 次）
 
-let FXL = null, zoom = 0, zoomAim = 0, slowT = 0;   // v304：光影工具、招式鏡頭（正＝拉近、負＝拉遠）
+let FXL = null, FXH = null, WTR = null, zoom = 0, zoomAim = 0, slowT = 0;   // v304：光影工具、招式鏡頭（正＝拉近、負＝拉遠）
 const slowmo = (ms, v = 0.3) => { slow = v; clearTimeout(slowT); slowT = setTimeout(() => { slow = 1; }, ms); };   // 命中後極短的慢動作
 let slow = 1; let freezeUntil = 0; const hitStop = ms => { freezeUntil = performance.now() + ms; };   // 命中瞬間停格，打擊感
 // ── 第二階段速度感（2026-12-22）──
@@ -726,19 +713,7 @@ function knock(dist = 1, tilt = 0.25) { if (!mon || mon.userData.busy) return; c
     end: () => { m.userData.knock--; m.rotation.z = 0; if (!m.userData.busy) m.position.x = hx; } }); }
 function tween(dur, upd) { return new Promise(res => FX.push({ o: null, life: dur, max: dur, upd, end: res })); }
 // 衝刺特效：身後速度線、腳下揚塵、身體殘影
-function dashFX(o, dir = 1) {
-  const x = o.position.x;
-  for (let i = 0; i < 2; i++) { const L = 1.2 + Math.random() * 1.6;
-    const ln = new THREE.Mesh(new THREE.BoxGeometry(L, 0.035, 0.035), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false }));
-    ln.position.set(x - dir * (0.6 + L / 2), 0.3 + Math.random() * 2.1, (Math.random() - 0.5) * 1.6); scene.add(ln);
-    FX.push({ o: ln, v: new THREE.Vector3(-dir * 9, 0, 0), life: 0.22, max: 0.22 }); }
-  const d = new THREE.Sprite(new THREE.SpriteMaterial({ map: GLOW, color: 0xb8a77e, transparent: true, opacity: 0.55, depthWrite: false }));
-  d.position.set(x - dir * 0.3, 0.25, (Math.random() - 0.5) * 0.6); d.scale.setScalar(0.7 + Math.random() * 0.5); scene.add(d);
-  FX.push({ o: d, v: new THREE.Vector3(-dir * (1 + Math.random() * 2), 0.8 + Math.random(), (Math.random() - 0.5) * 1.5), life: 0.45, max: 0.45, grow: 0.25 });
-  const gh = new THREE.Sprite(new THREE.SpriteMaterial({ map: GLOW, color: 0x4a90c8, transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, depthWrite: false }));
-  gh.position.set(x - dir * 1.1, 1.3, -0.3); gh.scale.set(1.6, 2.4, 1); scene.add(gh);
-  FX.push({ o: gh, life: 0.18, max: 0.18, upd: k => { gh.material.opacity = 0.22 * (1 - k); gh.scale.x = 2.2 + k * 1.5; } });
-}
+function dashFX(o, dir = 1) { FXH.dash(o.position.x, dir, FXH.ctx?.col); }   // v329：帶紋理的速度線＋揚塵（舊版每次 4 個物件）
 function moveX(obj, to, dur) { const from = obj.position.x; return new Promise(res => FX.push({ o: null, life: dur, max: dur, upd: k => { obj.position.x = from + (to - from) * (1 - (1 - k) ** 2); }, end: res })); }
 // 魔物身體最靠近勇者那一側的 X（各隻體型不同，量實際模型）
 function monFront() { if (!mon) return MX - 2; const sx = mon.scale.x; mon.scale.setScalar(1); mon.updateMatrixWorld(true);
@@ -779,21 +754,21 @@ function loop() {
   cam.lookAt(camX * 0.8, 1.9 + camHold * 0.1, 0); { const f = dt * 60; shake *= Math.pow(0.86, f); camPush *= Math.pow(0.96, f); }   // 依時間衰減
   if (camOv) { camOv.k = Math.min(1, (camOv.k || 0) + dt * camOv.spd); const e = camOv.k * camOv.k * (3 - 2 * camOv.k);   // 首領對峙等特寫鏡頭
     cam.position.lerp(camOv.pos, e); cam.position.x += (Math.random() - 0.5) * shake; cam.position.y += (Math.random() - 0.5) * shake; cam.lookAt(camOv.look); }
-  FXL.tick(dt, cam); R.render(scene, cam);
+  WTR.tick(dt); FXL.tick(dt, cam); FXH.tick(dt, cam); R.render(scene, cam);
 }
 
 // ── 對外 API ──
 const STAGE = {
   async open(type, opt = {}) {
     if (!R) init(); R.setPixelRatio(Math.min(window.__AQ?.pr ?? 1.25, 1.25)); size(); FX.forEach(f => f.o?.parent?.remove(f.o)); FX.length = 0; camX = camAim = 0; camHold = camHoldT = 0;   // 跟草原的自動畫質同步
-    isBoss = !!opt.boss; phaseN = 1; camOv = null; shake = 0; zoom = zoomAim = 0; clearTimeout(slowT); slow = 1; FXL.reset(isBoss); MSK.preload(type, THREE, R);
+    isBoss = !!opt.boss; phaseN = 1; camOv = null; shake = 0; zoom = zoomAim = 0; clearTimeout(slowT); slow = 1; FXL.reset(isBoss); FXH.reset(!isBoss); WTR.reset(); MSK.preload(type, THREE, R);
     if (isBoss) BOSSSET ||= bossArena();
     NORMALS?.forEach(o => { o.visible = !isBoss; }); if (BOSSSET) BOSSSET.visible = isBoss;
     scene.background = isBoss ? BOSSSET.userData.bg : bgNormal; scene.fog.color.set(isBoss ? 0x3a7a98 : 0x9ad4ea);
     if (bossAura) { scene.remove(bossAura); bossAura = null; }
     if (hero) scene.remove(hero); if (mon) scene.remove(mon);
     const [h, m] = await Promise.all([makeHero().catch(e => { console.warn('3D 勇者載入失敗', e); return new THREE.Group(); }), makeMon(type).catch(() => new THREE.Group())]);
-    hero = h; mon = m; hero.position.set(HX, 0, 0); mon.position.set(MX + 4, 0, 0); scene.add(hero, mon);
+    hero = h; mon = m; hero.position.set(HX, 0, 0); mon.position.set(MX + 4, 0, 0); scene.add(hero, mon); WTR.bind(hero);
     hero.userData.home = HX; mon.userData.home = MX; mon.scale.setScalar(1); mon.userData.busy = false; hero.userData.busy = false;
     running = true; clock.getDelta(); loop();
     if (!isBoss) moveX(mon, MX, 0.6);   // 魔物登場（首領由 intro 演出登場）
@@ -869,14 +844,10 @@ const STAGE = {
     if (ca) { ca.reset(); ca.setLoop(THREE.LoopOnce); ca.clampWhenFinished = true; ca.time = 0.7; ca.timeScale = 1.45; ca.fadeIn(0.15).play(); if (A.cur && A.cur !== 'cast') A.act[A.cur]?.fadeOut(0.15); A.cur = 'cast'; }
     else if (A?.act.slash && A.raise != null) { const a = A.act.slash.reset(); a.time = A.raise; a.timeScale = 0; a.fadeIn(0.15).play(); if (A.cur && A.cur !== 'slash') A.act[A.cur]?.fadeOut(0.15); A.cur = 'slash'; }
     // 魔法陣：外圈、內圈、六芒星、12 顆符文點
-    const mc = new THREE.Group(), mm = () => new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, side: THREE.DoubleSide });   // depthTest 關掉：法陣才不會被草蓋住
-    mc.add(new THREE.Mesh(new THREE.RingGeometry(1.95, 2.08, 64), mm()), new THREE.Mesh(new THREE.RingGeometry(1.32, 1.4, 64), mm()));
-    for (const off of [0, Math.PI]) { const pts = [0, 1, 2, 3].map(k => new V(Math.cos(off + k * 2 * Math.PI / 3) * 1.36, Math.sin(off + k * 2 * Math.PI / 3) * 1.36, 0));
-      mc.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: col, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false }))); }
-    for (let k = 0; k < 12; k++) { const d = new THREE.Mesh(new THREE.CircleGeometry(0.07, 10), mm()), a = k / 12 * Math.PI * 2; d.position.set(Math.cos(a) * 1.68, Math.sin(a) * 1.68, 0); mc.add(d); }
+    const mc = new THREE.Group(); { const p = fxPlane('transform_t3_circle_' + (LOOK.id || 'sword'), col); p.rotation.x = 0; p.scale.setScalar(4.3); mc.add(p); }
     mc.rotation.x = -Math.PI / 2; mc.position.set(h.position.x, 0.1, 0); mc.scale.setScalar(0.01); mc.renderOrder = 5; mc.traverse(o => o.renderOrder = 5); scene.add(mc);
     const mcMats = []; mc.traverse(o => o.material && mcMats.push(o.material));
-    const col2 = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 1.2, 5, 24, 1, true), mm()); col2.material.opacity = 0; col2.material.depthTest = true; col2.position.set(h.position.x, 2.5, 0); scene.add(col2);
+    FXH.pillar(h.position.x, 0, col, 1.9, 5.5, 1.3, 0.45); FXH.gather(center(h, 1.4), col, 1, { size: 1.4 }); const col2 = new THREE.Object3D(); col2.material = { opacity: 0 };
     sfx('魔法', 0.9, 0.55); camAim = -0.5; let n = 0;
     await tween(1.1, k => {
       mc.scale.setScalar(0.95 * Math.min(1, k * 3.5) * (1 + 0.04 * Math.sin(k * 40))); mc.rotation.z = k * 4;
@@ -923,7 +894,7 @@ const STAGE = {
     shake = 1.1; for (let i = 0; i < 3; i++) flashRing(new THREE.Vector3(MX, 0.12, 0), 0x9ae8ff, 2 + i * 1.5); for (const d of [-2.4, 2.4]) geyser(MX + d, 0xd0f6ff, 0.7, 3.2, 0.7, -0.6);
     spark(new THREE.Vector3(MX, 0.2, 0), 0xe0f8ff, 40, 7, 0.8, 0.7);
     const roar = tween(0.9, k => { const e = Math.sin(Math.min(1, k * 1.4) * Math.PI); mon.scale.setScalar(1 + e * 0.12); });
-    for (let i = 0; i < 3; i++) setTimeout(() => { if (skipped) return; const r = new THREE.Mesh(new THREE.RingGeometry(0.6, 1.0, 64), new THREE.MeshBasicMaterial({ color: 0x4a90b0, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+    for (let i = 0; i < 3; i++) setTimeout(() => { if (skipped) return; const r = FXH.hoop(0x4a90b0, 1);
       r.position.copy(center(mon, 3.0)); r.lookAt(cam.position); scene.add(r); FX.push({ o: r, life: 0.7, max: 0.7, grow: 2.6 }); shake = 0.8; }, i * 220);
     leafBurst(center(mon, 3), 40, 7);
     const card = document.createElement('div'); card.className = 'boss-card'; card.innerHTML = `<small>首領</small><b>${name}</b><span>${sub}</span>`; document.body.appendChild(card);
@@ -993,12 +964,19 @@ const STAGE = {
     if (A?.act.slash && A.raise != null) { const a = A.act.slash.reset(); a.time = A.raise; a.timeScale = 0; a.fadeIn(0.12).play(); if (A.cur && A.cur !== 'slash') A.act[A.cur]?.fadeOut(0.12); A.cur = 'slash'; }
     if (LOOK.id === 'archer' && A) A.post = raiseArm(h, 'L');   // 弓手：射箭動作手舉不高，勝利時把持弓的手直直舉過頭
     const foot = new THREE.Vector3(h.position.x, 0.1, 0); flashRing(foot, 0xffe27a, 2.6); spark(center(h, 1.6), 0xffe27a, 26, 5, 0.6, 0.9); spark(foot, 0xd9c9a0, 12, 3, 0.4, 0.4); shake = 0.25;
-    const pil = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.55, 6, 24, 1, true), new THREE.MeshBasicMaterial({ color: 0xffe27a, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
-    pil.position.set(h.position.x, 3, 0); scene.add(pil); FX.push({ o: pil, life: 1.6, max: 1.6, upd: k => { pil.material.opacity = 0.22 * Math.sin(k * Math.PI); pil.scale.set(1 + k * 0.4, 1, 1 + k * 0.4); } });
+    FXH.pillar(h.position.x, 0, 0xffe27a, 1.7, 6, 1.6, 0.6); FXH.aura(h, 0xffd860, 1.6, { el: 'holy' });
     for (let i = 0; i < 6; i++) setTimeout(() => running && hero && spark(center(hero, 2.2), i % 2 ? 0xffe27a : 0xffffff, 5, 2.5, 0.5, 0.6), 250 + i * 180);   // 勝利特寫：鏡頭推近勇者，勇者在畫面左三分之一（結算卡在中間）
   },
   async heroDown() { FX.push({ o: null, life: 0.6, max: 0.6, upd: k => { hero.rotation.z = -k * 0.4; } }); await wait(700); hero.rotation.z = 0; }
 };
+// v329：每一招開始前定好「這一招的屬性和顏色」，招式裡的衝擊波、光彈、速度線都跟著它；同時身上聚氣發光、武器拖尾。等級：一般 < 形態 < 必殺 < 首領
+{ const monEl = c => { const e = elOf(c, 'earth'); return e === 'ice' ? 'water' : e; };
+  const cast = (k, pre) => { const f = STAGE[k]; STAGE[k] = async function (...a) { try { pre(...a); } catch (e) { console.warn('特效', e); } try { return await f.apply(STAGE, a); } finally { FXH.ctx = null; WTR.stop(); } }; };
+  cast('slash', () => { const id = LOOK.id || 'sword', F = FS?.skill, col = F?.col ?? HERO_COL[id] ?? 0xffd860, el = HERO_EL[id] || 'holy'; FXH.ctx = { el, el2: F ? elOf(col, el) : el, col: F ? new THREE.Color(col).lerp(new THREE.Color(HERO_COL[id] ?? col), 0.45).getHex() : col, cap: F ? 3.1 : 2.4, res: !!F };
+    FXH.gather(center(hero, 1.3), col, 0.32, { size: F ? 1 : 0.8 }); FXH.aura(hero, col, F ? 0.9 : 0.6, { a: F ? 0.9 : 0.65, size: F ? 1.05 : 0.9 }); if (!LOOK.ranged) WTR.start(col, el, F ? 1.7 : 1.4); });
+  cast('skill', i => { const id = LOOK.id || 'sword', X = (HERO_SKILL[id] || HERO_SKILL.sword).list[i]; FXH.ctx = { el: X.el[0], el2: X.el[1], col: X.col }; if (!LOOK.ranged) WTR.start(X.col, X.el[0], 2.1); });
+  const mc = big => () => { const T = mon.userData.T || {}, col = T.col ?? 0xffb060, el = monEl(col); FXH.ctx = { el, el2: el, col }; FXH.aura(mon, col, big ? 1.4 : 0.8, { h: (T.h || 2.4) * (big ? 1.1 : 1), a: big ? 1 : 0.7, size: big ? 1.15 : 1 }); FXH.gather(center(mon, (T.h || 2.4) * 0.55), col, big ? 0.7 : 0.4, { size: big ? 1.5 : 0.9 }); };
+  cast('monAttack', mc(false)); cast('bossAttack', mc(true)); }
 window.STAGE3D = STAGE;
 export default STAGE;
 window.__BT = { get R() { return R; }, get hero() { return hero; }, get mon() { return mon; }, get cam() { return cam; }, get anim() { return heroAnim; }, play };   // 除錯用
