@@ -507,7 +507,7 @@ function sign(x, z, name, lines, face = 0) {
 sign(5, 6, '📜 路標', ['↑ 北：古代石環、晨曦瀑布', '← 西：古樹之丘、晨光花海', '→ 東：晨星湖', '↓ 南：回星落鎮']);
 sign(-9, -48, '📜 石環的刻字', ['「星光在石環中央歇息。」', '「能偷偷靠近魔物的人，就能先出手。」']);
 sign(18, -60, '📜 瀑布邊的木牌', ['「瀑布的水聲後面，', '好像有星星在唱歌……」']);
-sign(-88, -50, '📜 風之坡道', ['往上走就是星辰高原。', '守護者在晨星祭壇等著勇者。']); setTimeout(() => import('../資料/草原地標.js').then(m => m.default({ THREE, scene, H, LM, SIGNS, STONE_MESH, MILL, nearFade })).catch(e => console.warn('草原地標', e)), 1500);
+sign(-88, -50, '📜 風之坡道', ['往上走就是星辰高原。', '守護者在晨星祭壇等著勇者。']); setTimeout(() => import('../資料/草原地標.js').then(m => m.default({ THREE, scene, H, LM, SIGNS, STONE_MESH, MILL, nearFade })).catch(e => console.warn('草原地標', e)), 1500); setTimeout(() => import('../資料/野外山壁.js').then(m => m.default({ scene, H, W, nearFade, SKYC, seed: 1, tint: 0xfff0e0, excl: [[0, -101, 9], [ALTAR.x, ALTAR.z, 14]], far: { R: 245, h: 150, y: -4, fog: false, mix: 0.4, at: [[-1.9, 0], [-1.25, 1], [-0.4, 0]] } })).catch(e => console.warn('野外山壁', e)), 2500);
 
 // ════════ 會說話的 NPC＋小任務 ════════
 const NPCS = [];

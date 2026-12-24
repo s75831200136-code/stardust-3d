@@ -533,7 +533,7 @@ sign(4, -15, '📜 分岔路的木牌', ['← 西：裂晶石林（水晶會回�
 sign(88, -66, '📜 森林入口', ['歡迎來到迷霧森林！', '霧濃的時候，魔物會突然從霧裡衝出來。', '走路慢慢靠近，就能從背後偷襲。']);
 sign(-54, 2, '📜 西坡道', ['往上走就是「迷霧深處」。', '高處有幻音翼龍盤旋，小心！']);
 sign(VIEW.x - 2, VIEW.z + 2, '📜 懸崖邊的刻字', ['「從這裡往東北看——', '霧散的時候，看得到很遠很遠的星落遺跡。」', '（那是小四要去的地方）']);
-sign(-48, 66, '📜 焦黑的木牌', ['前面就是獅王巢穴。', '先在泉水邊休息一下吧。']); setTimeout(() => import('../資料/森林地標.js').then(m => m.default({ THREE, scene, H, LM, SIGNS, SAVE, CRYS_ALL, NUM_CRYS, CRYS_MAT, SHROOMS, LAMPS, FRAG, nearFade })).catch(e => console.warn('森林地標', e)), 1500);
+sign(-48, 66, '📜 焦黑的木牌', ['前面就是獅王巢穴。', '先在泉水邊休息一下吧。']); setTimeout(() => import('../資料/森林地標.js').then(m => m.default({ THREE, scene, H, LM, SIGNS, SAVE, CRYS_ALL, NUM_CRYS, CRYS_MAT, SHROOMS, LAMPS, FRAG, nearFade })).catch(e => console.warn('森林地標', e)), 1500); setTimeout(() => import('../資料/野外山壁.js').then(m => m.default({ scene, H, W, nearFade, SKYC, seed: 2, tint: 0xd8e0d0, excl: [[EXIT.x, EXIT.z, 9]], far: { R: 200, h: 130, y: -6, fog: false, mix: 0.6, at: [[-1.6, 1], [2.6, 0]] } })).catch(e => console.warn('野外山壁', e)), 2500);
 
 // ════════ 會說話的 NPC＋小任務 ════════
 const NPCS = [];
