@@ -1030,7 +1030,7 @@ function doAct() {
     const C = n.o; if (C.open) return; if (C.locked) { toast('🔒 上鎖了……好像要鑰匙'); return; }
     C.open = true; HERO.opened++; C.glow.intensity = 0; C.lid.rotation.x = -1.1; HERO.gold += C.reward.gold; if (C.reward.item) HERO.items.push(C.reward.item); if (C.reward.pot) addPot(...C.reward.pot); if (C.reward.mats) import('../資料/材料掉落.js').then(D => D.addToBag(C.reward.mats)).catch(() => {}); saveValley();
     toast(`${C.kind === 'hidden' ? '🌟 隱藏寶箱！' : ''}獲得 ${C.reward.text}`); hud(); return; }
-  if (n.kind === 'frag') { if (HERO.frag) return; HERO.frag = 1; FRAG.visible = false; FRAG.userData.light.intensity = 0; saveValley(); hud(); flash(`✨ 獲得星紋碎片！（${fragTotal()}/12）`, '#9af4ff'); return; }
+  if (n.kind === 'frag') { if (HERO.frag) return; HERO.frag = 1; FRAG.visible = false; FRAG.userData.light.intensity = 0; saveValley(); hud(); flash(`✨ 獲得星紋碎片！（${fragTotal()}/7）`, '#9af4ff'); return; }
   if (n.kind === 'gate') { saveValley(); import('../資料/過場.js').then(m => m.go('../星落鎮格局/?from=west', 'town')).catch(() => location.href = '../星落鎮格局/?from=west'); return; } if (n.kind === 'gate2') { saveValley(); import('../資料/過場.js').then(m => m.go('../星落遺跡/', 'ruins')).catch(() => location.href = '../星落遺跡/'); return; }
 }
 function toast(t) { t = String(t); toastEl.textContent = t; toastEl.style.fontSize = t.length > 26 ? '22px' : ''; toastEl.style.opacity = 1; clearTimeout(toast.h); toast.h = setTimeout(() => toastEl.style.opacity = 0, Math.min(8000, Math.max(1900, t.length * 110))); }

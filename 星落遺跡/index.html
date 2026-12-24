@@ -507,7 +507,7 @@ sign(CRACK.x + 10, CRACK.z + 4, '📜 刻在石頭上的字', ['「書庫的門�
 
 // ════════ 會說話的 NPC＋小任務（第三批再放 NPC） ════════
 const NPCS = [];
-const Q = {};   // 任務狀態（第三批補）
+const Q = { slab: 'none', slabs: 0, obs: 'none', obsR: 0, water: 'none', gates: 0, gate: false, runes: [0, 3, 1, 2] };   // 任務狀態（內容在 r8 支線段）
 function npc(x, z, color, name, talk, face = 0, hat = null) {
   const y = H(x, z), g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = face;
   g.add(villager({ color, name, hat }));
@@ -516,6 +516,27 @@ function npc(x, z, color, name, talk, face = 0, hat = null) {
   const lb = label(name, x, y + 3.6, z, '#ffffff', 0.72), mark = label('❗', x, y + 4.5, z, '#ffe27a', 0.8);
   const n = { g, x, z, name, talk, lb, mark }; NPCS.push(n); return n;
 }
+
+// 三位村民（v302）：對話用到的函式都在後面的支線段，講話時才會呼叫
+const SHIYAN = npc(MARKET.x + 0.5, MARKET.z - 1, 0xa8845a, '考古學者・石硯', () => {
+  const n = bits3(Q.slabs);
+  if (Q.slab === 'none') { Q.slab = 'on'; saveValley(); return ['你好！我是石硯，專門研究古代留下來的東西。', '這座古城住過「觀星族」，他們把祕密刻在一塊石板上，可是石板碎成 3 塊了……', '一塊在西邊的水道迴廊，一塊在東北的石像花園，一塊在湖邊的石道旁。', n ? `咦？你已經撿到 ${n} 塊了！好厲害！` : '幫我找回來好嗎？我想知道上面寫了什麼！']; }
+  if (Q.slab === 'on' && n < 3) return [`石板碎片找到 ${n}/3 塊了。`, '還沒找到的在：' + SLABS.filter(s => !(Q.slabs & s.bit)).map(s => s.where).join('、') + '。會浮在半空中慢慢轉喔！'];
+  if (Q.slab === 'on') { Q.slab = 'done'; SLAB_CHEST.locked = false; saveValley(); chord([523, 784, 1047]); return ['3 塊都到齊了！我來拼拼看……喀、喀、好了！', '上面寫著：「星落之夜：<b>星在北天，月升東方，山在南方，日沒西方。</b>」', '這一定是西北邊「星門殘柱」的祕密！那裡有四根可以轉動的符文石柱。', '（市集的寶箱解鎖了！送給你當謝禮）']; }
+  return Q.gate ? ['你解開星門了！幾百年來第一次有人做到！', '我要把你的名字寫進研究報告裡。'] : ['石板上寫著：「星在北天，月升東方，山在南方，日沒西方。」', '去西北邊的星門殘柱試試看吧！'];
+}, 0, 0xc8a870);
+const XINGYAO = npc(LKT.x - 2.8, LKT.z - 2.2, 0x3a4a9a, '天文學者・星瑤', () => {
+  if (Q.obs === 'none') { Q.obs = 'on'; Q.obsR = 0; saveValley(); return ['嗨！我是星瑤，每天晚上都在這裡看星星。', '我要記錄今天的星星，可是數字好多，算得頭昏昏的……', '幫我算 3 題好不好？答案寫在地上的星盤磚上，走過去選！', ...R8.ask()]; }
+  if (Q.obs === 'on' && (Q.obsR | 0) < 3) { const c = R8.cur(); return c ? [`第 ${(Q.obsR | 0) + 1} 題：${c.q}`, '答案在星盤磚上，走過去選一塊！'] : R8.ask(); }
+  if (Q.obs === 'on') { Q.obs = 'done'; OBS_CHEST.locked = false; saveValley(); chord([523, 784, 1047]); return ['全部答對！今天的星星都記好了！', '（觀星台下的寶箱解鎖了！）', '告訴你一個祕密：最近落星石的光一閃一閃的，好像在跟神殿頂上的東西說話……']; }
+  return ['今天的星星好清楚！你看，那顆最亮的在對你眨眼睛。', '星星其實一直都在天上，只是白天太陽太亮，我們看不到。'];
+}, 0);
+const AQU = npc(AQD.x + 9, AQD.z0 - 3, 0x3a9a9a, '水道工匠・阿渠', () => {
+  if (Q.water === 'none') { Q.water = 'on'; Q.gates = 0; gateShow(); saveValley(); return ['唷！我是阿渠，專門修水道的。', '這條水道的水從<b>北邊的高處</b>，一路流到南邊的噴泉。', '可是 3 個水閘都關著，噴泉乾掉好久了。', '幫我打開它們！記得照<b>從上游到下游</b>的順序，順序錯了水會倒流喔！']; }
+  if (Q.water === 'on') return [`打開 ${Q.gates}/3 個水閘了。`, '上游就是水先流過的地方。水從北邊來，想想看哪一個最先？'];
+  if (Q.water === 'ready') { Q.water = 'done'; WATER_CHEST.locked = false; gateShow(); saveValley(); chord([523, 784, 1047]); return ['哇！噴泉又有水了！嘩啦嘩啦真好聽！', '上游、下游你分得好清楚，要不要來當水道工匠？', '（噴泉旁邊的寶箱解鎖了！）']; }
+  return ['水往低處流，所以古代人把水道蓋得一點一點變低。', '這條水道蓋了一千年，還是很牢固呢！'];
+}, 0);
 
 // ════════ 寶箱（明寶箱／隱藏寶箱）＋星紋碎片 ════════
 const CHESTS = [];
@@ -529,7 +550,19 @@ function chest(x, z, kind, reward, opt = {}) {
   const C = { x, z, kind, reward, lid, g, glow, open: false, locked: !!opt.locked }; CHESTS.push(C); return C;
 }
 const nearFree = (x, z, pad = 1.5) => { for (let r = 0; r <= 14; r++) for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2 + r, px = x + Math.sin(a) * r, pz = z + Math.cos(a) * r; if (freeSpot(px, pz, pad)) return [px, pz]; } return [x, z]; };
-const TOTAL_CHESTS = 11;   // 寶箱第三批放；冒險地圖照設計稿 11 個
+const TOTAL_CHESTS = 11;
+// 寶箱順序就是存檔編號：以後只能往後加，不能插隊或刪掉
+chest(...nearFree(-13, 86, 1.2), 'open', { gold: 60, text: '💰 60 金幣' });
+chest(...nearFree(MARKET.x - 12, MARKET.z - 8, 1.2), 'open', { gold: 0, pot: ['small', 2], text: '🧪 星露小藥水 ×2（放進背包了）' });
+chest(...nearFree(SHARDS.x + 14, SHARDS.z + 14, 1.2), 'open', { gold: 120, text: '💰 120 金幣' });
+chest(...nearFree(-26, 26, 1.2), 'open', { gold: 100, text: '💰 100 金幣' });
+chest(...nearFree(34, -56, 1.2), 'open', { gold: 120, text: '💰 120 金幣' });
+chest(LAKE.x + 1.2, LAKE.z + 4.7, 'hidden', { gold: 0, mats: [['遺跡星紋片', 2]], text: '🌟 遺跡星紋片 ×2（放進材料背包）' });
+chest(...nearFree(LKT.x + 11, LKT.z - 11, 1.2), 'hidden', { gold: 150, text: '💰 150 金幣' });
+const SLAB_CHEST = chest(...nearFree(MARKET.x - 12, MARKET.z + 9, 1.2), 'hidden', { gold: 0, mats: [['遺跡星紋片', 1], ['強化石', 2]], text: '🌟 遺跡星紋片 ×1、🪨 強化石 ×2（放進材料背包）' }, { locked: true });
+const OBS_CHEST = chest(...nearFree(LKT.x - 12, LKT.z - 6, 1.2), 'hidden', { gold: 100, pot: ['big', 1], text: '💰 100 金幣、🧪 星光大藥水 ×1' }, { locked: true });
+const WATER_CHEST = chest(...nearFree(AQD.x + 17, AQD.z0 + 3, 1.2), 'hidden', { gold: 0, mats: [['遺跡星核', 1]], pot: ['small', 2], text: '💠 遺跡星核 ×1、🧪 星露小藥水 ×2' }, { locked: true });
+const STAR_CHEST = chest(STARGATE.x + 13, STARGATE.z + 5, 'hidden', { gold: 0, item: '星紋石環', mats: [['遺跡星核', 1]], text: '💫 遺跡寶物「星紋石環」（帶在身上，必殺能量多累積 10%）、💠 遺跡星核 ×1' }, { locked: true });
 // 星紋碎片（地下書庫最裡面）
 const FRAG = new THREE.Group();
 { const c = new THREE.Mesh(new THREE.OctahedronGeometry(0.6), new THREE.MeshBasicMaterial({ color: 0xffe08a })); c.scale.y = 1.6; FRAG.add(c);
@@ -1013,7 +1046,7 @@ function doAct() {
     const C = n.o; if (C.open) return; if (C.locked) { toast('🔒 上鎖了……好像要鑰匙'); return; }
     C.open = true; HERO.opened++; C.glow.intensity = 0; C.lid.rotation.x = -1.1; HERO.gold += C.reward.gold; if (C.reward.item) HERO.items.push(C.reward.item); if (C.reward.pot) addPot(...C.reward.pot); if (C.reward.mats) import('../資料/材料掉落.js').then(D => D.addToBag(C.reward.mats)).catch(() => {}); saveValley();
     toast(`${C.kind === 'hidden' ? '🌟 隱藏寶箱！' : ''}獲得 ${C.reward.text}`); hud(); return; }
-  if (n.kind === 'frag') { if (HERO.frag) return; HERO.frag = 1; FRAG.visible = false; FRAG.userData.light.intensity = 0; saveValley(); hud(); flash(`✨ 獲得星紋碎片！（${fragTotal()}/12）`, '#9af4ff'); return; }
+  if (n.kind === 'frag') { if (HERO.frag) return; HERO.frag = 1; FRAG.visible = false; FRAG.userData.light.intensity = 0; saveValley(); hud(); flash(`✨ 獲得星紋碎片！（${fragTotal()}/7）`, '#9af4ff'); return; }
   if (n.kind === 'gate') { saveValley(); import('../資料/過場.js').then(m => m.go('../星落鎮格局/?from=west', 'town')).catch(() => location.href = '../星落鎮格局/?from=west'); return; } if (n.kind === 'gate2') { saveValley(); import('../資料/過場.js').then(m => m.go('../風鳴山谷/?from=ruins', 'valley')).catch(() => location.href = '../風鳴山谷/?from=ruins'); return; }
 }
 function toast(t) { t = String(t); toastEl.textContent = t; toastEl.style.fontSize = t.length > 26 ? '22px' : ''; toastEl.style.opacity = 1; clearTimeout(toast.h); toast.h = setTimeout(() => toastEl.style.opacity = 0, Math.min(8000, Math.max(1900, t.length * 110))); }
@@ -1060,7 +1093,7 @@ const MF = (() => {
   return { shade, tone, dist, cyc, say, spot, canvasTex, face, find, zone };
 })();
 window.__MF = MF;   // debug 2026-12-24：下面一般 <script> 的小鳥叫聲要用（原本直接寫 MF，每 7～16 秒報錯、也沒有鳥叫）
-
+const LTP8 = import('../資料/地標工具.js');
 // 動畫：落星石的光一明一暗、慢慢轉；石燈火光搖曳；流星
 FX2.push((t, dt) => {
   STAR_L.intensity = 34 + Math.sin(t * 1.7) * 10 + Math.sin(t * 5.3) * 3;
@@ -1071,6 +1104,127 @@ FX2.push((t, dt) => {
   if (MET.life > 0) { MET.life -= dt; MET.x += MET.vx * dt; MET.y += MET.vy * dt; MET.z += MET.vz * dt; METEOR.position.set(MET.x, MET.y, MET.z); METEOR.lookAt(camera.position);
     METEOR.rotation.z = Math.atan2(MET.vy, Math.hypot(MET.vx, MET.vz)) * 0.6; METEOR.material.opacity = Math.sin(Math.max(0, MET.life) / 1.1 * Math.PI) * 0.9; } else METEOR.material.opacity = 0;
 });
+
+// ════════ v302 星落遺跡第三批：支線、星門謎題、10 個小發現 ════════
+// 模型：模型/星落遺跡/（石板、水閘、噴泉、符文石柱、日晷、水車、羅盤、化石牆，Tripo）；走近 60 公尺才放進場景
+const R8 = { slots: [] };
+const slot8 = (name, x, z, h, ry = 0, y = null, parent = null) => { const g = new THREE.Group(); g.position.set(x, y ?? H(x, z) - 0.05, z); g.rotation.y = ry; (parent || scene).add(g); R8.slots.push({ name, g, h, x, z }); return g; };
+const bits3 = n => [1, 2, 4].filter(b => (n | 0) & b).length;
+const chord = fs => fs.forEach((f, i) => MF.tone(f, f, 0.35, 'triangle', 0.05, i * 0.15));
+
+// ── 支線一：石硯「拼回石板」──
+const SLABS = [[AQD.x + 9, -16, 1, '水道迴廊'], [STATUES.x - 2, STATUES.z + 3, 2, '石像花園'], [LAKE.x + 30, LAKE.z + 18, 4, '環湖石道']].map(([x0, z0, bit, where]) => {
+  const [x, z] = MF.spot(x0, z0, 1), g = slot8('石板', x, z, 1.1, x0), y = g.position.y; g.visible = !(Q.slabs & bit);
+  EXTRA.push({ x, z, r: 2.6, txt: '🪨 撿起石板碎片', ok: () => !(Q.slabs & bit), act: () => { Q.slabs |= bit; g.visible = false; saveValley(); MF.tone(520, 780, 0.3, 'triangle', 0.05);
+    const n = bits3(Q.slabs); toast(Q.slab === 'on' ? `🪨 找到石板碎片！（${n}/3）${n === 3 ? '　回古代市集找石硯吧！' : ''}` : `🪨 撿到一塊刻著星星的石板碎片（${n}/3）。市集的考古學者也許看得懂！`); } });
+  return { g, x, z, y, bit, where }; });
+FX2.push(t => { for (const S of SLABS) if (S.g.visible && MF.dist(S.x, S.z) < 40) { S.g.position.y = S.y + 0.35 + Math.sin(t * 2 + S.bit) * 0.1; S.g.rotation.y = t * 0.8; } });
+
+// ── 支線二：星瑤「觀星台算一算」：3 題小二數學，答案寫在 6 塊星盤磚上（程式即時出題，不進題庫）──
+{ const ri = (a, b) => a + Math.floor(Math.random() * (b - a + 1)), pad2 = n => String(n).padStart(2, '0');
+  const mix = o => { for (let i = o.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [o[i], o[j]] = [o[j], o[i]]; } return o; };
+  const fill6 = (ans, wr) => { const o = [ans]; for (const w of wr) if (!o.includes(w) && (typeof w !== 'number' || w > 0) && o.length < 6) o.push(w); return mix(o); };
+  const makeQ = r => {
+    if (r === 0) { const h = ri(6, 8), m = ri(1, 4) * 10, n = ri(2, 3), f = (a, b) => `${a}:${pad2(b)}`, ans = f(h + n, m);
+      return { q: `星瑤晚上 ${h} 點 ${m} 分開始看星星，看了 ${n} 小時。結束的時候是幾點幾分？`, ans, opts: fill6(ans, [f(h, m + n), f(h + n + 1, m), f(h + n - 1, m), f(h + n, m + 5), f(h, m), f(h + n + 2, m)]) }; }
+    if (r === 1) { const [a, b, c] = mix([1, 2, 3, 4, 5, 6, 7, 8, 9]).slice(0, 3), v = (x, y, z) => x * 100 + y * 10 + z, ans = v(a, b, c);
+      return { q: `星星的編號是一個三位數：百位是 ${a}，十位是 ${b}，個位是 ${c}。編號是多少？`, ans, opts: mix([ans, v(a, c, b), v(b, a, c), v(b, c, a), v(c, a, b), v(c, b, a)]) }; }
+    const a = ri(3, 9), b = ri(3, 9), c = ri(1, 9), ans = a * b + c;
+    return { q: `星圖上每排有 ${a} 顆星星，一共 ${b} 排，旁邊還有 ${c} 顆。全部有幾顆星星？`, ans, opts: fill6(ans, [a * b, a + b + c, a * b - c, ans + a, ans - a, ans + 1, ans - 1, ans + 2, ans + 10]) }; };
+  R8.makeQ = makeQ;
+  const tileM = new THREE.MeshLambertMaterial({ color: 0x3a4a8a, emissive: 0x18245a }), tileG = new THREE.CylinderGeometry(1, 1.05, 0.16, 6), rimM = new THREE.MeshBasicMaterial({ color: 0xffd98a }), rimG = new THREE.TorusGeometry(0.9, 0.05, 5, 6);
+  const TILES = [0, 1, 2, 3, 4, 5].map(i => { const x = LKT.x - 5.4 + (i % 3) * 2.5, z = LKT.z + 1.4 + (i / 3 | 0) * 2.5, y = ground(x, z);
+    const m = new THREE.Mesh(tileG, tileM); m.position.set(x, y + 0.08, z); m.receiveShadow = true; const r = new THREE.Mesh(rimG, rimM); r.rotation.x = -Math.PI / 2; r.position.set(x, y + 0.17, z); scene.add(m, r);
+    return { x, z, i, lb: label('⭐', x, y + 0.62, z, '#ffffff', 0.62) }; });
+  let cur = null; const show = () => TILES.forEach((T, i) => relabel(T.lb, cur ? `⭐ ${cur.opts[i]}` : '⭐', '#ffffff', 0.62));
+  R8.ask = () => { cur = makeQ(Q.obsR | 0); show(); return [`第 ${(Q.obsR | 0) + 1} 題：${cur.q}`, '答案寫在地上的星盤磚上，走到對的那一塊按「選這塊」！']; };
+  R8.cur = () => cur;
+  TILES.forEach(T => EXTRA.push({ x: T.x, z: T.z, r: 1.35, txt: '⭐ 選這塊', ok: () => Q.obs === 'on' && !!cur, act: () => {
+    if (cur.opts[T.i] === cur.ans) { Q.obsR = (Q.obsR | 0) + 1; MF.tone(523, 784, 0.3, 'triangle', 0.06);
+      if (Q.obsR >= 3) { cur = null; show(); toast('⭐ 3 題全對！回去找星瑤吧！'); } else toast(`⭕ 答對了！${R8.ask()[0]}`); }
+    else { MF.tone(300, 200, 0.3, 'sine', 0.05); toast(`🤔 不對喔，再想一次：${cur.q}`); }
+    saveValley(); } }));
+}
+
+// ── 支線三：阿渠「打開 3 個水閘」：上游（北）→ 下游（南）；順序錯了水倒流、全部關上 ──
+const WATM = new THREE.MeshBasicMaterial({ color: 0x7fd4ff, transparent: true, opacity: 0.55, depthWrite: false, side: THREE.DoubleSide });
+const GATES = [-34, -6, 14].map((z0, i) => { const [x, z] = MF.spot(AQD.x + 5.5, z0, 1.2), g = slot8('水閘', x, z, 2.7, Math.PI / 2); solidCirc(x, z, 1);
+  const w = new THREE.Mesh(new THREE.CircleGeometry(1.5, 20), WATM); w.rotation.x = -Math.PI / 2; w.position.set(x + 1.9, H(x + 1.9, z) + 0.12, z); w.scale.y = 0.75; w.visible = false; scene.add(w);
+  return { x, z, i, g, w, lb: label('🚰 水閘', x, H(x, z) + 3.4, z, '#ffffff', 0.62) }; });
+const FTN = (() => { const [x, z] = MF.spot(AQD.x + 12, AQD.z0 + 4, 2.4), y = H(x, z); slot8('噴泉', x, z, 2.4); solidCirc(x, z, 1.7);
+  const n = 70, a = new Float32Array(n * 3), s = Array.from({ length: n }, () => ({ u: Math.random(), a: Math.random() * 6.28, v: 0.6 + Math.random() * 0.4 })), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(a, 3));
+  const p = new THREE.Points(g, new THREE.PointsMaterial({ map: glowTex('rgba(230,250,255,1)', 'rgba(120,210,255,.5)'), color: 0xbfeaff, size: 0.42, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); p.frustumCulled = false; p.visible = false; scene.add(p);
+  FX2.push((t, dt) => { p.visible = Q.water === 'done' && MF.dist(x, z) < 50; if (!p.visible) return; s.forEach((q, i) => { q.u = (q.u + dt * q.v) % 1; const r = q.u * 1.25; a[i * 3] = x + Math.cos(q.a) * r; a[i * 3 + 1] = y + 2.3 + q.u * 2.6 - q.u * q.u * 4.2; a[i * 3 + 2] = z + Math.sin(q.a) * r; }); g.attributes.position.needsUpdate = true; });
+  return { x, z }; })();
+const gateShow = () => GATES.forEach(G => { const on = Q.water === 'done' || Q.gates > G.i; G.w.visible = on; relabel(G.lb, on ? '💧 水閘開了' : '🚰 水閘', on ? '#8fe0ff' : '#ffffff', 0.62); });
+GATES.forEach(G => EXTRA.push({ x: G.x + 1.2, z: G.z, r: 2.6, txt: '🔧 轉開水閘', ok: () => Q.water === 'on' && Q.gates <= G.i, act: () => {
+  if (G.i === (Q.gates | 0)) { Q.gates++; MF.tone(300, 620, 0.5, 'sine', 0.05); if (Q.gates >= 3) { chord([523, 659, 784, 1047]); toast('💧 三個水閘都打開了！水流到噴泉了，去找阿渠吧！'); Q.water = 'ready'; } else toast(`💧 水流過來了！（${Q.gates}/3）接下來開哪一個呢？`); }
+  else { Q.gates = 0; MF.tone(400, 150, 0.6, 'sawtooth', 0.03); toast('🌊 水倒流了，水閘全部關上！想一想：水從北邊的高處流下來，要從哪一個先開？'); }
+  gateShow(); saveValley(); } }));
+
+// ── 星門謎題：四根符文石柱（北東南西），石板提示「星在北天、月升東方、山在南方、日沒西方」──
+const RSYM = ['☀️ 日', '🌙 月', '⭐ 星', '⛰️ 山'], RANS = [2, 1, 3, 0], RDIR = ['北', '東', '南', '西'];
+const RUNES = [[0, -9], [9, 0], [0, 9], [-9, 0]].map(([dx, dz], i) => { const x = STARGATE.x + dx, z = STARGATE.z + dz; slot8('符文石柱', x, z, 2.6); return { i, x, z, lb: label('', x, H(x, z) + 3.5, z, '#ffe27a', 0.8) }; });
+const runeShow = () => RUNES.forEach(r => relabel(r.lb, `${RDIR[r.i]}　${RSYM[Q.runes[r.i]]}`, Q.gate ? '#7cff9a' : '#ffe27a', 0.8));
+RUNES.forEach(r => EXTRA.push({ x: r.x, z: r.z, r: 2.8, txt: '🔄 轉動符文', ok: () => !Q.gate, act: () => { Q.runes[r.i] = (Q.runes[r.i] + 1) % 4; MF.tone(300 + Q.runes[r.i] * 60, 420, 0.18, 'square', 0.03);
+  if (Q.runes.every((v, i) => v === RANS[i])) { Q.gate = true; STAR_CHEST.locked = false; chord([523, 659, 784, 1047, 1319]); setTimeout(() => flash('🌟 四根符文石柱都亮了！星門旁邊的寶箱打開了鎖！', '#7cff9a'), 400); }
+  runeShow(); saveValley(); } }));
+// 星門打開後，石環中間出現星光漩渦（只有外觀）
+{ const m = new THREE.Mesh(new THREE.CircleGeometry(3.1, 28), new THREE.MeshBasicMaterial({ map: glowTex('rgba(200,240,255,1)', 'rgba(110,120,255,.6)'), color: 0x9fd8ff, transparent: true, opacity: 0.7, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }));
+  m.position.set(STARGATE.x, H(STARGATE.x, STARGATE.z) + 4.9, STARGATE.z); m.rotation.y = Math.PI / 2; scene.add(m); FX2.push(t => { m.visible = !!Q.gate && MF.dist(STARGATE.x, STARGATE.z) < 90; if (m.visible) { m.material.opacity = 0.55 + Math.sin(t * 2) * 0.15; m.scale.setScalar(1 + Math.sin(t * 1.3) * 0.04); } }); }
+
+// 讀檔後把狀態套上
+if (Q.slab === 'done') SLAB_CHEST.locked = false; if (Q.obs === 'done') OBS_CHEST.locked = false; if (Q.water === 'done') WATER_CHEST.locked = false; if (Q.gate) STAR_CHEST.locked = false;
+gateShow(); runeShow();
+
+// ════════ 10 個小發現 ════════
+const find8 = (k, x0, z0, pad, txt, name, lines, build) => { const [x, z] = MF.spot(x0, z0, pad), y = H(x, z), ZN = MF.zone(x, z), g = new THREE.Group(); g.position.set(x, y, z); ZN.add(g); const act = build(g, x, z, y, ZN) || (() => {}); MF.shade(g); solidCirc(x, z, 0.6);
+  const next = MF.cyc(lines); EXTRA.push({ x, z, r: 2.8, txt, ok: () => true, act: () => { MF.find(k); act(); MF.say(name, next()); } }); };
+const mesh8 = (g, geo, mat, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); g.add(m); return m; };
+const STONE8 = new THREE.MeshLambertMaterial({ color: 0xc8b894 }), BRONZE8 = new THREE.MeshStandardMaterial({ color: 0xc89a4a, metalness: 0.7, roughness: 0.35 });
+// ① 隕石與磁鐵
+find8('r_magnet', SHARDS.x - 14, SHARDS.z + 10, 1.2, '🧲 用磁鐵吸吸看', '🧲 會黏磁鐵的石頭', ['這塊黑黑的石頭是隕石！很多隕石裡面有<b>鐵</b>，所以磁鐵吸得住。', '磁鐵可以吸住鐵做的東西，像迴紋針、鐵釘。木頭、塑膠、紙都吸不住。', '流星是太空裡的小石頭衝進空氣，摩擦到發亮。沒有燒完、掉到地上的就叫「隕石」。'], (g) => {
+  const r = mesh8(g, new THREE.DodecahedronGeometry(0.6, 0), new THREE.MeshStandardMaterial({ color: 0x3a3438, metalness: 0.5, roughness: 0.6 }), 0, 0.45); r.scale.y = 0.8;
+  const mg = new THREE.Group(); mg.position.set(0, 1.9, 0); g.add(mg); const a = mesh8(mg, new THREE.TorusGeometry(0.28, 0.09, 8, 16, Math.PI), new THREE.MeshLambertMaterial({ color: 0xe03a3a })); const tip = new THREE.MeshLambertMaterial({ color: 0xe8e8f0 }); for (const s of [-1, 1]) mesh8(mg, new THREE.CylinderGeometry(0.09, 0.09, 0.25, 8), tip, s * 0.28, -0.12);
+  let k = 0; FX2.push((t, dt) => { k = Math.max(0, k - dt); mg.position.y = k > 0 ? 1.15 : 1.9 + Math.sin(t * 2) * 0.08; }); return () => { k = 1.2; MF.tone(900, 500, 0.15, 'square', 0.03); }; });
+// ② 日晷
+find8('r_sundial', 15, 58, 1.5, '🌞 看看日晷', '🌞 古代的日晷', ['日晷是古代的時鐘！太陽照在中間的銅片上，<b>影子指到哪裡，就是幾點</b>。', '太陽從東邊升起、西邊落下，所以影子會慢慢轉動。早上影子朝西，下午影子朝東。', '中午的時候，太陽最高，影子最短。你可以在操場量量看自己的影子！'], (g, x, z) => { slot8('日晷', 0, 0, 1.5, 0, 0, g); return () => MF.tone(660, 880, 0.3, 'sine', 0.04); });
+// ③ 北斗七星：觀星台的望遠鏡
+find8('r_dipper', LKT.x - 9, LKT.z + 9, 1.2, '🔭 找北斗七星', '🔭 北斗七星', ['看到了嗎？七顆星星排成一支大湯匙，那就是<b>北斗七星</b>！', '把湯匙前面兩顆星連起來，往前延長大約 5 倍，就會找到<b>北極星</b>。', '北極星一直在北方的天空。古時候的人在海上、沙漠裡，就靠它找方向。'], (g, x, z) => {
+  LTP8.then(LT => LT.load('../模型/風鳴山谷/望遠鏡.glb').then(s => { if (s) g.add(LT.fit(s, 0, 1.6)); }));
+  const pts = [[-2.6, 0.5], [-1.7, 0.75], [-0.9, 0.45], [-0.1, 0.1], [0.1, -0.7], [1.3, -0.75], [1.4, 0.15]], a = new Float32Array(pts.flatMap(([u, v]) => [u * 0.7, 4.2 + v * 0.7, 0])), gg = new THREE.BufferGeometry(); gg.setAttribute('position', new THREE.BufferAttribute(a, 3));
+  const p = new THREE.Points(gg, new THREE.PointsMaterial({ map: glowTex('rgba(255,255,255,1)', 'rgba(160,210,255,.6)'), size: 0.6, color: 0xeaf6ff, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending })); const ln = new THREE.Line(gg, new THREE.LineBasicMaterial({ color: 0x9fd0ff, transparent: true, opacity: 0 })); g.add(p, ln);
+  let k = 0; FX2.push((t, dt) => { k = Math.max(0, k - dt); p.visible = ln.visible = k > 0; if (k > 0) { p.material.opacity = Math.min(1, k); ln.material.opacity = Math.min(0.6, k); p.rotation.y = ln.rotation.y = Math.atan2(P.x - x, P.z - z); } }); return () => { k = 9; chord([784, 988, 1175]); }; });
+// ④ 古羅盤
+find8('r_compass', -24, 36, 1.4, '🧭 撥一下指針', '🧭 觀星族的羅盤', ['指針轉啊轉，最後紅色那一頭一定指向<b>北方</b>！', '地球就像一顆超級大磁鐵，所以指北針的針會自己轉到南北方向。', '面向北方時，後面是南，右手邊是東，左手邊是西。你現在面向哪裡呢？'], (g, x, z) => { slot8('羅盤', 0, 0, 1.3, 0, 0, g);
+  const nd = new THREE.Group(); nd.position.y = 1.42; g.add(nd); const c = new THREE.ConeGeometry(0.09, 0.55, 4); const a = mesh8(nd, c, new THREE.MeshLambertMaterial({ color: 0xe03a3a }), 0, 0, -0.27); a.rotation.x = -Math.PI / 2; const b = mesh8(nd, c, new THREE.MeshLambertMaterial({ color: 0xf0f0f0 }), 0, 0, 0.27); b.rotation.x = Math.PI / 2;
+  let v = 0, an = 0; FX2.push((t, dt) => { if (MF.dist(x, z) > 40) return; an += v * dt; v *= Math.pow(0.3, dt); if (Math.abs(v) < 2) { an = Math.atan2(Math.sin(an), Math.cos(an)); an *= Math.pow(0.2, dt); } nd.rotation.y = an + Math.sin(t * 2) * 0.03; }); return () => { v = 18; MF.tone(700, 1100, 0.2, 'sine', 0.03); }; });
+// ⑤ 槓桿：一隻手抬起大石頭
+find8('r_lever', 24, -34, 1.6, '💪 壓下木棍', '💪 抬得動大石頭', ['哇！輕輕一壓，大石頭就抬起來了。這叫做<b>槓桿</b>！', '木棍下面的小石頭是「支點」。手離支點越遠，就越省力。', '蹺蹺板、開瓶器、剪刀都是槓桿。古代人蓋神殿時，也用它搬大石頭。'], (g, x, z) => {
+  const f = mesh8(g, new THREE.ConeGeometry(0.35, 0.5, 4), STONE8, 0.5, 0.25); const bar = new THREE.Group(); bar.position.set(0.5, 0.52, 0); g.add(bar); const b = mesh8(bar, new THREE.CylinderGeometry(0.07, 0.07, 3.6, 6), MAT.wood, -0.9); b.rotation.z = Math.PI / 2; const s = mesh8(bar, new THREE.DodecahedronGeometry(0.62, 0), STONE8, 0.65, 0.4); s.scale.y = 0.8;
+  let k = 0, r = 0; FX2.push((t, dt) => { k = Math.max(0, k - dt); r += ((k > 0 ? 0.24 : -0.2) - r) * Math.min(1, dt * 6); bar.rotation.z = r; }); return () => { k = 2.5; MF.tone(200, 320, 0.3, 'square', 0.03); }; });
+// ⑥ 水車
+find8('r_wheel', AQD.x + 8, 6, 1.6, '💦 推一下水車', '💦 古城的水車', ['水沖在葉片上，水車就會轉。這是利用<b>水的力量</b>！', '古代人用水車磨麥子、把水送到高處的田裡，不用電也不用油。', '現在的水力發電廠也一樣：讓水從高處衝下來，推動大輪子發電。'], (g, x, z) => { const w = new THREE.Group(); w.position.y = 1.35; g.add(w); slot8('水車', 0, 0, 2.6, 0, -1.3, w); for (const s of [-1, 1]) mesh8(g, new THREE.BoxGeometry(0.22, 1.5, 0.22), MAT.wood, s * 0.75, 0.75); R8.wheel = w;
+  let k = 0; FX2.push((t, dt) => { if (MF.dist(x, z) > 40) return; k = Math.max(0, k - dt); w.rotation.x += dt * (0.4 + k * 1.6 + (Q.water === 'done' ? 0.8 : 0)); }); return () => { k = 3; MF.tone(400, 700, 0.5, 'sine', 0.03); }; });
+// ⑦ 古錢幣
+find8('r_coins', MARKET.x + 3, MARKET.z + 3, 1, '🪙 看看古錢幣', '🪙 市集的古錢幣', ['很久以前沒有錢，要用東西換東西：我用 3 顆蘋果，跟你換 1 條魚。這叫做<b>以物易物</b>。', '可是如果你不想要蘋果怎麼辦？後來大家約好用貝殼、金屬來交換，就變成了「錢」。', '這些錢幣上刻著星星，表示它是觀星族做的。考古學家看錢幣，就知道古城有多老。'], (g) => {
+  mesh8(g, new THREE.BoxGeometry(1.1, 0.5, 0.8), STONE8, 0, 0.25); const cg = new THREE.CylinderGeometry(0.16, 0.16, 0.05, 14), im = new THREE.InstancedMesh(cg, BRONZE8, 12), o = new THREE.Object3D(); for (let i = 0; i < 12; i++) { o.position.set(-0.3 + (i % 3) * 0.3, 0.53 + (i / 3 | 0) * 0.055, Math.sin(i * 3) * 0.08); o.updateMatrix(); im.setMatrixAt(i, o.matrix); } g.add(im); return () => { MF.tone(1500, 1500, 0.12, 'triangle', 0.04); MF.tone(1900, 1900, 0.2, 'triangle', 0.04, 0.08); }; });
+// ⑧ 化石牆
+find8('r_fossil', -92, -22, 1.6, '🔍 看看岩層', '🔍 一層一層的石頭', ['岩壁像千層蛋糕！最下面那層<b>最老</b>，越上面越年輕。', '捲捲的是菊石，跟恐龍住在同一個時代。牠是章魚、烏賊的遠房親戚。', '石頭裡有魚的化石，表示很久很久以前，這裡是一片大海！'], (g, x, z) => { slot8('化石牆', 0, 0, 3, Math.PI / 2, 0, g); return () => MF.tone(440, 660, 0.3, 'sine', 0.04); });
+// ⑨ 回音長廊
+find8('r_echo', AQD.x + 3, -22, 1, '📢 喊一聲「喂～」', '📢 拱門下的回音', ['喂～～喂～喂……聲音碰到石牆會<b>彈回來</b>，這就是回音！', '在空空的大房間、山谷裡比較容易聽到回音。在放滿棉被的房間就聽不到，因為聲音被吸走了。', '蝙蝠會發出聲音，再聽回音，就算天黑也不會撞到東西。'], (g) => { const m = mesh8(g, new THREE.ConeGeometry(0.4, 0.9, 12, 1, true), BRONZE8, 0, 1.1); m.material.side = THREE.DoubleSide; m.rotation.z = Math.PI / 2; mesh8(g, new THREE.CylinderGeometry(0.06, 0.1, 1.1, 6), MAT.wood, 0, 0.55); return () => { for (let i = 0; i < 4; i++) MF.tone(520, 430, 0.4, 'sine', 0.06 / (1 + i * 1.3), i * 0.45); }; });
+// ⑩ 星晶折射
+find8('r_prism', SHARDS.x + 8, SHARDS.z - 10, 1.2, '🌈 讓光穿過星晶', '🌈 星晶裡的彩虹', ['白色的光穿過星晶，變成<b>紅、橙、黃、綠、藍、靛、紫</b>！', '原來白光是很多顏色混在一起的。光穿過透明的東西會轉彎，顏色就分開了。', '下雨後的小水滴也會這樣，所以天空才會出現彩虹。背對太陽比較容易看到喔！'], (g, x, z) => {
+  LTP8.then(LT => LT.load('../模型/星落遺跡/星晶碎塊.glb').then(s => { if (s) g.add(LT.fit(s, 0, 1.7)); }));
+  const cv = MF.canvasTex(64, 8, (c, w, h) => { ['#ff4040', '#ff9a30', '#ffe840', '#50e060', '#40b0ff', '#4060ff', '#b050ff'].forEach((s, i) => { c.fillStyle = s; c.fillRect(i * w / 7, 0, w / 7 + 1, h); }); }), m = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 3.4), new THREE.MeshBasicMaterial({ map: cv, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending })); m.rotation.x = -Math.PI / 2; m.position.set(0, 0.35, 2.4); g.add(m);
+  let k = 0; FX2.push((t, dt) => { k = Math.max(0, k - dt); m.visible = k > 0; m.material.opacity = Math.min(0.75, k); }); return () => { k = 8; chord([523, 659, 784, 988]); }; });
+
+// ── Tripo 模型：開場 2.5 秒後下載；勇者靠近 60 公尺才放進場景（離開 75 公尺就不畫）──
+setTimeout(async () => { const LT = await LTP8, N = [...new Set(R8.slots.map(s => s.name))], L = await LT.loadAll('../模型/星落遺跡', N); R8.L = L;
+  const face = { 石板: 0, 水閘: 0, 噴泉: 0, 符文石柱: 0, 日晷: 0, 水車: 0, 羅盤: 0, 化石牆: 0 };
+  for (const s of R8.slots) { if (!L[s.name]) continue; const m = LT.fit(L[s.name], 0, s.h, 0, face[s.name]); LT.fade(m, nearFade); s.g.add(m); }
+  if (L['符文石柱']) (window.__RUINS?.runes || []).forEach(m => m.visible = false); R8.done = true; }, 2500);
+window.__R8 = R8; window.__QR = { Q, SLABS, GATES, RUNES, CHESTS, NPCS, EXTRA, FTN, find8 };   // 除錯用
 
 // ════════ 戰鬥：碰到魔物 → 星光碎裂轉場 → 側面戰鬥畫面（答題之後接舊版） ════════
 const BTL = document.getElementById('battle'), SHT = document.getElementById('shatter'), sg = SHT.getContext('2d');
@@ -1208,6 +1362,8 @@ function areaAt(x, z) {
   if (Math.hypot(x - SHARDS.x, z - SHARDS.z) < 25) return ['星晶碎片坡', '地上插滿會發光的星晶'];
   return ['', ''];
 }
+
+for (const [n, f, h] of [[SHIYAN, '村民_學者石硯', 2.4], [XINGYAO, '村民_觀星星瑤', 2.3], [AQU, '村民_水匠阿渠', 2.4]]) lazyNpcModel(n, f, { h, load: loadChar, fade: nearFade });   // v302 Tripo 村民
 
 // ════════ 小地圖（2026-12-22 精細版）：高解析底圖＋地形陰影＋樹和石頭；平常放大看勇者附近 80 公尺，點一下看全圖；上方固定指北針 ════════
 const mini = document.getElementById('mini'), mgx = mini.getContext('2d'), MS = 340;
@@ -1363,7 +1519,7 @@ function tick() {
   BRIDGE_PLANKS.forEach((b, i) => { if (b.userData.chime) b.rotation.x = Math.sin(t * 3 + i) * 0.25; else b.rotation.x = Math.sin(t * 1.3 + i * 0.3) * 0.02; });
   TREE_CHIMES.forEach(c => { if (MF.dist(c.g.position.x, c.g.position.z) < 50) { c.g.rotation.z = Math.sin(t * 2.2 + c.ph) * 0.2; c.g.rotation.x = Math.sin(t * 1.7 + c.ph) * 0.12; } });
   if (FRAG.visible) { FRAG.rotation.y += dt * 1.4; FRAG.position.y = H(CRACK.x, CRACK.z) + 1.6 + Math.sin(t * 2) * 0.2; }
-  NPCS.forEach(n => { const q = !n.seen;   // 第三批換成支線狀態
+  NPCS.forEach(n => { const q = n === SHIYAN ? Q.slab !== 'done' : n === XINGYAO ? Q.obs !== 'done' : Q.water !== 'done';   // 支線還沒完成就有驚嘆號
     n.mark.visible = q; n.mark.position.y = H(n.x, n.z) + 4.5 + Math.sin(t * 3) * 0.15; });
   SHEEP.forEach(S => { S.t -= dt; if (S.t <= 0) { S.t = 2 + rnd() * 4; const a = rnd() * 6.28; S.tx = S.hx + Math.cos(a) * 5; S.tz = S.hz + Math.sin(a) * 5; }
     const p = S.g.position, dx = S.tx - p.x, dz = S.tz - p.z, d = Math.hypot(dx, dz);
