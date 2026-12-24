@@ -472,7 +472,32 @@ function npc(x, z, color, name, talk, face = 0, hat = null) {
   const lb = label(name, x, y + 3.6, z, '#ffffff', 0.72), mark = label('❗', x, y + 4.5, z, '#ffe27a', 0.8);
   const n = { g, x, z, name, talk, lb, mark }; NPCS.push(n); return n;
 }
-
+// ════════ 村民 3 位（v314）：對話與任務狀態；模型在 p13 走近才載入 ════════
+const bitsN = (n, m) => [...Array(m)].filter((_, i) => (n | 0) & (1 << i)).length;
+const ADIAN = npc(VILLAGE.x - 6.4, VILLAGE.z - 3.4, 0xd88a3a, '發明家・阿電', () => {
+  const n = bitsN(Q.bulbs, 3);
+  if (Q.bulb === 'none') { Q.bulb = 'on'; saveValley(); return ['哈囉！我是發明家阿電！你看中間那顆大燈泡，漂亮吧？', '可是它不亮，因為電線斷了一截，電走不過去……', '旁邊 6 個台子上有 6 樣東西。電走得過去的東西，叫做「<b>導體</b>」。', '幫我找出 3 樣導體，把燈泡點亮！先猜猜看，再放上去試試。']; }
+  if (Q.bulb === 'on' && n < 3) return [`找到 ${n}/3 樣導體了！`, '提示：想一想，它們是用什麼做的？同一類的東西，常常都能讓電通過。'];
+  if (Q.bulb === 'on') { Q.bulb = 'done'; BULB_CHEST.locked = false; saveValley(); chord([523, 784, 1047]); return ['亮了亮了！湯匙、銅線、鑰匙，都是<b>金屬</b>做的，所以電走得過去！', '橡膠、木頭、塑膠會擋住電，叫做「絕緣體」。電線外面包一層塑膠，就是為了保護我們。', '記得喔：家裡的插座電力很強，<b>絕對不能</b>拿東西去碰！', '（工坊旁邊的寶箱解鎖了！）']; }
+  return Q.tower ? ['你把避雷針全部打開了？太厲害了！我研究了三年耶！', '我正在做一艘用電推動的小船，做好就要去海邊試試看。'] : ['廣場上的避雷塔，四周有 5 根避雷針。', '轉動一根，<b>它和左右兩根</b>都會跟著變。5 根全部亮起來，寶箱就會打開！'];
+}, Math.PI / 2);
+ADIAN.want = () => Q.bulb !== 'done';
+const LAOTONG = npc(MINE.x - 8, MINE.z + 9, 0x8a6a4a, '礦工・老銅', () => {
+  const r = Q.mineN | 0;
+  if (Q.mine === 'none') { Q.mine = 'on'; Q.mineN = 0; saveValley(); R8.mineNew(); return ['喔，有客人來啦！我是老銅，在這裡挖了五十年的雷晶。', '雷晶會把閃電存起來。每一顆上面的數字，就是它存了多少電。', '幫我把 5 顆雷晶點亮：從數字<b>最小</b>的開始，一顆一顆到<b>最大</b>的。', '看清楚百位、十位、個位喔！']; }
+  if (Q.mine === 'on') return r === 0 ? ['第一回合：從<b>最小</b>點到<b>最大</b>。', '先比百位；百位一樣，再比十位；十位也一樣，就比個位。'] : ['第二回合：反過來，從<b>最大</b>點到<b>最小</b>！'];
+  if (Q.mine === 'ready') { Q.mine = 'done'; MINE_CHEST.locked = false; saveValley(); chord([523, 784, 1047]); return ['哈哈哈！一顆都沒錯，你的眼睛比老礦工還利！', '這樣雷晶就能照順序送去工坊了。', '（礦坑旁邊的寶箱解鎖了！）']; }
+  return MF.cyc2('mine', [['磁石刺蝟又把我的湯匙吸走了……', '早餐的粥，我是用手捧著喝的。'], ['很久以前，天上掉下一顆大星星。', '從那天起，雲就一直停在這裡，地底下也長出了雷晶。'], ['挖礦要慢慢來，太急會漏掉最漂亮的那一顆。']]);
+}, -Math.PI / 4);
+LAOTONG.want = () => Q.mine !== 'done';
+const YUNQING = npc(LKT.x + 3.4, LKT.z - 3.4, 0x5a7ac8, '氣象員・雲晴', () => {
+  const r = Q.cloudN | 0;
+  if (Q.cloud === 'none') { Q.cloud = 'on'; Q.cloudN = 0; saveValley(); return ['你好，我是雲晴，每天在這裡記錄天氣。', '打雷的時候，我們會<b>先看到閃光，後聽到雷聲</b>，因為光跑得比聲音快好多好多。', '聲音跑 <b>1 公里，大約要 3 秒</b>。所以數一數中間隔了幾秒，就知道雷離我們多遠！', '站到前面那個大鼓旁邊按「開始數」，我們來量 3 次吧！']; }
+  if (Q.cloud === 'on') return R8.thQ() ? [`剛剛數到 ${R8.thQ().s} 秒。`, '每 3 秒就是 1 公里，那是幾公里呢？答案在地上的雲朵磚上！'] : [`量好 ${r}/3 次了。`, '到大鼓旁邊按「開始數」，看到閃光就跟著數秒！'];
+  if (Q.cloud === 'ready') { Q.cloud = 'done'; CLOUD_CHEST.locked = false; saveValley(); chord([523, 784, 1047]); return ['三次都算對了！你可以當小小氣象員囉！', '如果數不到 30 秒就聽到雷聲，表示雷離得很近，要趕快進到屋子裡。', '（觀景台旁邊的寶箱解鎖了！）']; }
+  return MF.cyc2('cloud', [['從這裡看過去，最高的那根石柱就是天雷柱。', '打雷的時候，閃光會照出柱頂上<b>一個小小的影子</b>。你看到了嗎？'], ['往東南邊看，雲的盡頭有一條亮亮的線，那是海喔。', '聽說海邊的沙子到了晚上，會像星星一樣發光。']]);
+}, 0.5);
+YUNQING.want = () => Q.cloud !== 'done';
 
 // ════════ 寶箱（明寶箱／隱藏寶箱）＋星紋碎片 ════════
 const CHESTS = [];
@@ -583,7 +608,7 @@ const Q90 = Math.PI / 2, RL = { col: [], cry: [], tree: [], lamp: [], rod: [], h
   solidCirc(TOWER.x, TOWER.z, 3.8);
   for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2 + Q90, x = TOWER.x - Math.cos(a) * 10, z = TOWER.z - Math.sin(a) * 10; RL.rod.push({ x, z, face: Math.atan2(-Math.cos(a), -Math.sin(a)) + Math.PI, i }); solidCirc(x, z, 0.95); }
   // 雷光工坊：3 間小屋圍著空地
-  for (const [dx, dz, f, s] of [[2, -11.5, 0, 1], [12, 0, -Q90, 0.9], [-1, 12.5, Math.PI, 0.95]]) { const x = VILLAGE.x + dx, z = VILLAGE.z + dz; RL.house.push({ x, z, face: f, s }); solidBox(x, z, 7.4 * s, 7.4 * s, 99); }
+  for (const [dx, dz, f, s] of [[2, -11.5, 0, 1], [12, 0, -Q90, 0.9], [10.5, 13, Math.PI + 0.6, 0.85]]) { const x = VILLAGE.x + dx, z = VILLAGE.z + dz; RL.house.push({ x, z, face: f, s }); solidBox(x, z, 7.4 * s, 7.4 * s, 99); }
   // 觀景台：氣象小屋、氣象氣球；雷王座後面的岩壁；入口岩拱門
   solidCirc(LKT.x - 5, LKT.z - 6, 3); solidCirc(LKT.x + 7, LKT.z - 7, 1);
   for (const [dx, dz] of [[-9, -10], [-4.5, -12.5], [0, -13], [4.5, -12.5], [9, -10]]) solidCirc(MESA.x + dx, MESA.z + dz, 2.4);
@@ -1017,6 +1042,111 @@ FX2.push((t, dt) => {
   SPARKS.p.visible = Math.hypot(P.x - FIELD.x, P.z - FIELD.z) < 80; if (SPARKS.p.visible) { const A = SPARKS.a; SPARKS.s.forEach((p, i) => { const x = p.x + Math.sin(t * 0.8 + p.ph) * 1.4, z = p.z + Math.cos(t * 0.7 + p.ph * 1.3) * 1.4; A[i * 3] = x; A[i * 3 + 1] = H(p.x, p.z) + 0.7 + Math.abs(Math.sin(t * 1.6 + p.ph)) * 1.1; A[i * 3 + 2] = z; }); SPARKS.g.attributes.position.needsUpdate = true; }
 });
 
+// ════════ v314 雷光高原第三批：3 條支線、避雷針謎題、10 個小發現 ════════
+// 模型：模型/雷光高原/（Tripo）；走近 60 公尺才放進場景
+const R8 = { slots: [] };
+const slot8 = (name, x, z, h, ry = 0, y = null, parent = null) => { const g = new THREE.Group(); g.position.set(x, y ?? H(x, z) - 0.05, z); g.rotation.y = ry; (parent || scene).add(g); R8.slots.push({ name, g, h }); return g; };
+const chord = fs => fs.forEach((f, i) => MF.tone(f, f, 0.35, 'triangle', 0.05, i * 0.15));
+{ const ix = {}; MF.cyc2 = (k, sets) => { const i = ix[k] | 0; ix[k] = i + 1; return sets[i % sets.length]; }; }
+const mix8 = o => { for (let i = o.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [o[i], o[j]] = [o[j], o[i]]; } return o; };
+const mesh8 = (g, geo, mat, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); g.add(m); return m; };
+const GLOW8 = glowTex('rgba(255,255,240,1)', 'rgba(255,215,110,.55)');
+const glow8 = (x, y, z, s, c = 0xffe08a) => { const p = new THREE.Sprite(new THREE.SpriteMaterial({ map: GLOW8, color: c, transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending })); p.scale.setScalar(s); p.position.set(x, y, z); p.visible = false; scene.add(p); return p; };
+const STONE8 = new THREE.MeshLambertMaterial({ color: 0x8a86a8 }), BRONZE8 = new THREE.MeshStandardMaterial({ color: 0xc88a4a, metalness: 0.7, roughness: 0.35 });
+
+// ── 支線一：阿電「讓燈泡亮起來」：6 樣東西裡找出 3 樣導體 ──
+{ const bx = VILLAGE.x, bz = VILLAGE.z, by = H(bx, bz); slot8('大燈泡', bx, bz, 3); solidCirc(bx, bz, 1.1); const gl = glow8(bx, by + 2.1, bz, 6);
+  R8.bulb = () => { const n = bitsN(Q.bulbs, 3); gl.visible = n > 0; gl.scale.setScalar(2.4 + n * 1.7); gl.material.opacity = 0.35 + n * 0.2; };
+  const T = [['鐵湯匙', 1, '鐵湯匙是金屬做的，電走過去了！'], ['橡皮擦', 0, '橡皮擦是軟軟的橡膠做的，電走不過去。'], ['銅線圈', 2, '銅線是金屬做的，電跑得很順！電線裡面就是銅線。'], ['木頭鴨', 0, '乾乾的木頭，電走不過去。'], ['鐵鑰匙', 4, '鑰匙是金屬做的，電走過去了！'], ['塑膠杯', 0, '塑膠會擋住電，所以電線外面都包著塑膠。']];
+  const TOYS = []; FX2.push((t, dt) => { if (MF.dist(bx, bz) < 30) TOYS.forEach(g => g.rotation.y += dt * 0.7); });
+  const pg = new THREE.CylinderGeometry(0.62, 0.74, 1, 6), pim = new THREE.InstancedMesh(pg, STONE8, 6), o = new THREE.Object3D(); pim.castShadow = pim.receiveShadow = true; scene.add(pim);
+  T.forEach(([n, bit, why], i) => { const a = i / 6 * Math.PI * 2 + 0.5, x = bx + Math.cos(a) * 4.3, z = bz + Math.sin(a) * 4.3, y = H(x, z); o.position.set(x, y + 0.42, z); o.updateMatrix(); pim.setMatrixAt(i, o.matrix); solidCirc(x, z, 0.75);
+    TOYS.push(slot8('導電_' + n, x, z, { 橡皮擦: 0.42, 銅線圈: 0.55, 木頭鴨: 0.7, 塑膠杯: 0.7 }[n] || 0.95, -a, y + 0.9)); label(n, x, y + 2.25, z, '#ffffff', 0.5);
+    EXTRA.push({ x, z, r: 1.9, txt: `🔌 把${n}接上去`, ok: () => Q.bulb === 'on' && !(bit && Q.bulbs & bit) && bitsN(Q.bulbs, 3) < 3, act: () => {
+      if (bit) { Q.bulbs |= bit; saveValley(); R8.bulb(); MF.tone(523, 1047, 0.35, 'triangle', 0.06); const k = bitsN(Q.bulbs, 3); toast(`💡 ${why}（${k}/3）${k === 3 ? '　燈泡全亮了，去找阿電吧！' : ''}`); }
+      else { MF.tone(260, 200, 0.25, 'sine', 0.05); toast(`🌑 燈泡沒有亮。${why}`); } } }); });
+  pim.computeBoundingSphere(); R8.bulb(); }
+
+// ── 支線二：老銅「雷晶排排站」：三位數從小到大，第二回合從大到小（數字即時產生，不進題庫）──
+{ const S5 = [0, 1, 2, 3, 4].map(i => { const a = -2.5 + i * 0.62, [x, z] = MF.spot(MINE.x + Math.cos(a) * 7.5, MINE.z + Math.sin(a) * 7.5, 1.2), y = H(x, z); slot8('雷晶簇', x, z, 1.9, i * 1.3); solidCirc(x, z, 0.9);
+    return { x, z, i, on: false, v: 0, lb: label('', x, y + 2.9, z, '#ffe27a', 0.95), gl: glow8(x, y + 1.1, z, 3.4) }; });
+  const gen = () => { const [a, b, c] = mix8([1, 2, 3, 4, 5, 6, 7, 8, 9]).slice(0, 3), v = (p, q, r) => p * 100 + q * 10 + r; return mix8([v(a, b, c), v(a, c, b), v(b, a, c), v(b, c, a), v(a, 0, c)]); };   // 用同樣的數字換位置，一定要看清楚位值
+  const show = () => S5.forEach(s => { const act = Q.mine === 'on'; relabel(s.lb, act ? `${s.on ? '✨ ' : ''}${s.v}` : '', s.on ? '#7cff9a' : '#ffe27a', 0.95); s.lb.visible = act; s.gl.visible = s.on || Q.mine === 'ready' || Q.mine === 'done'; });
+  R8.mineNew = () => { const v = gen(); S5.forEach((s, i) => { s.v = v[i]; s.on = false; }); show(); }; R8.mine = S5;
+  S5.forEach(s => EXTRA.push({ x: s.x, z: s.z, r: 2.3, txt: '✨ 點亮這顆雷晶', ok: () => Q.mine === 'on' && !s.on, act: () => {
+    const rest = S5.filter(q => !q.on).map(q => q.v), up = !(Q.mineN | 0), want = up ? Math.min(...rest) : Math.max(...rest);
+    if (s.v !== want) { S5.forEach(q => q.on = false); MF.tone(400, 150, 0.5, 'sawtooth', 0.03); toast(`🌑 ${s.v} 還不是剩下的裡面最${up ? '小' : '大'}的，雷晶都暗掉了。先比百位，再比十位、個位！`); show(); return; }
+    s.on = true; const k = S5.filter(q => q.on).length; MF.tone(400 + k * 110, 440 + k * 110, 0.3, 'triangle', 0.06);
+    if (k === 5) { Q.mineN = (Q.mineN | 0) + 1; chord([523, 659, 784]); if (Q.mineN >= 2) { Q.mine = 'ready'; toast('✨ 兩回合都完成了！去找老銅爺爺吧！'); } else { toast('⭕ 第一回合完成！第二回合反過來：從最大點到最小！'); R8.mineNew(); } saveValley(); }
+    show(); } }));
+  if (Q.mine === 'on') R8.mineNew(); else show(); }
+
+// ── 支線三：雲晴「數雷聲」：看到閃光開始數，聽到雷聲停；3 秒大約 1 公里 ──
+{ const [dx, dz] = MF.spot(LKT.x + 1, LKT.z + 3.4, 1), dy = H(dx, dz), D = new THREE.Group(); D.position.set(dx, dy, dz); scene.add(D);
+  const b = mesh8(D, new THREE.CylinderGeometry(0.75, 0.62, 0.9, 16), new THREE.MeshLambertMaterial({ color: 0xb8402a }), 0, 0.55); b.castShadow = true; mesh8(D, new THREE.CylinderGeometry(0.7, 0.7, 0.06, 16), new THREE.MeshLambertMaterial({ color: 0xf0e4c8 }), 0, 1.02); for (const y of [0.2, 0.95]) { const r = mesh8(D, new THREE.TorusGeometry(0.72, 0.05, 6, 16), BRONZE8, 0, y); r.rotation.x = Math.PI / 2; } solidCirc(dx, dz, 0.9);
+  const tileG = new THREE.CylinderGeometry(0.95, 1, 0.5, 14), tileM = new THREE.MeshLambertMaterial({ color: 0xdcd8f4, emissive: 0x34305a }), im = new THREE.InstancedMesh(tileG, tileM, 6), o = new THREE.Object3D(); im.receiveShadow = true; scene.add(im);
+  const TL = [0, 1, 2, 3, 4, 5].map(i => { const x = LKT.x - 3.2 + (i % 3) * 3, z = LKT.z + 7.4 + (i / 3 | 0) * 2.6, y = H(x, z); o.position.set(x, y - 0.05, z); o.updateMatrix(); im.setMatrixAt(i, o.matrix); return { x, z, i, lb: label('☁️', x, y + 0.95, z, '#ffffff', 0.6) }; }); im.computeBoundingSphere();
+  let q = null, busy = false; const show = () => TL.forEach((T, i) => relabel(T.lb, q ? `☁️ ${q.o[i]} 公里` : '☁️', '#ffffff', 0.62)); R8.thQ = () => q; R8.TL = TL;
+  const SEC = [2, 4, 3];   // 三次的公里數（6、12、9 秒）
+  EXTRA.push({ x: dx, z: dz, r: 2.6, txt: '⚡ 開始數', ok: () => Q.cloud === 'on' && !q && !busy, act: () => { busy = true; const km = SEC[Q.cloudN | 0] || 2, s = km * 3; toast('👀 看天空……');
+    setTimeout(() => { strike([LKT.x - 20 + Math.random() * 40, 14, LKT.z - 60], false); let n = 0; toast('⚡ 閃光！開始數！');
+      const iv = setInterval(() => { n++; if (n < s) { toast(`⏱️ ${n}`); MF.tone(880, 880, 0.05, 'sine', 0.03); return; } clearInterval(iv); for (const [f, v, t] of [[95, 0.07, 0], [62, 0.08, 0.18], [48, 0.06, 0.55]]) MF.tone(f, f * 0.6, 1.4, 'triangle', v, t);
+        q = { km, s, o: mix8([km, s, km + 1, s - 3 === km ? km + 4 : s - 3, km - 1, s + 3].filter((v, i, a) => v > 0 && a.indexOf(v) === i)) }; for (let v = 5; q.o.length < 6; v++) if (!q.o.includes(v)) q.o.push(v); show(); busy = false;
+        toast(`🥁 轟隆！數到 ${s} 秒才聽到雷聲。每 3 秒是 1 公里，雷離我們幾公里？走到對的雲朵磚上！`); }, 1000); }, 1400); } });
+  TL.forEach(T => EXTRA.push({ x: T.x, z: T.z, r: 1.35, txt: '☁️ 選這塊', ok: () => Q.cloud === 'on' && !!q, act: () => {
+    if (q.o[T.i] === q.km) { const t = `${q.km} × 3 = ${q.s}`; q = null; Q.cloudN = (Q.cloudN | 0) + 1; MF.tone(523, 784, 0.3, 'triangle', 0.06); if (Q.cloudN >= 3) { Q.cloud = 'ready'; toast(`⭕ ${t}，三次都量好了！去找雲晴吧！`); } else toast(`⭕ 答對了！${t}。再到大鼓旁邊量下一次！`); saveValley(); show(); }
+    else { MF.tone(300, 200, 0.3, 'sine', 0.05); toast(`🤔 再想一想：${q.s} 秒裡面，有幾個 3 秒？`); } } })); }
+
+// ── 主謎題：5 根避雷針，轉動一根，它和左右兩根都會變；全部亮起就打開寶箱 ──
+{ const RODS = RL.rod.map((r, i) => ({ i, x: r.x, z: r.z, gl: glow8(r.x, H(r.x, r.z) + 3.1, r.z, 3), lb: label('', r.x, H(r.x, r.z) + 4.3, r.z, '#ffffff', 0.7) })); let turns = 0;
+  const show = () => RODS.forEach(r => { const on = Q.tower || !!Q.rods[r.i]; r.gl.visible = on; relabel(r.lb, on ? '⚡ 亮' : '🌑 暗', on ? '#ffe27a' : '#b8b4d8', 0.7); });
+  const need = () => { for (let m = 0; m < 32; m++) { const s = [...Q.rods]; for (let i = 0; i < 5; i++) if (m >> i & 1) for (const d of [4, 0, 1]) s[(i + d) % 5] ^= 1; if (s.every(Boolean)) return [0, 1, 2, 3, 4].find(i => m >> i & 1); } return -1; };
+  const flip = i => { for (const d of [4, 0, 1]) Q.rods[(i + d) % 5] = Q.rods[(i + d) % 5] ? 0 : 1; }; R8.rods = { RODS, need };
+  RODS.forEach(r => EXTRA.push({ x: r.x, z: r.z, r: 2.5, txt: '🔄 轉動避雷針', ok: () => !Q.tower, act: () => { flip(r.i); turns++; MF.tone(300 + r.i * 60, 520, 0.2, 'square', 0.03); const n = Q.rods.filter(Boolean).length;
+    if (n === 5) { Q.tower = true; ROD_CHEST.locked = false; chord([523, 659, 784, 1047, 1319]); strike([TOWER.x, H(0, 0) + 21.6, TOWER.z]); setTimeout(() => flash('⚡ 5 根避雷針全部亮了！塔旁邊的寶箱打開了鎖！', '#ffe27a'), 500); }
+    else if (turns % 8 === 0) { const k = need(); if (k >= 0) { const g = RODS[k].gl; toast('💡 仔細看：有一根避雷針在閃，試試看那一根！'); let c = 6; const iv = setInterval(() => { g.visible = !g.visible; g.scale.setScalar(4.4); if (--c <= 0) { clearInterval(iv); g.scale.setScalar(3); show(); } }, 450); } }
+    else toast(`⚡ 亮了 ${n}/5 根。轉動一根，它和左右兩根都會變！`);
+    show(); saveValley(); } })); show(); }
+
+// 讀檔後把狀態套上
+if (Q.bulb === 'done') BULB_CHEST.locked = false; if (Q.mine === 'done') MINE_CHEST.locked = false; if (Q.cloud === 'done') CLOUD_CHEST.locked = false; if (Q.tower) ROD_CHEST.locked = false;
+
+// ════════ 10 個小發現 ════════
+const find8 = (k, x0, z0, pad, txt, name, lines, build) => { const [x, z] = MF.spot(x0, z0, pad), y = H(x, z), ZN = MF.zone(x, z), g = new THREE.Group(); g.position.set(x, y, z); ZN.add(g); const act = build(g, x, z, y, ZN) || (() => {}); MF.shade(g); solidCirc(x, z, 0.7);
+  const next = MF.cyc(lines); (R8.finds ||= []).push([k, x, z]); EXTRA.push({ x, z, r: 2.8, txt, ok: () => true, act: () => { MF.find(k); act(); MF.say(name, next()); } }); };
+// ① 靜電氣球
+find8('l_balloon', FIELD.x - 9, FIELD.z + 8, 1.2, '🎈 摩擦氣球', '🎈 會黏頭髮的氣球', ['把氣球在頭髮上擦一擦，頭髮就豎起來了！這叫做<b>靜電</b>。', '摩擦的時候，很小很小的「電」會從頭髮跑到氣球上，所以它們會互相吸住。', '冬天脫毛衣聽到「啪啪」的聲音，也是靜電。天上的閃電，其實就是超級大的靜電！'], (g) => {
+  const B = [0xff6a7a, 0xffd04a, 0x6ac8ff].map((c, i) => { const b = mesh8(g, new THREE.SphereGeometry(0.42, 14, 10), new THREE.MeshLambertMaterial({ color: c, emissive: c, emissiveIntensity: 0.15 }), (i - 1) * 0.75, 1.9 + (i % 2) * 0.4); b.scale.y = 1.2; const s = mesh8(g, new THREE.CylinderGeometry(0.012, 0.012, 1.7, 4), STONE8, (i - 1) * 0.4, 0.8); s.rotation.z = -(i - 1) * 0.35; return b; });
+  let k = 0; FX2.push((t, dt) => { k = Math.max(0, k - dt); B.forEach((b, i) => { b.position.x = (i - 1) * (k > 0 ? 0.45 : 0.75) + (k > 0 ? Math.sin(t * 22 + i) * 0.03 : 0); b.position.y = 1.9 + (i % 2) * 0.4 + Math.sin(t * 1.6 + i) * 0.08; }); }); return () => { k = 2; for (let i = 0; i < 4; i++) MF.tone(1800, 900, 0.05, 'square', 0.02, i * 0.12); }; });
+// ② 六角岩柱
+find8('l_hexagon', FOREST.x + 9, FOREST.z + 13, 1.6, '🔷 數數看有幾個邊', '🔷 六角形的石頭', ['1、2、3、4、5、6！這根石柱是<b>六角形</b>的。不是人刻的，是大自然做的！', '火山的岩漿慢慢變冷時會縮小，裂成一根一根的柱子，很多都是六角形。', '蜂窩也是六角形。六角形一個一個排在一起，中間不會有空隙。臺灣的澎湖就看得到這種石柱喔！'], (g) => { slot8('六角岩柱', 0, 0, 2.4, 0, -0.1, g); return () => { for (let i = 0; i < 6; i++) MF.tone(440 + i * 70, 440 + i * 70, 0.12, 'triangle', 0.04, i * 0.16); }; });
+// ③ 檸檬電池
+find8('l_lemon', VILLAGE.x - 11, VILLAGE.z + 3, 1.2, '🍋 看看檸檬', '🍋 檸檬也能發電', ['在檸檬上插一根<b>銅片</b>和一根<b>鋅片</b>，就變成電池了！', '兩種不同的金屬，加上酸酸的檸檬汁，就會產生一點點電。', '一顆檸檬的電很小，要把好幾顆接在一起，小燈才會亮。實驗用過的檸檬不能吃喔！'], (g) => { slot8('檸檬電池', 0, 0, 1.3, 0, 0, g); return () => MF.tone(700, 1300, 0.3, 'triangle', 0.04); });
+// ④ 閃電熔岩
+find8('l_fulgurite', LAKE.x + 21, LAKE.z - 13, 1.2, '🔍 看看奇怪的管子', '🔍 閃電做的玻璃', ['這根歪歪的管子，是<b>閃電打在沙子上</b>做出來的！', '閃電比太陽表面還要熱，沙子一下子就融化，冷了以後變成玻璃管。', '它叫做「閃電熔岩」，形狀就像閃電鑽進地裡的樣子。'], (g) => { slot8('閃電熔岩', 0, 0, 1.6, 0, 0, g); return () => MF.tone(200, 1400, 0.25, 'sawtooth', 0.025); });
+// ⑤ 風向袋
+find8('l_windsock', LKT.x + 11, LKT.z + 2, 1.2, '🎏 看看風向袋', '🎏 風從哪裡來', ['風向袋的<b>大口</b>對著風吹來的方向，小小的尾巴指著風吹去的方向。', '「北風」是從<b>北邊吹過來</b>的風，不是吹向北邊喔！', '袋子飄得越平，表示風越大。飛機場和高速公路旁邊都看得到它。'], (g) => { slot8('風向袋', 0, 0, 3.2, 0.6, 0, g); return () => MF.tone(500, 260, 0.9, 'sine', 0.03); });
+// ⑥ 雨量筒
+find8('l_raingauge', 13, 70, 1.2, '🌧️ 看看雨量筒', '🌧️ 雨下了多少', ['把雨水接在筒子裡，看水有多高，就知道下了多少雨。', '雨量用「<b>毫米</b>」來算。1 公分有 10 毫米，尺上最小的一格就是 1 毫米。', '筒子要放在空曠的地方。放在樹下，雨會被葉子擋住，就量不準了。'], (g) => { slot8('雨量筒', 0, 0, 1.6, 0, 0, g); return () => { for (let i = 0; i < 5; i++) MF.tone(1200 - i * 90, 800, 0.08, 'sine', 0.04, i * 0.13); }; });
+// ⑦ 打雷安全屋
+find8('l_shelter', TOWER.x + 17, TOWER.z + 13, 1.8, '🏠 看看告示', '🏠 打雷的時候怎麼辦', ['聽到雷聲，就要趕快進到<b>房子或車子裡</b>。', '不可以躲在<b>大樹下</b>！閃電喜歡打在高高的東西上。', '在戶外玩水、游泳時聽到打雷，要馬上上岸。最後一次雷聲過後，等 30 分鐘再出去玩。'], (g, x, z) => { slot8('安全屋', 0, 0, 3.2, Math.atan2(-x, -z), 0, g); solidCirc(x, z, 1.6); return () => MF.tone(660, 990, 0.3, 'triangle', 0.04); });
+// ⑧ 雲的種類
+find8('l_clouds', -36, -58, 1.2, '☁️ 看看天上的雲', '☁️ 雲的名字', ['像棉花糖、一團一團的，叫做<b>積雲</b>。看到它，天氣通常不錯。', '高高的天上，像羽毛一樣細細的，叫做<b>卷雲</b>，它是小冰晶做的。', '又高又大、底部黑黑的，叫做<b>積雨雲</b>。打雷、下大雨的就是它！'], (g, x, z) => {
+  LTP8.then(LT => LT.load('../模型/風鳴山谷/望遠鏡.glb').then(s => { if (s) g.add(LT.fit(s, 0, 1.6)); })); const tx = glowTex('rgba(255,255,255,1)', 'rgba(240,240,255,.75)'), M8 = c => new THREE.SpriteMaterial({ map: tx, color: c, transparent: true, opacity: 0, depthWrite: false });
+  const mk = (c, L) => L.map(([a, b, w, h]) => { const s = new THREE.Sprite(M8(c)); s.position.set(a, b, 0); s.scale.set(w, h, 1); g.add(s); return s; }), K = [mk(0xffffff, [[-0.7, 3.4, 1.5, 1.2], [0, 3.7, 1.8, 1.5], [0.7, 3.4, 1.5, 1.2]]), mk(0xffffff, [[-0.8, 4, 2.2, 0.25], [0.2, 4.25, 2.6, 0.22], [0.7, 3.85, 2, 0.2]]), mk(0x7a74a0, [[0, 3.2, 3, 1], [-0.3, 3.9, 2.2, 1.6], [0.3, 4.6, 2, 1.5]])];
+  let k = 0, i = -1; FX2.push((t, dt) => { k = Math.max(0, k - dt); K.forEach((L, j) => L.forEach(s => { s.material.opacity = j === i ? Math.min(0.95, k) : 0; s.visible = s.material.opacity > 0; })); }); return () => { i = (i + 1) % 3; k = 8; chord([659, 784, 988]); }; });
+// ⑨ 電鰻
+find8('l_eel', LAKE.x + 3, LAKE.z - 21, 1.2, '🐟 看看小電鰻', '🐟 會發電的魚', ['電鰻身體裡有好多小小的「電池」，排在一起就能放出很強的電！', '牠住在南美洲又黑又混濁的河裡，用微弱的電來「看」路，用強的電來抓魚。', '名字有「鰻」，其實跟鰻魚不是同一家，比較像鯰魚的親戚。'], (g) => { const w = new THREE.Group(); w.position.y = 0.9; g.add(w); slot8('電光鰻', 0, 0, 1.1, 0, 0, w); mesh8(g, new THREE.CylinderGeometry(0.9, 1, 0.5, 14), STONE8, 0, 0.22); const p = mesh8(g, new THREE.CircleGeometry(0.8, 18), new THREE.MeshBasicMaterial({ color: 0x5ab8e8 }), 0, 0.49); p.rotation.x = -Math.PI / 2;
+  let k = 0; FX2.push((t, dt) => { if (!g.parent.visible) return; k = Math.max(0, k - dt); w.position.y = 0.95 + Math.sin(t * 2) * 0.1; w.rotation.y += dt * (0.6 + k * 5); }); return () => { k = 1.6; MF.tone(300, 1500, 0.3, 'square', 0.025); }; });
+// ⑩ 手搖發電機
+find8('l_handcrank', MINE.x - 14, MINE.z - 5, 1.2, '🔧 轉動把手', '🔧 用手就能發電', ['用力轉、用力轉……燈亮了！你的力氣變成<b>電</b>了！', '裡面有磁鐵和銅線圈。磁鐵在線圈旁邊轉動，就會產生電。', '發電廠也是同樣的方法：用風、水或蒸氣，推動一個超級大的磁鐵轉圈圈。'], (g, x, z, y) => { slot8('手搖發電機', 0, 0, 1.5, 0, 0, g); const gl = glow8(x, y + 1.9, z, 0.1); let k = 0; FX2.push((t, dt) => { if (k <= 0) return; k -= dt; gl.visible = k > 0; gl.scale.setScalar(Math.max(0.1, Math.min(1, k) * 2.6)); }); return () => { k = 4; MF.tone(120, 420, 1.2, 'sawtooth', 0.02); }; });
+
+// ── Tripo 模型：開場 2.5 秒後下載；勇者靠近 60 公尺才放進場景 ──
+setTimeout(async () => { const LT = await LTP8, FROM = { 電光鰻: '../模型/怪物3D' }, N = [...new Set(R8.slots.map(s => s.name))], L = {}; await Promise.all(N.map(n => LT.load(`${FROM[n] || '../模型/雷光高原'}/${n}.glb`).then(m => { L[n] = m; }).catch(() => {})));
+  const face = { 大燈泡: 0, 檸檬電池: -Q90, 安全屋: -Q90, 手搖發電機: -Q90 };
+  for (const s of R8.slots) { if (!L[s.name]) { console.warn('缺模型', s.name); continue; } const m = LT.fit(L[s.name], 0, s.h, 0, face[s.name] || 0); LT.fade(m, nearFade); s.g.add(m); }
+  R8.done = true; }, 2500);
+window.__R8 = R8; window.__QR = { Q, CHESTS, NPCS, EXTRA };   // 除錯用
 
 // ════════ 戰鬥：碰到魔物 → 星光碎裂轉場 → 側面戰鬥畫面（答題之後接舊版） ════════
 const BTL = document.getElementById('battle'), SHT = document.getElementById('shatter'), sg = SHT.getContext('2d');
@@ -1153,6 +1283,7 @@ function areaAt(x, z) {
   if (d(FIELD) < FIELD.r + 3) return ['靜電草原', '頭髮好像要飄起來了……'];
   return ['', ''];
 }
+for (const [n, f, h] of [[ADIAN, '村民_發明家阿電', 2.2], [LAOTONG, '村民_礦工老銅', 2.3], [YUNQING, '村民_氣象員雲晴', 2.4]]) lazyNpcModel(n, f, { h, load: loadChar, fade: nearFade });   // v314 Tripo 村民
 
 // ════════ 小地圖（2026-12-22 精細版）：高解析底圖＋地形陰影＋樹和石頭；平常放大看勇者附近 80 公尺，點一下看全圖；上方固定指北針 ════════
 const mini = document.getElementById('mini'), mgx = mini.getContext('2d'), MS = 340;

@@ -45,6 +45,7 @@ export function applyBooks(MD) {
   if (relics().includes('星文指環')) MD.crit = (MD.crit || 0) + 0.03;
   if (relics().includes('古語墜鍊')) MD.energy = (MD.energy || 0) * 1.08;
   if (relics().includes('賢者書籤')) MD.luck = (MD.luck || 0) + 0.05;   // 石語城神殿後面的密碼寶箱
+  if (relics().includes('雷光徽章')) MD.first = (MD.first || 0) + 0.1;   // 雷光高原避雷塔寶箱：先攻機率 +10%
   MD.atk = (MD.atk ?? 1) * relicAtk();   // 2026-12-23 修：遺物攻擊加成原本只算到燃燒，一般攻擊沒吃到
   return MD;
 }
