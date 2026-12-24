@@ -914,6 +914,18 @@ import('../資料/防具資料.js').then(m => { if (LOOK.id && LOOK.id !== 'swor
   .then(wearHero).catch(() => wearHero('勇者_動作')).catch(e => console.warn('勇者模型載入失敗，維持方塊人', e));
 
 
+// 首領模型（v319）：Tripo 星潮鯨皇（9,000 面、靜態＋程式動作）；開場 3 秒後才載。打倒 4 隻魔物前趴在礁石上睡覺，之後飄起來、繞著水珠、偶爾噴水
+solidCirc(ALTAR.x, ALTAR.z, 2.6);
+setTimeout(() => loader.load(`../模型/怪物3D/${encodeURIComponent('星潮鯨皇')}.glb`, gl => {
+  const g = fitChar(gl, 5.4, -Math.PI / 2 - 0.35, 'S'); g.position.set(ALTAR.x, ALTAR_Y, ALTAR.z); scene.add(g); BOSS.g = g; BOSS.body = g.children[0];
+  BOSS.lb = label(`${BOSS.name} Lv${BOSS.lv}`, ALTAR.x, ALTAR_Y + 8.4, ALTAR.z, '#9ae8ff', 0.75);
+  const zz = label('💤', ALTAR.x + 1.8, ALTAR_Y + 5.6, ALTAR.z + 2, '#ffffff', 0.9), dt8 = glowTex('rgba(255,255,255,1)', 'rgba(120,215,255,.6)'), mk = s => { const p = new THREE.Sprite(new THREE.SpriteMaterial({ map: dt8, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); p.scale.setScalar(s); p.visible = false; scene.add(p); return p; };
+  const orb = [0, 1, 2, 3].map(() => mk(0.7)), jet = [...Array(8)].map(() => mk(0.9)); let y = 0;
+  FX2.push(t => { const on = Math.hypot(P.x - ALTAR.x, P.z - ALTAR.z) < 60, sleep = HERO.beaten < 4 && !BOSS.beaten; zz.visible = on && sleep;
+    orb.forEach((s, i) => { s.visible = on && !sleep; if (s.visible) { const a = t * 1.3 + i * 1.57; s.position.set(ALTAR.x + Math.cos(a) * 3.6, ALTAR_Y + 3 + Math.sin(a * 1.7) * 1.4, ALTAR.z + Math.sin(a) * 2.8); } });
+    const k = (t % 6) / 1.6; jet.forEach((s, i) => { const q = k - i * 0.05; s.visible = on && !sleep && q > 0 && q < 1; if (s.visible) { const a = i * 0.785; s.position.set(ALTAR.x + Math.cos(a) * q * 1.6, ALTAR_Y + y + 4.6 + Math.sin(q * Math.PI) * 3.2, ALTAR.z + Math.sin(a) * q * 1.6); s.material.opacity = 1 - q; } });
+    if (!on) return; y += ((sleep ? 0 : 0.9) - y) * 0.03; g.position.y = ALTAR_Y + y + (sleep ? 0 : Math.sin(t * 1.3) * 0.25); g.rotation.z = sleep ? 0 : Math.sin(t * 0.9) * 0.05; const b = Math.sin(t * 1.1); g.scale.set(1 + b * 0.008, 1 + b * (sleep ? 0.02 : 0.01), 1); zz.position.y = ALTAR_Y + 5.6 + Math.sin(t * 1.1) * 0.4; });
+}, undefined, e => console.warn('星潮鯨皇載入失敗', e)), 3000);
 
 // ════════ 輸入：鍵盤／滑鼠／觸控 ════════
 const keys = {};
