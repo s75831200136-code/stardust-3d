@@ -85,7 +85,7 @@ import { MeshoptDecoder } from '../模型/three/examples/jsm/libs/meshopt_decode
 import { villager, villagerTick, lazyNpcModel } from '../資料/村民.js';
 import { mergeGeometries } from '../模型/three/examples/jsm/utils/BufferGeometryUtils.js';
 // 靜態小物件合併（2026-12-23）：木箱、花盆、花圃木框這類一堆小零件，同材質合成一個網格 → 少很多繪製次數（手機平板比較順）
-function bakeStatic(list) { const byMat = new Map();
+function bakeStatic(list) { const byMat = new Map(), out = [];
   for (const root of list) { root.updateWorldMatrix(true, true); root.traverse(o => { if (!o.isMesh || o.isInstancedMesh) return;
     let g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(); g.applyMatrix4(o.matrixWorld);
     for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(k)) g.deleteAttribute(k);
@@ -97,8 +97,8 @@ function bakeStatic(list) { const byMat = new Map();
       g.dispose(); return; }
     (byMat.get(o.material) || byMat.set(o.material, []).get(o.material)).push(g); });
     root.parent?.remove(root); }
-  for (const [mat, gs] of byMat) { const m = new THREE.Mesh(mergeGeometries(gs), mat); m.castShadow = m.receiveShadow = true; m.userData.baked = true; scene.add(m); gs.forEach(g => g.dispose()); } }
-const grab = from => scene.children.slice(from).filter(o => !o.isSprite);
+  for (const [mat, gs] of byMat) { const m = new THREE.Mesh(mergeGeometries(gs), mat); m.castShadow = m.receiveShadow = true; m.userData.baked = true; scene.add(m); out.push(m); gs.forEach(g => g.dispose()); } return out; }
+const grab = from => scene.children.slice(from).filter(o => !o.isSprite); const TLM = {}; /* v292：要換成 Tripo 的程式小物件（資料/星落鎮小物件.js 讀） */
 
 // ════════ 基本場景 ════════
 const cv = document.getElementById('c');
@@ -116,7 +116,7 @@ renderer.shadowMap.type = LITE ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
 if (LITE) renderer.shadowMap.autoUpdate = false;   // 2026-12-23：手機版陰影圖隔一幀更新一次（太陽不會動，只有人物影子晚 1/60 秒）
 let shadowFrame = 0;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
-const scene = new THREE.Scene();
+const scene = new THREE.Scene(); window.__S = scene; window.__R = renderer;   /* 除錯用（量效能） */
 const SKY = 0xf0b878;
 scene.fog = new THREE.Fog(SKY, 80, 230);
 { // 天空穹頂：上方深藍星空 → 地平線金橘
@@ -810,7 +810,7 @@ const PLAZA_FX = (() => { let sd = 9137; const rr = () => ((sd = (sd * 16807) % 
     const sack = new THREE.Mesh(new THREE.SphereGeometry(0.4, 10, 8), sackM); sack.scale.set(1, 0.8, 0.85); sack.position.set(0.4, 0.3, 0.95); sack.castShadow = true; g.add(sack);
     scene.add(g); CRATE_G.push(g); solidCirc(cx, cz, 1.4);
   });
-  bakeStatic(CRATE_G);
+  TLM.crates = { at: CRATE_G.map(g => [g.position.x, g.position.z, g.rotation.y]) }; TLM.crates.m = bakeStatic(CRATE_G);
   // ② 路口花盆：四條路進廣場的兩側
   const potM = M(0xb8643a), soilM = M(0x4a3020), leafM = M(0x4a8a3a), petals = [0xff6a8a, 0xffd23a, 0xb08aff, 0xffffff, 0xff8a3a];
   [[-5.6, 18.6], [5.6, 18.6], [-8.5, -16.8], [8.5, -16.8], [18.6, -5.2], [18.6, 5.2], [-18.6, -5.2], [-18.6, 5.2]].forEach(([x, z], i) => {
@@ -823,7 +823,7 @@ const PLAZA_FX = (() => { let sd = 9137; const rr = () => ((sd = (sd * 16807) % 
     for (let j = 0; j < 9; j++) { const a = rr() * 6.28, r = 0.15 + rr() * 0.35, f = new THREE.Mesh(new THREE.SphereGeometry(0.09 + rr() * 0.04, 6, 5), pm); f.position.set(Math.cos(a) * r, 1.05 + rr() * 0.25, Math.sin(a) * r); g.add(f); }
     scene.add(g); POT_G.push(g); solidCirc(x, z, 0.7);
   });
-  bakeStatic(POT_G);
+  TLM.pots = { at: POT_G.map(g => [g.position.x, g.position.z]) }; TLM.pots.m = bakeStatic(POT_G);
   // ③ 鴿子：在石板上啄食；勇者靠近就一起拍翅飛走，飛到廣場另一頭再降落
   const bodyM = M(0x8e96a4), neckM = new THREE.MeshLambertMaterial({ color: 0x4a7a7a, emissive: 0x1a2a3a }), headM = M(0x9aa2b0), beakM = M(0xe0a040), wingM = M(0x7a828e);
   const freeSpot = (avoidX, avoidZ) => { for (let k = 0; k < 40; k++) { const a = rr() * 6.28, r = 9.5 + rr() * 8, x = Math.cos(a) * r, z = Math.sin(a) * r;
@@ -1701,7 +1701,7 @@ label('練習靶', 8.5, 3.6, 28, '#ffe27a', 0.8);
   const add = (par, geo, m, x, y, z, rx = 0, ry = 0, rz = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.rotation.set(rx, ry, rz); par.add(o); return o; };
   const EXTRA = { 22.5: 'book', 157.5: 'scarf', 202.5: '', 292.5: 'bread' };
   for (const deg of [22.5, 157.5, 202.5, 292.5]) { const a = deg * Math.PI / 180, R = 15.5, x = R * Math.cos(a), z = R * Math.sin(a);
-    const b = new THREE.Group(); b.position.set(x, 0, z); b.rotation.y = Math.atan2(-x, -z); scene.add(b);   // 椅子的 +z 朝噴泉
+    const b = new THREE.Group(); b.position.set(x, 0, z); b.rotation.y = Math.atan2(-x, -z); scene.add(b); (TLM.bench ||= { at: [], mats: [wood, iron] }).at.push([x, z, b.rotation.y]);   // 椅子的 +z 朝噴泉
     for (let i = 0; i < 3; i++) add(b, new THREE.BoxGeometry(1.8, 0.06, 0.15), wood, 0, 0.48, -0.17 + i * 0.17);          // 坐板 3 條
     for (let i = 0; i < 2; i++) add(b, new THREE.BoxGeometry(1.8, 0.14, 0.05), wood, 0, 0.72 + i * 0.22, -0.3 - i * 0.03, -0.12);   // 椅背 2 條
     for (const sx of [-0.78, 0.78]) { add(b, new THREE.BoxGeometry(0.06, 0.48, 0.06), iron, sx, 0.24, 0.17); add(b, new THREE.BoxGeometry(0.06, 1.0, 0.06), iron, sx, 0.5, -0.3, -0.12);
@@ -1715,7 +1715,7 @@ label('練習靶', 8.5, 3.6, 28, '#ffe27a', 0.8);
       add(b, new THREE.CapsuleGeometry(0.05, 0.22, 3, 6), new THREE.MeshLambertMaterial({ color: 0xd89a50 }), 0.47, 0.79, 0.03, 0, 0, 0.35); }   // 紙袋裡插一條長麵包
     const c = Math.cos(b.rotation.y), sn = Math.sin(b.rotation.y);
     queueMicrotask(() => { for (const t of [-0.6, 0, 0.6]) solidCirc(x + c * t, z - sn * t, 0.38); }); }
-  bakeStatic(scene.children.slice(g0));
+  TLM.bench.m = bakeStatic(scene.children.slice(g0));
 }
 // ════════ 噴泉水霧裡的彩虹（2026-12-23）：跟真的彩虹一樣，要「背對太陽」看噴泉才看得到 ════════
 { const IN = 3.3, OUT = 4.1;
@@ -2402,7 +2402,7 @@ bakeStatic([DK]);
       showEggs(); gold += 3; goldHud(); saveProg();
       toast(`🥚 撿到一顆${n === 1 ? '褐色' : ''}雞蛋！💰 +3（今天還有 ${2 - n} 顆）。${EFACTS[efi]}`); efi = (efi + 1) % EFACTS.length; } });
     const straw = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 1.1, 0.06, 12), strawM); straw.position.set(0, 0.03, 1.9); coop.add(straw);
-    solidCirc(hx, hz, 1.4); bakeStatic([coop]); }
+    solidCirc(hx, hz, 1.4); TLM.coop = { x: hx, y: hy, z: hz, ry: 0.5, keep: [strawM], m: bakeStatic([coop]) }; }
   const whiteM = new THREE.MeshLambertMaterial({ color: 0xf4efe4 }), brownM = new THREE.MeshLambertMaterial({ color: 0xb06a32 }), redM = new THREE.MeshLambertMaterial({ color: 0xd8302a }), yelM = new THREE.MeshLambertMaterial({ color: 0xf0b030 }), eyeM = new THREE.MeshBasicMaterial({ color: 0x111111 });
   const HENS = [];
   for (let i = 0; i < 5; i++) { const bodyM = i % 3 === 2 ? brownM : whiteM;
@@ -2480,7 +2480,7 @@ bakeStatic([DK]);
   for (const sx of [-1.05, 1.05]) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.16, 2.4, 0.16), woodM); p.position.set(sx, 1.2, 0); WS.add(p); }
   const roof = new THREE.Mesh(new THREE.ConeGeometry(1.65, 0.9, 4), roofM); roof.position.y = 2.75; roof.rotation.y = Math.PI / 4; roof.scale.z = 0.7; WS.add(roof);
   const axle = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 2.3, 8), woodM); axle.rotation.z = Math.PI / 2; axle.position.y = 1.95; WS.add(axle);
-bakeStatic([WS]);
+TLM.well = { x: WX, y: wy, z: WZ, m: bakeStatic([WS]) };
   const crank = new THREE.Group(); crank.position.set(1.2, 1.95, 0); well.add(crank);
   { const arm = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.45, 0.06), woodM); arm.position.y = -0.2; crank.add(arm); const h = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.25, 6), woodM); h.rotation.z = Math.PI / 2; h.position.set(0.12, -0.42, 0); crank.add(h); }
   const rope = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 1, 5), new THREE.MeshLambertMaterial({ color: 0xc8b088 })); well.add(rope);
@@ -2579,7 +2579,7 @@ bakeStatic([WS]);
     const sh = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 1.2, 4), shaftM); sh.position.y = 0.5; ar.add(sh);
     const f = new THREE.Mesh(new THREE.PlaneGeometry(0.12, 0.2), fletchM); f.position.y = 1.0; ar.add(f); RG.add(ar); }
   solidCirc(bx, bz, 0.6);
-  bakeStatic([RG]);
+  TLM.arrowBarrel = [bx, by, bz]; TLM.range = { keep: [hayM, bandM, shaftM, fletchM], m: bakeStatic([RG]) }; setTimeout(() => import('../資料/星落鎮小物件.js').then(m => m.default({ scene, TLM, ground })).catch(e => console.warn('星落鎮小物件', e)), 1200);
 }
 let dummyHits = 0;
 function slashHit() {
