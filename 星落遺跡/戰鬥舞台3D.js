@@ -365,7 +365,7 @@ function canvasTex(w, h, draw, rep = 1) { const c = document.createElement('canv
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; if (rep !== 1) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep, rep); } return t; }
 function bossArena() {
   // v303 星落遺跡：星核神殿頂——夜空、星雲、砂岩平台、會轉的星座陣、不斷落下的流星（Tripo 斷柱、星賢石像、石燈由 戰鬥場景.js 放）
-  NORMALS = scene.children.filter(o => (o.isMesh || o.isInstancedMesh || o.isSprite) && o.name !== 'dust');
+  NORMALS = scene.children.filter(o => (o.isMesh || o.isInstancedMesh || o.isSprite) && o.name !== 'dust' && o.name !== '光影');
   const G = new THREE.Group(); G.visible = false; scene.add(G);
   G.userData.bg = canvasTex(1024, 512, (g, w, h) => {
     const sky = g.createLinearGradient(0, 0, 0, h); sky.addColorStop(0, '#0a0c2a'); sky.addColorStop(0.5, '#2a1e58'); sky.addColorStop(0.78, '#6a3f86'); sky.addColorStop(1, '#c98a8a'); g.fillStyle = sky; g.fillRect(0, 0, w, h);
@@ -506,7 +506,7 @@ function holdSword(root) {
     const m = src.clone(true); m.updateMatrixWorld(true);
     const bb = new THREE.Box3().setFromObject(m), sz = bb.getSize(new THREE.Vector3()), c = bb.getCenter(new THREE.Vector3()), k = 1.3 / Math.max(sz.x, sz.y, sz.z);
     m.scale.setScalar(k); m.position.set(-c.x * k, -bb.min.y * k - 1.3 * 0.12, -c.z * k); m.traverse(o => { if (o.isMesh) o.castShadow = true; });
-    const wrap = new THREE.Group(); wrap.add(m); hand.updateMatrixWorld(true); const ws = new THREE.Vector3(); hand.getWorldScale(ws); wrap.scale.set(1 / ws.x, 1 / ws.y, 1 / ws.z); addRim(m); hand.add(wrap); });
+    const wrap = new THREE.Group(); wrap.name = '手上的劍'; wrap.add(m); hand.children.filter(o => o.name === wrap.name).forEach(o => hand.remove(o)); hand.updateMatrixWorld(true); const ws = new THREE.Vector3(); hand.getWorldScale(ws); wrap.scale.set(1 / ws.x, 1 / ws.y, 1 / ws.z); addRim(m); hand.add(wrap); });
 }
 // 魔物跳躍移動（沒有走路骨架的魔物不再像在冰上滑行）：hops 下、每下有高度、身體前傾
 function hopX(obj, to, dur, hops = 2, hgt = 0.45) { const from = obj.position.x, dir = Math.sign(to - from) || 1, b = obj.userData.body;
@@ -758,7 +758,7 @@ function loop() {
 const STAGE = {
   async open(type, opt = {}) {
     if (!R) init(); R.setPixelRatio(Math.min(window.__AQ?.pr ?? 1.25, 1.25)); size(); FX.forEach(f => f.o?.parent?.remove(f.o)); FX.length = 0; camX = camAim = 0; camHold = camHoldT = 0;   // 跟草原的自動畫質同步
-    isBoss = !!opt.boss; phaseN = 1; camOv = null; shake = 0; zoom = zoomAim = 0; clearTimeout(slowT); slow = 1; FXL.reset(isBoss); MSK.preload(type, THREE);
+    isBoss = !!opt.boss; phaseN = 1; camOv = null; shake = 0; zoom = zoomAim = 0; clearTimeout(slowT); slow = 1; FXL.reset(isBoss); MSK.preload(type, THREE, R);
     if (isBoss) BOSSSET ||= bossArena();
     NORMALS?.forEach(o => { o.visible = !isBoss; }); if (BOSSSET) BOSSSET.visible = isBoss;
     scene.background = isBoss ? BOSSSET.userData.bg : bgNormal; scene.fog.color.set(isBoss ? 0x2a2050 : 0x1a2450);

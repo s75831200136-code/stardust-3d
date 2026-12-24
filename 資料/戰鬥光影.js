@@ -8,7 +8,7 @@ export function create({ THREE: T, scene, rim, glow, lite, crystals = [] }) {
   const Z = new T.Vector3(0, 0, 1), m4 = new T.Matrix4(), q = new T.Quaternion(), qz = new T.Quaternion(), s3 = new T.Vector3(), c1 = new T.Color(), ZERO = new T.Matrix4().makeScale(0, 0, 0);
   const G = new T.InstancedMesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ map: glow, transparent: true, blending: T.AdditiveBlending, depthWrite: false, fog: false }), N);
   const K = new T.InstancedMesh(new T.DodecahedronGeometry(0.13), new T.MeshLambertMaterial({ color: 0xcdb892, flatShading: true }), NR);
-  for (const [M, n] of [[G, N], [K, NR]]) { M.frustumCulled = false; M.instanceMatrix.setUsage(T.DynamicDrawUsage); for (let i = 0; i < n; i++) M.setMatrixAt(i, ZERO); scene.add(M); }
+  for (const [M, n] of [[G, N], [K, NR]]) { M.frustumCulled = false; M.instanceMatrix.setUsage(T.DynamicDrawUsage); for (let i = 0; i < n; i++) M.setMatrixAt(i, ZERO); M.name = '光影'; scene.add(M); }   // 名字用來跟場景物件分開：首領戰藏一般場景時不能連火花一起藏
   for (let i = 0; i < N; i++) G.setColorAt(i, c1.set(0));
   G.renderOrder = 6; K.visible = false;
   // 刀光：一道彎月，亮度從刀尖往後淡掉
@@ -16,7 +16,7 @@ export function create({ THREE: T, scene, rim, glow, lite, crystals = [] }) {
   for (let i = 0; i < P0.count; i++) { const a = Math.atan2(P0.getY(i), P0.getX(i)) / (Math.PI * 0.8), v = Math.max(0, Math.min(1, a)) ** 2.4 * (i < P0.count / 2 ? 0 : 1); vc.push(v, v, v); }
   for (let i = 0; i < P0.count / 2; i++) { const a = Math.atan2(P0.getY(i), P0.getX(i)) / (Math.PI * 0.8), r = 0.99 - 0.26 * Math.sin(Math.PI * Math.min(1, Math.max(0, a) ** 1.5)), z = Math.hypot(P0.getX(i), P0.getY(i)); P0.setXY(i, P0.getX(i) / z * r, P0.getY(i) / z * r); }   // 兩頭尖、中間寬的彎月
   ringG.setAttribute('color', new T.Float32BufferAttribute(vc, 3));
-  const blades = [0, 1].map(() => { const m = new T.Mesh(ringG, new T.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide, fog: false })); m.visible = false; m.renderOrder = 7; scene.add(m); return m; });
+  const blades = [0, 1].map(() => { const m = new T.Mesh(ringG, new T.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide, fog: false })); m.visible = false; m.renderOrder = 7; m.name = '光影'; scene.add(m); return m; });
   const ps = Array.from({ length: N }, () => ({ life: 0, p: new T.Vector3(), v: new T.Vector3(), c: new T.Color() })), rs = Array.from({ length: NR }, () => ({ life: 0, p: new T.Vector3(), v: new T.Vector3() }));
   const R0 = { p: rim.position.clone(), c: rim.color.clone(), i: rim.intensity };
   let next = FREE, nr = 0, nb = 0, L = null, back = 1, t = 0, showCry = true;

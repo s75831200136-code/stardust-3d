@@ -7,6 +7,7 @@
 //   戰鬥鏡頭很低、畫面下半被答題面板蓋住，所以不放前景（放了也看不到，白花效能）
 // 模型都是野外地圖已經有的 Tripo 模型；不夠的（藤蔓、巨樹根、熔岩岩塊、寶箱）放在 模型/戰鬥場景/
 import * as THREE from 'three';
+import { mergeGeometries } from '../模型/three/examples/jsm/utils/BufferGeometryUtils.js';
 import { load, fit } from './地標工具.js';
 
 const M = '../模型';
@@ -153,10 +154,21 @@ export function normal({ map, scene, ground, NORMAL }) {
   window.__BATTLE_P = P;
   return place(set, P).catch(e => console.warn('戰鬥場景物件', e));
 }
+// 首領戰場減輕（v324，iPad）：程式畫的樹幹、樹葉、岩石同材質合成一個；飄落的葉子／羽毛 30 片合成一個批次。看起來一樣，繪製次數少 60～90 次
+function slim(G) {
+  const U = G.userData, used = new Set(); for (const v of Object.values(U)) (Array.isArray(v) ? v : [v]).forEach(o => o?.isObject3D && used.add(o));   // 會動的、程式還要用的不碰
+  const grp = new Map(); for (const o of G.children) { if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || used.has(o) || o.children.length || Array.isArray(o.material) || o.material.transparent || !o.visible || !(OLD.has(o.geometry.type) || o.geometry.type === 'TorusGeometry')) continue; const k = o.material.uuid + o.castShadow + o.receiveShadow; grp.has(k) ? grp.get(k).push(o) : grp.set(k, [o]); }
+  for (const L of grp.values()) { if (L.length < 2) continue; const gs = L.map(o => { o.updateMatrix(); const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(); return g.applyMatrix4(o.matrix); }), g = mergeGeometries(gs); if (!g) continue;
+    const m = new THREE.Mesh(g, L[0].material); m.castShadow = L[0].castShadow; m.receiveShadow = L[0].receiveShadow; m.name = '合併'; L.forEach(o => { G.remove(o); o.geometry.dispose(); }); G.add(m); }
+  const lv = U.leaves; if (lv?.length > 1 && lv[0].isMesh) {   // 原本的葉子留著算位置（不畫），畫的時候把位置抄進批次
+    const a = lv[0].material, I = new THREE.InstancedMesh(lv[0].geometry, new THREE.MeshBasicMaterial({ side: a.side, transparent: true, opacity: a.opacity, map: a.map, forceSinglePass: true }), lv.length); I.frustumCulled = false; I.name = '飄落物';
+    let last = NaN; const put = () => { if (lv[0].position.y === last) return; last = lv[0].position.y; lv.forEach((m, i) => { m.updateMatrix(); I.setMatrixAt(i, m.matrix); }); I.instanceMatrix.needsUpdate = true; }; lv.forEach((m, i) => { m.visible = false; I.setColorAt(i, m.material.color); }); put(); I.onAfterRender = put; G.add(I); }
+}
 export function boss({ map, G }) {
   const set = BOSS_SET[map]; if (!set || OFF) return;
   if (map === '草原') G.children.filter(o => o.isMesh && o.geometry?.type === 'TorusGeometry').forEach(o => G.remove(o));   // 程式樹根拱門 → Tripo 巨樹根
   if (map === '山谷') G.children.filter(o => o.isMesh && o.geometry?.type === 'ConeGeometry').forEach(o => G.remove(o));    // 程式尖錐山峰 → Tripo 岩柱
+  try { slim(G); } catch (e) { console.warn('首領戰場合併', e); }
   const P = new THREE.Group(); P.name = 'tripo首領戰場'; G.add(P); window.__BATTLE_B = P;
   return place(set, P).catch(e => console.warn('首領戰場物件', e));
 }

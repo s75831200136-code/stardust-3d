@@ -530,7 +530,7 @@ function holdSword(root) {
     const m = src.clone(true); m.updateMatrixWorld(true);
     const bb = new THREE.Box3().setFromObject(m), sz = bb.getSize(new THREE.Vector3()), c = bb.getCenter(new THREE.Vector3()), k = 1.3 / Math.max(sz.x, sz.y, sz.z);
     m.scale.setScalar(k); m.position.set(-c.x * k, -bb.min.y * k - 1.3 * 0.12, -c.z * k); m.traverse(o => { if (o.isMesh) o.castShadow = true; });
-    const wrap = new THREE.Group(); wrap.add(m); hand.updateMatrixWorld(true); const ws = new THREE.Vector3(); hand.getWorldScale(ws); wrap.scale.set(1 / ws.x, 1 / ws.y, 1 / ws.z); addRim(m); hand.add(wrap); });
+    const wrap = new THREE.Group(); wrap.name = '手上的劍'; wrap.add(m); hand.children.filter(o => o.name === wrap.name).forEach(o => hand.remove(o)); hand.updateMatrixWorld(true); const ws = new THREE.Vector3(); hand.getWorldScale(ws); wrap.scale.set(1 / ws.x, 1 / ws.y, 1 / ws.z); addRim(m); hand.add(wrap); });
 }
 // 魔物跳躍移動（沒有走路骨架的魔物不再像在冰上滑行）：hops 下、每下有高度、身體前傾
 function hopX(obj, to, dur, hops = 2, hgt = 0.45) { const from = obj.position.x, dir = Math.sign(to - from) || 1, b = obj.userData.body;

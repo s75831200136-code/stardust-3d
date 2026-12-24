@@ -2,6 +2,8 @@
 // - 各地圖的 戰鬥舞台3D.js 在魔物出手時呼叫 play(名字, C)；這裡沒有的魔物回傳 null，照舊用原本的招式
 // - iPad 優先：每招同時最多 4 張特效圖（每張 1 次繪製），圖 512、只在遇到那隻魔物時載入
 // - 傷害規則不變：每招只呼叫一次 C.onHit()
+import { make } from './魔物招式表.js';   // v324 其他 5 張地圖的魔物
+import { makeBoss } from './首領招式表.js';   // v324 其他 5 張地圖的首領
 const DIR = new URL('../模型/魔物技能/', import.meta.url).href;
 const IMG = {
   古像守衛: ['古像守衛_星紋震波', '古像守衛_石拳爆'],
@@ -13,9 +15,22 @@ const IMG = {
 };
 const tex = {};
 const DIM = { 古像守衛_星紋震波: 0x6f8f98, 星砂蜥蜴_星砂旋: 0x9a8468, 遺跡幽燈_幽火彈: 0xb8c8c4 };   // 太亮的圖壓暗，紋路才看得清楚
-const getTex = (T, n) => tex[n] ||= (() => { const t = new T.TextureLoader().load((n.startsWith('形態/') ? new URL('../模型/形態技能/', import.meta.url).href : DIR) + encodeURIComponent(n.replace('形態/', '')) + '.webp', x => { x.userData.ok = 1; }); t.colorSpace = T.SRGBColorSpace; return t; })();
+const urlOf = n => (n.startsWith('形態/') ? new URL('../模型/形態技能/', import.meta.url).href : DIR) + encodeURIComponent(n.replace('形態/', '')) + '.webp';
+let RD = null; const ready = t => { t.userData.ok = 1; try { RD?.initTexture(t); } catch {} };   // 載好就先送進顯示卡，出招那一格不會頓
+// 換色：圖名後面加 #色碼 → 把亮度轉成「黑→那個顏色→白」（載入時做一次；載好之前是全黑，加法混合看不見，不會閃）
+function tinted(T, n, hex) {
+  const S = 384, c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d', { willReadFrequently: true }), t = new T.CanvasTexture(c), im = new Image(), C = [0, 2, 4].map(i => parseInt(hex.slice(i, i + 2), 16));
+  t.colorSpace = T.SRGBColorSpace; g.fillRect(0, 0, S, S);
+  im.onload = () => { g.drawImage(im, 0, 0, S, S); const D = g.getImageData(0, 0, S, S), d = D.data;
+    for (let i = 0; i < d.length; i += 4) { const v = Math.max(d[i], d[i + 1], d[i + 2]) * 0.75 + (d[i] + d[i + 1] + d[i + 2]) / 12, a = Math.min(1, v / 205), w = Math.max(0, (v - 205) / 70); for (let j = 0; j < 3; j++) d[i + j] = C[j] * a + (255 - C[j]) * w; }
+    g.putImageData(D, 0, 0); t.needsUpdate = true; ready(t); };
+  im.src = urlOf(n); return t;
+}
+const getTex = (T, n) => tex[n] ||= n.includes('#') ? tinted(T, ...n.split('#')) : (() => { const t = new T.TextureLoader().load(urlOf(n), ready); t.colorSpace = T.SRGBColorSpace; return t; })();
 export const has = name => !!IMG[name];
-export function preload(name, THREE) { IMG[name]?.forEach(n => getTex(THREE, n)); }   // 戰鬥一開始先載，出招時不會頓一下
+export function preload(name, THREE, R) {   // 戰鬥一開始先載，出招時不會頓一下；上一隻魔物的圖用不到就放掉（iPad 記憶體）
+  const L = IMG[name] || []; RD = R; for (const k in tex) if (!L.includes(k)) { tex[k].dispose(); delete tex[k]; } L.forEach(n => getTex(THREE, n));
+}
 
 // 立著的特效圖（永遠面向鏡頭）；upd(k, 圖)，k 從 0 到 1
 function sprite(C, n, pos, size, life, upd) {
@@ -178,12 +193,13 @@ const SK = {
       await wait(280); C.flashRing(to, 0xffffff, 3.4); C.spark(to, 0x9ae8ff, 24, 9, 0.7, 0.6); strike(C, 2.1, 1.6); await wait(600);
     } }],
 };
+for (const [n, l] of Object.entries({ ...make({ sprite, ground, burst, strike }), ...makeBoss({ sprite, ground, burst, strike }) })) { SK[n] = l; IMG[n] = [...new Set(l.flatMap(q => q.imgs))]; }   // v324
 const METEOR = 0;   // 流星圖的轉向（圖本身的飛行方向和「右上→左下」的差角）
 // 輪流出招；回傳 false＝這隻沒有專屬招式
 export async function play(name, C, key) {   // key＝指定哪一招（首領用）
   const L = SK[name]; if (!L) return false;
   const U = C.mon.userData, i = key ? Math.max(0, L.findIndex(q => q.key === key)) : (U.skN = (U.skN ?? -1) + 1) % L.length;
-  C.V = C.THREE.Vector3; C.fl ||= NOFL; C.slowmo ||= () => {}; C.cam ||= () => {}; let hit = false; const cb = C.onHit; C.onHit = () => { if (!hit) { hit = true; cb?.(); } };
+  C.V = C.THREE.Vector3; C.fl ||= NOFL; C.slowmo ||= () => {}; C.cam ||= () => {}; C.ex ||= {}; C.y0 = C.mon.position.y; let hit = false; const cb = C.onHit; C.onHit = () => { if (!hit) { hit = true; cb?.(); } };
   U.busy = true; C.onName?.(L[i].name);
   const M = C.mon, y0 = M.position.y; try { await L[i].run(C); } catch (e) { console.error('魔物招式', e); }
   C.onHit(); C.cam(0, 0); M.position.y = y0; M.scale.setScalar(1); if (U.body) { U.body.rotation.set(0, 0, 0); U.body.scale.set(1, 1, 1); } U.busy = false; return true;
