@@ -451,15 +451,16 @@ for (const s of [-1, 1]) { box(36, 7, 2.4, MAT.wall, s * 31, H(s * 31, 108) + 3,
 label('↓ 星落鎮', 0, 15, 106, '#ffe27a', 1.1);
 
 // ════════ 鳴風吊橋：木板橋面（中間往下垂）、兩邊繩索扶手、四根木樁 ════════
-const BRIDGE_PLANKS = [];
+const PROPV = {};   // v286：要換成 Tripo 模型的程式小道具（w11_models.js 讀）
+const BRIDGE_PLANKS = [], BRIDGE_VIS = [];   // BRIDGE_VIS：程式做的橋外觀（v286 換成 Tripo 吊橋模型後藏起來；走路、碰撞不靠它）
 { const plankM = M(0x9a6a3a), ropeM = M(0xc8a870), postM = M(0x6a4a2a), N = 42;
   for (let i = 0; i <= N; i++) { const z = BRIDGE.z0 - (BRIDGE.z0 - BRIDGE.z1) * i / N, y = bridgeY(z) - 0.15;
-    const p = new THREE.Mesh(new THREE.BoxGeometry(BRIDGE.hw * 2 + 0.3, 0.12, 0.42), plankM); p.position.set((rnd() - 0.5) * 0.06, y, z); p.rotation.y = (rnd() - 0.5) * 0.04; p.castShadow = p.receiveShadow = true; scene.add(p); BRIDGE_PLANKS.push(p); }
+    const p = new THREE.Mesh(new THREE.BoxGeometry(BRIDGE.hw * 2 + 0.3, 0.12, 0.42), plankM); p.position.set((rnd() - 0.5) * 0.06, y, z); p.rotation.y = (rnd() - 0.5) * 0.04; p.castShadow = p.receiveShadow = true; scene.add(p); BRIDGE_PLANKS.push(p); BRIDGE_VIS.push(p); }
   for (const s of [-1, 1]) {
-    for (const zz of [BRIDGE.z0 + 0.6, BRIDGE.z1 - 0.6]) { const y = H(s * (BRIDGE.hw + 0.4), zz); cyl(0.22, 0.28, 2.6, postM, s * (BRIDGE.hw + 0.4), y + 1.1, zz, 8); solidCirc(s * (BRIDGE.hw + 0.4), zz, 0.35); }
+    for (const zz of [BRIDGE.z0 + 0.6, BRIDGE.z1 - 0.6]) { const y = H(s * (BRIDGE.hw + 0.4), zz); BRIDGE_VIS.push(cyl(0.22, 0.28, 2.6, postM, s * (BRIDGE.hw + 0.4), y + 1.1, zz, 8)); solidCirc(s * (BRIDGE.hw + 0.4), zz, 0.35); }
     for (const yo of [1.0, 0.45]) { const pts = []; for (let i = 0; i <= 30; i++) { const z = BRIDGE.z0 + 0.6 - (BRIDGE.z0 - BRIDGE.z1 + 1.2) * i / 30, zc = Math.min(BRIDGE.z0, Math.max(BRIDGE.z1, z)); pts.push(new THREE.Vector3(s * (BRIDGE.hw + 0.25), bridgeY(zc) + yo + 0.2 * (1 - Math.sin(Math.PI * i / 30)), z)); }
-      const rope = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 40, 0.05, 5), ropeM); scene.add(rope); }
-    for (let i = 1; i < 14; i++) { const z = BRIDGE.z0 - (BRIDGE.z0 - BRIDGE.z1) * i / 14, y = bridgeY(z); const v = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1.05, 4), ropeM); v.position.set(s * (BRIDGE.hw + 0.25), y + 0.4, z); scene.add(v); } }
+      const rope = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 40, 0.05, 5), ropeM); scene.add(rope); BRIDGE_VIS.push(rope); }
+    for (let i = 1; i < 14; i++) { const z = BRIDGE.z0 - (BRIDGE.z0 - BRIDGE.z1) * i / 14, y = bridgeY(z); const v = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1.05, 4), ropeM); v.position.set(s * (BRIDGE.hw + 0.25), y + 0.4, z); scene.add(v); BRIDGE_VIS.push(v); } }
   // 橋中間掛的一串風鈴
   for (let i = 0; i < 5; i++) { const ch = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.35 + i * 0.07, 6), new THREE.MeshStandardMaterial({ color: 0xd8e8f0, metalness: 0.8, roughness: 0.25 })); ch.position.set(BRIDGE.hw + 0.25, bridgeY(0) + 0.6, -0.6 + i * 0.3); scene.add(ch); BRIDGE_PLANKS.push(ch); ch.userData.chime = true; }
   label('鳴風吊橋', 0, BR_HS + 5, BRIDGE.z0 + 1.5, '#bfefff', 0.9);
@@ -470,7 +471,7 @@ const MILLS = [];
 const DIRN = ['北', '東北', '東', '東南', '南', '西南', '西', '西北'];   // 0＝北（-Z），順時針
 { const sailM = new THREE.MeshLambertMaterial({ color: 0xf2ead8, side: THREE.DoubleSide });
   [[60, 44], [72, 58], [86, 70]].forEach(([x, z], k) => { const y = H(x, z);
-    cyl(1.6, 2.2, 8, MAT.wall, x, y + 4, z, 14); cyl(0.1, 2.4, 2.2, M(0x3a6aa8), x, y + 9.1, z, 14); solidCirc(x, z, 2.3);
+    const tw = cyl(1.6, 2.2, 8, MAT.wall, x, y + 4, z, 14), cap = cyl(0.1, 2.4, 2.2, M(0x3a6aa8), x, y + 9.1, z, 14); solidCirc(x, z, 2.3);
     const head = new THREE.Group(); head.position.set(x, y + 7.2, z); scene.add(head);
     const rot = new THREE.Group(); rot.position.set(0, 0, 2.2); head.add(rot);   // 扇葉在 head 的 +Z 那面
     const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 0.8, 10), MAT.dark); hub.rotation.x = Math.PI / 2; rot.add(hub);
@@ -478,7 +479,7 @@ const DIRN = ['北', '東北', '東', '東南', '南', '西南', '西', '西北'
       const bar = new THREE.Mesh(new THREE.BoxGeometry(0.2, 5.6, 0.2), MAT.wood); bar.position.y = 2.8; arm.add(bar);
       const sail = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 4.4), sailM); sail.position.set(0.85, 3.1, 0.05); arm.add(sail); rot.add(arm); }
     const lb = label('', x, y + 12.5, z, '#ffe27a', 0.7);
-    MILLS.push({ x, z, y, head, rot, lb, k, spin: 0 }); });
+    MILLS.push({ x, z, y, head, rot, lb, k, spin: 0, tw, cap }); });
   // 梯田作物：一畦一畦的高山小麥（每一層一種顏色）
   const crop = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.42, 1), new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true }), 1600);   // 圓圓一叢一叢（原本尖錐看起來像刺）
   const m4 = new THREE.Matrix4(), c = new THREE.Color(); let n = 0;
@@ -1098,6 +1099,7 @@ const SNDM = new THREE.MeshStandardMaterial({ color: 0xe0ecf4, metalness: 0.85, 
   const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = MF.face(x, z, CHIMEF.x, CHIMEF.z); ZN.add(g);
   for (const s of [-1, 1]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 2.6, 6), MAT.wood); p.position.set(s * 1.1, 1.3, 0); g.add(p); }
   const bar = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.14, 0.14), MAT.wood); bar.position.y = 2.55; g.add(bar);
+  PROPV.chime = { g, old: [...g.children] };   // v286：架子換 Tripo 風鈴架，風鈴管保留
   const TUBES = []; for (let i = 0; i < 5; i++) { const L = 1.3 - i * 0.2, tb = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, L, 8), SNDM); tb.geometry.translate(0, -L / 2, 0); tb.position.set(-0.8 + i * 0.4, 2.45, 0); g.add(tb); TUBES.push(tb); }
   shade(g); solidCirc(x, z, 1.2); let ring = -1;
   const next = cyc(['🎐 聲音是「振動」：金屬管被敲到會很快地抖動，把空氣也推得一抖一抖的，傳進耳朵就是聲音。',
@@ -1208,7 +1210,8 @@ const SNDM = new THREE.MeshStandardMaterial({ color: 0xe0ecf4, metalness: 0.85, 
 { const { shade, tone, dist, cyc, say, spot } = MF; const [x, z] = spot(-66, -56, 2), y = H(x, z), ZN = MF.zone(x, z);
   const g = new THREE.Group(); g.position.set(x, y, z); ZN.add(g);
   const rk = (r, yy, ox, col) => { const m = new THREE.Mesh(new THREE.DodecahedronGeometry(r, 1), worldMat(TEX.cliff, 3, col)); m.scale.y = 0.7; m.position.set(ox, yy, 0); m.castShadow = true; g.add(m); return m; };
-  rk(1.3, 0.8, 0, 0xffffff); const r2 = rk(0.9, 2.1, 0.25, 0xd8d0c0); const r3 = rk(0.6, 3.05, -0.15, 0xc8c8d8);
+  const r1 = rk(1.3, 0.8, 0, 0xffffff); const r2 = rk(0.9, 2.1, 0.25, 0xd8d0c0); const r3 = rk(0.6, 3.05, -0.15, 0xc8c8d8);
+  PROPV.balance = [[r1, 1.3], [r2, 0.9], [r3, 0.6]];   // v286：三顆石頭各套一個 Tripo 風蝕石（共用模型）
   solidCirc(x, z, 1.4); let wob = 0;
   const next = cyc(['⚖️ 這三顆石頭疊得好危險，卻沒有倒——因為上面石頭的「<b>重心</b>」剛好落在下面石頭的上方。',
     '🏗️ 重心是物體重量的「中心點」。重心越低、底下越寬，就越穩，所以不倒翁的底部又重又圓。',
@@ -1221,6 +1224,7 @@ const SNDM = new THREE.MeshStandardMaterial({ color: 0xe0ecf4, metalness: 0.85, 
   const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = MF.face(x, z, 60, 20); ZN.add(g);
   const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 1.2, 6), M(0x4a4a58)); leg.position.y = 0.6; g.add(leg);
   const scope = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.18, 0.9, 10), M(0x2a5a9a)); scope.rotation.x = Math.PI / 2 - 0.2; scope.position.set(0, 1.35, 0.1); g.add(scope);
+  PROPV.scope = scope;   // v286：鏡筒換 Tripo 望遠鏡，腳架保留
   shade(g); solidCirc(x, z, 0.4);
   const next = cyc(['☁️ 雲是由好多好多非常小的<b>水滴</b>（或小冰晶）組成的，小到可以飄在空氣裡。',
     '🌡️ 越往高山上走，氣溫越低：大約每往上 <b>100 公尺</b>，溫度就下降 <b>0.6 度</b>。',
@@ -1265,6 +1269,7 @@ FX2.push((t, dt) => { for (const C of LOST_CHIMES) { if (!C.g.visible) continue;
   const BALES = [-1, 0, 1].flatMap(c => [0, 1].map(rw => [c, rw])).map(([c, rw], i) => { const x = gx + c * 2.4, z = gz2 + 3.2 + rw * 2.4, y = H(x, z), g = new THREE.Group(); g.position.set(x, y, z); scene.add(g);
     const b = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.62, 1.0, 14), baleM); b.rotation.z = Math.PI / 2; b.position.y = 0.62; b.castShadow = true; g.add(b);
     const rp = new THREE.Mesh(new THREE.TorusGeometry(0.63, 0.04, 5, 16), ropeM); rp.rotation.y = Math.PI / 2; rp.position.y = 0.62; g.add(rp); solidCirc(x, z, 0.55);
+    (PROPV.bales ||= []).push({ g, old: [b, rp] });   // v286：換 Tripo 羊毛捆（共用模型）
     return { x, z, g, lb: label('🐑', x, y + 2.0, z, '#ffffff', 0.62), i }; });
   let cur = null; const showOpts = () => BALES.forEach((B, i) => relabel(B.lb, cur ? `🐑 ${cur.opts[i]}` : '🐑', '#ffffff', 0.62));
   const ask = () => { cur = makeQ(Q.sheepR | 0); showOpts(); return [`第 ${(Q.sheepR | 0) + 1} 題：${cur.q}`, '答案寫在羊毛捆上，走到正確的那一捆旁邊按「選這捆」！']; };
@@ -1288,6 +1293,7 @@ FX2.push((t, dt) => { for (const C of LOST_CHIMES) { if (!C.g.visible) continue;
 const CAIRNS = [[-95, -56, 1], [-6, -15, 2], [93, 31, 4]].map(([x, z, bit]) => {
   const y = H(x, z), g = new THREE.Group(); g.position.set(x, y, z); scene.add(g);
   [0.7, 0.55, 0.42, 0.3].forEach((r, i) => { const s = new THREE.Mesh(new THREE.DodecahedronGeometry(r, 0), worldMat(TEX.cliff, 3)); s.scale.y = 0.55; s.position.set((Math.random() - 0.5) * 0.12, 0.3 + i * 0.5, 0); s.rotation.y = i; s.castShadow = true; g.add(s); });
+  (PROPV.cairns ||= []).push({ g, old: g.children.slice() });   // v286：四顆石頭換 Tripo 石堆（共用模型），旗子保留
   const flag = new THREE.Group(); const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.4, 5), MAT.wood); pole.position.y = 2.6; flag.add(pole);
   const cl = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.35), new THREE.MeshLambertMaterial({ color: 0x4ad8b8, side: THREE.DoubleSide })); cl.position.set(0.3, 3.1, 0); flag.add(cl); g.add(flag); flag.visible = !!(Q.cairns & bit);
   solidCirc(x, z, 0.8);
@@ -1459,6 +1465,56 @@ const NPC_FILES = {
   '地圖繪師・遠帆': ['村民_繪師遠帆', 2.35], '牧羊少女・小雲': ['村民_牧羊小雲', 1.95],
 };
 for (const [nm, [f, h]] of Object.entries(NPC_FILES)) lazyNpcModel(NPCS.find(q => q.name === nm), f, { h, load: loadChar, fade: nearFade });
+
+// ════════ 2026-12-24 v286：吊橋、風車、小道具換 Tripo 模型（外觀而已：走路、碰撞、謎題都照舊）════════
+window.__PROPV = PROPV;   // 除錯用
+{ const V3 = THREE.Vector3;
+  const loadV = f => new Promise(ok => loader.load(`../模型/風鳴山谷/${encodeURIComponent(f)}.glb`, g => ok(g.scene), undefined, e => { console.warn('山谷模型載入失敗', f, e); ok(null); }));
+  const prep = m => { m.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; } }); return m; };
+  // 把模型縮放到「最高 h 公尺」、底部貼齊 0、水平置中，包一層 Group 回傳（共用幾何體，可以 clone）
+  const fit = (src, h, by = 'y') => { const m = src.clone(true), b = new THREE.Box3().setFromObject(m), sz = b.getSize(new V3()), c = b.getCenter(new V3());
+    const k = h / (by === 'max' ? Math.max(sz.x, sz.y, sz.z) : sz.y); m.scale.setScalar(k); m.position.set(-c.x * k, -b.min.y * k, -c.z * k); const w = new THREE.Group(); w.add(m); return w; };
+  const hide = arr => arr.forEach(o => o.visible = false);
+  // 解壓縮後的頂點可能是整數格式（量化），要先轉成浮點數才能彎曲
+  const toFloat = (geo, key) => { const a = geo.getAttribute(key); if (!a) return; const n = a.count, s = a.itemSize, out = new Float32Array(n * s);
+    for (let i = 0; i < n; i++) for (let k = 0; k < s; k++) out[i * s + k] = a.getComponent(i, k); geo.setAttribute(key, new THREE.BufferAttribute(out, s)); };
+
+  setTimeout(async () => {
+    // ── 鳴風吊橋：模型拉成跟原本一樣長寬，再把每個頂點照 bridgeY 往下垂（橋面頂端 ＝ 走路高度 − 0.09）──
+    const br = await loadV('吊橋');
+    if (br) { br.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(br), sz = b.getSize(new V3()), c = b.getCenter(new V3());
+      const L = BRIDGE.z0 - BRIDGE.z1 + 2.4, SX = (BRIDGE.hw + 0.55) / (sz.x / 2), SZ = L / sz.z, SY = 2.5 / (sz.y * 0.62), DECK = b.min.y + sz.y * 0.36, zc = (BRIDGE.z0 + BRIDGE.z1) / 2;
+      const grp = new THREE.Group(); scene.add(grp);
+      br.traverse(o => { if (!o.isMesh) return; const g = o.geometry.clone(); toFloat(g, 'position'); toFloat(g, 'normal'); g.applyMatrix4(o.matrixWorld);
+        const P = g.attributes.position, N = g.attributes.normal;
+        for (let i = 0; i < P.count; i++) { let x = (P.getX(i) - c.x) * SX; const z = zc + (P.getZ(i) - c.z) * SZ, zz = Math.min(BRIDGE.z0, Math.max(BRIDGE.z1, z));
+          if (Math.abs(z - zc) > (BRIDGE.z0 - BRIDGE.z1) / 2 - 1.6 && Math.abs(x) > 1.2 && (P.getY(i) - DECK) * SY > 0.3) x = Math.sign(x) * (2.65 + (Math.abs(x) - 2.65) * 0.5);   // 兩端的木樁柱往外收窄，不擋橋口
+          P.setXYZ(i, x, (P.getY(i) - DECK) * SY + bridgeY(zz) - 0.09, z);
+          if (N) { const n = new V3(N.getX(i) / SX, N.getY(i) / SY, N.getZ(i) / SZ).normalize(); N.setXYZ(i, n.x, n.y, n.z); } }
+        g.computeBoundingBox(); g.computeBoundingSphere();
+        const mm = new THREE.Mesh(g, o.material); mm.castShadow = mm.receiveShadow = true; grp.add(mm); });
+      hide(BRIDGE_VIS); BRIDGE_PLANKS.forEach(c => { if (c.userData.chime) c.position.x = BRIDGE.hw - 0.12; }); }   // 風鈴往內移，掛在模型的繩索扶手上
+
+    // ── 風車：整座塔跟著 head 轉（像古老的「柱式風車」整台迎風），扇葉換 Tripo 葉片、照原本轉 ──
+    const [tw, sl] = await Promise.all([loadV('風車塔'), loadV('風車葉')]);
+    if (tw && sl) MILLS.forEach(Mi => {
+      const S = 10.5, t = tw.clone(true); t.scale.setScalar(S); t.rotation.y = -Math.PI / 2; t.position.set(0, -7.2, 0); prep(t); Mi.head.add(t);   // 模型的葉片原本朝 +X → 轉成朝 head 的 +Z
+      hide([Mi.tw, Mi.cap, ...Mi.rot.children]);
+      Mi.rot.position.set(0.03 * S, 0.55 * S - 7.2, 0.184 * S + 0.8);   // 葉片中心：量自 Tripo 原檔（高度 55%、往前 0.184）
+      const s = fit(sl, 9, 'max'); s.children[0].rotation.y = Math.PI / 2; const b = new THREE.Box3().setFromObject(s), c = b.getCenter(new V3()); s.position.sub(c); prep(s); Mi.rot.add(s); });
+
+    // ── 小道具 ──
+    const [ch, rk, sc, bale, cairn, lk] = await Promise.all(['風鈴架', '風蝕石', '望遠鏡', '羊毛捆', '石堆', '瞭望台'].map(loadV));
+    if (ch && PROPV.chime) { const f = fit(ch, 3.15); f.rotation.y = Math.PI / 2; prep(f); PROPV.chime.g.add(f); hide(PROPV.chime.old); }   // 模型橫桿沿 Z → 轉成沿 X；風鈴管照舊掛在 2.45 公尺
+    // 平衡石：模型比原本的石頭扁 → 拉高 1.45 倍，三顆才會疊在一起不留縫
+    if (rk && PROPV.balance) PROPV.balance.forEach(([m, r], i) => { const f = fit(rk, r * 2.1, 'max'); f.scale.y = 1.45; f.position.y = -r; f.rotation.y = i * 2.1; prep(f); m.add(f); m.material.visible = false; });
+    if (sc && PROPV.scope) { const f = fit(sc, 1.15); f.position.y = -0.575; prep(f); PROPV.scope.add(f); PROPV.scope.material.visible = false; }   // 鏡筒模型直立 → 當成圓柱的軸
+    if (bale && PROPV.bales) PROPV.bales.forEach(B => { const f = fit(bale, 1.3); f.rotation.y = Math.random() * 6.28; prep(f); B.g.add(f); hide(B.old); });
+    if (cairn && PROPV.cairns) PROPV.cairns.forEach(C => { const f = fit(cairn, 2.05); prep(f); C.g.add(f); hide(C.old); });
+    // 雲端瞭望台：山頂新增一座木造瞭望塔（只是風景＋有碰撞，不影響遠帆、寶箱、風箏的位置）
+    if (lk) { const [x, z] = MF.spot(LKT.x + 5, LKT.z - 4.5, 1.8), y = H(x, z), f = fit(lk, 7.5); f.position.set(x, y - 0.1, z); f.rotation.y = MF.face(x, z, LKT.x, LKT.z); prep(f); MF.zone(x, z, 70).add(f); solidCirc(x, z, 1.3); }
+  }, 1200);
+}
 
 // ════════ 小地圖（2026-12-22 精細版）：高解析底圖＋地形陰影＋樹和石頭；平常放大看勇者附近 80 公尺，點一下看全圖；上方固定指北針 ════════
 const mini = document.getElementById('mini'), mgx = mini.getContext('2d'), MS = 340;
