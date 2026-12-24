@@ -9,7 +9,7 @@ import { go } from './過場.js';
 
 const read = k => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch { return {}; } };
 // 回星落鎮站在哪個城門內側：草原走北門、森林和山谷走西門（跟各地圖「🏰 回星落鎮」一樣）
-const TOWN_FROM = { meadow: '?from=north', forest: '?from=west', valley: '?from=west', town: '' };
+const TOWN_FROM = { meadow: '?from=north', forest: '?from=west', valley: '?from=west', ruins: '?from=west', town: '' };
 const DEST = [
   { id: 'town', icon: '🏰', name: '星落鎮', dir: '星落鎮格局', sub: '勇者們的家', ok: () => true },
   { id: 'meadow', icon: '🌾', name: '晨星草原', dir: '晨星草原', sub: '二年級・北門外', ok: () => true },
