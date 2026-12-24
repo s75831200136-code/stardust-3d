@@ -32,7 +32,7 @@ export default async function ({ scene, H, LM, SIGNS, SAVE, CRYS_ALL, NUM_CRYS, 
   const cm = L['紫水晶'] && firstMesh(L['紫水晶']);
   if (cm && CRYS_ALL) { const base = cm.material.clone(); base.emissive = new THREE.Color(0x6a3ad0); base.emissiveMap = base.map; base.emissiveIntensity = 0.55;
     const num = new Map((NUM_CRYS || []).map(c => [c.g, c]));
-    CRYS_ALL.forEach((g, i) => { const h = g.children[0]?.scale.y || 4, f = fit(L['紫水晶'], h * 0.48, h * 1.05, h * 0.48, i * 2.4);   // 寬度收窄：貼近原本的碰撞圈，勇者不會走進水晶裡 const c = num.get(g);
+    CRYS_ALL.forEach((g, i) => { const h = g.children[0]?.scale.y || 4, f = fit(L['紫水晶'], h * 0.48, h * 1.05, h * 0.48, i * 2.4);   /* 寬度收窄：貼近原本的碰撞圈，勇者不會走進水晶裡 */ const c = num.get(g);
       let mat = base; if (c) { mat = base.clone(); mat.emissiveIntensity = c.mat.emissiveIntensity; c.mat = mat; }
       f.traverse(o => { if (o.isMesh) o.material = mat; }); f.position.y = -0.2; hideMeshes(g); g.add(f); }); }
 
@@ -66,6 +66,14 @@ export default async function ({ scene, H, LM, SIGNS, SAVE, CRYS_ALL, NUM_CRYS, 
 
   // ── 往更深森林的出口拱門（跟草原同一個模型）──
   if (arch && LM.arch) { const A = LM.arch, f = fade(fit(arch, 19.5, 12.5, 3.6, Q), nearFade); f.position.set(A.x, A.y - 0.1, A.z); scene.add(f); hide(A.old); }
+
+  // ── v293（佇列 D）：分岔口的倒木（獨角仙照樣在上面爬）、懸崖觀景點的木欄杆、墨色詩碑林的大詩碑（缺字謎題是頭上的字牌，不受影響）──
+  const D3 = await loadAll('../模型/迷霧森林/地標', ['倒木', '觀景欄杆', '大詩碑']);
+  const longFit = (src, W, H, D, yaw = 0) => { const b = new THREE.Box3().setFromObject(src), s = b.getSize(new V3()), r = Math.abs(Math.sin(yaw)) > 0.7, sx = r ? s.z : s.x, sz = r ? s.x : s.z;
+    return fit(src, W, H, D, (sx > sz) === (W >= D) ? yaw : yaw + Q); };   // 長邊對上原本物件的長邊
+  if (D3['倒木'] && LM.log) { const f = longFit(D3['倒木'], 4.8, 1.12, 1.2); f.position.y = -0.06;   /* 高度對上原本圓木（獨角仙爬在頂上約 1 公尺） */ LM.log.g.add(f); LM.log.g.children.forEach(o => { if (o.isMesh && [].concat(o.material).some(m => LM.log.mats.includes(m))) o.visible = false; }); }
+  if (D3['觀景欄杆'] && LM.rail) { const R = LM.rail, f = longFit(D3['觀景欄杆'], 0.6, 1.25, 6.2); f.position.set(R.x, R.y, R.z); scene.add(f); hide(R.old); }
+  if (D3['大詩碑'] && LM.big) { const G = LM.big, f = fade(fit(D3['大詩碑'], 6.0, 6.6, 2.0, -Q), nearFade); f.position.set(G.x, G.y - 0.1, G.z); scene.add(f); hide(G.old); }
 
   // ── 路標 ×5 ──
   if (signM) SIGNS.forEach(s => { if (!s.g) return; const f = fit(signM, 0, 2.4, 0, -Q); hideMeshes(s.g); s.g.add(f); });

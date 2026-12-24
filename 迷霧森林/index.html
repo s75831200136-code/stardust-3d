@@ -462,7 +462,7 @@ for (let t = 0, n = 0; t < 300 && n < 16; t++) { const a = rnd() * 6.28, r = 5 +
   for (let k = 0; k < 3; k++) { const mo = new THREE.Mesh(new THREE.SphereGeometry(0.22 + rnd() * 0.18, 6, 4), MOSS); mo.scale.y = 0.45; mo.position.set((rnd() - 0.5) * 1.5, 0.45, (rnd() - 0.5) * 0.7); g.add(mo); }
   solidCirc(x, z, 0.9); n++; }
 const BIG = { x: 40, z: 16 };
-{ const y = H(BIG.x, BIG.z); box(5, 6, 1.1, STELE, BIG.x, y + 2.8, BIG.z); box(6, 0.8, 2, MAT.stone, BIG.x, y + 0.2, BIG.z); solidBox(BIG.x, BIG.z, 6, 2);
+{ const y = H(BIG.x, BIG.z), n0 = scene.children.length; box(5, 6, 1.1, STELE, BIG.x, y + 2.8, BIG.z); box(6, 0.8, 2, MAT.stone, BIG.x, y + 0.2, BIG.z); LM.big = { x: BIG.x, y, z: BIG.z, old: scene.children.slice(n0) }; solidBox(BIG.x, BIG.z, 6, 2);
   label('「床前明＿光，疑是地上＿。」', BIG.x, y + 7.4, BIG.z, '#ffd0a0', 0.85); }
 const INK_CH = [];   // 散落的發光墨字
 for (const [ch, x, z] of [['月', 60, 32], ['日', 30, 6], ['霜', 34, 36]]) {
@@ -471,9 +471,9 @@ const INK_Q = { have: [], done: false };
 label('墨色詩碑林', INK.x, H(INK.x, INK.z) + 11, INK.z, '#ffc8a0', 1.0);
 
 // ════════ 懸崖觀景點：木欄杆＋遠方的星落遺跡剪影 ════════
-{ const y = H(VIEW.x, VIEW.z);
+{ const y = H(VIEW.x, VIEW.z), n0 = scene.children.length;
   for (let i = -2; i <= 2; i++) box(0.25, 1.1, 0.25, MAT.wood, VIEW.x + 3 + i * 0.3, y + 0.55, VIEW.z - 3 + i * 1.4);
-  box(0.15, 0.15, 6, MAT.wood, VIEW.x + 3.6, y + 1.05, VIEW.z - 3); }
+  box(0.15, 0.15, 6, MAT.wood, VIEW.x + 3.6, y + 1.05, VIEW.z - 3); LM.rail = { x: VIEW.x + 3.4, y, z: VIEW.z - 3, old: scene.children.slice(n0) }; }
 { const far = new THREE.MeshBasicMaterial({ color: 0x8a9aa8, fog: false, transparent: true, opacity: 0.55 });
   const RX = 150, RZ = -230;
   for (let i = 0; i < 7; i++) { const h = 18 + (i % 3) * 10, m = new THREE.Mesh(new THREE.BoxGeometry(5, h, 5), far); m.position.set(RX + (i - 3) * 11, h / 2 - 2, RZ + Math.sin(i) * 6); m.rotation.z = (i % 2 ? 0.08 : -0.05); scene.add(m); }
@@ -1045,7 +1045,7 @@ const FF = (() => {
   const log = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.58, 4.6, 12), [barkM, endM, endM]); log.rotation.z = Math.PI / 2; log.position.y = 0.45; g.add(log);
   for (let i = 0; i < 9; i++) { const m = new THREE.Mesh(new THREE.SphereGeometry(0.25 + (i % 3) * 0.08, 8, 5), mossM); m.scale.y = 0.35; const a = -0.6 + (i % 4) * 0.4;
     m.position.set(-2 + i * 0.5, 0.45 + Math.cos(a) * 0.5, Math.sin(a) * 0.5); m.rotation.x = a; g.add(m); }
-  const fun = new THREE.MeshLambertMaterial({ color: 0xe0a050 }), fun2 = new THREE.MeshLambertMaterial({ color: 0xf2e6cc });
+  const fun = new THREE.MeshLambertMaterial({ color: 0xe0a050 }), fun2 = new THREE.MeshLambertMaterial({ color: 0xf2e6cc }); LM.log = { g, mats: [barkM, endM, mossM, fun, fun2] };
   for (const [fx, fy, fs, m] of [[-1.2, 0.5, 0.22, fun], [-1.0, 0.3, 0.17, fun2], [0.6, 0.55, 0.26, fun], [0.85, 0.32, 0.18, fun], [1.6, 0.45, 0.2, fun2]]) {
     const f = new THREE.Mesh(new THREE.CylinderGeometry(fs, fs * 0.9, 0.06, 14, 1, false, 0, Math.PI), m); f.position.set(fx, fy, 0.5); f.rotation.y = Math.PI; g.add(f); }   // 層架菇：半圓一片片疊在側面
   const bt = new THREE.Group(); g.add(bt); const shell = new THREE.MeshStandardMaterial({ color: 0x3a2210, metalness: 0.3, roughness: 0.25 });
