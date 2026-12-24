@@ -690,7 +690,24 @@ const GRASS_T = { value: 0 };
 }
 
 // ════════ 魔物：會巡邏的立體看板（3D 模型載入後換掉） ════════
-const MON_TYPES = {}, MON_SPAWNS = [];   // 第二批放魔物
+// v313 雷光高原 8 種魔物（Kling 原圖 → Tripo 3D）；紫電白虎是稀有魔物：每次有 35% 機率出現
+const MON_TYPES = {
+  雷絨鼠: { h: 1.7, hover: 0, sp: 4.8, asp: 0.793, see: 9, noSprite: 1 }, 磁石刺蝟: { h: 1.6, hover: 0, sp: 3.0, asp: 0.793, see: 7, noSprite: 1 },
+  雷角犀: { h: 2.5, hover: 0, sp: 4.2, asp: 0.793, see: 8, noSprite: 1 }, 避雷偶: { h: 2.7, hover: 0, sp: 2.6, asp: 0.793, see: 8, noSprite: 1 },
+  雲絮水母: { h: 2.1, hover: 1.4, sp: 3.4, asp: 0.793, see: 9, noSprite: 1 }, 雷鼓熊: { h: 2.7, hover: 0, sp: 3.2, asp: 0.793, see: 8, noSprite: 1 },
+  電光鰻: { h: 2.1, hover: 1.0, sp: 4.4, asp: 0.793, see: 9, noSprite: 1 }, 紫電白虎: { h: 2.6, hover: 0, sp: 5.8, asp: 0.793, see: 9, noSprite: 1, rare: 0.35 }
+};
+const MON_SPAWNS = [
+  ['雷絨鼠', -14, 80, 23], ['雷絨鼠', 18, 74, 23], ['雷絨鼠', -28, 86, 23],                 // 高原入口
+  ['電光鰻', -34, 64, 24], ['電光鰻', -80, 60, 24], ['電光鰻', -56, 32, 24],               // 鏡雷湖邊
+  ['磁石刺蝟', 80, 70, 24], ['磁石刺蝟', 34, 28, 24], ['磁石刺蝟', 92, 20, 25],            // 工坊、礦坑
+  ['雲絮水母', -22, 36, 24], ['雲絮水母', 26, -22, 26], ['雲絮水母', -82, -62, 27],        // 岩柱林南邊、往觀景台
+  ['避雷偶', -24, -10, 25], ['避雷偶', 24, 12, 25], ['避雷偶', 88, -14, 25],                // 避雷塔外圍、礦坑
+  ['雷鼓熊', -36, 22, 25], ['雷鼓熊', -50, -34, 26], ['雷鼓熊', 34, -88, 27],               // 岩柱林、北方
+  ['雷角犀', 58, -20, 26], ['雷角犀', -16, -42, 26], ['雷角犀', 18, -56, 27],               // 往雷王座、靜電草原
+  ['雷絨鼠', -10, -70, 26], ['雷絨鼠', 10, -80, 26],                                        // 靜電草原
+  ['紫電白虎', -94, -94, 28]                                                              // 稀有：觀景台後面最西北的角落
+].map(([t, x, z, lv]) => [t, ...nearFree(x, z, 1), lv]);   // 落在地標、水裡就往旁邊挪
 const texLoader = new THREE.TextureLoader(), ATLAS = {};
 const MONS = [];
 const SHADOW_TEX = glowTex('rgba(0,0,0,.45)', 'rgba(0,0,0,.3)');
@@ -814,7 +831,7 @@ function fitChar(gl, height, face, front) {
 }
 // ════════ 野外魔物換成 3D 模型（跟戰鬥用同一批 Tripo 模型）；載入失敗就維持原本的看板圖 ════════
 // face：模型本身正面朝 +Z 時要轉的角度；cutX：幻音翼龍原圖音波圈變成的圓盤，載入時刪掉
-const MON3D = {};
+const MON3D = { 雷絨鼠: { face: -Math.PI / 2 }, 磁石刺蝟: { face: -Math.PI / 2 }, 雷角犀: { face: Math.PI }, 避雷偶: { face: -Math.PI / 2 }, 雲絮水母: { face: -Math.PI / 2 }, 雷鼓熊: { face: -Math.PI / 2 }, 電光鰻: { face: -Math.PI * 0.75 }, 紫電白虎: { face: -Math.PI / 2 } };   // v313 雷光高原（正面朝 +X）
 function cutPlate3D(gl, cutX) {
   gl.scene.updateMatrixWorld(true); const v = new THREE.Vector3();
   gl.scene.traverse(o => { if (!o.isMesh) return; const g = o.geometry, p = g.attributes.position, idx = g.index ? g.index.array : [...Array(p.count).keys()], keep = [];
@@ -1328,6 +1345,8 @@ import('../資料/過場.js').then(m => { m.arrive('thunder'); setTimeout(() => 
 import('../資料/星門傳送.js').then(m => m.mount('thunder')).catch(() => {});   // 2026-12-24 v283：🌀 星門傳送按鈕（小地圖下方）
 
 </script>
+<script type="module" src="戰鬥.js"></script>
+<script type="module" src="../星落鎮格局/出題.js"></script>
 <style>/* 戰鬥時藏起全螢幕／音樂鈕，免得蓋到魔物 */body:has(#battle[style*="flex"]) #fsBtn,body:has(#battle[style*="flex"]) #bgmBtn{display:none!important}</style>
 <button id="fsBtn" title="全螢幕（F 鍵）" style="position:fixed;right:14px;bottom:170px;z-index:50;width:52px;height:52px;border:2px solid #c9a227;border-radius:50%;background:#16204aD9;color:#ffe27a;font:bold 24px sans-serif;cursor:pointer">⛶</button>
 <button id="bgmBtn" title="背景音樂（M 鍵）" style="position:fixed;right:14px;bottom:232px;z-index:50;width:52px;height:52px;border:2px solid #c9a227;border-radius:50%;background:#16204aD9;color:#ffe27a;font:bold 22px sans-serif;cursor:pointer">🔊</button>

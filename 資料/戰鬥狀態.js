@@ -23,11 +23,13 @@ export const MON_AIL = {
   蒲公英綿羊: ['fog', 2], 跳跳蘿蔔: ['brk', 2], 蜜糖蜂: ['para', 2], 晨曦小馬: ['fog', 2],   // 晨星草原（v306）
   菇菇武士: ['poison', 3], 苔背野豬: ['brk', 2], 霧燈貓頭鷹: ['fog', 2], 月影豹: ['weak', 2],   // 迷霧森林（v307）
   石斑山貓: ['brk', 2], 風車猴: ['fog', 2], 風箏魟: ['para', 2], 嵐雲麒麟: ['weak', 2],   // 風鳴山谷（v308）
+  雷絨鼠: ['para', 2], 磁石刺蝟: ['brk', 2], 雷角犀: ['brk', 2], 避雷偶: ['para', 2], 雲絮水母: ['fog', 2], 雷鼓熊: ['weak', 2], 電光鰻: ['para', 2], 紫電白虎: ['para', 2],   // 雷光高原（v313）
   星盤蝸牛: ['para', 2], 壁畫狐: ['fog', 2], 陶罐精: ['brk', 2], 星角鹿: ['freeze', 2],   // 星落遺跡（v305）
 };
 export const BOSS_AIL = { pounce: ['brk', 2], roar: ['weak', 2], meteor: ['burn', 2],   // 星焰獅王依招式
   root: ['para', 2], leaf: ['fog', 2], smash: ['brk', 2],
   fist: ['brk', 2], rain: ['burn', 2], nova: ['para', 2],   // 星核巨像：重拳破防、落星灼傷、星核爆發震麻（v303）
+  bolt: ['para', 2], tail: ['brk', 2],   // 雷霆龍王（storm 和嵐羽鷹王共用：震麻）
   gale: ['fog', 2], dive: ['brk', 2], storm: ['para', 2] };   // 嵐羽鷹王：旋風羽刃捲起風沙遮眼、俯衝雙爪破甲、嵐羽裂空震麻   // 古樹守衛：根鬚纏住動不了、落葉遮眼、重擊破甲
 // 魔物的弱點科目（答對這科的題目傷害 ×1.4；古詩算國語）
 export const WEAK = {
@@ -39,6 +41,7 @@ export const WEAK = {
   蒲公英綿羊: ['math'], 跳跳蘿蔔: ['english'], 蜜糖蜂: ['chinese'], 晨曦小馬: ['math'],   // 晨星草原（v306）
   菇菇武士: ['math'], 苔背野豬: ['english'], 霧燈貓頭鷹: ['chinese'], 月影豹: ['chinese'],   // 迷霧森林（v307）
   石斑山貓: ['chinese'], 風車猴: ['math'], 風箏魟: ['english'], 嵐雲麒麟: ['english'],   // 風鳴山谷（v308）
+  雷絨鼠: ['math'], 磁石刺蝟: ['english'], 雷角犀: ['math'], 避雷偶: ['chinese'], 雲絮水母: ['english'], 雷鼓熊: ['chinese'], 電光鰻: ['chinese'], 紫電白虎: ['english'], 雷霆龍王: ['english'],   // 雷光高原（v313）
   星盤蝸牛: ['english'], 壁畫狐: ['math'], 陶罐精: ['chinese'], 星角鹿: ['math'],   // 星落遺跡（v305）
 };
 // 魔物的強項科目（2026-12-23 yi：答錯這科的題目，魔物攻擊 ×1.5；可和蓄力 ×1.8 疊加；弱點和強項一定不同科）
@@ -51,6 +54,7 @@ export const STRONG = {
   蒲公英綿羊: ['english'], 跳跳蘿蔔: ['math'], 蜜糖蜂: ['english'], 晨曦小馬: ['chinese'],   // 晨星草原（v306）
   菇菇武士: ['chinese'], 苔背野豬: ['math'], 霧燈貓頭鷹: ['english'], 月影豹: ['math'],   // 迷霧森林（v307）
   石斑山貓: ['math'], 風車猴: ['english'], 風箏魟: ['chinese'], 嵐雲麒麟: ['chinese'],   // 風鳴山谷（v308）
+  雷絨鼠: ['english'], 磁石刺蝟: ['math'], 雷角犀: ['chinese'], 避雷偶: ['math'], 雲絮水母: ['chinese'], 雷鼓熊: ['english'], 電光鰻: ['math'], 紫電白虎: ['chinese'], 雷霆龍王: ['math'],   // 雷光高原（v313）
   星盤蝸牛: ['math'], 壁畫狐: ['chinese'], 陶罐精: ['math'], 星角鹿: ['english'],   // 星落遺跡（v305）
 };
 export const STRONG_MUL = 1.5;
