@@ -22,7 +22,7 @@ const DEST = [
   { id: 'harbor', icon: '⚓', name: '潮汐港', dir: '潮汐港', sub: '大船和燈塔的城鎮・星砂海岸東邊', ok: () => true },   // v320
 ];
 // 這些畫面打開時不能傳送（戰鬥、對話、過場、手冊、冒險地圖、商店、合成、試煉塔、進化、殿堂、片頭……）
-const BUSY = ['battle', 'dlg', 'book', 'wmap', 'craft', 'craftFx', 'shop', 'sdIns', 'opening', 'fadeK', 'tw', 'evoT', 'evoFx', 'evoCine', 'intro', 'hall', 'scopeOv', 'outfitFlash', 'sgPanel', 'syShop', 'syGame'];
+const BUSY = ['battle', 'dlg', 'book', 'wmap', 'craft', 'craftFx', 'shop', 'sdIns', 'opening', 'fadeK', 'tw', 'evoT', 'evoFx', 'evoCine', 'intro', 'hall', 'scopeOv', 'outfitFlash', 'sgPanel', 'syShop', 'syGame', 'hbSail'];
 const shown = el => { if (!el) return false; const s = getComputedStyle(el); return s.display !== 'none' && s.visibility !== 'hidden' && +s.opacity > 0.05 && el.offsetWidth > 0; };
 export const busy = () => BUSY.some(id => shown(document.getElementById(id))) || !!document.querySelector('#fade.on');
 

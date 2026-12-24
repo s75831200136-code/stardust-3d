@@ -142,6 +142,15 @@ function questRows() {
     fs('🍾 瓶中信', '星砂海岸・造船師大船叔', `沿著海邊撿 4 個瓶子，用 4 條線索找出藏鑰匙的記號${bq.bottle === 'on' ? `（${cnt(bq.bottles, 4)}/4）` : ''}`, st(bq.bottle));
     fs('🕰️ 潮汐鐘的祕密', '星砂海岸・潮汐鐘廣場', `照三塊石碑撥大鐘的長針和短針，讓海水退下去，打開寶物「潮汐懷錶」的寶箱${bq.clockN && !bq.tide ? `（${bq.clockN | 0}/3）` : ''}`, bq.tide ? 'done' : bq.clockN ? 'on' : 'none');
     fs('🐋 打倒星潮鯨皇', '星砂海岸・海皇礁', '打倒 4 隻魔物後，沿著珊瑚堤道走到海皇礁，挑戰星潮鯨皇', B.boss ? 'done' : 'none'); }
+  // 潮汐港（v322）
+  { const H = rd('stardust3d-harbor'), hq = H.q || {}, cnt = (n, m) => [...Array(m)].filter((_, i) => (n | 0) & (1 << i)).length, fishN = Object.keys(hq.fish || {}).length;
+    fs('📦 貨物剛剛好', '潮汐港・港務長海晴', '在大船碼頭的入口裝 3 艘船，讓左邊和右邊一樣重', ms(hq.cargo, !!hq.cargoN));
+    fs('💡 燈塔的暗號', '潮汐港・燈塔守阿光', '站在燈塔門口，記住燈光的長短，照著打回去（3 關）', ms(hq.light, !!hq.lightN));
+    fs('🐱 小貓不見了', '潮汐港・小水手波波', `一隻愛吃魚、一隻愛高處、一隻愛漁網，把牠們找回來${hq.cat === 'on' ? `（${cnt(hq.catN, 3)}/3）` : ''}`, ms(hq.cat, cnt(hq.catN, 3) >= 3));
+    fs('🗺️ 三國的海圖', '潮汐港・雪國使者霜羽', `問到三個王國的線索，再到地球儀推理星核掉在哪裡${hq.chart === 'on' ? `（線索 ${cnt(hq.chartC, 3)}/3）` : ''}`, ms(hq.chart, !!hq.chartN));
+    fs('⛵ 出海看一看', '潮汐港・船長老鬍子', '坐上小帆船，看羅盤說出 5 個方向', hq.sail ? 'done' : 'none');
+    fs('🎣 十二種魚', '潮汐港・漁翁竿爺', `在釣魚碼頭釣到 12 種不一樣的魚（${fishN}/12）`, hq.fishAll ? 'done' : fishN ? 'on' : 'none');
+    fs('🔔 老船鐘的祕密', '潮汐港・岸邊的老船鐘', '看時間敲出正確的鐘聲，打開寶物「航海羅盤」的寶箱', hq.bell ? 'done' : 'none'); }
   return rows;
 }
 
@@ -268,6 +277,14 @@ const FINDS_SHORE = [   // 星砂海岸（v318）：key 加 h_ 前綴
   ['h_anchor', '⚓', '船的煞車', '沉船灣的西邊，立著一個大鐵鉤。', '錨勾住海底的泥沙，船就不會被浪推走。'],
   ['h_clean', '♻️', '讓沙灘乾乾淨淨', '潮汐鐘的北邊，沙灘上有一個木箱子。', '塑膠在海裡可能好幾百年都不會消失。']
 ];
+const FINDS_HARBOR = [   // 潮汐港（v322）：key 加 b_ 前綴
+  ['b_buoy', '🔴', '海上的紅綠燈', '走到最長的那座碼頭的盡頭，往海上看。', '浮標告訴船長哪一邊的水夠深、可以走。'],
+  ['b_knot', '🪢', '越拉越緊的繩結', '岸邊的東邊，有一根綁著繩子的鐵柱子。', '「8 字結」打在繩子的尾巴，就不會滑出去。'],
+  ['b_compass', '🧭', '為什麼指針會指北邊', '船錨廣場的地上，有一根金色的尖角。', '地球本身就像一顆大磁鐵。'],
+  ['b_gull', '🕊️', '可以喝海水的鳥', '往燈塔的路口旁邊，有誰站在木頭上？', '海鷗會把多的鹽從鼻孔排出來。'],
+  ['b_spice', '🌶️', '跟金子一樣貴的胡椒', '港口市集裡，有一攤聞起來會打噴嚏。', '很久以前香料很貴，要坐船好幾個月才買得到。'],
+  ['b_scope', '🔭', '船先露出哪裡', '燈塔的後面，有一支對著大海的望遠鏡。', '地球是圓的，所以先看到帆，後看到船身。']
+];
 const FINDS_THUNDER = [   // 雷光高原（v314）：key 加 l_ 前綴
   ['l_balloon', '🎈', '會黏頭髮的氣球', '靜電草原上，有三顆綁在一起的氣球。', '摩擦會產生靜電；閃電就是超級大的靜電。'],
   ['l_hexagon', '🔷', '六角形的石頭', '六角岩柱林的南邊，有一根小小的石柱。', '岩漿變冷時縮小裂開，變成六角形的柱子。'],
@@ -306,6 +323,10 @@ const RELICS = [
   ['古語墜鍊', '📿', '必殺能量累積 +8%', '石語城・石匠鋪'],
   ['賢者書籤', '🔖', '多拿金幣的機率 +5%', '石語城・四隻貓頭鷹各說了一個數字'],
   ['雷光徽章', '⚡', '先攻機率 +10%', '雷光高原・讓避雷塔四周的 5 根避雷針全部亮起來'],
+  ['航海羅盤', '🧭', '爆擊率 +4%', '潮汐港・岸邊的老船鐘，照時間敲對鐘聲'],
+  ['水手繩環', '🪢', '答錯少扣 5%', '潮汐港・航海公會用 450 金幣買'],
+  ['船長望遠鏡', '🔭', '先攻機率 +5%', '潮汐港・航海公會用 550 金幣買'],
+  ['藍海耳環', '💧', '閃避率 +3%', '潮汐港・航海公會用 500 金幣買'],
   ['潮汐懷錶', '🕰️', '閃避率 +5%', '星砂海岸・照石碑上的時間，撥動潮汐鐘'],
 ];
 const FINDS_FOREST = [
@@ -413,8 +434,8 @@ function draw(detail) {
       return `<div class="q"><div class="n"><b>${ok ? `${ic} ${n}` : '❔ ？？？'}</b><small>${ok ? desc + (k === 'fishing' ? `（魚圖鑑 ${fishN}/4）` : '') : '提示：' + hint}</small></div><span class="tag ${ok ? 't-done' : 't-none'}">${ok ? '✔ 找到了' : '還沒找到'}</span></div>`; };
     const sec = (name, L, title) => { const g = L.filter(x => f[x[0]]).length;
       return `<div class="sum">${name}小發現 <b>${g} / ${L.length}</b>・${g >= L.length ? `🏅 全部找到了！稱號「${title}」` : '到處走走看看，每個角落都有小驚喜'}</div>${L.map(row).join('')}`; };
-    body = sec('星落鎮', FINDS, '星落鎮小達人') + sec('🌾 晨星草原', FINDS_MEADOW, '草原博物學家') + sec('🌲 迷霧森林', FINDS_FOREST, '森林觀察家') + sec('⛰️ 風鳴山谷', FINDS_VALLEY, '山谷探險家') + sec('🏛️ 星落遺跡', FINDS_RUINS, '遺跡探險家') + sec('📚 石語城', FINDS_SHIYU, '石語城小學者') + sec('⚡ 雷光高原', FINDS_THUNDER, '雷電小博士') + sec('🏖️ 星砂海岸', FINDS_SHORE, '海洋小博士') + (() => {
-      const have = ['stardust3d-forest-v1', 'stardust3d-meadow', 'stardust3d-valley', 'stardust3d-ruins', 'stardust3d-shiyu', 'stardust3d-thunder', 'stardust3d-shore'].flatMap(k => rd(k).items || []), g = RELICS.filter(r => have.includes(r[0])).length;
+    body = sec('星落鎮', FINDS, '星落鎮小達人') + sec('🌾 晨星草原', FINDS_MEADOW, '草原博物學家') + sec('🌲 迷霧森林', FINDS_FOREST, '森林觀察家') + sec('⛰️ 風鳴山谷', FINDS_VALLEY, '山谷探險家') + sec('🏛️ 星落遺跡', FINDS_RUINS, '遺跡探險家') + sec('📚 石語城', FINDS_SHIYU, '石語城小學者') + sec('⚡ 雷光高原', FINDS_THUNDER, '雷電小博士') + sec('🏖️ 星砂海岸', FINDS_SHORE, '海洋小博士') + sec('⚓ 潮汐港', FINDS_HARBOR, '港口小船長') + (() => {
+      const have = ['stardust3d-forest-v1', 'stardust3d-meadow', 'stardust3d-valley', 'stardust3d-ruins', 'stardust3d-shiyu', 'stardust3d-thunder', 'stardust3d-shore', 'stardust3d-harbor'].flatMap(k => rd(k).items || []), g = RELICS.filter(r => have.includes(r[0])).length;
       return `<div class="sum">🎁 野外寶物 <b>${g} / ${RELICS.length}</b>・帶在身上就有效，不用裝備</div>` + RELICS.map(([n, ic, eff, hint]) => { const ok = have.includes(n);
         return `<div class="q"><div class="n"><b>${ok ? `${ic} ${n}` : '❔ ？？？'}</b><small>${ok ? '效果：' + eff : '提示：' + hint}</small></div><span class="tag ${ok ? 't-done' : 't-none'}">${ok ? '✔ 帶在身上' : '還沒拿到'}</span></div>`; }).join(''); })();
   } else {
