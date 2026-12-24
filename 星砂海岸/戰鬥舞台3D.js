@@ -343,7 +343,7 @@ function init() {
   R = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: false });
   R.setPixelRatio(Math.min(devicePixelRatio, window.__LITE ? 1.25 : 1.5)); R.shadowMap.enabled = true; R.shadowMap.type = window.__LITE ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap; R.outputColorSpace = THREE.SRGBColorSpace;
   scene = new THREE.Scene();
-  const bg = seaBg(); scene.background = bgNormal = bg;   // 藍天大海（程式畫一次，不另外下載圖）
+  const bg = texL.load('../模型/星砂海岸/戰鬥背景_星砂海岸.webp', undefined, undefined, () => { bgNormal = seaBg(); if (!isBoss) scene.background = bgNormal; }); bg.colorSpace = THREE.SRGBColorSpace; scene.background = bgNormal = bg;   // v332：Kling 背景圖，抓不到才用程式畫的
   scene.fog = new THREE.Fog(0x9ad4ea, 26, 90);
   cam = new THREE.PerspectiveCamera(42, 1, 0.1, 200);
   scene.add(new THREE.HemisphereLight(0xe0f4ff, 0x9a8058, 1.7));

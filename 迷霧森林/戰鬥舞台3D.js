@@ -315,7 +315,7 @@ function init() {
   R.setPixelRatio(Math.min(devicePixelRatio, window.__LITE ? 1.25 : 1.5)); R.shadowMap.enabled = true; R.shadowMap.type = window.__LITE ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap; R.outputColorSpace = THREE.SRGBColorSpace;
   scene = new THREE.Scene();
   // ── 迷霧森林的一般戰場：夜霧、青苔地、層層樹影、發光蘑菇、螢火蟲（不再借用草原的背景） ──
-  scene.background = bgNormal = canvasTex(1024, 512, (g, w, h) => {
+  const oldBg = () => canvasTex(1024, 512, (g, w, h) => {
     const sky = g.createLinearGradient(0, 0, 0, h); sky.addColorStop(0, '#08131f'); sky.addColorStop(0.45, '#14303a'); sky.addColorStop(0.78, '#3f6a6a'); sky.addColorStop(1, '#6f9a90');
     g.fillStyle = sky; g.fillRect(0, 0, w, h);
     const moon = g.createRadialGradient(w * 0.72, h * 0.2, 0, w * 0.72, h * 0.2, 160); moon.addColorStop(0, 'rgba(235,250,240,.95)'); moon.addColorStop(0.12, 'rgba(210,240,230,.55)'); moon.addColorStop(1, 'rgba(160,210,200,0)');
@@ -328,8 +328,9 @@ function init() {
       g.fillRect(0, h * base, w, h); });
     const mist = g.createLinearGradient(0, h * 0.55, 0, h); mist.addColorStop(0, 'rgba(150,200,190,0)'); mist.addColorStop(0.5, 'rgba(150,200,190,.35)'); mist.addColorStop(1, 'rgba(120,170,160,.55)');
     g.fillStyle = mist; g.fillRect(0, h * 0.55, w, h); });
+  const bg = texL.load('../模型/迷霧森林/戰鬥背景_迷霧森林.webp', undefined, undefined, () => { bgNormal = oldBg(); if (!isBoss) scene.background = bgNormal; }); bg.colorSpace = THREE.SRGBColorSpace; scene.background = bgNormal = bg;   /* v332：Kling 背景圖，抓不到才用程式畫的 */
   NORMAL = new THREE.Group(); scene.add(NORMAL);
-  scene.fog = new THREE.Fog(0x24464a, 20, 44);
+  scene.fog = new THREE.Fog(0x27525b, 20, 44);
   cam = new THREE.PerspectiveCamera(42, 1, 0.1, 200);
   scene.add(new THREE.HemisphereLight(0xbfe8e0, 0x2a3a2a, 1.5));
   const sun = new THREE.DirectionalLight(0xe8fff4, 2.0); sun.position.set(6, 12, 8); sun.castShadow = true;
@@ -772,7 +773,7 @@ const STAGE = {
     isBoss = !!opt.boss; phaseN = 1; camOv = null; shake = 0; zoom = zoomAim = 0; clearTimeout(slowT); slow = 1; FXL.reset(isBoss); FXH.reset(); WTR.reset(); MSK.preload(type, THREE, R);
     if (isBoss) BOSSSET ||= bossArena();
     NORMAL.visible = !isBoss; if (BOSSSET) BOSSSET.visible = isBoss;
-    scene.background = isBoss ? BOSSSET.userData.bg : bgNormal; scene.fog.color.set(isBoss ? 0x1a0c18 : 0x24464a); scene.fog.near = isBoss ? 18 : 20;
+    scene.background = isBoss ? BOSSSET.userData.bg : bgNormal; scene.fog.color.set(isBoss ? 0x1a0c18 : 0x27525b); scene.fog.near = isBoss ? 18 : 20;
     if (bossAura) { scene.remove(bossAura); bossAura = null; }
     MXc = (MON[type] || {}).mx || MX;
     if (hero) scene.remove(hero); if (mon) scene.remove(mon);

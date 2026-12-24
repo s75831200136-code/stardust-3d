@@ -319,8 +319,8 @@ function init() {
   R = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: false });
   R.setPixelRatio(Math.min(devicePixelRatio, window.__LITE ? 1.25 : 1.5)); R.shadowMap.enabled = true; R.shadowMap.type = window.__LITE ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap; R.outputColorSpace = THREE.SRGBColorSpace;
   scene = new THREE.Scene();
-  const bg = texL.load('../模型/晨星草原/戰鬥背景_星落鎮周邊.webp'); bg.colorSpace = THREE.SRGBColorSpace; scene.background = bgNormal = bg;
-  scene.fog = new THREE.Fog(0x1a2450, 22, 46);
+  const bg = texL.load('../模型/晨星草原/戰鬥背景_晨星草原.webp'); bg.colorSpace = THREE.SRGBColorSpace; scene.background = bgNormal = bg;
+  scene.fog = new THREE.Fog(0xc0a888, 22, 46);
   cam = new THREE.PerspectiveCamera(42, 1, 0.1, 200);
   scene.add(new THREE.HemisphereLight(0xbfd8ff, 0x3a4a2a, 1.6));
   const sun = new THREE.DirectionalLight(0xfff0d8, 2.2); sun.position.set(-6, 12, 8); sun.castShadow = true;
@@ -762,7 +762,7 @@ const STAGE = {
     isBoss = !!opt.boss; phaseN = 1; camOv = null; shake = 0; zoom = zoomAim = 0; clearTimeout(slowT); slow = 1; FXL.reset(isBoss); FXH.reset(); WTR.reset(); MSK.preload(type, THREE, R);
     if (isBoss) BOSSSET ||= bossArena();
     NORMALS?.forEach(o => { o.visible = !isBoss; }); if (BOSSSET) BOSSSET.visible = isBoss;
-    scene.background = isBoss ? BOSSSET.userData.bg : bgNormal; scene.fog.color.set(isBoss ? 0x2a3a2a : 0x1a2450);
+    scene.background = isBoss ? BOSSSET.userData.bg : bgNormal; scene.fog.color.set(isBoss ? 0x2a3a2a : 0xc0a888); scene.fog.far = isBoss ? 46 : 120;
     if (bossAura) { scene.remove(bossAura); bossAura = null; }
     if (hero) scene.remove(hero); if (mon) scene.remove(mon);
     const [h, m] = await Promise.all([makeHero().catch(e => { console.warn('3D 勇者載入失敗', e); return new THREE.Group(); }), makeMon(type).catch(() => new THREE.Group())]);

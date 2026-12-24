@@ -18,7 +18,7 @@ const VID = '../模型/星砂海岸/戰鬥/';
 const MON_VIDEO = { 草露史萊姆: 1, 裂影狼: 1, 岩甲龜: 1, 疾風翼獸: 1, 裂晶算獸: 1, 墨焰詩魄: 1, 幻音翼龍: 1 };
 // ── 晨星草原首領：古樹守衛（2026-12-23 yi：星焰獅王只留在迷霧森林；首領進場、每次放招都播全畫面 Kling 影片）──
 const BOSS_NAME = '星潮鯨皇';
-const BOSS_VID = {};   // 全畫面影片（Kling，等儲值）：做好後填 { intro, spout, fluke, tide } 檔名（不含 .mp4），沒填的就只播 3D 演出
+const BOSS_VID = { intro: '星潮鯨皇_全畫面_登場', spout: '星潮鯨皇_全畫面_噴泉水柱', fluke: '星潮鯨皇_全畫面_鯨尾拍浪', tide: '星潮鯨皇_全畫面_滔天星潮' };   // 全畫面影片（Kling 2026-12-24）
 const KIND_NAME = { spout: '⛲ 噴泉水柱！', fluke: '🐋 鯨尾拍浪！', tide: '🌊 滔天星潮！' };
 const LION_KIND_VID = Object.fromEntries(Object.entries(KIND_NAME).filter(([k]) => BOSS_VID[k]).map(([k, n]) => [k, [BOSS_VID[k], n]]));   // 沿用森林版的變數名，少改程式
 // 主題怪：一場裡有一半題目出自己的科目（舊版：今日怪物 數理／詩詞／語言）
