@@ -3373,6 +3373,7 @@ window.__cam = () => camYaw; window.__setCam = v => { camYaw = v; lastLook = per
 // 地圖切換過場：城門、冒險地圖都走 __GO；從別張地圖來的話，黑幕淡出＋地名；5 秒後先偷偷載入森林、草原
 import { go, arrive, prefetch } from '../資料/過場.js';
 window.__GO = go; arrive('town');
+import('../資料/星門傳送.js').then(m => m.mount('town')).catch(() => {});   // 2026-12-24 v283：🌀 星門傳送按鈕（小地圖下方）
 setTimeout(() => { prefetch('../迷霧森林/'); prefetch('../晨星草原/'); }, 5000);
 </script>
 <script type="module" src="引導.js"></script>

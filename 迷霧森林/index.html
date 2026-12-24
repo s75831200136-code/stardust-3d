@@ -1849,6 +1849,7 @@ import('../資料/冒險手冊.js').then(m => { m.mountButton(() => document.get
 
 // 地圖切換過場：從星落鎮走過來的話，黑幕淡出＋地名；5 秒後先偷偷載入星落鎮
 import('../資料/過場.js').then(m => { m.arrive('forest'); setTimeout(() => m.prefetch('../星落鎮格局/?from=west'), 5000); }).catch(() => {});
+import('../資料/星門傳送.js').then(m => m.mount('forest')).catch(() => {});   // 2026-12-24 v283：🌀 星門傳送按鈕（小地圖下方）
 
 </script>
 <script type="module" src="戰鬥.js"></script>
