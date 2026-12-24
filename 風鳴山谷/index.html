@@ -917,14 +917,14 @@ function cutPlate3D(gl, cutX) {
     g.setIndex(keep); });
 }
 // debug 2026-12-24：只載草原真的會出現的魔物（原本 7 隻森林魔物的模型也全載，iPad 浪費記憶體和時間）
-const USED3D = new Set(MONS.map(m => m.type));
+const USED3D = new Set(MONS.map(m => m.type)); let MA = null; const MAP3D = import('../資料/魔物動作.js').then(x => MA = x, () => null);   /* v289：魔物 Tripo 骨架動作 */
 for (const [type, C] of Object.entries(MON3D)) {
   if (!USED3D.has(type)) continue;
-  new Promise((ok, no) => loader.load(`../模型/怪物3D/${encodeURIComponent(type)}.glb`, ok, undefined, no)).then(gl => {
+  MAP3D.then(() => new Promise((ok, no) => loader.load(`../模型/怪物3D/${encodeURIComponent(MA ? MA.file(type) : type)}.glb`, ok, undefined, no))).then(gl => {   /* v289：有骨架版就讀「名字_動作」 */
     if (C.cutX != null) cutPlate3D(gl, C.cutX);
     const proto = fitChar(gl, MON_TYPES[type].h * 0.85, C.face || 0, 'S');   // 'S'＝不另外轉
     for (const m of MONS) { if (m.type !== type) continue;
-      const g = new THREE.Group(), body = proto.clone(); g.add(body); g.userData.body = body; body.traverse(o => { if (o.isMesh) o.castShadow = false; });   // 腳下已有圓形影子，省效能
+      const g = new THREE.Group(), body = MA ? MA.cloneBody(proto) : proto.clone(); g.add(body); g.userData.body = body; m.anim = MA ? MA.rig(body, gl.animations) : null; body.traverse(o => { if (o.isMesh) o.castShadow = false; });   // 腳下已有圓形影子，省效能
       g.position.copy(m.sp.position); g.visible = m.sp.visible; scene.remove(m.sp); scene.add(g); m.sp = g; m.is3D = true;
       g.traverse(o => { if (o.isMesh) nearFade(o.material); }); }   // 3D 魔物貼近鏡頭或擋到勇者時溶掉
   }).catch(e => console.warn('3D 魔物載入失敗，維持看板圖', type, e));
@@ -1703,7 +1703,7 @@ function tick() {
     const gy = Math.max(H(m.x, m.z), WATER), hy = gy + T.hover + (T.hover ? Math.sin(t * 2.4 + m.hx) * 0.3 : Math.abs(Math.sin(t * 5 + m.hx)) * (m.type === '峭壁山羊' && sp > 0 ? 0.35 : 0));
     if (m.is3D) { m.sp.visible = dh < 55; m.sp.rotation.y = m.fa || 0;   // 55 公尺外不畫（手機效能）
       const b = m.sp.userData.body;   // 3D：面向移動方向、走路時上下晃、待機時呼吸
-      b.position.y = T.hover ? Math.sin(t * 3 + m.hx) * 0.15 : (sp > 0 ? Math.abs(Math.sin(t * 9 + m.hx)) * 0.12 : 0); b.scale.y = 1 + Math.sin(t * 3 + m.hx) * 0.025; }
+      b.position.y = T.hover ? Math.sin(t * 3 + m.hx) * 0.15 : (sp > 0 ? Math.abs(Math.sin(t * 9 + m.hx)) * 0.12 : 0); b.scale.y = 1 + Math.sin(t * 3 + m.hx) * 0.025; if (m.anim) MA.tick(m.anim, b, sp, T.sp, dt, dh < 30); }
     m.sp.position.set(m.x, hy, m.z); m.sh.position.set(m.x, gy + 0.05, m.z); m.sh.material.opacity = T.hover ? 0.55 : 0.85;
     m.lb.position.set(m.x, hy + T.h + 0.55, m.z); m.ex.position.set(m.x, hy + T.h + 1.4, m.z);
     m.lb.material.color.set(m.lv >= HERO.lv + 5 ? 0xff7a6a : 0xffffff);

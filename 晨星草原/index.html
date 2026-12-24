@@ -999,14 +999,14 @@ function cutPlate3D(gl, cutX) {
     g.setIndex(keep); });
 }
 // debug 2026-12-24：只載草原真的會出現的魔物（原本 7 隻森林魔物的模型也全載，iPad 浪費記憶體和時間）
-const USED3D = new Set(MONS.map(m => m.type));
+const USED3D = new Set(MONS.map(m => m.type)); let MA = null; const MAP3D = import('../資料/魔物動作.js').then(x => MA = x, () => null);   /* v289：魔物 Tripo 骨架動作 */
 for (const [type, C] of Object.entries(MON3D)) {
   if (!USED3D.has(type)) continue;
-  new Promise((ok, no) => loader.load(`../模型/怪物3D/${encodeURIComponent(type)}.glb`, ok, undefined, no)).then(gl => {
+  MAP3D.then(() => new Promise((ok, no) => loader.load(`../模型/怪物3D/${encodeURIComponent(MA ? MA.file(type) : type)}.glb`, ok, undefined, no))).then(gl => {   /* v289：有骨架版就讀「名字_動作」 */
     if (C.cutX != null) cutPlate3D(gl, C.cutX);
     const proto = fitChar(gl, MON_TYPES[type].h * 0.85, C.face || 0, 'S');   // 'S'＝不另外轉
     for (const m of MONS) { if (m.type !== type) continue;
-      const g = new THREE.Group(), body = proto.clone(); g.add(body); g.userData.body = body; body.traverse(o => { if (o.isMesh) o.castShadow = false; });   // 腳下已有圓形影子，省效能
+      const g = new THREE.Group(), body = MA ? MA.cloneBody(proto) : proto.clone(); g.add(body); g.userData.body = body; m.anim = MA ? MA.rig(body, gl.animations) : null; body.traverse(o => { if (o.isMesh) o.castShadow = false; });   // 腳下已有圓形影子，省效能
       g.position.copy(m.sp.position); g.visible = m.sp.visible; scene.remove(m.sp); scene.add(g); m.sp = g; m.is3D = true;
       g.traverse(o => { if (o.isMesh) nearFade(o.material); }); }   // 3D 魔物貼近鏡頭或擋到勇者時溶掉
   }).catch(e => console.warn('3D 魔物載入失敗，維持看板圖', type, e));
@@ -1034,8 +1034,8 @@ const wearHero = f => loadChar(f).then(gl => {
 import('../資料/防具資料.js').then(m => { if (LOOK.id && LOOK.id !== 'sword' && LOOK.f) return LOOK.f; const a = m.curHeroId() === 'sword' && m.wornArmor(); return a ? a.f : (LOOK.id === 'sword' && LOOK.f) || HERO_OUTFITS[outfitIdx]; }, () => LOOK.f || HERO_OUTFITS[outfitIdx])   // 穿著防具 → 換成那一套外觀
   .then(wearHero).catch(() => wearHero('勇者_動作')).catch(e => console.warn('勇者模型載入失敗，維持方塊人', e));
 
-new Promise((ok, no) => loader.load(`../模型/怪物3D/${encodeURIComponent('古樹守衛')}.glb`, ok, undefined, no)).then(gl => {
-  const g = fitChar(gl, 5.4, 0, 'S'); scene.add(g); BOSS.g = g; BOSS.body = g.children[0];
+MAP3D.then(() => new Promise((ok, no) => loader.load(`../模型/怪物3D/${encodeURIComponent(MA ? MA.file('古樹守衛') : '古樹守衛')}.glb`, ok, undefined, no))).then(gl => {
+  const g = fitChar(gl, 5.4, 0, 'S'); scene.add(g); BOSS.g = g; BOSS.body = g.children[0]; BOSS.anim = MA ? MA.rig(g, gl.animations) : null;
   BOSS.lb = label(`守護者・古樹守衛 Lv${BOSS.lv}`, ALTAR.x, ALTAR_Y + 6.6, ALTAR.z, '#b8ff8a', 0.75);
 }).catch(e => console.warn('古樹守衛載入失敗', e));
 
@@ -2066,7 +2066,7 @@ function tick() {
     const gy = Math.max(H(m.x, m.z), WATER), hy = gy + T.hover + (T.hover ? Math.sin(t * 2.4 + m.hx) * 0.3 : Math.abs(Math.sin(t * 5 + m.hx)) * (m.type === '草露史萊姆' ? 0.25 : 0));
     if (m.is3D) { m.sp.visible = dh < 55; m.sp.rotation.y = m.fa || 0;   // 55 公尺外不畫（手機效能）
       const b = m.sp.userData.body;   // 3D：面向移動方向、走路時上下晃、待機時呼吸
-      b.position.y = m.type === '草露史萊姆' ? 0 : (sp > 0 ? Math.abs(Math.sin(t * 9 + m.hx)) * 0.12 : 0); b.scale.y = 1 + Math.sin(t * 3 + m.hx) * 0.025; }
+      b.position.y = m.type === '草露史萊姆' ? 0 : (sp > 0 ? Math.abs(Math.sin(t * 9 + m.hx)) * 0.12 : 0); b.scale.y = 1 + Math.sin(t * 3 + m.hx) * 0.025; if (m.anim) MA.tick(m.anim, b, sp, T.sp, dt, dh < 30); }
     m.sp.position.set(m.x, hy, m.z); m.sh.position.set(m.x, gy + 0.05, m.z); m.sh.material.opacity = T.hover ? 0.55 : 0.85;
     m.lb.position.set(m.x, hy + T.h + 0.55, m.z); m.ex.position.set(m.x, hy + T.h + 1.4, m.z);
     m.lb.material.color.set(m.lv >= HERO.lv + 5 ? 0xff7a6a : 0xffffff);
@@ -2075,7 +2075,7 @@ function tick() {
   // 守護者
   if (BOSS.g) { BOSS.a += dt * 0.12; const r = 4, x = ALTAR.x + Math.sin(BOSS.a) * r, z = ALTAR.z + Math.cos(BOSS.a) * r;
     BOSS.x = x; BOSS.z = z; BOSS.g.position.set(x, ALTAR_Y + Math.abs(Math.sin(BOSS.a * 40)) * 0.12, z); BOSS.g.rotation.y = Math.atan2(Math.cos(BOSS.a), -Math.sin(BOSS.a));
-    if (BOSS.body) BOSS.body.rotation.z = Math.sin(BOSS.a * 40) * 0.05;   // 沒骨架：走一步晃一下，像大樹在走路
+    if (BOSS.anim) MA.tick(BOSS.anim, null, 1, 1, dt, Math.hypot(P.x - x, P.z - z) < 40); else if (BOSS.body) BOSS.body.rotation.z = Math.sin(BOSS.a * 40) * 0.05;   // 沒骨架：走一步晃一下，像大樹在走路
     if (BOSS.lb) BOSS.lb.position.set(x, ALTAR_Y + 6.7, z); BOSS.cd -= dt;
     if (!BOSS.beaten && Math.hypot(P.x - x, P.z - z) < 3.4 && P.inv <= 0) {
       if (HERO.beaten >= 4) startBattle(BOSS, false);

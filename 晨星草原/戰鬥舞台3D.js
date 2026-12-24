@@ -9,20 +9,20 @@ import { MeshoptDecoder } from '../模型/three/examples/jsm/libs/meshopt_decode
 const FL = -Math.PI / 2 + 0.45, FR = Math.PI / 2 + 0.45;   // 原圖頭朝左＝FL、朝右＝FR（轉成面向勇者、略朝鏡頭）
 const MON = {   // h＝高度、col＝招式顏色、melee＝近身撲擊（否則放飛彈）、fly＝離地高度、glb＝3D 模型
   草露史萊姆: { h: 1.9, col: 0x2ee6a8, melee: true, glb: '../怪物3D/草露史萊姆', rot: FL },
-  裂影狼: { h: 2.3, col: 0xb07cff, melee: true, glb: '../怪物3D/裂影狼', rot: FL },
-  岩甲龜: { h: 1.9, col: 0xffb45a, melee: true, glb: '../怪物3D/岩甲龜', rot: FL },
+  裂影狼: { h: 2.3, col: 0xb07cff, melee: true, glb: '../怪物3D/裂影狼_動作', rot: FL },
+  岩甲龜: { h: 1.9, col: 0xffb45a, melee: true, glb: '../怪物3D/岩甲龜_動作', rot: FL },
   疾風翼獸: { h: 2.4, col: 0x7ce8ff, fly: 1.0, glb: '../怪物3D/疾風翼獸', rot: FR },
-  裂晶算獸: { h: 2.3, col: 0xc08cff, glb: '../怪物3D/裂晶算獸', rot: FL },
+  裂晶算獸: { h: 2.3, col: 0xc08cff, glb: '../怪物3D/裂晶算獸_動作', rot: FL },
   墨焰詩魄: { h: 2.4, col: 0xff7a3a, fly: 0.6, glb: '../怪物3D/墨焰詩魄', rot: FL },
   幻音翼龍: { h: 2.6, col: 0xff8ad8, fly: 1.1, glb: '../怪物3D/幻音翼龍', rot: -Math.PI + 0.45, cutX: 0.29 },   // cutX：原圖音波圈被做成實心圓盤（模型 +X 側的薄板），載入時把那些三角形刪掉
   星焰獅王: { h: 3.0, col: 0xffa030, melee: true, glb: '星焰獅王_動作', rot: -Math.PI / 2 },
   // 2026-12-23 晨星草原自己的魔物（rot 依 Tripo 模型實測）
   星粉蛾: { h: 2.0, col: 0xffd0f0, fly: 0.8, glb: '../怪物3D/星粉蛾', rot: FR },
-  麥田影貓: { h: 1.9, col: 0xe8b040, melee: true, glb: '../怪物3D/麥田影貓', rot: FR },
+  麥田影貓: { h: 1.9, col: 0xe8b040, melee: true, glb: '../怪物3D/麥田影貓_動作', rot: FR },
   湖光泡泡魚: { h: 2.0, col: 0x8af0ff, fly: 0.7, glb: '../怪物3D/湖光泡泡魚', rot: FR },
-  符紋石偶: { h: 2.6, col: 0x5affd8, melee: true, glb: '../怪物3D/符紋石偶', rot: FL },
+  符紋石偶: { h: 2.6, col: 0x5affd8, melee: true, glb: '../怪物3D/符紋石偶_動作', rot: FL },
   風鈴雀: { h: 2.1, col: 0x9ad8ff, fly: 1.0, glb: '../怪物3D/風鈴雀', rot: FL },
-  古樹守衛: { h: 3.8, col: 0x8aff6a, melee: true, glb: '../怪物3D/古樹守衛', rot: FL }   // 晨星草原首領（2026-12-23）
+  古樹守衛: { h: 3.8, col: 0x8aff6a, melee: true, glb: '../怪物3D/古樹守衛_動作', rot: FL }   // 晨星草原首領（2026-12-23）
 };
 const ATK_STYLE = { 草露史萊姆: 'bounce', 裂影狼: 'claw', 岩甲龜: 'quake', 疾風翼獸: 'gust', 裂晶算獸: 'shard', 墨焰詩魄: 'lob', 幻音翼龍: 'sonic', 星粉蛾: 'gust', 麥田影貓: 'claw', 湖光泡泡魚: 'lob', 符紋石偶: 'quake', 風鈴雀: 'sonic' };   // 各魔物招式
 const HX = -3.1, MX = 3.1;
@@ -448,6 +448,10 @@ function fit(gl, height, rotY) {
 }
 const charCache = {};
 const loadChar = f => charCache[f] ||= new Promise((ok, no) => loader.load(`../模型/角色/${f.split('/').map(encodeURIComponent).join('/')}.glb`, ok, undefined, no));
+// v289：魔物 Tripo 骨架動作（預設動作名 → 待機／走路／攻擊／受擊／倒下）；沒有的動作照舊用程式演
+const CLIPK = [['idle', /idle/], ['walk', /walk|march/], ['attack', /box|slash|punch|attack/], ['hit', /hit|hurt/], ['die', /fall|defeat|die/]];
+function monClips(cl) { const o = {}; for (const c of cl || []) for (const [k, re] of CLIPK) if (!o[k] && re.test(c.name)) { o[k] = c; break; } if (!o.walk && !o.idle && cl?.[0]) o.walk = cl[0]; return o; }
+function monClip(k) { const U = mon?.userData, a = U?.acts?.[k]; if (!a || U.oneT > 1e8) return; a.reset(); a.setEffectiveWeight(1); a.fadeIn(0.08).play(); U.oneT = k === 'die' ? 1e9 : a.getClip().duration * 0.9; U.oneA = a; }
 const clone = gl => gl;   // 同一時間只有一場戰鬥，直接重複使用同一份模型
 
 async function makeHero() {
@@ -551,7 +555,8 @@ async function makeMon(type) {
   const T = MON[type] || { h: 2.6, col: 0xffffff }, g = new THREE.Group(); g.userData.T = T;
   if (T.glb) {
     const gl = await clone(await loadChar(T.glb)); if (T.cutX != null && !gl.userData.cut) cutPlate(gl, T.cutX); const m = fit(gl, T.h, T.rot ?? 0); g.add(m); g.userData.body = m;
-    const mx = new THREE.AnimationMixer(gl.scene); if (gl.animations[0]) { const a = mx.clipAction(gl.animations[0]); a.timeScale = 0; a.play(); g.userData.walk = a; } g.userData.mixer = mx;
+    const mx = new THREE.AnimationMixer(gl.scene), K = monClips(gl.animations); if (K.walk) { const a = mx.clipAction(K.walk); a.timeScale = 0; a.play(); g.userData.walk = a; } if (K.idle) { const a = mx.clipAction(K.idle); a.play(); g.userData.idle = a; } g.userData.mixer = mx;
+    g.userData.acts = {}; g.userData.oneT = 0; for (const k of ['attack', 'hit', 'die']) if (K[k]) { const a = mx.clipAction(K[k]); a.setLoop(THREE.LoopOnce); a.clampWhenFinished = true; g.userData.acts[k] = a; }
     g.userData.mats = []; m.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); g.userData.mats.push(o.material); } });   // 每場重新 clone 材質沒關係（很少）
   } else {
     const tex = await new Promise(ok => texL.load(`../模型/晨星草原/怪物/${encodeURIComponent(type)}_待機.webp`, ok, undefined, () => ok(null)));
@@ -651,7 +656,7 @@ function hurt(target, dir, power = 1) {   // power：1 一般、1.6 重擊（撲
     st.position.copy(at); scene.add(st); FX.push({ o: st, life: 0.22, max: 0.22, upd: k => { st.scale.setScalar(0.35 + k * 1.5 * power); st.material.opacity = 0.8 * (1 - k); } });
     spark(at, 0xffffff, Math.round(10 * power), 6, 0.5, 0.35);
     hitStop(Math.round(55 * power));
-  } else if (target === mon && !mon.userData.busy) {   // 魔物受擊：被打得往後一退、身體一扁，再彈回原位
+  } else if (target === mon && !mon.userData.busy) { monClip('hit');   // 魔物受擊：被打得往後一退、身體一扁，再彈回原位
     const m = mon, hx = m.userData.home ?? m.position.x, kb = 0.38 * power;
     FX.push({ o: null, life: 0.42, max: 0.42, upd: k => { if (m.userData.busy || m.userData.knock) return; const a = k < 0.15 ? k / 0.15 : Math.exp(-(k - 0.15) * 6) * Math.cos((k - 0.15) * 12);
         m.position.x = hx + kb * a; const q = Math.max(0, a); m.scale.set(1 + 0.08 * q, 1 - 0.12 * q, 1 + 0.08 * q); },
@@ -722,12 +727,14 @@ function loop() {
   const dt = performance.now() < freezeUntil ? (clock.getDelta(), 0) : Math.min(clock.getDelta(), 0.05) * slow, t = clock.elapsedTime;   // slow：擊破慢動作
   const pn = box.querySelector('.panel'); if ((pn && pn.offsetHeight !== lastPh) || ((t * 4 | 0) !== (t * 4 - dt * 4 | 0) && Math.abs(Math.min(box.clientHeight * 0.35, barsBottom()) - lastTb) > 4)) size();   // 面板或血條高度變了就重算（血條每 0.25 秒檢查一次）
   if (mon?.userData.walk) { const v = Math.abs(mon.position.x - (mon.userData.lx ?? mon.position.x)) / Math.max(dt, 1e-3); mon.userData.lx = mon.position.x;
-    const w = mon.userData.walk; w.timeScale += (Math.min(2.2, v * 0.45) - w.timeScale) * Math.min(1, dt * 10); }   // 不動就不踏步（不再原地太空漫步）
+    const w = mon.userData.walk; w.timeScale += (Math.min(2.2, v * 0.45) - w.timeScale) * Math.min(1, dt * 10); }
+  if (mon?.userData.acts) { const U = mon.userData; if (U.oneT > 0 && U.oneT < 1e8) { U.oneT -= dt; if (U.oneT <= 0) U.oneA?.fadeOut(0.25); }   // v289：一次性動作播完再回待機／走路
+    const one = U.oneT > 0 ? 1 : 0, ww = U.idle ? Math.min(1, U.walk?.timeScale || 0) : 1; U.walk?.setEffectiveWeight((1 - one) * ww); U.idle?.setEffectiveWeight((1 - one) * (1 - ww)); }   // 不動就不踏步（不再原地太空漫步）
   heroAnim?.mixer.update(dt); heroAnim?.post?.(dt); mon?.userData.mixer?.update(dt);
   heroHeadUp(dt);
   if (heroAnim?.hip && hero) { const h = heroAnim.hip; hero.updateMatrixWorld(true); const w = h.getWorldPosition(_hipV); w.x = hero.position.x; w.z = hero.position.z; h.position.copy(h.parent.worldToLocal(w)); }   // 身體不會自己衝到前面再彈回
   if (mon?.userData.tex) { mon.userData.f += dt * 12; const f = Math.floor(mon.userData.f) % 18; mon.userData.tex.offset.set((f % 6) / 6, 1 - (Math.floor(f / 6) + 1) / 3); }
-  if (mon?.userData.body && (!mon.userData.mixer?._actions.length || mon.userData.walk) && !mon.userData.busy) idleMove(mon, t);   // 沒骨架的 3D 魔物：各自的待機個性
+  if (mon?.userData.body && (!mon.userData.mixer?._actions.length || (mon.userData.walk && !mon.userData.idle)) && !mon.userData.busy) idleMove(mon, t);   // 沒骨架的 3D 魔物：各自的待機個性
   if (mon?.userData.plane) { const T = mon.userData.T; mon.userData.plane.position.y = T.h / 2 + (T.fly || 0) + (T.fly ? Math.sin(t * 2.4) * 0.2 : 0); }
   for (const o of [hero, mon]) { if (!o) continue;
     if (o.userData.kb) { o.position.x += o.userData.kb * dt * 10; o.userData.kb *= Math.pow(0.8, dt * 60); if (Math.abs(o.userData.kb) < 0.01) o.userData.kb = 0; }
@@ -913,7 +920,7 @@ const STAGE = {
     await wait(500); camOv = null; mon.userData.busy = false;
   },
   // ── 首領招式：root 根鬚纏繞（打中後吸回生命）／leaf 落葉迷蹤／smash 巨木重擊 ──
-  async bossAttack(kind, onHit) {
+  async bossAttack(kind, onHit) { monClip('attack');
     mon.userData.busy = true;
     if (kind === 'root') {
       await tween(0.35, k => { mon.rotation.z = 0.12 * Math.sin(k * Math.PI); mon.position.y = -0.2 * Math.sin(k * Math.PI); }); shake = 0.4;
@@ -951,7 +958,7 @@ const STAGE = {
   burn() { if (!mon) return; const p = center(mon, 0.6); for (let k = 0; k < 4; k++) setTimeout(() => spark(p.clone().add(new THREE.Vector3((Math.random() - 0.5), 0, 0)), 0x4aa8ff, 8, 2.5, 0.6, 0.7), k * 120); },
   // 魔物攻擊：近身撲擊或放飛彈
   async monAttack(onHit) {
-    const T = mon.userData.T || {};
+    const T = mon.userData.T || {}; monClip('attack');
     // ── 每種魔物自己的招式（2026-12-22）：史萊姆飛撲壓、狼爪連抓、龜震地波、翼獸風刃、算獸晶刺雨、詩魄火球、翼龍音波 ──
     const sty = ATK_STYLE[Object.keys(MON).find(k => MON[k] === T)], home = mon.userData.home ?? MX, b = mon.userData.body, col = T.col || 0xffffff;
     const hitNow = (pw = 1, s = 0.6) => { hurt(hero, -1, pw); onHit?.(); shake = s; };
@@ -1038,7 +1045,7 @@ const STAGE = {
   },
   // 勝利：魔物化成星光消失；勇者揮劍
   async defeat() {   // 擊破演出：慢動作＋震顫 → 爆成星屑 → 星屑飛進勇者身體 → 勝利揮劍
-    const p = center(mon), V = THREE.Vector3; mon.userData.busy = true;
+    monClip('die'); const p = center(mon), V = THREE.Vector3; mon.userData.busy = true;
     slow = 0.25; camAim = 0.9; camPush = 1.8; shake = 0.7; hitStop(140);
     flashRing(p, 0xffffff, 3.4); spark(p, 0xffffff, 36, 9, 0.6, 0.9);
     const hx = mon.userData.home; FX.push({ o: null, life: 0.25, max: 0.25, upd: k => { mon.position.x = hx + Math.sin(k * 60) * 0.12 * (1 - k); } });
