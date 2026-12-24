@@ -72,7 +72,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from '../模型/three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from '../模型/three/examples/jsm/libs/meshopt_decoder.module.js';
-import { villager, villagerTick, lazyNpcModel } from '../資料/村民.js';
+import { villager, villagerTick, lazyNpcModel } from '../資料/村民.js'; import { meadowQuests } from '../資料/草原任務.js';
 const cv = document.getElementById('c');
 // 手機／平板省效能模式（同星落鎮）：網址加 ?hq 強制高畫質、?lite 強制省效能
 const LITE = /[?&]lite/.test(location.search) || (!/[?&]hq/.test(location.search) && (navigator.maxTouchPoints > 1 || matchMedia('(pointer: coarse)').matches));
@@ -511,7 +511,7 @@ sign(-88, -50, '📜 風之坡道', ['往上走就是星辰高原。', '守護�
 
 // ════════ 會說話的 NPC＋小任務 ════════
 const NPCS = [];
-const Q = { chick: 0, hen: 'none', apple: 0, fisher: 'none', pin: false, girl: 'none', arch: 'none', runes: 0, ranger: 'none', roots: 0, flower: false, mill: 'none', millR: 0, henV2: false };   // 任務狀態
+const Q = { chick: 0, hen: 'none', apple: 0, fisher: 'none', pin: false, girl: 'none', arch: 'none', runes: 0, ranger: 'none', roots: 0, flower: false, mill: 'none', millR: 0, henV2: false, henS: null, feed: 0, pinAt: -1, rp: {} }; let MQ = null; /* v343 任務改造（資料/草原任務.js） */   // 任務狀態
 function npc(x, z, color, name, talk, face = 0, hat = null) {
   const y = H(x, z), g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = face;
   g.add(villager({ color, name, hat }));   // 村民造型（資料/村民.js）
@@ -531,40 +531,40 @@ npc(8, 10, 0x8a6a4a, '路標老爺爺・石伯', () => [
     return n >= 12 ? '你已經找到草原上全部 12 個小發現了！真是個了不起的「草原博物學家」！'
       : `還有喔，草原的路旁藏著 <b>12 個小發現</b>：小動物、小昆蟲、奇怪的石頭……你已經找到 ${n} 個。<br>看到路邊有東西，就停下來按按看！找不到的話，翻翻冒險手冊的「✨ 小發現」，裡面有提示。`; })()
 ], -2.2, 0x6a5a4a);
-const FARMER = npc(60, 46, 0x5a8a3a, '農夫・阿穗', () => {
-  if (Q.hen === 'none') { Q.hen = 'on'; spawnChicks(); return ['唉呀呀……早上開柵欄的時候，3 隻雞跑出去了！', '牠們好像跑到草原上了，一隻往花海、一隻往湖邊、一隻往古樹那邊……', '小勇者，可以幫我找回來嗎？走到雞旁邊按「抓雞」就行了！', '（任務：找回 3 隻雞 0/3）']; }
-  if (Q.hen === 'on' && Q.chick < 3) return [`還差 ${3 - Q.chick} 隻……拜託你了！`];
-  if (Q.hen === 'on') { Q.hen = 'done'; Q.henV2 = true; addPot('small', 2); import('../資料/材料掉落.js').then(D => D.addToBag([['蒼穹星砂', 1]])).catch(() => {});   // 2026-12-23：風車倉庫鑰匙改由磨坊主給
-    return ['哇！3 隻都回來了！謝謝你，小勇者！', '這些給你，路上用得到。', '（獲得：星露小藥水 ×2、蒼穹星砂 ×1）', '對了，風車那邊的磨坊主麥叔好像在為數學煩惱，去看看他吧！']; }
-  return ['雞都乖乖的在下蛋，多虧了你！', '聽說果樹上的蘋果，湖邊的漁夫很想要喔。'];
-}, Math.PI * 0.75, 0xd8b048);
-const FISHER = npc(14, 16, 0x3a6aa0, '漁夫・湖伯', () => {
-  if (Q.fisher === 'none') { Q.fisher = 'on'; return ['湖中央那座小島，以前有一排踏腳石可以走過去。', '可是湖裡的大魚肚子餓就會把石頭頂下去……', '如果有 3 顆新鮮蘋果餵牠，牠應該就會讓石頭浮上來。', '蘋果樹在風車農地附近，走到樹旁邊按「搖樹」試試看！', '（任務：帶 3 顆蘋果 0/3）']; }
-  if (Q.fisher === 'on' && Q.apple < 3) return [`蘋果還差 ${3 - Q.apple} 顆。果樹在東南邊的農地旁邊喔。`];
-  if (Q.fisher === 'on') { Q.fisher = 'done'; Q.apple -= 3; raiseStones(); return ['好香的蘋果！我丟給大魚……', '看！踏腳石浮上來了！', '去小島看看吧，那裡好像藏著什麼閃閃發亮的東西。']; }
-  return ['湖裡的大魚吃飽了，心情很好。', '偶爾會看到魚跳出水面喔，仔細看！'];
-}, -Math.PI / 2, 0x2a4a6a);
-const GIRL = npc(-26, 52, 0xff8aaa, '迷路的小孩・小葵', () => {
-  if (Q.girl === 'none') { Q.girl = 'on'; return ['嗚嗚……我的星星髮夾不見了……', '我剛剛去古樹那邊看蝴蝶，可能掉在那裡了……', '你可以幫我找找看嗎？它會一閃一閃的！']; }
-  if (Q.girl === 'on' && !Q.pin) return ['古樹之丘在西邊，大樹的樹根附近……拜託你了！'];
-  if (Q.girl === 'on') { Q.girl = 'done'; return ['是我的髮夾！謝謝你！', '跟你說一個秘密喔……', '晨曦瀑布的水聲後面，有一個發光的星星在唱歌。', '從瀑布旁邊沿著崖壁走，就能走到水的後面！', '（獲得提示：星紋碎片的位置）']; }
-  return ['我現在要在花海裡數蝴蝶！一、二、三……'];
-}, 0, null);
+const FARMER = npc(60, 46, 0x5a8a3a, '農夫・阿穗', () => MQ.farmer(), Math.PI * 0.75, 0xd8b048);
+// （v343 搬到 資料/草原任務.js；保留這行，行數不變）
+// （v343 搬到 資料/草原任務.js；保留這行，行數不變）
+// （v343 搬到 資料/草原任務.js；保留這行，行數不變）
+// （v343 搬到 資料/草原任務.js；保留這行，行數不變）
+// （v343 搬到 資料/草原任務.js；保留這行，行數不變）
+// （v343 搬到 資料/草原任務.js；保留這行，行數不變）
+const FISHER = npc(14, 16, 0x3a6aa0, '漁夫・湖伯', () => MQ.fisher(), -Math.PI / 2, 0x2a4a6a);
+// （v343 搬到 資料/草原任務.js；保留這行，行數不變）
+// （v343 搬到 資料/草原任務.js；保留這行，行數不變）
+// （v343 搬到 資料/草原任務.js；保留這行，行數不變）
+// （v343 搬到 資料/草原任務.js；保留這行，行數不變）
+// （v343 搬到 資料/草原任務.js；保留這行，行數不變）
+const GIRL = npc(-26, 52, 0xff8aaa, '迷路的小孩・小葵', () => MQ.girl(), 0, null);
+// （v343 搬到 資料/草原任務.js；保留這行，行數不變）
+// （v343 搬到 資料/草原任務.js；保留這行，行數不變）
+// （v343 搬到 資料/草原任務.js；保留這行，行數不變）
+// （v343 搬到 資料/草原任務.js；保留這行，行數不變）
+// （v343 搬到 資料/草原任務.js；保留這行，行數不變）
 
 // 走失的雞
 const CHICKS = [];
-function spawnChicks(silent = false) {
-  for (const [x, z] of [[-44, 30], [26, 32], [-56, -18]]) {
-    const g = new THREE.Group(), y = H(x, z); g.position.set(x, y, z);
-    const b = new THREE.Mesh(new THREE.SphereGeometry(0.42, 12, 10), M(0xffffff)); b.scale.set(1, 0.9, 1.2); b.position.y = 0.45; g.add(b);
-    const h = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 8), M(0xffffff)); h.position.set(0, 0.85, 0.35); g.add(h);
-    const cm = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.16, 0.2), M(0xe02a2a)); cm.position.set(0, 1.08, 0.35); g.add(cm);
-    const bk = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.18, 6), M(0xf0a020)); bk.rotation.x = Math.PI / 2; bk.position.set(0, 0.85, 0.6); g.add(bk);
-    g.traverse(o => o.castShadow = true); scene.add(g);
-    CHICKS.push({ g, x, z, hx: x, hz: z, got: false, t: rnd() * 5, tx: x, tz: z });
-  }
-  if (!silent) toast('🐔 雞跑到草原上了！');
-}
+// （v343 搬到 資料/草原任務.js；保留這行，行數不變）
+// （v343 搬到 資料/草原任務.js；保留這行，行數不變）
+// （v343 搬到 資料/草原任務.js；保留這行，行數不變）
+// （v343 搬到 資料/草原任務.js；保留這行，行數不變）
+// （v343 搬到 資料/草原任務.js；保留這行，行數不變）
+// （v343 搬到 資料/草原任務.js；保留這行，行數不變）
+// （v343 搬到 資料/草原任務.js；保留這行，行數不變）
+// （v343 搬到 資料/草原任務.js；保留這行，行數不變）
+// （v343 搬到 資料/草原任務.js；保留這行，行數不變）
+// （v343 搬到 資料/草原任務.js；保留這行，行數不變）
+// （v343 搬到 資料/草原任務.js；保留這行，行數不變）
+// （v343 搬到 資料/草原任務.js；保留這行，行數不變）
 // 蘋果樹（可以搖）
 const APPLE_TREES = [];
 const APPLE_BARK = M(0x6a4428), APPLE_LEAF = [M(0x4c9a36), M(0x3d8a30), M(0x5cae42)], APPLE_RED = new THREE.MeshStandardMaterial({ color: 0xe0242a, roughness: 0.35, emissive: 0x400808 });
@@ -913,7 +913,7 @@ function addPot(id, n) { try { const b = JSON.parse(localStorage.getItem('stardu
 (function loadMeadow() {
   let d; try { d = JSON.parse(localStorage.getItem(MEADOW_KEY)); } catch {} if (!d) return;
   if (d.q) for (const k of Object.keys(Q)) if (k in d.q) Q[k] = d.q[k];
-  if (Q.hen === 'on') { spawnChicks(true); (d.cg || []).forEach((g, i) => { const C = CHICKS[i]; if (C && g) { C.got = true; C.g.visible = false; } }); }
+  Q.rp ||= {};   // v343：雞由 草原任務.js 依 Q.henS 擺回來
   if (Q.mill === 'done' || (Q.hen === 'done' && !Q.henV2)) unlockMillChest();   // 舊存檔：以前做完找雞任務就解鎖的，不收回
   if (Q.fisher === 'done') { stonesUp = true; stoneLift = 1; }
   if (Q.pin) PIN.visible = false;
@@ -1107,7 +1107,7 @@ let near = null, talk = null;   // talk = { name, lines, i }
 actBtn.onclick = () => doAct();
 function showLine() { dlg.innerHTML = `<span class="x">${talk.i + 1}/${talk.lines.length}　（按 E／按鈕 繼續）</span><b>${talk.name}</b><br>${talk.lines[talk.i]}`; dlg.style.display = 'block'; }
 function doAct() {
-  if (talk) { talk.i++; if (talk.i >= talk.lines.length) { talk = null; dlg.style.display = 'none'; } else showLine(); return; }
+  if (talk) { talk.i++; if (talk.i >= talk.lines.length) { const af = talk.lines.after; talk = null; dlg.style.display = 'none'; af?.(); } else showLine(); return; }
   if (!near) return;
   const n = near; near = null;   // 用過就清掉，避免同一幀連按重複計算
   if (n.kind === 'boss') { startBattle(BOSS, false); return; }
@@ -1678,7 +1678,7 @@ window.__MF = MF;   // debug 2026-12-24：下面一般 <script> 的小鳥叫聲�
 }
 
 // ════════ 晨星草原補齊（四）：2 個新支線＋花色謎題（2026-12-23）════════
-// 考古學家・岩紋（古代石環）：找回 3 塊符文石 → 石環寶箱；護林人・松柏（古樹之丘）：點亮 3 條樹根 → 古樹寶箱；花海：照謎語順序碰 3 朵發光花 → 花海寶箱
+MQ = window.__MQ = meadowQuests({ THREE, scene, loader, Q, P, H, EXTRA, FX2, toast, LITE, PIN, HILL, farmer: FARMER, save: () => saveMeadow(), pause: v => { paused = v; }, pay: g => { HERO.gold += g; hud(); }, free: freeSpot, others: interactables, solid: solidCirc, addPot, addMat: m => import('../資料/材料掉落.js').then(D => D.addToBag(m)).catch(() => {}), raiseStones, say: (name, lines) => { talk = { name, lines, i: 0 }; showLine(); } }); /* v343 四個任務改造 */ // 考古學家・岩紋（古代石環）：找回 3 塊符文石 → 石環寶箱；護林人・松柏（古樹之丘）：點亮 3 條樹根 → 古樹寶箱；花海：照謎語順序碰 3 朵發光花 → 花海寶箱
 { const { tone, spot, say } = MF;
   const runeTex = (sym, col) => MF.canvasTex(128, 128, (q) => { q.fillStyle = '#6a6f78'; q.fillRect(0, 0, 128, 128); q.strokeStyle = col; q.shadowColor = col; q.shadowBlur = 12; q.lineWidth = 7; q.font = 'bold 84px serif'; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillStyle = col; q.fillText(sym, 64, 70); });
   // ── 3 塊符文石（任務開始前也看得到，但只有接了任務才撿得起來）──
@@ -1710,15 +1710,15 @@ window.__MF = MF;   // debug 2026-12-24：下面一般 <script> 的小鳥叫聲�
   const TREE_GLOW = new THREE.PointLight(0x9aff6a, 0, 18); TREE_GLOW.position.set(GIANT.x, GIANT.y + 8, GIANT.z); scene.add(TREE_GLOW);
   const litRoot = r => { r.nub.material.emissive.set(0x3aff2a); r.nub.material.emissiveIntensity = 0.8; r.gl.intensity = 6; };
   const rootsAll = () => ROOTS.every(r => Q.roots & r.bit);
-  ROOTS.forEach((r, i) => EXTRA.push({ x: r.x, z: r.z, r: 2.4, txt: '🌱 摸摸樹根', ok: () => !(Q.roots & r.bit), act: () => {
+  ROOTS.forEach((r, i) => EXTRA.push({ x: r.x, z: r.z, r: 2.4, txt: '🌱 摸摸樹根', ok: () => MQ.roots.can(r.bit), act: () => { if (MQ.roots.on()) { MQ.roots.play(r.bit); return; }
     if (Q.ranger !== 'on') { say('古樹的樹根', '粗粗的樹根冷冰冰的，好像在睡覺……護林人也許知道怎麼辦。'); return; }
-    Q.roots |= r.bit; litRoot(r); const n = ROOTS.filter(q => Q.roots & q.bit).length; tone(392 * [1, 1.26, 1.5][n - 1], 392 * [1, 1.26, 1.5][n - 1] * 1.5, 0.4, 'sine', 0.06);
-    toast(`🌱 樹根亮起來了！（${n}/3）`); if (rootsAll()) { TREE_GLOW.intensity = 30; setTimeout(() => toast('🌳 整棵古樹都亮起來了！回去找護林人松柏！'), 1600); } saveMeadow(); } }));
+    MQ.roots.play(r.bit, () => { Q.roots |= r.bit; litRoot(r); const n = ROOTS.filter(q => Q.roots & q.bit).length; tone(392 * [1, 1.26, 1.5][n - 1], 392 * [1, 1.26, 1.5][n - 1] * 1.5, 0.4, 'sine', 0.06);
+    toast(`🌱 樹根亮起來了！（${n}/3）`); if (rootsAll()) { TREE_GLOW.intensity = 30; setTimeout(() => toast('🌳 整棵古樹都亮起來了！回去找護林人松柏！'), 1600); } saveMeadow(); }); } }));
   const RANGER = npc(...spot(HILL.x + 10, HILL.z + 7, 1.2), 0x4a7a3a, '護林人・松柏', () => {
-    if (Q.ranger === 'none') { Q.ranger = 'on'; saveMeadow(); return ['這棵古樹已經活了一千年，是整片草原最老的樹。', '可是最近魔物變多，古樹的 <b>3 條大樹根</b>失去了光，整棵樹都沒精神。', '你幫我摸摸那 3 條樹根，把勇者的光分給它們好嗎？樹根就在大樹的周圍。']; }
+    if (Q.ranger === 'none') { Q.ranger = 'on'; saveMeadow(); return ['這棵古樹已經活了一千年，是整片草原最老的樹。', '可是最近魔物變多，古樹的 <b>3 條大樹根</b>失去了光，整棵樹都沒精神。', '每條樹根旁邊都有一堆光，要<b>平均分</b>給 3 條樹根，一樣多才會亮。', '你去摸摸那 3 條樹根，幫忙分分看好嗎？樹根就在大樹的周圍。']; }
     if (Q.ranger === 'on' && !rootsAll()) return [`還有 ${3 - ROOTS.filter(q => Q.roots & q.bit).length} 條樹根沒亮。繞著大樹找找看！`];
     if (Q.ranger === 'on') { Q.ranger = 'done'; RANGER_CHEST.locked = false; saveMeadow(); return ['古樹醒過來了，葉子都在發光！謝謝你！', '樹根旁邊那個寶箱，是古樹要謝謝你的禮物。', '還有……北邊祭壇的守護者「古樹守衛」，聽說就是從這棵古樹誕生的。', '它很怕會算數學的勇者喔！（古樹守衛的弱點：數學）', '（古樹旁的寶箱解鎖了）']; }
-    return ['樹木一年長一圈年輪。山丘上那個樹樁，你數過它有幾圈嗎？', '樹根會把水和養分從土裡吸上來，送到每一片葉子。'];
+    return MQ.roots.again(['樹木一年長一圈年輪。山丘上那個樹樁，你數過它有幾圈嗎？', '樹根會把水和養分從土裡吸上來，送到每一片葉子。']);
   }, -Math.PI / 2, 0x3a5a2a);
   // ── 花色謎題：謎語木牌＋3 朵發光花，照順序碰 ──
   const FL_ORDER = [['紅', 0xff4a4a], ['黃', 0xffd23a], ['藍', 0x4aa8ff]], fx = FLOWER_CHEST.x, fz = FLOWER_CHEST.z;
