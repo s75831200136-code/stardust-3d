@@ -30,64 +30,72 @@ function ground(C, n, x, size, life, upd) {
 }
 const burst = (C, n, pos, size, life = 0.42) => sprite(C, n, pos, size * 0.3, life, (k, m) => { m.scale.setScalar(size * (0.3 + 0.7 * (1 - (1 - k) ** 3))); m.material.opacity = k < 0.45 ? 1 : (1 - k) / 0.55; });
 // 命中：勇者被打退、畫面震動、停格一下
-function strike(C, pw, shake) { C.hurt(C.hero, -1, pw); C.onHit(); C.shake(shake); C.hitStop(Math.round(50 * pw)); }
+// v304：同時照亮勇者、噴碎石，再接一小段慢動作（col＝這招的光色）
+function strike(C, pw, shake, col = 0xfff0c0, rocks = 6) { C.hurt(C.hero, -1, pw); C.onHit(); C.shake(shake); C.hitStop(Math.round(50 * pw)); C.slowmo(Math.round(50 * pw) + 150);
+  const c = C.center(C.hero, 1.2); c.x += 0.5; c.z += 0.8; C.fl.flash(c, col, 13 * pw, 0.5, 3.6); C.fl.rocks(new C.V(C.HX + 0.3, 0.2, 0.4), rocks, 5); C.spark(c, col, 10, 8, 0.45, 0.4); }
+const NOFL = { flash() {}, charge() {}, slash() {}, rocks() {} };   // 還沒接光影的地圖
 
 const SK = {
   古像守衛: [
     { name: '星紋震波', async run(C) {   // 高高躍起 → 重重落地 → 星紋陣從腳下一路推到勇者腳邊
       const { mon, tween, wait, HX, V } = C, x0 = mon.position.x;
+      C.cam(1.8, 1.4); C.fl.charge(() => C.center(mon, 1.6).add(new V(0, 0, 0.9)), 0x7ce8ff, 14, 0.65, 2.6);
       await tween(0.25, k => { mon.scale.set(1 + 0.08 * k, 1 - 0.14 * k, 1 + 0.08 * k); });
       await tween(0.42, k => { mon.scale.setScalar(1); mon.position.y = Math.sin(k * Math.PI) * 2.1; });
-      mon.position.y = 0; C.shake(0.9); C.sfx('命中', 1.2, 0.6); C.spark(new V(x0, 0.2, 0), 0xd9c9a0, 12, 5, 0.6, 0.5);
+      mon.position.y = 0; C.cam(-1.8); C.shake(0.9); C.sfx('命中', 1.2, 0.6); C.fl.rocks(new V(x0 - 0.4, 0.2, 0.5), 12, 6);
+      { const T0 = performance.now(); C.fl.flash(() => new V(x0 + (HX - x0) * Math.min(1, (performance.now() - T0) / 450), 0.5, 0.3), 0x7ce8ff, 30, 0.8, 3.4); } C.spark(new V(x0, 0.2, 0), 0xd9c9a0, 12, 5, 0.6, 0.5);
       ground(C, '古像守衛_星紋震波', x0, 2, 0.75, (k, m) => { m.position.x = x0 + (HX - x0) * Math.min(1, k / 0.6); m.scale.setScalar(2 + 3.4 * Math.min(1, k / 0.6)); m.rotation.z = k * 2.2; m.material.opacity = k < 0.65 ? 1 : (1 - k) / 0.35; });
-      await wait(450); C.spark(C.center(C.hero, 0.4), 0x7ce8ff, 14, 6); strike(C, 1.6, 1.1); await wait(300);
+      await wait(450); C.spark(C.center(C.hero, 0.4), 0x7ce8ff, 14, 6); strike(C, 1.6, 1.1, 0x7ce8ff, 8); await wait(300);
     } },
     { name: '巨石拳', async run(C) {   // 大步走近 → 用骨架的出拳動作 → 拳頭打中的瞬間炸開
       const { mon, wait } = C, home = mon.userData.home ?? 3.1;
-      await C.hopX(mon, C.contactX(0.3), 0.45, 2, 0.25); const d = C.monClip('attack') || 0.8;
+      C.cam(1.6, 0.2); await C.hopX(mon, C.contactX(0.3), 0.45, 2, 0.25); C.fl.charge(() => C.center(mon, 2.2).add(new C.V(-0.6, 0, 0.8)), 0xffb060, 14, 0.4, 1.8); const d = C.monClip('attack') || 0.8;
       await wait(Math.min(700, d * 420)); C.sfx('命中', 1.2, 0.7);
-      burst(C, '古像守衛_石拳爆', C.center(C.hero, 1.3).add(new C.V(0.3, 0, 0.6)), 3.6); strike(C, 1.7, 1.1);
-      await wait(420); await C.hopX(mon, home, 0.6, 3, 0.25);
+      C.cam(2.6, -0.8); C.fl.slash(C.center(C.hero, 1.5).add(new C.V(0.7, 0, 0.7)), 0.3, 0xffd090, 1.9);
+      burst(C, '古像守衛_石拳爆', C.center(C.hero, 1.3).add(new C.V(0.3, 0, 0.6)), 3.6); strike(C, 1.7, 1.1, 0xffb060, 12);
+      await wait(420); C.cam(0); await C.hopX(mon, home, 0.6, 3, 0.25);
     } }],
   石紋甲蟲: [
     { name: '旋甲衝撞', async run(C) {   // 縮起來原地打轉 → 帶著旋甲環貼地衝過去 → 星形爆光 → 彈回來
       const { mon, tween, V } = C, b = mon.userData.body || mon, home = mon.userData.home ?? 3.1, x0 = mon.position.x, x1 = C.contactX();
-      let on = true; const ring = sprite(C, '石紋甲蟲_旋甲環', C.center(mon, 0.9), 0.6, 1.02, (k, m) => { m.position.set(mon.position.x, 0.95 + mon.position.y, 0.5); m.scale.setScalar(on ? Math.min(3, 0.6 + k * 6) : 3 * (1 - k)); m.material.rotation = -k * 22; m.material.opacity = on ? 1 : Math.max(0, 1 - k) * 2; });
+      C.cam(1.8, 1.4); C.fl.charge(() => C.center(mon, 0.9).add(new V(0, 0, 0.8)), 0x7ce8ff, 18, 0.8, 2.6); let on = true; const ring = sprite(C, '石紋甲蟲_旋甲環', C.center(mon, 0.9), 0.6, 1.02, (k, m) => { m.position.set(mon.position.x, 0.95 + mon.position.y, 0.5); m.scale.setScalar(on ? Math.min(3, 0.6 + k * 6) : 3 * (1 - k)); m.material.rotation = -k * 22; m.material.opacity = on ? 1 : Math.max(0, 1 - k) * 2; });
       await tween(0.5, k => { b.rotation.y = k * k * 14; b.scale.y = 1 - 0.15 * k; }); C.sfx('揮劍', 1, 0.7);
-      let n = 0; await tween(0.26, k => { b.rotation.y = 14 + k * 12; mon.position.x = x0 + (x1 - x0) * k * k; if (++n % 5 === 0) C.dashFX(mon, 1); });
-      on = false; b.rotation.y = 0; b.scale.y = 1; burst(C, '石紋甲蟲_星甲爆', C.center(C.hero, 1.1).add(new V(0.4, 0, 0.6)), 3.4); strike(C, 1.5, 0.9);
-      await C.wait(160); await C.hopX(mon, home, 0.5, 1, 1.3); await ring;
+      C.cam(1.4, -0.6); let n = 0; await tween(0.26, k => { b.rotation.y = 14 + k * 12; mon.position.x = x0 + (x1 - x0) * k * k; if (++n % 5 === 0) C.dashFX(mon, 1); });
+      on = false; b.rotation.y = 0; b.scale.y = 1; burst(C, '石紋甲蟲_星甲爆', C.center(C.hero, 1.1).add(new V(0.4, 0, 0.6)), 3.4); strike(C, 1.5, 0.9, 0x9ae8ff, 8);
+      await C.wait(160); C.cam(0); await C.hopX(mon, home, 0.5, 1, 1.3); await ring;
     } }],
   遺跡幽燈: [
     { name: '幽火彈', async run(C) {   // 燈前聚火 → 幽火彈劃弧線飛過來
       const { V } = C, from = C.center(C.mon, 1.9).add(new V(-0.7, 0, 0.4)), to = C.center(C.hero, 1.3).add(new V(0.2, 0, 0.4));
+      C.cam(1.8, 1.4); C.fl.charge(from, 0x6affe0, 20, 0.45, 2.4);
       await sprite(C, '遺跡幽燈_幽火彈', from, 0.2, 0.45, (k, m) => { m.scale.setScalar(0.2 + 1.7 * k); m.material.rotation = k * 5; }); C.sfx('魔法', 0.8, 0.8);
-      await sprite(C, '遺跡幽燈_幽火彈', from, 1.9, 0.5, (k, m) => { m.position.lerpVectors(from, to, k); m.position.y += Math.sin(k * Math.PI) * 1.5; m.material.rotation = 5 + k * 9; m.scale.setScalar(1.9 + 0.5 * k); });
-      burst(C, '遺跡幽燈_幽火彈', to, 4); C.spark(to, 0x6affe0, 14, 7, 0.5, 0.5); strike(C, 1.4, 0.8); await C.wait(250);
+      C.cam(0.8, -0.4); const at = from.clone(); C.fl.charge(at, 0x6affe0, 24, 0.5, 3);
+      await sprite(C, '遺跡幽燈_幽火彈', from, 1.9, 0.5, (k, m) => { m.position.lerpVectors(from, to, k); m.position.y += Math.sin(k * Math.PI) * 1.5; at.copy(m.position); m.material.rotation = 5 + k * 9; m.scale.setScalar(1.9 + 0.5 * k); });
+      burst(C, '遺跡幽燈_幽火彈', to, 4); C.spark(to, 0x6affe0, 14, 7, 0.5, 0.5); strike(C, 1.4, 0.8, 0x6affe0, 5); await C.wait(250);
     } },
     { name: '幽火柱', async run(C) {   // 燈火一亮 → 勇者腳下先冒小火苗 → 幽火柱沖天
-      const { V, HX } = C; C.flashRing(C.center(C.mon, 1.9), 0x6affe0, 0.9); C.sfx('魔法', 0.7, 0.6);
+      const { V, HX } = C; C.cam(1.2, -0.6); C.fl.charge(new V(HX + 0.2, 0.7, 0.8), 0x6affe0, 16, 0.45, 2); C.flashRing(C.center(C.mon, 1.9), 0x6affe0, 0.9); C.sfx('魔法', 0.7, 0.6);
       const at = (k, m, w, h) => { m.scale.set(w, h, 1); m.position.set(HX + 0.1, h * 0.46, 0.6); };
       await sprite(C, '遺跡幽燈_幽火柱', new V(HX, 0.4, 0.6), 1, 0.45, (k, m) => { at(k, m, 1.6, 0.5 + Math.sin(k * 20) * 0.15); m.material.opacity = 0.7; });
-      const up = sprite(C, '遺跡幽燈_幽火柱', new V(HX, 1, 0.6), 1, 0.7, (k, m) => { const g = Math.min(1, k * 5); at(k, m, 2.6 + Math.sin(k * 40) * 0.12, 0.6 + 4 * g); m.material.opacity = k < 0.55 ? 1 : (1 - k) / 0.45; });
-      C.sfx('魔法', 1, 1.1); await C.wait(110); strike(C, 1.5, 0.9); await up;
+      C.cam(-1.8); const up = sprite(C, '遺跡幽燈_幽火柱', new V(HX, 1, 0.6), 1, 0.7, (k, m) => { const g = Math.min(1, k * 5); at(k, m, 2.6 + Math.sin(k * 40) * 0.12, 0.6 + 4 * g); m.material.opacity = k < 0.55 ? 1 : (1 - k) / 0.45; });
+      C.sfx('魔法', 1, 1.1); await C.wait(110); strike(C, 1.5, 0.9, 0x6affe0, 9); await up;
     } }],
   星砂蜥蜴: [
     { name: '星砂爪', async run(C) {   // 壓低身體 → 一瞬間撲到面前 → 兩記爪痕
       const { mon, tween, wait, V } = C, b = mon.userData.body, home = mon.userData.home ?? 3.1, x0 = mon.position.x, x1 = C.contactX();
-      await tween(0.28, k => { mon.position.x = x0 + 0.5 * k; if (b) { b.scale.y = 1 - 0.18 * k; } }); if (b) b.scale.y = 1;
-      await tween(0.2, k => { mon.position.x = x0 + 0.5 + (x1 - x0 - 0.5) * k; mon.position.y = Math.sin(k * Math.PI) * 1.1; }); mon.position.y = 0; C.dashFX(mon, 1);
+      C.cam(1.6, 1.2); await tween(0.28, k => { mon.position.x = x0 + 0.5 * k; if (b) { b.scale.y = 1 - 0.18 * k; } }); if (b) b.scale.y = 1;
+      C.cam(2.4, -0.8); await tween(0.2, k => { mon.position.x = x0 + 0.5 + (x1 - x0 - 0.5) * k; mon.position.y = Math.sin(k * Math.PI) * 1.1; }); mon.position.y = 0; C.dashFX(mon, 1);
       const hc = C.center(C.hero, 1.25).add(new V(0.2, 0, 0.6));
       const claw = (rot, s) => sprite(C, '星砂蜥蜴_星砂爪', hc, s, 0.36, (k, m) => { m.material.rotation = rot; m.scale.setScalar(s * (0.75 + 0.35 * Math.min(1, k * 4))); m.material.opacity = k < 0.35 ? 1 : (1 - k) / 0.65; });
-      claw(0, 2.8); C.sfx('揮劍', 1, 1.1); C.hurt(C.hero, -1, 0.6); C.shake(0.4); await wait(170);
-      claw(Math.PI / 2, 3.3); C.sfx('揮劍', 1, 0.9); strike(C, 1.4, 0.9);
-      await wait(260); await C.hopX(mon, home, 0.45, 2, 0.4);
+      claw(0, 2.8); C.fl.slash(hc, 0.4, 0xffd070, 1.7); C.fl.flash(hc, 0xffd070, 20, 0.2, 2.6); C.sfx('揮劍', 1, 1.1); C.hurt(C.hero, -1, 0.6); C.shake(0.4); await wait(170);
+      claw(Math.PI / 2, 3.3); C.fl.slash(hc, 2.4, 0xfff0b0, 2); C.sfx('揮劍', 1, 0.9); strike(C, 1.4, 0.9, 0xffd070, 6);
+      await wait(260); C.cam(0); await C.hopX(mon, home, 0.45, 2, 0.4);
     } },
     { name: '星砂旋風', async run(C) {   // 原地甩尾 → 捲起星砂旋風，一路捲到勇者身上
       const { mon, tween, HX, V } = C, b = mon.userData.body, x0 = mon.position.x - 1;
-      await tween(0.4, k => { if (b) b.rotation.y = Math.PI * 2 * k * k * (3 - 2 * k); }); if (b) b.rotation.y = 0; C.sfx('揮劍', 1, 0.6);
-      const go = sprite(C, '星砂蜥蜴_星砂旋', new V(x0, 1.4, 0.5), 1, 1.05, (k, m) => { const q = Math.min(1, k / 0.6), h = 1.6 + 2 * q; m.position.set(x0 + (HX + 0.1 - x0) * q + Math.sin(k * 26) * 0.12, h * 0.47, 0.5); m.scale.set(h * (0.88 + 0.12 * Math.sin(k * 60)), h, 1); m.material.opacity = k < 0.72 ? 1 : (1 - k) / 0.28; });
-      await C.wait(640); C.spark(C.center(C.hero, 1), 0xffd070, 14, 6, 0.5, 0.5); strike(C, 1.5, 0.9); await go;
+      C.cam(1.6, 1.4); const at = new V(x0, 1, 0.8); C.fl.charge(at, 0xffd070, 12, 0.4, 2.2); await tween(0.4, k => { if (b) b.rotation.y = Math.PI * 2 * k * k * (3 - 2 * k); }); if (b) b.rotation.y = 0; C.sfx('揮劍', 1, 0.6);
+      C.cam(-1.6); C.fl.charge(at, 0xffd070, 24, 0.63, 3.4); const go = sprite(C, '星砂蜥蜴_星砂旋', new V(x0, 1.4, 0.5), 1, 1.05, (k, m) => { const q = Math.min(1, k / 0.6), h = 1.6 + 2 * q; m.position.set(x0 + (HX + 0.1 - x0) * q + Math.sin(k * 26) * 0.12, h * 0.47, 0.5); at.x = m.position.x; m.scale.set(h * (0.88 + 0.12 * Math.sin(k * 60)), h, 1); m.material.opacity = k < 0.72 ? 1 : (1 - k) / 0.28; });
+      await C.wait(640); C.spark(C.center(C.hero, 1), 0xffd070, 14, 6, 0.5, 0.5); strike(C, 1.5, 0.9, 0xffd070, 9); await go;
     } }],
   // 首領・星核巨像：由 bossAttack(kind) 指定招式（key）
   星核巨像: [
@@ -124,8 +132,8 @@ const METEOR = 0;   // 流星圖的轉向（圖本身的飛行方向和「右上
 export async function play(name, C, key) {   // key＝指定哪一招（首領用）
   const L = SK[name]; if (!L) return false;
   const U = C.mon.userData, i = key ? Math.max(0, L.findIndex(q => q.key === key)) : (U.skN = (U.skN ?? -1) + 1) % L.length;
-  C.V = C.THREE.Vector3; let hit = false; const cb = C.onHit; C.onHit = () => { if (!hit) { hit = true; cb?.(); } };
+  C.V = C.THREE.Vector3; C.fl ||= NOFL; C.slowmo ||= () => {}; C.cam ||= () => {}; let hit = false; const cb = C.onHit; C.onHit = () => { if (!hit) { hit = true; cb?.(); } };
   U.busy = true; C.onName?.(L[i].name);
   const M = C.mon, y0 = M.position.y; try { await L[i].run(C); } catch (e) { console.error('魔物招式', e); }
-  C.onHit(); M.position.y = y0; M.scale.setScalar(1); if (U.body) { U.body.rotation.set(0, 0, 0); U.body.scale.set(1, 1, 1); } U.busy = false; return true;
+  C.onHit(); C.cam(0, 0); M.position.y = y0; M.scale.setScalar(1); if (U.body) { U.body.rotation.set(0, 0, 0); U.body.scale.set(1, 1, 1); } U.busy = false; return true;
 }
