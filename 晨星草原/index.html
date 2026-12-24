@@ -250,7 +250,7 @@ const RAMP = { x0: -100, x1: -86, z0: -48, z1: -76 };
 const NOTCH = { x0: 27, x1: 33, z0: -80, z1: -72 };
 const FARM = { x0: 46, x1: 88, z0: 50, z1: 80 };
 const RUINS = { x: -15, z: -42 }, ALTAR = { x: 0, z: -90 }, FLOWERS = { x: -34, z: 40, r: 20 };
-const STONES = []; for (let i = 0; i < 12; i++) STONES.push([19.5 + i * 1.9, 8 + Math.sin(i * 0.9) * 1.2]);
+const STONES = []; for (let i = 0; i < 12; i++) STONES.push([19.5 + i * 1.9, 8 + Math.sin(i * 0.9) * 1.2]); STONES.push([42.1, 8.5]);   /* 最後一塊靠到小島邊（2026-12-25） */
 let stonesUp = false, stoneLift = 0;
 const CRYSTALS = []; let EXIT_LABEL = null;   // 漁夫任務完成後，踏腳石才會浮出水面
 
@@ -280,7 +280,7 @@ function H(x, z) {   // 地形高度（不含踏腳石）
   if (!(z > 0 && Math.abs(x) < 13)) h += 16 * smooth(0, 4, e);
   return h;
 }
-function onStone(x, z) { if (stoneLift < 0.5) return false; for (const [sx, sz] of STONES) if ((x - sx) ** 2 + (z - sz) ** 2 < 1.1) return true; return false; }
+function onStone(x, z) { if (stoneLift < 0.5) return false; for (const [sx, sz] of STONES) if ((x - sx) ** 2 + (z - sz) ** 2 < 1.5) return true; return false; } /* 2026-12-25：1.1→1.5，再加第 13 塊；原本最後一塊到小島有 0.15 公尺的縫，常常走不過去 */
 function ground(x, z) { return onStone(x, z) ? WATER - 0.5 + stoneLift * 0.95 : H(x, z); }
 
 // ════════ 天空：清晨（深藍 → 薰衣草 → 桃金地平線）＋東方日出光暈＋晨星 ════════
@@ -956,7 +956,7 @@ function blockedAt(x, z, fromY) {
 }
 // 陡山壁：坡度超過 1.2（約 50 度）而且是往上走 → 擋住。正常山路、坡道都在 0.9 以下，山壁在 2 以上
 // 以前只看「一步高差 ≤ 0.55」，被擋時自動偏轉繞路會貼著山壁斜斜往上，一路爬到高處
-function steepUp(x, z) {
+function steepUp(x, z) { if (onStone(x, z) || onStone(P.x, P.z)) return false;   /* 站在踏腳石上不看湖底的坡度（2026-12-25 修：原本上不了湖中島） */
   const e = 0.3, s = Math.hypot(H(x + e, z) - H(x - e, z), H(x, z + e) - H(x, z - e)) / (2 * e);
   return s > 1.2 && H(x, z) > H(P.x, P.z) + 0.01;
 }
@@ -2129,7 +2129,7 @@ function tick() {
 }
 P.y = ground(P.x, P.z); camYaw = 0; camera.position.set(P.x, 8, P.z + 11); hud();
 tick();
-window.__HA = () => heroAnim && { cur: heroAnim.cur, busy: heroAnim.busy, slash: !!heroAnim.act.slash, t: heroAnim.act.slash?.time, dur: heroAnim.act.slash?.getClip().duration, run: heroAnim.act.slash?.isRunning(), en: heroAnim.act.slash?.enabled, w: heroAnim.act.slash?.getEffectiveWeight() }; window.__near = () => findNear()?.txt; window.__TRUNKS = TRUNKS; window.__blk = blockedAt; window.__ITEMS = interactables; window.__act = doAct; window.__R = renderer; window.__S = scene; window.__C = camera; window.__P = P; window.__MONS = MONS; window.__Q = Q; window.__H = H; window.__HERO = HERO; window.__battle = () => battle; window.__end = endBattle; window.__CHESTS = CHESTS;
+window.__HA = () => heroAnim && { cur: heroAnim.cur, busy: heroAnim.busy, slash: !!heroAnim.act.slash, t: heroAnim.act.slash?.time, dur: heroAnim.act.slash?.getClip().duration, run: heroAnim.act.slash?.isRunning(), en: heroAnim.act.slash?.enabled, w: heroAnim.act.slash?.getEffectiveWeight() }; window.__near = () => findNear()?.txt; window.__TRUNKS = TRUNKS; window.__blk = blockedAt; window.__ITEMS = interactables; window.__act = doAct; window.__R = renderer; window.__S = scene; window.__C = camera; window.__P = P; window.__MONS = MONS; window.__Q = Q; window.__H = H; window.__HERO = HERO; window.__battle = () => battle; window.__end = endBattle; window.__CHESTS = CHESTS; import('../資料/卡住救援.js').then(m => m.mount({ P, blk: blockedAt, steep: steepUp, ground, busy: () => battle || paused || talk })).catch(e => console.warn('卡住救援', e));
 
 // 冒險手冊（魔物圖鑑＋任務日誌）：按鈕放在左上金幣列下面，按 B 也能打開
 setTimeout(() => import('../資料/生活小知識.js').then(m => m.mount({ k: 'cricket', x: 4, z: 48, THREE, scene, loader, EXTRA, H, free: freeSpot, others: interactables, solid: solidCirc, label, where: () => P, pause: v => { paused = v; }, pay: g => { HERO.gold += g; hud(); } })).catch(e => console.warn('生活小知識', e)), 1500); import('../資料/冒險手冊.js').then(m => m.mountButton(() => document.getElementById('gold'))).catch(() => {});

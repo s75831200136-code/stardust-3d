@@ -38,7 +38,7 @@ export function curHero() {
 // 答題戰鬥用的倍率：只看「勇者特色」（基礎值 ÷ 100），等級成長另外由各地圖的等級公式負責，避免算兩次
 // 形態加成（2026-12-23 yi 問卷）：目前穿的形態每高一階，生命、攻擊、防禦 +3%（第 5 階 +12%）
 export function formTier(id = curHero().id) {
-  try { const S = JSON.parse(localStorage.getItem('stardust3d-heroes-v1')) || {}; return Math.max(0, Math.min(4, S.form?.[id] | 0, S.evo?.[id] ?? 4)); } catch { return 0; }
+  try { const S = JSON.parse(localStorage.getItem('stardust3d-heroes-v1')) || {}; return Math.max(0, Math.min(4, (S.form?.[id] ?? S.evo?.[id]) | 0, S.evo?.[id] ?? 4)); /* 沒換過裝的舊存檔：穿的是已解鎖的最高形態（和選角.js formIdx 一致） */ } catch { return 0; }
 }
 export const FORM_BONUS = 0.03;
 export function battleMods(id = curHero().id) {
