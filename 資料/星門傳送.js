@@ -9,7 +9,7 @@ import { go } from './過場.js';
 
 const read = k => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch { return {}; } };
 // 回星落鎮站在哪個城門內側：草原走北門、森林和山谷走西門（跟各地圖「🏰 回星落鎮」一樣）
-const TOWN_FROM = { meadow: '?from=north', forest: '?from=west', valley: '?from=west', ruins: '?from=west', shiyu: '?from=west', thunder: '?from=west', town: '' };
+const TOWN_FROM = { meadow: '?from=north', forest: '?from=west', valley: '?from=west', ruins: '?from=west', shiyu: '?from=west', thunder: '?from=west', shore: '?from=west', town: '' };
 const DEST = [
   { id: 'town', icon: '🏰', name: '星落鎮', dir: '星落鎮格局', sub: '勇者們的家', ok: () => true },
   { id: 'meadow', icon: '🌾', name: '晨星草原', dir: '晨星草原', sub: '北門外', ok: () => true },
@@ -18,6 +18,7 @@ const DEST = [
   { id: 'ruins', icon: '🏛️', name: '星落遺跡', dir: '星落遺跡', sub: '古城廢墟・山谷北邊', ok: () => true },   // v300
   { id: 'shiyu', icon: '📚', name: '石語城', dir: '石語城', sub: '學者之城・遺跡西邊', ok: () => true },   // v309 王國城鎮
   { id: 'thunder', icon: '⚡', name: '雷光高原', dir: '雷光高原', sub: '打雷的高山・石語城北邊', ok: () => true },   // v312
+  { id: 'shore', icon: '🏖️', name: '星砂海岸', dir: '星砂海岸', sub: '藍藍的大海・雷光高原東邊', ok: () => true },   // v316
 ];
 // 這些畫面打開時不能傳送（戰鬥、對話、過場、手冊、冒險地圖、商店、合成、試煉塔、進化、殿堂、片頭……）
 const BUSY = ['battle', 'dlg', 'book', 'wmap', 'craft', 'craftFx', 'shop', 'sdIns', 'opening', 'fadeK', 'tw', 'evoT', 'evoFx', 'evoCine', 'intro', 'hall', 'scopeOv', 'outfitFlash', 'sgPanel', 'syShop', 'syGame'];

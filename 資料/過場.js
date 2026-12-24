@@ -9,6 +9,7 @@ export const PLACES = {
   ruins: { name: '星落遺跡', sub: '古城廢墟裡，落下的星石還在發光', icon: '🏛️', bg: 'linear-gradient(#3a2a5a,#120a22)' },   /* v298 */
   shiyu: { name: '石語城', sub: '石頭會說話的學者之城，藏著星核碎片的線索', icon: '📚', bg: 'linear-gradient(#2a5a7a,#0c1c2c)' },   /* v309 */
   thunder: { name: '雷光高原', sub: '雲裡一直在打雷，最高的岩柱頂端好像有什麼', icon: '⚡', bg: 'linear-gradient(#4a3a8a,#120e30)' },   /* v312 */
+  shore: { name: '星砂海岸', sub: '沙子裡藏著小小的星星，海浪一波一波唱著歌', icon: '🏖️', bg: 'linear-gradient(#1a7a9a,#06283c)' },   /* v316 */
 };
 const KEY = 'stardust3d-arrive';
 const CSS = `

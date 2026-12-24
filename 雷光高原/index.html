@@ -255,6 +255,7 @@ const LKT = { x: -58, z: -74, r: 17, h: 9 };             // 雲海觀景台（�
 const FIELD = { x: 0, z: -64, r: 20 };                   // 靜電草原（正北）
 const MESA = { x: 64, z: -70, r: 16 }, MESA_Y = 21;      // 雷王座（東北高台）
 const ALTAR = { x: MESA.x, z: MESA.z - 2 }, ALTAR_Y = MESA_Y;
+const EGATE = { x: 104, z: 28 };                         // 海風門（東；往星砂海岸，v316）
 const MRAMP = { ax: 24, az: -36, bx: 54, bz: -60 };      // 上雷王座的長坡
 let rs = 53; const rnd = () => (rs = (rs * 16807) % 2147483647) / 2147483647;
 
@@ -285,7 +286,7 @@ function H(x, z) {
   { const [t, ld] = rampInfo(x, z); if (t > -0.05 && t < 1.12) { const tt = Math.min(1, Math.max(0, t)), a = natural(MRAMP.ax, MRAMP.az), rh = a + (MESA_Y - a) * tt, rb = (1 - smooth(3.4, 5, ld)) * smooth(-0.05, 0.02, t);
       if (rb > 0) h = h + (rh - h) * rb; } }
   const e = Math.max(Math.abs(x), Math.abs(z)) - (W - 12);      // 四周岩壁（南邊入口留開口）
-  if (!(z > 0 && Math.abs(x) < 13)) h += 17 * smooth(0, 4, e);
+  if (!(z > 0 && Math.abs(x) < 13)) h += 17 * smooth(0, 4, e) * (x > 0 ? smooth(6, 11, Math.abs(z - EGATE.z)) : 1);   // 東邊海風門（v316 往星砂海岸）留開口
   return h;
 }
 const BRIDGE = { hw: 0, z0: 0, z1: 0 };
@@ -297,7 +298,7 @@ const SKYC = 0xa8a4d0;
 scene.fog = new THREE.Fog(SKYC, 90, 285);
 const FLASH = { value: 0 }, SKY_T = { value: 0 }, FLASH_DIR = { value: new THREE.Vector3(0, 0.3, -1) };   // 閃光亮度 0～1、時間、閃電方向
 {
-  const sky = new THREE.Mesh(new THREE.SphereGeometry(320, 32, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { f: FLASH, t: SKY_T, fd: FLASH_DIR },
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(300, 32, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { f: FLASH, t: SKY_T, fd: FLASH_DIR },
     vertexShader: 'varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
     fragmentShader: `varying vec3 vP; uniform float f, t; uniform vec3 fd;
       float hs(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
@@ -343,6 +344,7 @@ const PATHS = [
   [[1, 72], [-20, 70], [-36, 66], [-46, 78], [-66, 80], [-80, 64], [-78, 46], [-62, 34], [-46, 34], [-36, 48], [-36, 66]],   // → 鏡雷湖（繞湖一圈）
   [[1, 72], [22, 68], [40, 60], [VILLAGE.x, VILLAGE.z]],                                         // → 雷光工坊
   [[VILLAGE.x + 4, VILLAGE.z - 12], [66, 28], [MINE.x, MINE.z + 6]],                             // 工坊 → 雷晶礦坑
+  [[66, 28], [84, 29], [110, EGATE.z]],                                                           // → 海風門（星砂海岸）
   [[12, 0], [34, 6], [54, 4], [MINE.x, MINE.z]],                                                  // 廣場 → 礦坑
   [[-12, 2], [-28, 8], [-42, 4], [-52, -8], [PILLAR.x + 13, PILLAR.z + 2]],                      // 廣場 → 岩柱林 → 天雷柱
   [[-62, 34], [-52, 20], [-42, 4]],                                                              // 湖 → 岩柱林
@@ -439,6 +441,7 @@ const PROPV = { walls: [] };
 for (const s of [-1, 1]) { PROPV.walls.push(box(36, 7, 2.4, MAT.wall, s * 31, H(s * 31, 108) + 3, 108)); solidBox(s * 31, 108, 36, 2.4, 99); }
 label('📚 往石語城', 0, H(0, 106) + 9, 106, '#ffe27a', 1.1);
 
+label('🏖️ 往星砂海岸', EGATE.x, H(EGATE.x, EGATE.z) + 9.5, EGATE.z, '#ffe27a', 1.05); for (const s of [-1, 1]) solidCirc(EGATE.x + 1, EGATE.z + s * 4.4, 1.6);
 // ════════ 雷王座：地上一圈會轉的雷紋光環＋飄浮的雷晶 ════════
 const BRIDGE_VIS = [], CRYSTALS = [], FLAGS = [], MILLS = [], TREE_CHIMES = [], SHEEP = [];
 const RUNE = new THREE.Mesh(new THREE.RingGeometry(5.6, 6.5, 6), new THREE.MeshBasicMaterial({ color: 0xffe27a, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
@@ -457,7 +460,7 @@ function sign(x, z, name, lines, face = 0) {
   scene.add(g); solidCirc(x, z, 0.4); SIGNS.push({ x, z, name, lines, g });
 }
 sign(6, 84, '📜 高原入口的路牌', ['「歡迎來到雷光高原！天上的雷聲只是在打招呼，不用怕。」', '↑ 北：避雷塔廣場　← 西南：鏡雷湖　→ 東南：雷光工坊', '↓ 南：回石語城']);
-sign(5, 17, '📜 避雷塔廣場', ['高塔會接住閃電，把電送到地底下，所以站在這裡很安全。', '← 西：六角岩柱林、天雷柱　→ 東：雷晶礦坑', '↑ 北：靜電草原；再往西北是雲海觀景台', '↗ 東北：雷王座的長坡']);
+sign(5, 17, '📜 避雷塔廣場', ['高塔會接住閃電，把電送到地底下，所以站在這裡很安全。', '← 西：六角岩柱林、天雷柱　→ 東：雷晶礦坑；東南邊的海風門通往星砂海岸', '↑ 北：靜電草原；再往西北是雲海觀景台', '↗ 東北：雷王座的長坡']);
 sign(MRAMP.ax - 5, MRAMP.az + 1, '📜 雷王座長坡', ['往上走就是雷王座。', '「龍王睡得很熟。只有打倒 4 隻魔物的勇者，腳步聲才夠響亮。」']);
 sign(PILLAR.x + 14, PILLAR.z + 5, '📜 天雷柱下的石碑', ['「高原上最高的岩柱。繞著它走一圈，就到了天上。」', '「站在最高的地方，等閃光照出影子……」'], Math.PI / 2);
 
@@ -627,7 +630,7 @@ const Q90 = Math.PI / 2, RL = { col: [], cry: [], tree: [], lamp: [], rod: [], h
   for (let t = 0; t < 4000 && RL.tree.length < 44; t++) { const x = (rnd() * 2 - 1) * (W - 13), z = (rnd() * 2 - 1) * (W - 13); if (!freeSpot(x, z, 2.2) || RL.tree.some(p => Math.hypot(p.x - x, p.z - z) < 7)) continue; RL.tree.push({ x, z, s: 0.7 + rnd() * 0.5, face: rnd() * 6.28 }); solidCirc(x, z, 0.85); }
   { let sd = 7717; const r3 = () => (sd = (sd * 16807) % 2147483647) / 2147483647;   // 岩壁頂上（走不到，不用碰撞）
     for (const side of [0, 1, 2, 3]) for (let u = -W + 6; u < W - 6; u += 12 + r3() * 9) { const d = W - 5 + r3() * 8, x = side < 2 ? (side ? d : -d) : u, z = side < 2 ? u : (side === 2 ? -d : d);
-      if (side === 3 && Math.abs(x) < 24) continue; (r3() < 0.6 ? RL.tree : RL.col).push({ x, z, y: H(x, z) - 0.6, s: 0.9 + r3() * 0.6, face: r3() * 6.28 }); } }
+      if ((side === 3 && Math.abs(x) < 24) || (side === 1 && Math.abs(z - EGATE.z) < 14)) continue; (r3() < 0.6 ? RL.tree : RL.col).push({ x, z, y: H(x, z) - 0.6, s: 0.9 + r3() * 0.6, face: r3() * 6.28 }); } }
 }
 label('避雷塔', 0, H(0, 0) + 24.5, 0, '#ffe0a8', 1); label('雷光工坊', VILLAGE.x + 2, H(VILLAGE.x, VILLAGE.z) + 11, VILLAGE.z - 10, '#ffe0a8', 0.95);
 // 燈光只開 4 盞：工坊、塔頂、礦坑、觀景台（iPad 燈越少越順；路燈的光用貼圖）
@@ -656,6 +659,7 @@ setTimeout(async () => {
   ART.rods = many(L['避雷針'], 0, 3.4, 0, -Q90, RL.rod); many(L['工坊小屋'], 0, 9, 0, -Q90, RL.house); many(L['礦車'], 0, 2.1, 0, 0, RL.cart);
   LTM.load('../模型/風鳴山谷/木牌.glb').then(src => src && SIGNS.forEach(sg => { const f = LTM.fit(src, 0, 2.4, 0, -Q90); LTM.fade(f, nearFade); sg.g.add(f); }));
   import('../資料/野外山壁.js').then(m => m.default({ scene, H, W, nearFade, SKYC, excl: [[PILLAR.x, PILLAR.z, 14]], seed: 9, tint: 0xccc4e8, far: { R: 250, h: 160, y: -4, fog: false, mix: 0.45, at: [[-2.2, 1], [-1.0, 0], [0.4, 1]] } })).catch(e => console.warn('野外山壁', e));
+  LTM.load('../模型/石語城/城門.glb').then(src => { if (!src) return; const f = LTM.fit(src, 0, 9, 0, Math.PI); f.position.set(EGATE.x + 1, H(EGATE.x, EGATE.z) - 0.2, EGATE.z); LTM.fade(f, nearFade); scene.add(f); });
   window.__ART_OK = true;
 }, 1200);
 
@@ -916,7 +920,7 @@ const keys = {};
 addEventListener('keydown', e => { keys[e.code] = true; if (e.code === 'KeyE' || e.code === 'Enter') doAct(); if (e.code === 'KeyC') camReset(); if (e.code === 'KeyJ') heroSlash(); if (e.code === 'Space') { e.preventDefault(); jump(); } });
 addEventListener('keyup', e => keys[e.code] = false);
 let camYaw = 0, camPitch = 0.32, camDist = 11;
-if (/from=west/.test(location.search)) camYaw = -Math.PI / 2;
+if (/from=west/.test(location.search)) camYaw = 0; if (/from=shore/.test(location.search)) { P.x = 95; P.z = EGATE.z; P.y = ground(P.x, P.z); P.yaw = -Math.PI / 2; camYaw = Math.PI / 2; camera.position.set(P.x + 11, P.y + 5, P.z); }
 setTimeout(() => import('../資料/地標工具.js').then(LT => LT.load('../模型/石語城/城門.glb').then(src => { if (!src) return; const f = LT.fit(src, 0, 9, 0, -Math.PI / 2); f.position.set(0, ground(0, 107) - 0.2, 107); LT.fade(f, nearFade); scene.add(f); })).catch(() => {}), 2000);
 if (/from=north/.test(location.search)) camYaw = Math.PI;   // 從草原回來：鏡頭朝鎮內（南）
 const joyEl = document.getElementById('joy'), knob = document.getElementById('knob');
@@ -985,6 +989,7 @@ function doAct() {
     C.open = true; HERO.opened++; C.glow.intensity = 0; C.lid.rotation.x = -1.1; HERO.gold += C.reward.gold; if (C.reward.item) HERO.items.push(C.reward.item); if (C.reward.pot) addPot(...C.reward.pot); if (C.reward.mats) import('../資料/材料掉落.js').then(D => D.addToBag(C.reward.mats)).catch(() => {}); saveValley();
     toast(`${C.kind === 'hidden' ? '🌟 隱藏寶箱！' : ''}獲得 ${C.reward.text}`); hud(); return; }
   if (n.kind === 'frag') { if (HERO.frag) return; HERO.frag = 1; FRAG.visible = false; FRAG.userData.light.intensity = 0; saveValley(); hud(); flash(`✨ 獲得星紋碎片！（${fragTotal()}/7）`, '#9af4ff'); return; }
+  if (n.kind === 'gate5') { saveValley(); import('../資料/過場.js').then(m => m.go('../星砂海岸/', 'shore')).catch(() => location.href = '../星砂海岸/'); return; }
   if (n.kind === 'gate') { saveValley(); import('../資料/過場.js').then(m => m.go('../石語城/?from=thunder', 'shiyu')).catch(() => location.href = '../石語城/?from=thunder'); return; }
 }
 function toast(t) { t = String(t); toastEl.textContent = t; toastEl.style.fontSize = t.length > 26 ? '22px' : ''; toastEl.style.opacity = 1; clearTimeout(toast.h); toast.h = setTimeout(() => toastEl.style.opacity = 0, Math.min(8000, Math.max(1900, t.length * 110))); }
@@ -1001,7 +1006,7 @@ function interactables() {
   SIGNS.forEach(o => L.push({ kind: 'sign', o, x: o.x, z: o.z, txt: '📜 看看' }));
   CHESTS.forEach(o => { if (!o.open) L.push({ kind: 'chest', o, x: o.x, z: o.z, txt: o.locked ? '🔒 寶箱' : '📦 打開' }); });
   if (FRAG.visible) L.push({ kind: 'frag', x: FRAG.position.x, z: FRAG.position.z, txt: '✨ 拿取' });
-  L.push({ kind: 'gate', x: 0, z: 103, txt: '📚 往石語城', r: 4.5 });
+  L.push({ kind: 'gate', x: 0, z: 103, txt: '📚 往石語城', r: 4.5 }); L.push({ kind: 'gate5', x: EGATE.x, z: EGATE.z, txt: '🏖️ 往星砂海岸', r: 4.8 });
   EXTRA.forEach(o => { if (o.ok()) L.push({ kind: 'extra', o, x: o.x, z: o.z, txt: o.txt, r: o.r }); });
   return L;
 }
