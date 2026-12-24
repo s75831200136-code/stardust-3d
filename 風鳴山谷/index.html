@@ -1761,7 +1761,7 @@ tick();
 window.__HA = () => heroAnim && { cur: heroAnim.cur, busy: heroAnim.busy, slash: !!heroAnim.act.slash, t: heroAnim.act.slash?.time, dur: heroAnim.act.slash?.getClip().duration, run: heroAnim.act.slash?.isRunning(), en: heroAnim.act.slash?.enabled, w: heroAnim.act.slash?.getEffectiveWeight() }; window.__near = () => findNear()?.txt; window.__TRUNKS = TRUNKS; window.__blk = blockedAt; window.__ITEMS = interactables; window.__act = doAct; window.__R = renderer; window.__S = scene; window.__C = camera; window.__P = P; window.__MONS = MONS; window.__Q = Q; window.__H = H; window.__HERO = HERO; window.__battle = () => battle; window.__end = endBattle; window.__CHESTS = CHESTS; window.__MILLS = MILLS; window.__ground = ground; window.__BOSS = BOSS; window.__saveValley = saveValley;
 
 // 冒險手冊（魔物圖鑑＋任務日誌）：按鈕放在左上金幣列下面，按 B 也能打開
-import('../資料/冒險手冊.js').then(m => m.mountButton(() => document.getElementById('gold'))).catch(() => {});
+setTimeout(() => import('../資料/生活小知識.js').then(m => m.mount({ k: 'wind', x: -4, z: 58, THREE, scene, loader, EXTRA, H, free: freeSpot, others: interactables, solid: solidCirc, label, where: () => P, pause: v => { paused = v; }, pay: g => { HERO.gold += g; hud(); } })).catch(e => console.warn('生活小知識', e)), 1500); import('../資料/冒險手冊.js').then(m => m.mountButton(() => document.getElementById('gold'))).catch(() => {});
 
 // 地圖切換過場：從星落鎮走過來的話，黑幕淡出＋地名；5 秒後先偷偷載入星落鎮
 import('../資料/過場.js').then(m => { m.arrive('valley'); setTimeout(() => m.prefetch('../星落鎮格局/?from=west'), 5000); }).catch(() => {});
