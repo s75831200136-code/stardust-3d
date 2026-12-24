@@ -22,6 +22,7 @@ export const MON_AIL = {
   石紋甲蟲: ['brk', 2], 遺跡幽燈: ['fog', 2], 星砂蜥蜴: ['burn', 2], 古像守衛: ['weak', 2],   // 星落遺跡（v299）
   蒲公英綿羊: ['fog', 2], 跳跳蘿蔔: ['brk', 2], 蜜糖蜂: ['para', 2], 晨曦小馬: ['fog', 2],   // 晨星草原（v306）
   菇菇武士: ['poison', 3], 苔背野豬: ['brk', 2], 霧燈貓頭鷹: ['fog', 2], 月影豹: ['weak', 2],   // 迷霧森林（v307）
+  石斑山貓: ['brk', 2], 風車猴: ['fog', 2], 風箏魟: ['para', 2], 嵐雲麒麟: ['weak', 2],   // 風鳴山谷（v308）
   星盤蝸牛: ['para', 2], 壁畫狐: ['fog', 2], 陶罐精: ['brk', 2], 星角鹿: ['freeze', 2],   // 星落遺跡（v305）
 };
 export const BOSS_AIL = { pounce: ['brk', 2], roar: ['weak', 2], meteor: ['burn', 2],   // 星焰獅王依招式
@@ -37,6 +38,7 @@ export const WEAK = {
   石紋甲蟲: ['chinese'], 遺跡幽燈: ['math'], 星砂蜥蜴: ['english'], 古像守衛: ['english'], 星核巨像: ['math'],   // 星落遺跡（v299）
   蒲公英綿羊: ['math'], 跳跳蘿蔔: ['english'], 蜜糖蜂: ['chinese'], 晨曦小馬: ['math'],   // 晨星草原（v306）
   菇菇武士: ['math'], 苔背野豬: ['english'], 霧燈貓頭鷹: ['chinese'], 月影豹: ['chinese'],   // 迷霧森林（v307）
+  石斑山貓: ['chinese'], 風車猴: ['math'], 風箏魟: ['english'], 嵐雲麒麟: ['english'],   // 風鳴山谷（v308）
   星盤蝸牛: ['english'], 壁畫狐: ['math'], 陶罐精: ['chinese'], 星角鹿: ['math'],   // 星落遺跡（v305）
 };
 // 魔物的強項科目（2026-12-23 yi：答錯這科的題目，魔物攻擊 ×1.5；可和蓄力 ×1.8 疊加；弱點和強項一定不同科）
@@ -48,6 +50,7 @@ export const STRONG = {
   石紋甲蟲: ['math'], 遺跡幽燈: ['english'], 星砂蜥蜴: ['math'], 古像守衛: ['chinese'], 星核巨像: ['chinese'],   // 星落遺跡（v299）
   蒲公英綿羊: ['english'], 跳跳蘿蔔: ['math'], 蜜糖蜂: ['english'], 晨曦小馬: ['chinese'],   // 晨星草原（v306）
   菇菇武士: ['chinese'], 苔背野豬: ['math'], 霧燈貓頭鷹: ['english'], 月影豹: ['math'],   // 迷霧森林（v307）
+  石斑山貓: ['math'], 風車猴: ['english'], 風箏魟: ['chinese'], 嵐雲麒麟: ['chinese'],   // 風鳴山谷（v308）
   星盤蝸牛: ['math'], 壁畫狐: ['chinese'], 陶罐精: ['math'], 星角鹿: ['english'],   // 星落遺跡（v305）
 };
 export const STRONG_MUL = 1.5;

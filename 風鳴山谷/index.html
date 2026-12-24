@@ -766,7 +766,7 @@ const GRASS_T = { value: 0 };
 const MON_TYPES = {
   // 2026-12-24 風鳴山谷的 4 種魔物（Kling 原圖 → Tripo 3D）
   風鈴蛾: { h: 1.9, hover: 1.0, sp: 3.6, asp: 0.793, see: 8 }, 峭壁山羊: { h: 2.2, hover: 0, sp: 5.0, asp: 0.793, see: 10 },
-  旋風蝠: { h: 1.9, hover: 1.5, sp: 5.2, asp: 0.793, see: 10 }, 嵐石獸: { h: 2.7, hover: 0, sp: 2.8, asp: 0.793, see: 8 }
+  旋風蝠: { h: 1.9, hover: 1.5, sp: 5.2, asp: 0.793, see: 10 }, 嵐石獸: { h: 2.7, hover: 0, sp: 2.8, asp: 0.793, see: 8 }, 石斑山貓: { h: 1.9, hover: 0, sp: 5.4, asp: 0.793, see: 10, noSprite: 1 }, 風車猴: { h: 2.0, hover: 0, sp: 4.6, asp: 0.793, see: 9, noSprite: 1 }, 風箏魟: { h: 1.9, hover: 1.6, sp: 4.4, asp: 0.793, see: 9, noSprite: 1 }, 嵐雲麒麟: { h: 2.8, hover: 0, sp: 5.8, asp: 0.793, see: 9, noSprite: 1, rare: 0.35 }   /* v308 新魔物 */
 };
 const MON_SPAWNS = [
   ['風鈴蛾', -14, 78, 10], ['風鈴蛾', 16, 70, 10], ['風鈴蛾', -22, 58, 11],          // 風口小徑
@@ -776,7 +776,7 @@ const MON_SPAWNS = [
   ['旋風蝠', -14, -22, 13], ['旋風蝠', 12, -30, 14],                                  // 吊橋北岸
   ['峭壁山羊', 46, -48, 13], ['峭壁山羊', 72, -32, 14],                              // 牧羊高地
   ['嵐石獸', -54, -56, 14], ['嵐石獸', -72, -72, 15], ['嵐石獸', -40, -66, 14],       // 嵐石原
-  ['嵐石獸', 34, -66, 15], ['旋風蝠', 16, -70, 15]                                    // 山路
+  ['嵐石獸', 34, -66, 15], ['旋風蝠', 16, -70, 15], ['石斑山貓', 60, -12, 13], ['石斑山貓', -36, -42, 14], ['石斑山貓', 84, -48, 14], ['風車猴', 42, 42, 12], ['風車猴', 60, 54, 12], ['風車猴', 66, 72, 13], ['風箏魟', 0, 24, 11], ['風箏魟', -78, 60, 11], ['風箏魟', 36, 24, 12], ['嵐雲麒麟', 84, -90, 16] /* v308 新魔物 */                                    // 山路
 ];
 
 const texLoader = new THREE.TextureLoader(), ATLAS = {};
@@ -908,7 +908,7 @@ function fitChar(gl, height, face, front) {
 }
 // ════════ 野外魔物換成 3D 模型（跟戰鬥用同一批 Tripo 模型）；載入失敗就維持原本的看板圖 ════════
 // face：模型本身正面朝 +Z 時要轉的角度；cutX：幻音翼龍原圖音波圈變成的圓盤，載入時刪掉
-const MON3D = { 風鈴蛾: {}, 峭壁山羊: {}, 旋風蝠: {}, 嵐石獸: {} };   // 2026-12-24 風鳴山谷
+const MON3D = { 風鈴蛾: {}, 峭壁山羊: {}, 旋風蝠: {}, 嵐石獸: {}, 石斑山貓: { face: Math.PI }, 風車猴: { face: -Math.PI / 2 }, 風箏魟: { face: -Math.PI / 2 }, 嵐雲麒麟: { face: Math.PI } };   // 2026-12-24 風鳴山谷
 function cutPlate3D(gl, cutX) {
   gl.scene.updateMatrixWorld(true); const v = new THREE.Vector3();
   gl.scene.traverse(o => { if (!o.isMesh) return; const g = o.geometry, p = g.attributes.position, idx = g.index ? g.index.array : [...Array(p.count).keys()], keep = [];

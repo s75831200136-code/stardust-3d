@@ -20,7 +20,7 @@ const BOSS_NAME = '嵐羽鷹王';
 const BOSS_VID = { intro: '嵐羽鷹王_全畫面_登場', gale: '嵐羽鷹王_全畫面_旋風羽刃', dive: '嵐羽鷹王_全畫面_俯衝雙爪', storm: '嵐羽鷹王_全畫面_嵐羽裂空' };
 const LION_KIND_VID = { gale: [BOSS_VID.gale, '🌪️ 旋風羽刃！'], dive: [BOSS_VID.dive, '🦅 俯衝雙爪！'], storm: [BOSS_VID.storm, '⚡ 嵐羽裂空！'] };   // 沿用森林版的變數名，少改程式
 // 主題怪：一場裡有一半題目出自己的科目（舊版：今日怪物 數理／詩詞／語言）
-const THEME = { 裂晶算獸: ['math'], 墨焰詩魄: ['chinese', 'poetry'], 幻音翼龍: ['english'], 星粉蛾: ['english'], 麥田影貓: ['math'], 符紋石偶: ['chinese', 'poetry'], 風鈴蛾: ['english'], 峭壁山羊: ['math'], 嵐石獸: ['chinese', 'poetry'] };   // 旋風蝠：什麼科目都出
+const THEME = { 裂晶算獸: ['math'], 墨焰詩魄: ['chinese', 'poetry'], 幻音翼龍: ['english'], 星粉蛾: ['english'], 麥田影貓: ['math'], 符紋石偶: ['chinese', 'poetry'], 風鈴蛾: ['english'], 峭壁山羊: ['math'], 嵐石獸: ['chinese', 'poetry'], 石斑山貓: ['math'], 風車猴: ['english'], 風箏魟: ['chinese', 'poetry'] };   // 旋風蝠：什麼科目都出
 // 必殺三招（舊版數值）
 const SKILLS = [
   { name: '星痕・裂天斬', sub: '一道劍光，劈開夜空', tag: '💥 一擊最痛・❄️ 凍僵', mult: 3.8 },

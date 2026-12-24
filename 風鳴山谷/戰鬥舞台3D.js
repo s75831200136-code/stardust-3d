@@ -28,9 +28,13 @@ const MON = {   // h＝高度、col＝招式顏色、melee＝近身撲擊（否�
   峭壁山羊: { h: 2.4, col: 0xe8d8b0, melee: true, glb: '../怪物3D/峭壁山羊_動作', rot: FL },
   旋風蝠: { h: 2.1, col: 0x8ad0ff, fly: 1.1, glb: '../怪物3D/旋風蝠', rot: FL },
   嵐石獸: { h: 2.9, col: 0x7ab8ff, melee: true, glb: '../怪物3D/嵐石獸', rot: FL },
+  石斑山貓: { h: 2.2, col: 0xe8b070, melee: true, glb: '../怪物3D/石斑山貓_動作', rot: FR },   // v308
+  風車猴: { h: 2.3, col: 0x7cc8ff, melee: true, glb: '../怪物3D/風車猴_動作', rot: -Math.PI + 0.45 },
+  風箏魟: { h: 2.2, col: 0x5ae0c8, fly: 1.1, glb: '../怪物3D/風箏魟', rot: -Math.PI + 0.45 },
+  嵐雲麒麟: { h: 3.1, col: 0xa8f0e0, melee: true, glb: '../怪物3D/嵐雲麒麟_動作', rot: FR },
   嵐羽鷹王: { h: 4.2, col: 0x7ce8ff, fly: 0.9, glb: '../怪物3D/嵐羽鷹王', rot: FL }   // 風鳴山谷首領
 };
-const ATK_STYLE = { 草露史萊姆: 'bounce', 裂影狼: 'claw', 岩甲龜: 'quake', 疾風翼獸: 'gust', 裂晶算獸: 'shard', 墨焰詩魄: 'lob', 幻音翼龍: 'sonic', 星粉蛾: 'gust', 麥田影貓: 'claw', 湖光泡泡魚: 'lob', 符紋石偶: 'quake', 風鈴雀: 'sonic', 風鈴蛾: 'sonic', 峭壁山羊: 'claw', 旋風蝠: 'gust', 嵐石獸: 'quake' };   // 各魔物招式
+const ATK_STYLE = { 草露史萊姆: 'bounce', 裂影狼: 'claw', 岩甲龜: 'quake', 疾風翼獸: 'gust', 裂晶算獸: 'shard', 墨焰詩魄: 'lob', 幻音翼龍: 'sonic', 星粉蛾: 'gust', 麥田影貓: 'claw', 湖光泡泡魚: 'lob', 符紋石偶: 'quake', 風鈴雀: 'sonic', 風鈴蛾: 'sonic', 峭壁山羊: 'claw', 旋風蝠: 'gust', 嵐石獸: 'quake', 石斑山貓: 'claw', 風車猴: 'gust', 風箏魟: 'gust', 嵐雲麒麟: 'quake' };   // 各魔物招式
 const HX = -3.1, MX = 3.1;
 
 // ════════ 形態專屬招式（2026-12-23 yi 問卷：每個形態用自己的普攻、必殺技和特效）════════
