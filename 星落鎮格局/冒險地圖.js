@@ -34,13 +34,16 @@ const el = document.createElement('div'); el.id = 'wmap'; document.body.appendCh
 function open() {
   const f = read('stardust3d-forest-v1'), town = read('stardust3d-progress-v1');
   const v = read('stardust3d-valley');   // 風鳴山谷（2026-12-24）
-  const shards = (f.frag ? 1 : 0) + (read('stardust3d-meadow').frag ? 1 : 0) + (v.frag ? 1 : 0);
+  const r = read('stardust3d-ruins');   // 星落遺跡（v300）
+  const shards = (f.frag ? 1 : 0) + (read('stardust3d-meadow').frag ? 1 : 0) + (v.frag ? 1 : 0) + (r.frag ? 1 : 0);
+  const ruinsTxt = `📦 寶箱 ${(r.chests || []).length}/11・⚔ 擊敗 ${r.beaten | 0}・🗿 星核巨像 ${r.boss ? '✔ 已打倒' : '還沒打倒'}・✨ 碎片 ${r.frag ? '1/1' : '0/1'}`;
   const valleyTxt = `📦 寶箱 ${(v.chests || []).length}/11・⚔ 擊敗 ${v.beaten | 0}・🦅 嵐羽鷹王 ${v.boss ? '✔ 已打倒' : '還沒打倒'}・✨ 碎片 ${v.frag ? '1/1' : '0/1'}`;
   const forestTxt = `📦 寶箱 ${(f.chests || []).length}/8・⚔ 擊敗 ${f.beaten | 0}・🦁 星焰獅王 ${f.boss ? '✔ 已打倒' : '還沒打倒'}・✨ 碎片 ${f.frag ? '1/1' : '0/1'}`;
   el.innerHTML = `<div class="box"><h2>🗺️ 冒險地圖</h2><div class="sub">從星落鎮出發，把 12 片星紋碎片找回來吧！</div>
-    <div class="pl"><div class="ic">🌾</div><div class="t"><b>晨星草原</b>（北門）<div class="d">二年級・風車、湖泊、花海。魔物比較溫和，適合剛開始冒險。</div></div><button class="go" data-go="../晨星草原/">出發 ▶</button></div>
-    <div class="pl"><div class="ic">🌲</div><div class="t"><b>迷霧森林</b>（西門）<div class="d">二年級・霧裡藏著星焰獅王和一片星紋碎片。<br>${forestTxt}</div></div><button class="go" data-go="../迷霧森林/">出發 ▶</button></div>
-    ${f.boss ? `<div class="pl"><div class="ic">⛰️</div><div class="t"><b>風鳴山谷</b>（西北）<div class="d">三年級・峽谷、吊橋、風車梯田。魔物比草原和森林更強，首領嵐羽鷹王守著第三片星紋碎片。<br>${valleyTxt}</div></div><button class="go" data-go="../風鳴山谷/">出發 ▶</button></div>`
+    <div class="pl"><div class="ic">🌾</div><div class="t"><b>晨星草原</b>（北門）<div class="d">風車、湖泊、花海。魔物比較溫和，適合剛開始冒險。</div></div><button class="go" data-go="../晨星草原/">出發 ▶</button></div>
+    <div class="pl"><div class="ic">🌲</div><div class="t"><b>迷霧森林</b>（西門）<div class="d">霧裡藏著星焰獅王和一片星紋碎片。<br>${forestTxt}</div></div><button class="go" data-go="../迷霧森林/">出發 ▶</button></div>
+    ${true ? `<div class="pl"><div class="ic">⛰️</div><div class="t"><b>風鳴山谷</b>（迷霧森林深處的拱門外）<div class="d">峽谷、吊橋、風車梯田。魔物比草原和森林更強，首領嵐羽鷹王守著第三片星紋碎片。<br>${valleyTxt}</div></div><button class="go" data-go="../風鳴山谷/">出發 ▶</button></div>
+    <div class="pl"><div class="ic">🏛️</div><div class="t"><b>星落遺跡</b>（風鳴山谷北邊）<div class="d">古城廢墟、星隕湖、四層的星核神殿。落下的星石還在發光，首領星核巨像守著第四片星紋碎片。<br>${ruinsTxt}</div></div><button class="go" data-go="../星落遺跡/">出發 ▶</button></div>`
       : `<div class="pl lock"><div class="ic">⛰️</div><div class="t"><b>風鳴山谷</b><div class="d">三年級・打倒迷霧森林的星焰獅王之後才會出現。</div></div><button class="go" disabled>🔒</button></div>`}
     <div class="stars">✨ 已找回的星紋碎片：${shards} / 12　　📦 星落鎮寶箱：${(town.chests || []).length} / 4　　🔥 星燈火種：${(() => { try { return JSON.parse(localStorage.getItem('stardust3d-shards-v1') || '[]').length; } catch { return 0; } })()} / 7</div>
     <button class="x">留在星落鎮（Esc）</button></div>`;
@@ -50,7 +53,7 @@ function close() { el.style.display = 'none'; }
 el.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) { if (e.target === el) close(); return; }
   if (b.classList.contains('x')) return close();
-  if (b.dataset.go) { const pl = /森林/.test(b.dataset.go) ? 'forest' : /草原/.test(b.dataset.go) ? 'meadow' : /山谷/.test(b.dataset.go) ? 'valley' : 'town'; window.__GO ? window.__GO(b.dataset.go, pl) : (location.href = b.dataset.go); }
+  if (b.dataset.go) { const pl = /森林/.test(b.dataset.go) ? 'forest' : /草原/.test(b.dataset.go) ? 'meadow' : /山谷/.test(b.dataset.go) ? 'valley' : /遺跡/.test(b.dataset.go) ? 'ruins' : 'town'; window.__GO ? window.__GO(b.dataset.go, pl) : (location.href = b.dataset.go); }
 });
 addEventListener('keydown', e => { if (el.style.display === 'flex' && e.code === 'Escape') { close(); e.stopImmediatePropagation(); } }, true);
 window.__WORLDMAP = open;

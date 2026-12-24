@@ -499,8 +499,8 @@ label('林間泉水', REST.x, H(REST.x, REST.z) + 5, REST.z, '#bfefff', 0.8);
   LM.arch.old.push(box(14.6, 1.6, 2.4, MAT.wall, EXIT.x, ey + 10.4, EXIT.z));
 }
 const BARRIER = new THREE.Mesh(new THREE.PlaneGeometry(10, 9), new THREE.MeshBasicMaterial({ color: 0xff9a5a, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
-BARRIER.position.set(EXIT.x, H(EXIT.x, EXIT.z) + 4.6, EXIT.z); scene.add(BARRIER);
-EXIT_LABEL = label('往更深的森林（打倒星焰獅王後開啟）', EXIT.x, H(EXIT.x, EXIT.z) + 13, EXIT.z, '#ffc8a0', 0.8);
+BARRIER.position.set(EXIT.x, H(EXIT.x, EXIT.z) + 4.6, EXIT.z); scene.add(BARRIER); BARRIER.visible = false;   /* v300 yi：地圖不設進入限制，結界拿掉 */
+EXIT_LABEL = label('⛰ 往風鳴山谷（走進拱門）', EXIT.x, H(EXIT.x, EXIT.z) + 13, EXIT.z, '#ffe27a', 0.8);
 label('獅王巢穴', ALTAR.x, ALTAR_Y + 10, ALTAR.z, '#ffb27a', 1.0);
 
 // ════════ 空心老樹（樹洞裡藏著星紋碎片） ════════
@@ -1357,7 +1357,7 @@ function blockedAt(x, z, fromY) {
   const g = ground(x, z);
   if (g < WATER - 0.35) return true;                 // 不能游泳（淺水可以涉水）
   if (g - fromY > 0.55) return true;                 // 太陡的山壁爬不上去
-  if (!BOSS.beaten && Math.abs(x - EXIT.x) < 5 && Math.abs(z - EXIT.z) < 1.6) return true;   // 結界
+  /* v300：結界拿掉（原本沒打倒獅王不能過拱門） */
   for (const b of BOXES) if (x > b.x0 - P.R && x < b.x1 + P.R && z > b.z0 - P.R && z < b.z1 + P.R && fromY < b.y0 + 9) return true;
   for (const c of CIRCS) if ((x - c.x) ** 2 + (z - c.z) ** 2 < (c.r + P.R) ** 2) return true;
   for (const c of TRUNKS) if ((x - c.x) ** 2 + (z - c.z) ** 2 < (c.r + P.R) ** 2) return true;
@@ -1616,7 +1616,7 @@ function endBattle(res) {
   const win = res === true || res === 'win';
   const { m } = battle; BTL.style.display = 'none'; window.__BGM_BATTLE?.(false); window.__BGM_FIELD?.(true);
   if (win) {
-    if (m === BOSS) { const again = BOSS.rematch; BOSS.beaten = true; BARRIER.visible = false; EXIT_LABEL.visible = false; if (!again) label('往更深的森林（之後開放）', EXIT.x, H(EXIT.x, EXIT.z) + 13, EXIT.z, '#ffe27a', 0.8);
+    if (m === BOSS) { const again = BOSS.rematch; BOSS.beaten = true; BARRIER.visible = false;
       const R = again ? [40, 60] : [80, 200], up = gainExp(R[0]); HERO.gold += R[1]; hud(); flash(`🏆 打倒星焰獅王！EXP +${R[0]}、💰 +${R[1]}${up ? `　⭐ 升到 Lv${HERO.lv}！` : ''}`, '#ffe27a'); lootDrop('星焰獅王', true); saveForest(); }
     else { m.dead = true; m.respawn = performance.now() + 45000; monVisible(m, false); HERO.beaten++;
       const { e, gld } = monReward(m), up = gainExp(e); HERO.gold += gld; hud();
@@ -1794,7 +1794,7 @@ function tick() {
       else if (BOSS.cd <= 0) { BOSS.cd = 3; P.inv = 1.5; talk = { sticky: true, name: '守護者・星焰獅王', lines: [`吼——！小勇者，先證明你的實力吧！`, `（再打倒 ${4 - HERO.beaten} 隻魔物，守護者才會接受挑戰）`], i: 0 }; showLine();
         const dx = P.x - x, dz = P.z - z, d = Math.hypot(dx, dz) || 1; for (let i = 0; i < 10; i++) move(dx / d * 0.3, dz / d * 0.3); } } }
   // 環境動畫
-  BARRIER.material.opacity = 0.25 + Math.sin(t * 2.2) * 0.1;
+  if (!window.__toValley && Math.abs(P.x - EXIT.x) < 5 && P.z > EXIT.z + 0.8) { window.__toValley = 1; saveForest(); import('../資料/過場.js').then(m => m.go('../風鳴山谷/', 'valley')).catch(() => location.href = '../風鳴山谷/'); }   /* v300：走過巢穴後的拱門就到風鳴山谷 */
   forestTick(dt, t);
   NPCS.forEach(n => { const q = n.need ? n.need() : false;
     n.mark.visible = q; n.mark.position.y = H(n.x, n.z) + 4.5 + Math.sin(t * 3) * 0.15; });
@@ -1834,7 +1834,7 @@ function saveForest() {
   if (d.hen === 'done') Q.hen = 'done';
   if (d.crys) { CRYS_Q.done = true; CRYS_CHEST.locked = false; NUM_CRYS.forEach(c => { c.lit = true; c.mat.emissiveIntensity = 2.2; }); }
   if (d.ink) { INK_Q.done = true; INK_CHEST.locked = false; INK_CH.forEach(c => { c.got = true; c.sp.visible = false; }); }
-  if (d.boss) { BOSS.beaten = true; BARRIER.visible = false; EXIT_LABEL.visible = false; label('往更深的森林（之後開放）', EXIT.x, H(EXIT.x, EXIT.z) + 13, EXIT.z, '#ffe27a', 0.8); }
+  if (d.boss) { BOSS.beaten = true; BARRIER.visible = false; }
   (d.seen || []).forEach(nm => { const n = NPCS.find(q => q.name === nm); if (n) n.seen = true; });
   if (d.fq) { for (const k of Object.keys(FQ)) if (d.fq[k]) Object.assign(FQ[k], d.fq[k]); fqApply(); }
 })();

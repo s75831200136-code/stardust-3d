@@ -1,5 +1,5 @@
 // ════════ 星落遺跡：側面答題戰鬥（v299 以風鳴山谷版為底；首領星核巨像第四批接上；出題年級看 MAP_GRADE，題庫不夠時從目前年級補） ════════
-const MAP_GRADE = 2;   // yi 2026-12-24：7 張地圖題目一律小二（派工原寫小四；要改小四就把 2 改 4）
+const MAP_GRADE = 2;   // yi 2026-12-24 定案：7 張地圖題目一律小二（照家長設定的年級，預設小二）
 // 對外：window.BATTLE.run({ type, lv, boss, first, why }) → Promise<'win' | 'lose' | 'run' | 'flee'>
 //   win＝打倒、lose＝勇者力竭、run＝勇者逃跑、flee＝題目用完魔物逃走
 import { picHTML } from '../資料/題圖.js';
@@ -438,7 +438,7 @@ async function drawQuestions(type, n, lv = 1, boss = false, lv0 = lv) {
   const theme = THEME[type], diff = QE.diffFor(lv, lv0, boss);   // 難度由家長設定決定（出題設定頁：跟魔物等級／看地圖／固定）
   let qs = [];
   const rq = QE.retryTake?.();   // 錯題必回：到期的錯題這場一定出（每場最多 1 題）
-  const G3 = Math.max(QE.settings?.().grade || 2, MAP_GRADE);   // 星落遺跡：先從 MAP_GRADE 年級題庫抽，不夠再用目前年級補
+  const G3 = QE.settings?.().grade || MAP_GRADE;   // v300：跟其他地圖一樣照家長設定的年級（預設小二）
   if (theme) { qs = await QE.draw(Math.ceil(n / 2), { subj: theme, diff, grade: G3 }); if (qs.length < Math.ceil(n / 2)) for (const q of await QE.draw(Math.ceil(n / 2), { subj: theme, diff })) { if (qs.length >= Math.ceil(n / 2)) break; if (!qs.some(x => x.id === q.id)) qs.push(q); } }
   const rest = [...await QE.draw(n * 2, { diff, grade: G3 }), ...await QE.draw(n, { diff })];
   for (const q of rest) { if (qs.length >= n) break; if (!qs.some(x => x.id === q.id)) qs.push(q); }

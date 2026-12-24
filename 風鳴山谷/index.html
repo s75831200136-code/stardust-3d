@@ -963,7 +963,7 @@ const keys = {};
 addEventListener('keydown', e => { keys[e.code] = true; if (e.code === 'KeyE' || e.code === 'Enter') doAct(); if (e.code === 'KeyC') camReset(); if (e.code === 'KeyJ') heroSlash(); if (e.code === 'Space') { e.preventDefault(); jump(); } });
 addEventListener('keyup', e => keys[e.code] = false);
 let camYaw = 0, camPitch = 0.32, camDist = 11;
-if (/from=west/.test(location.search)) camYaw = -Math.PI / 2;
+if (/from=west/.test(location.search)) camYaw = -Math.PI / 2; if (/from=ruins/.test(location.search)) { P.x = -16; P.z = -95; camYaw = Math.PI; }   /* v300：從星落遺跡走回來，站在北邊出口 */ label('🏛 往星落遺跡', -16, ground(-16, -101) + 7.5, -101, '#ffe27a', 0.8); import('../資料/地標工具.js').then(LT => LT.load('../模型/星落遺跡/拱門.glb').then(src => { if (!src) return; let f = LT.fit(src, 0, 6.5, 0, 0); const b = new THREE.Box3().setFromObject(f).getSize(new THREE.Vector3()); if (b.z > b.x) f = LT.fit(src, 0, 6.5, 0, Math.PI / 2); f.position.set(-16, ground(-16, -101) - 0.2, -101); scene.add(f); })).catch(() => {});   /* v300：北邊出口的拱門（星落遺跡的 Tripo 拱門） */
 if (/from=north/.test(location.search)) camYaw = Math.PI;   // 從草原回來：鏡頭朝鎮內（南）
 const joyEl = document.getElementById('joy'), knob = document.getElementById('knob');
 let joy = { id: null, x: 0, y: 0, cx: 0, cy: 0 }, look = { id: null, lx: 0, ly: 0 };
@@ -1031,7 +1031,7 @@ function doAct() {
     C.open = true; HERO.opened++; C.glow.intensity = 0; C.lid.rotation.x = -1.1; HERO.gold += C.reward.gold; if (C.reward.item) HERO.items.push(C.reward.item); if (C.reward.pot) addPot(...C.reward.pot); if (C.reward.mats) import('../資料/材料掉落.js').then(D => D.addToBag(C.reward.mats)).catch(() => {}); saveValley();
     toast(`${C.kind === 'hidden' ? '🌟 隱藏寶箱！' : ''}獲得 ${C.reward.text}`); hud(); return; }
   if (n.kind === 'frag') { if (HERO.frag) return; HERO.frag = 1; FRAG.visible = false; FRAG.userData.light.intensity = 0; saveValley(); hud(); flash(`✨ 獲得星紋碎片！（${fragTotal()}/12）`, '#9af4ff'); return; }
-  if (n.kind === 'gate') { saveValley(); import('../資料/過場.js').then(m => m.go('../星落鎮格局/?from=west', 'town')).catch(() => location.href = '../星落鎮格局/?from=west'); return; }
+  if (n.kind === 'gate') { saveValley(); import('../資料/過場.js').then(m => m.go('../星落鎮格局/?from=west', 'town')).catch(() => location.href = '../星落鎮格局/?from=west'); return; } if (n.kind === 'gate2') { saveValley(); import('../資料/過場.js').then(m => m.go('../星落遺跡/', 'ruins')).catch(() => location.href = '../星落遺跡/'); return; }
 }
 function toast(t) { t = String(t); toastEl.textContent = t; toastEl.style.fontSize = t.length > 26 ? '22px' : ''; toastEl.style.opacity = 1; clearTimeout(toast.h); toast.h = setTimeout(() => toastEl.style.opacity = 0, Math.min(8000, Math.max(1900, t.length * 110))); }
 function flash(t, c) { toastEl.style.color = c; toast(t); setTimeout(() => toastEl.style.color = '', 2000); }
@@ -1047,7 +1047,7 @@ function interactables() {
   SIGNS.forEach(o => L.push({ kind: 'sign', o, x: o.x, z: o.z, txt: '📜 看看' }));
   CHESTS.forEach(o => { if (!o.open) L.push({ kind: 'chest', o, x: o.x, z: o.z, txt: o.locked ? '🔒 寶箱' : '📦 打開' }); });
   if (FRAG.visible) L.push({ kind: 'frag', x: FRAG.position.x, z: FRAG.position.z, txt: '✨ 拿取' });
-  L.push({ kind: 'gate', x: 0, z: 103, txt: '🏰 回星落鎮', r: 4.5 });
+  L.push({ kind: 'gate', x: 0, z: 103, txt: '🏰 回星落鎮', r: 4.5 }); L.push({ kind: 'gate2', x: -16, z: -100, txt: '🏛 往星落遺跡', r: 4.5 });   /* v300：北邊出口走到星落遺跡（地圖不設進入限制） */
   EXTRA.forEach(o => { if (o.ok()) L.push({ kind: 'extra', o, x: o.x, z: o.z, txt: o.txt, r: o.r }); });
   return L;
 }

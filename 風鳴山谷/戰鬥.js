@@ -437,7 +437,7 @@ async function drawQuestions(type, n, lv = 1, boss = false, lv0 = lv) {
   const theme = THEME[type], diff = QE.diffFor(lv, lv0, boss);   // 難度由家長設定決定（出題設定頁：跟魔物等級／看地圖／固定）
   let qs = [];
   const rq = QE.retryTake?.();   // 錯題必回：到期的錯題這場一定出（每場最多 1 題）
-  const G3 = Math.max(QE.settings?.().grade || 2, 3);   // 風鳴山谷是小三程度：先從小三題庫抽，不夠再用目前年級補
+  const G3 = QE.settings?.().grade || 2;   // v300 yi：7 張地圖題目一律小二（照家長設定的年級，預設小二；原本最低小三）
   if (theme) { qs = await QE.draw(Math.ceil(n / 2), { subj: theme, diff, grade: G3 }); if (qs.length < Math.ceil(n / 2)) for (const q of await QE.draw(Math.ceil(n / 2), { subj: theme, diff })) { if (qs.length >= Math.ceil(n / 2)) break; if (!qs.some(x => x.id === q.id)) qs.push(q); } }
   const rest = [...await QE.draw(n * 2, { diff, grade: G3 }), ...await QE.draw(n, { diff })];
   for (const q of rest) { if (qs.length >= n) break; if (!qs.some(x => x.id === q.id)) qs.push(q); }

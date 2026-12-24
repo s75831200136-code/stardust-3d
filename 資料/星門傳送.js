@@ -3,7 +3,7 @@
 //   place：town／meadow／forest／valley（跟 過場.js 的 PLACES 一樣）
 // - 按鈕放在小地圖正下方（跟著小地圖的大小、位置走，不擋搖桿、動作鈕、冒險手冊）
 // - 戰鬥、對話、過場、手冊、商店、試煉塔……任何全螢幕畫面打開時，按鈕自動藏起來
-// - 解鎖規則照 星落鎮格局/冒險地圖.js：草原、森林一開始就能去；山谷要打倒迷霧森林的星焰獅王
+// - v300 yi：地圖不設進入限制，開新存檔就全部能傳（首領、碎片、任務照舊）；之後的新地圖、城鎮也一樣 ok: () => true
 // - 傳送前先觸發各地圖原本的存檔（pagehide 存檔＋定時存檔），再走 過場.go 黑幕＋地名
 import { go } from './過場.js';
 
@@ -12,9 +12,10 @@ const read = k => { try { return JSON.parse(localStorage.getItem(k)) || {}; } ca
 const TOWN_FROM = { meadow: '?from=north', forest: '?from=west', valley: '?from=west', ruins: '?from=west', town: '' };
 const DEST = [
   { id: 'town', icon: '🏰', name: '星落鎮', dir: '星落鎮格局', sub: '勇者們的家', ok: () => true },
-  { id: 'meadow', icon: '🌾', name: '晨星草原', dir: '晨星草原', sub: '二年級・北門外', ok: () => true },
-  { id: 'forest', icon: '🌲', name: '迷霧森林', dir: '迷霧森林', sub: '二年級・西門外', ok: () => true },
-  { id: 'valley', icon: '⛰️', name: '風鳴山谷', dir: '風鳴山谷', sub: '三年級・西北', ok: () => !!read('stardust3d-forest-v1').boss, need: '打倒迷霧森林的星焰獅王才會開放' },
+  { id: 'meadow', icon: '🌾', name: '晨星草原', dir: '晨星草原', sub: '北門外', ok: () => true },
+  { id: 'forest', icon: '🌲', name: '迷霧森林', dir: '迷霧森林', sub: '西門外', ok: () => true },
+  { id: 'valley', icon: '⛰️', name: '風鳴山谷', dir: '風鳴山谷', sub: '森林深處的拱門外', ok: () => true },
+  { id: 'ruins', icon: '🏛️', name: '星落遺跡', dir: '星落遺跡', sub: '古城廢墟・山谷北邊', ok: () => true },   // v300
 ];
 // 這些畫面打開時不能傳送（戰鬥、對話、過場、手冊、冒險地圖、商店、合成、試煉塔、進化、殿堂、片頭……）
 const BUSY = ['battle', 'dlg', 'book', 'wmap', 'craft', 'craftFx', 'shop', 'sdIns', 'opening', 'fadeK', 'tw', 'evoT', 'evoFx', 'evoCine', 'intro', 'hall', 'scopeOv', 'outfitFlash', 'sgPanel'];
