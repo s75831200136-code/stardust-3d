@@ -8,10 +8,11 @@ const IMG = {
   石紋甲蟲: ['石紋甲蟲_旋甲環', '石紋甲蟲_星甲爆'],
   遺跡幽燈: ['遺跡幽燈_幽火彈', '遺跡幽燈_幽火柱'],
   星砂蜥蜴: ['星砂蜥蜴_星砂爪', '星砂蜥蜴_星砂旋'],
+  星核巨像: ['古像守衛_石拳爆', '古像守衛_星紋震波', '形態/mage_t4_effect_金色流星', '形態/mage_t5_ult_effect_星河爆'],   // 首領（v303）：沿用現成的特效圖
 };
 const tex = {};
 const DIM = { 古像守衛_星紋震波: 0x6f8f98, 星砂蜥蜴_星砂旋: 0x9a8468, 遺跡幽燈_幽火彈: 0xb8c8c4 };   // 太亮的圖壓暗，紋路才看得清楚
-const getTex = (T, n) => tex[n] ||= (() => { const t = new T.TextureLoader().load(DIR + encodeURIComponent(n) + '.webp', x => { x.userData.ok = 1; }); t.colorSpace = T.SRGBColorSpace; return t; })();
+const getTex = (T, n) => tex[n] ||= (() => { const t = new T.TextureLoader().load((n.startsWith('形態/') ? new URL('../模型/形態技能/', import.meta.url).href : DIR) + encodeURIComponent(n.replace('形態/', '')) + '.webp', x => { x.userData.ok = 1; }); t.colorSpace = T.SRGBColorSpace; return t; })();
 export const has = name => !!IMG[name];
 export function preload(name, THREE) { IMG[name]?.forEach(n => getTex(THREE, n)); }   // 戰鬥一開始先載，出招時不會頓一下
 
@@ -88,11 +89,41 @@ const SK = {
       const go = sprite(C, '星砂蜥蜴_星砂旋', new V(x0, 1.4, 0.5), 1, 1.05, (k, m) => { const q = Math.min(1, k / 0.6), h = 1.6 + 2 * q; m.position.set(x0 + (HX + 0.1 - x0) * q + Math.sin(k * 26) * 0.12, h * 0.47, 0.5); m.scale.set(h * (0.88 + 0.12 * Math.sin(k * 60)), h, 1); m.material.opacity = k < 0.72 ? 1 : (1 - k) / 0.28; });
       await C.wait(640); C.spark(C.center(C.hero, 1), 0xffd070, 14, 6, 0.5, 0.5); strike(C, 1.5, 0.9); await go;
     } }],
+  // 首領・星核巨像：由 bossAttack(kind) 指定招式（key）
+  星核巨像: [
+    { key: 'fist', name: '星石重拳', async run(C) {   // 踏地走近 → 高舉石拳 → 砸下去，拳光＋地面震波
+      const { mon, wait, tween, HX } = C, home = mon.userData.home ?? 3.1;
+      C.flashRing(C.center(mon, 2.6), 0x7ce8ff, 1.6); await C.hopX(mon, C.contactX(0.5), 0.6, 2, 0.35); C.shake(0.6);
+      const d = C.monClip('attack') || 0.9; await tween(Math.min(0.45, d * 0.3), k => mon.scale.setScalar(1 + 0.08 * k)); mon.scale.setScalar(1); await wait(120);
+      C.sfx('命中', 1.3, 0.55); burst(C, '古像守衛_石拳爆', C.center(C.hero, 1.2).add(new C.V(0.3, 0, 0.6)), 4.6);
+      ground(C, '古像守衛_星紋震波', HX, 1.5, 0.6, (k, m) => { m.scale.setScalar(1.5 + 5 * k); m.material.opacity = 1 - k; }); C.spark(C.center(C.hero, 0.4), 0xd9c9a0, 16, 7, 0.6, 0.5); strike(C, 1.9, 1.3);
+      await wait(420); await C.hopX(mon, home, 0.7, 3, 0.3);
+    } },
+    { key: 'rain', name: '落星雨', async run(C) {   // 胸口星核射向天空 → 三顆落星從右上方砸下來，最後一顆最大
+      const { mon, wait, HX, V } = C, core = C.center(mon, 2.6); C.monClip('attack'); C.sfx('魔法', 0.9, 0.6);
+      sprite(C, '形態/mage_t5_ult_effect_星河爆', core, 0.4, 0.6, (k, m) => { m.position.y = core.y + k * k * 7; m.scale.setScalar(0.4 + 1.2 * k); m.material.rotation = k * 6; }); await wait(520);
+      for (let i = 0; i < 3; i++) { const big = i === 2, to = new V(HX + [-0.9, 0.8, 0][i], big ? 1.1 : 0.7, 0.6), from = to.clone().add(new V(5.5, 8, 0));
+        const f = sprite(C, '形態/mage_t4_effect_金色流星', from, big ? 3.6 : 2.2, big ? 0.42 : 0.36, (k, m) => { m.position.lerpVectors(from, to, k * k); m.material.rotation = METEOR; });
+        const end = f.then(() => { C.sfx('命中', 1, big ? 0.6 : 0.9); C.spark(to, big ? 0x7ce8ff : 0xffd070, big ? 20 : 9, 6, 0.5, 0.45); if (big) { burst(C, '形態/mage_t5_ult_effect_星河爆', to, 4.4, 0.5); strike(C, 1.7, 1.2); } else { C.hurt(C.hero, -1, 0.4); C.shake(0.5); } });
+        if (big) await end; else await wait(230); }
+      await wait(450);
+    } },
+    { key: 'nova', name: '星核爆發', async run(C) {   // 四面八方的光被吸進胸口 → 停一拍 → 巨大星爆一路炸到勇者面前
+      const { mon, wait, tween, HX, V } = C, core = C.center(mon, 2.6).add(new V(-0.4, 0, 0.9)), b = mon.userData.body || mon; C.sfx('魔法', 1, 0.45);
+      sprite(C, '形態/mage_t5_ult_effect_星河爆', core, 5, 1.0, (k, m) => { m.scale.setScalar(5 * (1 - k) + 0.7); m.material.rotation = -k * 9; m.material.opacity = 0.35 + 0.65 * k; });
+      for (let i = 0; i < 3; i++) setTimeout(() => C.flashRing(core, 0x7ce8ff, 2.4 - i * 0.6), i * 260);
+      await tween(0.95, k => { b.position.x = Math.sin(k * 90) * 0.05 * k; C.shake(0.2 + 0.4 * k); }); b.position.x = 0; await wait(130); C.monClip('attack');
+      C.sfx('命中', 1.4, 0.45); const to = C.center(C.hero, 1.2);
+      ground(C, '古像守衛_星紋震波', 3.1, 2, 0.7, (k, m) => { m.position.x = 3.1 + (HX - 3.1) * Math.min(1, k * 2); m.scale.setScalar(2 + 7 * k); m.material.opacity = 1 - k; });
+      sprite(C, '形態/mage_t5_ult_effect_星河爆', core, 1, 0.75, (k, m) => { const q = Math.min(1, k * 2.6); m.position.lerpVectors(core, to, q); m.position.z = 0.8; m.scale.setScalar(1 + 6 * q); m.material.rotation = k * 3; m.material.opacity = k < 0.5 ? 1 : (1 - k) / 0.5; });
+      await wait(280); C.flashRing(to, 0xffffff, 3.4); C.spark(to, 0x9ae8ff, 24, 9, 0.7, 0.6); strike(C, 2.1, 1.6); await wait(600);
+    } }],
 };
+const METEOR = 0;   // 流星圖的轉向（圖本身的飛行方向和「右上→左下」的差角）
 // 輪流出招；回傳 false＝這隻沒有專屬招式
-export async function play(name, C) {
+export async function play(name, C, key) {   // key＝指定哪一招（首領用）
   const L = SK[name]; if (!L) return false;
-  const U = C.mon.userData, i = (U.skN = (U.skN ?? -1) + 1) % L.length;
+  const U = C.mon.userData, i = key ? Math.max(0, L.findIndex(q => q.key === key)) : (U.skN = (U.skN ?? -1) + 1) % L.length;
   C.V = C.THREE.Vector3; let hit = false; const cb = C.onHit; C.onHit = () => { if (!hit) { hit = true; cb?.(); } };
   U.busy = true; C.onName?.(L[i].name);
   const M = C.mon, y0 = M.position.y; try { await L[i].run(C); } catch (e) { console.error('魔物招式', e); }

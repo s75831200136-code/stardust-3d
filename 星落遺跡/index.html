@@ -972,7 +972,13 @@ import('../資料/防具資料.js').then(m => { if (LOOK.id && LOOK.id !== 'swor
   .then(wearHero).catch(() => wearHero('勇者_動作')).catch(e => console.warn('勇者模型載入失敗，維持方塊人', e));
 
 
-// 首領模型第四批放（星核巨像）
+// 首領模型（v303）：Tripo 骨架版；打倒 4 隻魔物前坐著，之後站起來。開場 3 秒後才載，不拖慢進場
+solidCirc(ALTAR.x, ALTAR.z, 1.8);
+setTimeout(() => loader.load(`../模型/怪物3D/${encodeURIComponent('星核巨像_動作')}.glb`, gl => {
+  const g = fitChar(gl, 6.4, -Math.PI / 2, 'S'), sit = gl.animations.find(c => /sit/.test(c.name)); g.position.set(ALTAR.x, ALTAR_Y, ALTAR.z); scene.add(g); BOSS.g = g; BOSS.body = g.children[0];
+  MAP3D.then(() => { const A = MA?.rig(gl.scene, gl.animations); if (A && sit) A.act.sit = A.mixer.clipAction(sit); BOSS.anim = A; });
+  BOSS.lb = label(`${BOSS.name} Lv${BOSS.lv}`, ALTAR.x, ALTAR_Y + 7.6, ALTAR.z, '#9ae8ff', 0.75);
+}, undefined, e => console.warn('星核巨像載入失敗', e)), 3000);
 
 // ════════ 輸入：鍵盤／滑鼠／觸控 ════════
 const keys = {};
@@ -1339,7 +1345,7 @@ function drawBattle(dt) {
     const fw = im.naturalWidth / 6, fh = im.naturalHeight / 3, k = Math.min(cv2.width / fw, cv2.height / fh);
     g2.drawImage(im, (f % 6) * fw, Math.floor(f / 6) * fh, fw, fh, (cv2.width - fw * k) / 2, cv2.height - fh * k, fw * k, fh * k);
   }
-  if (m === BOSS) { bg2.font = '120px serif'; bg2.textAlign = 'center'; bg2.fillText('🦅', BCV.width / 2, BCV.height * 0.75); }
+  if (m === BOSS) { bg2.font = '120px serif'; bg2.textAlign = 'center'; bg2.fillText('🗿', BCV.width / 2, BCV.height * 0.75); }
 }
 
 // ════════ 區域名稱、小地圖 ════════
@@ -1505,8 +1511,8 @@ function tick() {
     if (dh < 1.5 + T.h * 0.15 && m.stun <= 0 && P.inv <= 0) startBattle(m, m.state !== 'chase');
   }
   // 首領：星核巨像坐在神殿頂端（打倒 4 隻魔物前不會站起來；靠近會被星光震退）
-  if (BOSS.g) { BOSS.x = ALTAR.x; BOSS.z = ALTAR.z; BOSS.g.position.set(ALTAR.x, ALTAR_Y, ALTAR.z); if (BOSS.body) BOSS.body.scale.y = 1 + Math.sin(t * 1.2) * 0.012;
-    if (BOSS.lb) BOSS.lb.position.set(ALTAR.x, ALTAR_Y + 8.4, ALTAR.z); BOSS.cd -= dt;
+  if (BOSS.g) { BOSS.x = ALTAR.x; BOSS.z = ALTAR.z; { const bd = Math.hypot(P.x - ALTAR.x, P.z - ALTAR.z); BOSS.g.visible = bd < 130; if (BOSS.lb) BOSS.lb.visible = bd < 60; if (BOSS.anim && bd < 60) { MA.play(BOSS.anim, HERO.beaten >= 4 && !BOSS.beaten || !BOSS.anim.act.sit ? 'idle' : 'sit', 0.8); BOSS.anim.mixer.update(dt); } }
+    if (BOSS.lb) BOSS.lb.position.set(ALTAR.x, ALTAR_Y + 7.6, ALTAR.z); BOSS.cd -= dt;
     if (!BOSS.beaten && Math.hypot(P.x - ALTAR.x, P.z - ALTAR.z) < 4.6 && P.inv <= 0 && P.y > ALTAR_Y - 1) {
       if (HERO.beaten >= 4) startBattle(BOSS, false);
       else if (BOSS.cd <= 0) { BOSS.cd = 3; P.inv = 1.5; talk = { sticky: true, name: BOSS.name, lines: ['……咚。（胸口的星石一亮，一圈星光把你震退）', `（再打倒 ${4 - HERO.beaten} 隻魔物，星核巨像才會站起來）`], i: 0 }; showLine();

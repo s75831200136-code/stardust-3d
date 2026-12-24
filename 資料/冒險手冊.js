@@ -10,7 +10,8 @@ const rd = k => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catc
 export function dexSeen(type) { const d = rd(DK); d.seen = { ...(d.seen || {}), [type]: 1 }; localStorage.setItem(DK, JSON.stringify(d)); }
 export function dexKill(type) { const d = rd(DK); d.seen = { ...(d.seen || {}), [type]: 1 }; d.kill = d.kill || {}; d.kill[type] = (d.kill[type] | 0) + 1; localStorage.setItem(DK, JSON.stringify(d)); }
 
-const IMG = n => `../模型/晨星草原/怪物/${encodeURIComponent(n)}_待機.webp`;
+const RUIN = new Set(['石紋甲蟲', '遺跡幽燈', '星砂蜥蜴', '古像守衛', '星核巨像']);   // 遺跡魔物只有 3D 模型：圖鑑用模型拍的照片（v303）
+const IMG = n => RUIN.has(n) ? `../模型/圖鑑/${encodeURIComponent(n)}.webp` : `../模型/晨星草原/怪物/${encodeURIComponent(n)}_待機.webp`;
 export const DEX = [
   { n: '草露史萊姆', where: '晨星草原・迷霧森林入口', subj: '什麼題目都有', lore: '清晨的露水和草葉黏在一起變成的小傢伙。最喜歡在草地上曬太陽，偶爾會偷吃小麥的金麥穗。', tip: '動作慢，偷偷從背後靠近就能先攻！' },
   { n: '裂影狼', where: '迷霧森林・霧之林道', subj: '什麼題目都有', lore: '深淵惡魔醒來後，影子裂成一匹匹的狼。跑得很快，眼睛在霧裡會發出紫光。', tip: '看得很遠，要從側邊繞過去。' },
@@ -37,6 +38,7 @@ export const DEX = [
   { n: '遺跡幽燈', where: '星落遺跡・環湖石道', subj: '英文題特別多', lore: '觀星族留下來的提燈，主人不見了以後，燈火自己醒了過來，每天晚上繞著湖邊巡邏。', tip: '會丟「幽火彈」，也會從地上噴出「幽火柱」。' },
   { n: '星砂蜥蜴', where: '星落遺跡・星晶碎片坡', subj: '什麼題目都有', lore: '在會發光的沙子裡打滾的蜥蜴，鱗片沾滿星砂，跑過去會留下一條亮亮的線。', tip: '動作很快！小心「星砂爪」和「星砂旋風」。' },
   { n: '古像守衛', where: '星落遺跡・石像花園', subj: '國語、古詩題特別多', lore: '花園裡的石像，有一座會在沒人看的時候換姿勢。牠守護這裡一千年了，從來沒有睡過覺。', tip: '又硬又重，「星紋震波」和「巨石拳」都很痛，先補滿血再挑戰。' },
+  { n: '星核巨像', where: '星落遺跡・星核神殿頂', subj: '首領：各科都有', lore: '觀星族用古城的石頭，把落下來的星星包在胸口做成的巨人。它一個人坐在神殿頂端，守著那顆星星一千年，等一個夠勇敢的人來。', tip: '在遺跡打倒 4 隻魔物，它才會站起來。三個階段：星石重拳、落星雨、星核爆發（蓄力重擊）。數學好的人打它比較輕鬆。', boss: true },
 ];
 
 // ── 任務日誌 ──
@@ -83,7 +85,8 @@ function questRows() {
     fs('🪨 拼回石板', '星落遺跡・考古學者石硯', `找回 3 塊石板碎片（水道迴廊、石像花園、環湖石道）${uq.slab === 'on' ? `（${bits(uq.slabs)}/3）` : ''}`, ms(uq.slab, bits(uq.slabs) >= 3));
     fs('🔭 觀星台算一算', '星落遺跡・天文學者星瑤', `幫星瑤算 3 題，答案寫在星盤磚上${uq.obs === 'on' ? `（${Math.min(3, uq.obsR | 0)}/3）` : ''}`, ms(uq.obs, (uq.obsR | 0) >= 3));
     fs('💧 打開 3 個水閘', '星落遺跡・水道工匠阿渠', `從上游到下游，照順序打開水閘${uq.water === 'on' ? `（${uq.gates | 0}/3）` : ''}`, uq.water === 'ready' ? 'ready' : ms(uq.water, false));
-    fs('🌟 星門謎題', '星落遺跡・星門殘柱', '照石板的提示轉動四根符文石柱，打開寶物「星紋石環」的寶箱', uq.gate ? 'done' : 'none'); }
+    fs('🌟 星門謎題', '星落遺跡・星門殘柱', '照石板的提示轉動四根符文石柱，打開寶物「星紋石環」的寶箱', uq.gate ? 'done' : 'none');
+    fs('🗿 打倒星核巨像', '星落遺跡・星核神殿頂', '打倒 4 隻魔物後，走上神殿大階梯，挑戰星核巨像', U.boss ? 'done' : 'none'); }
   return rows;
 }
 
@@ -252,8 +255,8 @@ function evoGuide() {
     h += sub('詩劍墨玉', 1, '迷霧森林・墨色詩碑林的「墨焰詩魄」會掉，補完詩碑的寶箱也有');
     if (oreNeed > 0) {
       h += `<div class="sum">💎 合成 ${oreNeed} 個星塵原石需要</div>`;
-      h += row(n('蒼穹星砂') >= oreNeed * 3, `蒼穹星砂 ×${oreNeed * 3}`, `背包裡有 ${n('蒼穹星砂')} 個`, '打倒首領給 2 個（森林的星焰獅王、草原的古樹守衛、山谷的嵐羽鷹王；再戰給 1 個）；打小怪也有機會掉');
-      h += row(n('星落星核') >= oreNeed, `星落星核 ×${oreNeed}`, `背包裡有 ${n('星落星核')} 個`, '打倒首領（森林的星焰獅王、草原的古樹守衛、風鳴山谷的嵐羽鷹王，每打一次給 1 個）；第一次通關試煉塔也有');
+      h += row(n('蒼穹星砂') >= oreNeed * 3, `蒼穹星砂 ×${oreNeed * 3}`, `背包裡有 ${n('蒼穹星砂')} 個`, '打倒首領給 2 個（森林的星焰獅王、草原的古樹守衛、山谷的嵐羽鷹王、遺跡的星核巨像；再戰給 1 個）；打小怪也有機會掉');
+      h += row(n('星落星核') >= oreNeed, `星落星核 ×${oreNeed}`, `背包裡有 ${n('星落星核')} 個`, '打倒首領（森林的星焰獅王、草原的古樹守衛、風鳴山谷的嵐羽鷹王、星落遺跡的星核巨像，每打一次給 1 個）；第一次通關試煉塔也有');
     }
   }
   return h + `<div class="sum" style="opacity:.8">💡 進化試煉會考數學、國語、英文三道門；沒過只扣報名費，材料會保留</div>`;
@@ -297,14 +300,14 @@ function draw(detail) {
   let body = '';
   if (tab === 'dex' && detail) {
     const m = DEX.find(x => x.n === detail), k = kill[m.n] | 0, drops = (DROP_TABLE[m.n] || BOSS_DROPS[m.n] || []).map(x => x[0]).join('、') + (DROP_TABLE[m.n] ? '、蒼穹星砂（稀有）' : '');
-    body = `<button class="back">◀ 回圖鑑</button><div class="det">${m.icon ? `<div class="pic ico">${m.icon}</div>` : `<div class="pic" style="background-image:url('${IMG(m.n)}')"></div>`}
+    body = `<button class="back">◀ 回圖鑑</button><div class="det">${m.icon ? `<div class="pic ico">${m.icon}</div>` : `<div class="pic" style="background-image:url('${IMG(m.n)}')${RUIN.has(m.n) ? ';background-size:contain;background-position:center bottom' : ''}"></div>`}
       <div><h3>${m.n} <span class="st">${stars(k)}</span></h3>
       <p>📍 出沒：${m.where}</p><p>📝 題目：${m.subj}</p><p>⚔️ 打倒：${k} 次${k < 10 ? `（再 ${k < 1 ? 1 : k < 5 ? 5 - k : 10 - k} 次升一顆星）` : '（全星達成！）'}</p>
       <p>🎒 掉落：${drops}</p><p>📖 ${m.lore}</p><p>💡 ${m.tip}</p></div></div>`;
   } else if (tab === 'dex') {
     const got = DEX.filter(m => seen[m.n]).length;
     body = `<div class="sum">已發現 <b>${got} / ${DEX.length}</b> 種魔物・打倒 1／5／10 次會升星，點卡片看詳細資料</div><div class="grid">${DEX.map(m => {
-      const s = seen[m.n]; return `<div class="card" data-m="${s ? m.n : ''}">${m.icon ? `<div class="pic ico" style="${s ? '' : 'filter:brightness(0) opacity(.45)'}">${m.icon}</div>` : `<div class="pic ${s ? '' : 'unk'}" style="background-image:url('${IMG(m.n)}')"></div>`}
+      const s = seen[m.n]; return `<div class="card" data-m="${s ? m.n : ''}">${m.icon ? `<div class="pic ico" style="${s ? '' : 'filter:brightness(0) opacity(.45)'}">${m.icon}</div>` : `<div class="pic ${s ? '' : 'unk'}" style="background-image:url('${IMG(m.n)}')${RUIN.has(m.n) ? ';background-size:contain;background-position:center bottom' : ''}"></div>`}
         <b>${s ? m.n : '？？？'}</b><span class="st">${s ? stars(kill[m.n] | 0) : ''}</span></div>`; }).join('')}</div>`;
   } else if (tab === 'mat') {
     body = matGuide();

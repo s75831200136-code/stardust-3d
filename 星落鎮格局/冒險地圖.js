@@ -43,7 +43,7 @@ function open() {
     <div class="pl"><div class="ic">🌾</div><div class="t"><b>晨星草原</b>（北門）<div class="d">風車、湖泊、花海。魔物比較溫和，適合剛開始冒險。</div></div><button class="go" data-go="../晨星草原/">出發 ▶</button></div>
     <div class="pl"><div class="ic">🌲</div><div class="t"><b>迷霧森林</b>（西門）<div class="d">霧裡藏著星焰獅王和一片星紋碎片。<br>${forestTxt}</div></div><button class="go" data-go="../迷霧森林/">出發 ▶</button></div>
     ${true ? `<div class="pl"><div class="ic">⛰️</div><div class="t"><b>風鳴山谷</b>（迷霧森林深處的拱門外）<div class="d">峽谷、吊橋、風車梯田。魔物比草原和森林更強，首領嵐羽鷹王守著第三片星紋碎片。<br>${valleyTxt}</div></div><button class="go" data-go="../風鳴山谷/">出發 ▶</button></div>
-    <div class="pl"><div class="ic">🏛️</div><div class="t"><b>星落遺跡</b>（風鳴山谷北邊）<div class="d">古城廢墟、星隕湖、四層的星核神殿。落下的星石還在發光，首領星核巨像守著第四片星紋碎片。<br>${ruinsTxt}</div></div><button class="go" data-go="../星落遺跡/">出發 ▶</button></div>`
+    <div class="pl"><div class="ic">🏛️</div><div class="t"><b>星落遺跡</b>（風鳴山谷北邊）<div class="d">古城廢墟、星隕湖、四層的星核神殿。落下的星石還在發光，首領星核巨像坐在神殿頂端，第四片星紋碎片藏在古城的某個角落。<br>${ruinsTxt}</div></div><button class="go" data-go="../星落遺跡/">出發 ▶</button></div>`
       : `<div class="pl lock"><div class="ic">⛰️</div><div class="t"><b>風鳴山谷</b><div class="d">三年級・打倒迷霧森林的星焰獅王之後才會出現。</div></div><button class="go" disabled>🔒</button></div>`}
     <div class="stars">✨ 已找回的星紋碎片：${shards} / 12　　📦 星落鎮寶箱：${(town.chests || []).length} / 4　　🔥 星燈火種：${(() => { try { return JSON.parse(localStorage.getItem('stardust3d-shards-v1') || '[]').length; } catch { return 0; } })()} / 7</div>
     <button class="x">留在星落鎮（Esc）</button></div>`;

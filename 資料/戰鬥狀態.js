@@ -23,6 +23,7 @@ export const MON_AIL = {
 };
 export const BOSS_AIL = { pounce: ['brk', 2], roar: ['weak', 2], meteor: ['burn', 2],   // 星焰獅王依招式
   root: ['para', 2], leaf: ['fog', 2], smash: ['brk', 2],
+  fist: ['brk', 2], rain: ['burn', 2], nova: ['para', 2],   // 星核巨像：重拳破防、落星灼傷、星核爆發震麻（v303）
   gale: ['fog', 2], dive: ['brk', 2], storm: ['para', 2] };   // 嵐羽鷹王：旋風羽刃捲起風沙遮眼、俯衝雙爪破甲、嵐羽裂空震麻   // 古樹守衛：根鬚纏住動不了、落葉遮眼、重擊破甲
 // 魔物的弱點科目（答對這科的題目傷害 ×1.4；古詩算國語）
 export const WEAK = {

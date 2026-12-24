@@ -14,12 +14,13 @@ import { itemIcon } from '../資料/道具圖示.js';   // 道具圖示（藥水
 import { POTIONS, potions, addPotion, hpFrac, setHpFrac, applyBooks, relicAtk, relicHp } from '../資料/背包.js';   // 藥水、跨地圖血量   // 勇者 10 項能力
 window.QE = QE;
 
-const VID = '../模型/風鳴山谷/戰鬥/';
+const VID = '../模型/星落遺跡/戰鬥/';
 const MON_VIDEO = { 草露史萊姆: 1, 裂影狼: 1, 岩甲龜: 1, 疾風翼獸: 1, 裂晶算獸: 1, 墨焰詩魄: 1, 幻音翼龍: 1 };
 // ── 晨星草原首領：古樹守衛（2026-12-23 yi：星焰獅王只留在迷霧森林；首領進場、每次放招都播全畫面 Kling 影片）──
-const BOSS_NAME = '嵐羽鷹王';
-const BOSS_VID = { intro: '嵐羽鷹王_全畫面_登場', gale: '嵐羽鷹王_全畫面_旋風羽刃', dive: '嵐羽鷹王_全畫面_俯衝雙爪', storm: '嵐羽鷹王_全畫面_嵐羽裂空' };
-const LION_KIND_VID = { gale: [BOSS_VID.gale, '🌪️ 旋風羽刃！'], dive: [BOSS_VID.dive, '🦅 俯衝雙爪！'], storm: [BOSS_VID.storm, '⚡ 嵐羽裂空！'] };   // 沿用森林版的變數名，少改程式
+const BOSS_NAME = '星核巨像';
+const BOSS_VID = {};   // 全畫面影片（Kling，第五批）：做好後填 { intro, fist, rain, nova } 檔名（不含 .mp4），沒填的就只播 3D 演出
+const KIND_NAME = { fist: '👊 星石重拳！', rain: '☄️ 落星雨！', nova: '💥 星核爆發！' };
+const LION_KIND_VID = Object.fromEntries(Object.entries(KIND_NAME).filter(([k]) => BOSS_VID[k]).map(([k, n]) => [k, [BOSS_VID[k], n]]));   // 沿用森林版的變數名，少改程式
 // 主題怪：一場裡有一半題目出自己的科目（舊版：今日怪物 數理／詩詞／語言）
 const THEME = { 裂晶算獸: ['math'], 墨焰詩魄: ['chinese', 'poetry'], 幻音翼龍: ['english'], 星粉蛾: ['english'], 麥田影貓: ['math'], 符紋石偶: ['chinese', 'poetry'], 風鈴蛾: ['english'], 峭壁山羊: ['math'], 嵐石獸: ['chinese', 'poetry'], 石紋甲蟲: ['math'], 遺跡幽燈: ['english'], 古像守衛: ['chinese', 'poetry'] };   // 旋風蝠、星砂蜥蜴：什麼科目都出
 // 必殺三招（舊版數值）
@@ -452,7 +453,7 @@ async function drawQuestions(type, n, lv = 1, boss = false, lv0 = lv) {
   return qs;
 }
 
-const KIND_TXT = { gale: '🌪️ 旋風羽刃（風會讓你看不清選項）', dive: '🦅 俯衝雙爪（打中會破防）', storm: '⚡ 嵐羽裂空（蓄力重擊，傷害很高）' };   // 首領下一招預告
+const KIND_TXT = { fist: '👊 星石重拳（打中會破防）', rain: '☄️ 落星雨（會被星火灼傷）', nova: '💥 星核爆發（蓄力重擊，傷害很高）' };   // 首領下一招預告
 // 遭遇轉場（一般魔物；首領有自己的登場）：蓋住載入時間，至少播 0.9 秒才裂開
 function koStamp(txt) { const el = document.createElement('div'); el.className = 'bt-ko'; el.innerHTML = `<b>${txt}</b>`; document.body.appendChild(el); setTimeout(() => el.remove(), 1600); }
 function encounter(type, lv) {
@@ -501,7 +502,7 @@ async function run({ type, lv, lv0, boss = false, first = false, why = '', rewar
     addPotion(p.id, -1); B.potQ = B.i; const before = H.hp; H.hp = Math.min(maxHp(), H.hp + maxHp() * p.heal); setHpFrac(H.hp / maxHp());
     pop('hero', `${p.icon} +${Math.round(H.hp - before)}`, '#7cff9a'); SFX.ok(); drawBars(); PANEL.querySelectorAll('[data-pot]').forEach(x => x.remove()); };
   PANEL.addEventListener('click', onPot);
-  const PHASE_NAME = ['', '第一階段', '第二階段・狂風', '最終階段・天穹之怒'];
+  const PHASE_NAME = ['', '第一階段', '第二階段・裂岩', '最終階段・星核爆發'];
   window.__BB = B;   // 除錯用
   const name = boss ? BOSS_NAME : type;
   const wrongPct = boss ? 0.19 : 0.09;
@@ -526,7 +527,7 @@ async function run({ type, lv, lv0, boss = false, first = false, why = '', rewar
   bars.__animed = false; drawBars();   // 每場新戰鬥：血條從滿的開始，不接上一場
 
   // ── 首領下一招預告（顯示在首領血條下，讓小朋友知道答錯會怎樣） ──
-  function nextKind() { return [['gale', 'dive'], ['dive', 'storm'], ['storm', 'gale', 'dive']][B.phase - 1][(B.atkN || 0) % (B.phase === 3 ? 3 : 2)]; }
+  function nextKind() { return [['fist', 'rain'], ['rain', 'nova'], ['nova', 'fist', 'rain']][B.phase - 1][(B.atkN || 0) % (B.phase === 3 ? 3 : 2)]; }
   function danger() {   // 勇者血量低：畫面四周紅色危機框＋心跳
     const lo = H.hp > 0 && H.hp / maxHp() <= 0.3; BTL.classList.toggle('danger', lo);
   }
@@ -625,13 +626,13 @@ async function run({ type, lv, lv0, boss = false, first = false, why = '', rewar
     if (counter) pop('mon', '⚔️ 反擊！', '#ffb07a'); else if (rage > 1) pop('mon', `怒氣 ×${rage}`, '#ff9a6a');
     if (strongHit) pop('mon', `🛡 強項科目 ×${STRONG_MUL}`, '#8ab8ff');
     const kind = boss ? nextKind() : null; if (boss) B.atkN++;
-    if (kind) { const mv = document.createElement('div'); mv.className = 'bt-move'; mv.textContent = { gale: '🌪️ 旋風羽刃！', dive: '🦅 俯衝雙爪！', storm: '⚡ 嵐羽裂空！' }[kind]; document.body.appendChild(mv); setTimeout(() => mv.remove(), 1600); }
+    if (kind) { const mv = document.createElement('div'); mv.className = 'bt-move'; mv.textContent = KIND_NAME[kind]; document.body.appendChild(mv); setTimeout(() => mv.remove(), 1600); }
     if (kind && !counter && LION_KIND_VID[kind]) await playVideo(...LION_KIND_VID[kind], true);   // 全畫面招式影片（答錯時的正式出招才播；答對後的小反擊不播，免得每題都卡 6 秒）
     const atk = boss ? (fn => STAGE.bossAttack(kind, fn)) : (fn => STAGE.monAttack(fn, nm => { const mv = document.createElement('div'); mv.className = 'bt-move'; mv.textContent = nm + '！'; document.body.appendChild(mv); setTimeout(() => mv.remove(), 1300); }));   // v301：魔物招式名稱
     if (B.st.h.shield) { delete B.st.h.shield; await atk(() => { pop('hero', '🛡️ 守護擋下！', '#7cc8ff'); STAGE.aura?.('hero', 0x7cc8ff); drawBars(); }); delete B.st.m.freeze; await wait(350); return; }   // 守護：整下擋掉
     if (Math.random() < MD.dodge) { await atk(() => { pop('hero', '🌀 閃避！', '#7ce8ff'); }); await wait(350); return; }   // 閃避能力
     await atk(() => { SFX.hit(); H.hp = Math.max(0, H.hp - dmg); pop('hero', '-' + dmg + (blocked > 0 ? `（🛡 擋下 ${blocked}）` : ''), '#ff6a6a'); drawBars(); hurtFlash(dmg / maxHp()); });
-    if (kind === 'storm' && !counter && H.hp > 0) { const ex = Math.max(1, Math.round(dmg * 0.3)); H.hp = Math.max(1, H.hp - ex); pop('hero', '⚡ 餘波 -' + ex, '#9ae8ff'); drawBars(); await wait(300); }   // 嵐羽裂空：多一道餘波（不會直接打倒）
+    if (kind === 'nova' && !counter && H.hp > 0) { const ex = Math.max(1, Math.round(dmg * 0.3)); H.hp = Math.max(1, H.hp - ex); pop('hero', '💥 餘波 -' + ex, '#9ae8ff'); drawBars(); await wait(300); }   // 星核爆發：多一道餘波（不會直接打倒）
     delete B.st.m.freeze;   // 魔物的凍僵用掉
     { const ail = boss ? BOSS_AIL[kind] : MON_AIL[type]; if (ail && H.hp > 0 && Math.random() < (boss ? AIL_RATE.boss : AIL_RATE.mon) * (counter ? 0.5 : 1)) { await wait(250); addSt('h', ail[0], ail[1]); } }   // 魔物的招式附帶狀態
     await wait(350);
@@ -727,15 +728,15 @@ async function run({ type, lv, lv0, boss = false, first = false, why = '', rewar
     const want = B.hp <= B.max / 3 ? 3 : B.hp <= B.max * 2 / 3 ? 2 : 1;
     while (B.phase < want) {
       B.phase++; drawBars(); PANEL.innerHTML = `<div class="bt-q" style="text-align:center;color:#ffb06a">⚠ ${name} 進入${PHASE_NAME[B.phase]}！</div>`;
-      await playVideo(B.phase === 2 ? BOSS_VID.gale : BOSS_VID.storm, B.phase === 2 ? '嵐羽鷹王・狂風捲起！' : '天穹之怒・嵐羽覺醒！', true);
-      await STAGE.phase(B.phase); pop('mon', B.phase === 2 ? '🌪️ 攻擊力上升！' : '⚡ 天穹之怒！', '#ffd27a'); await wait(400);
+      { const v = B.phase === 2 ? 'rain' : 'nova'; if (BOSS_VID[v]) await playVideo(BOSS_VID[v], B.phase === 2 ? '星核巨像・裂岩！' : '星核爆發・古城覺醒！', true); }
+      await STAGE.phase(B.phase); pop('mon', B.phase === 2 ? '🪨 攻擊力上升！' : '💥 星核爆發！', '#ffd27a'); await wait(400);
     }
   }
   if (boss) { PANEL.innerHTML = ''; bars.style.visibility = 'hidden';
     const sk = document.createElement('div'); sk.className = 'bt-skip'; sk.textContent = '點畫面跳過 ▶▶'; document.body.appendChild(sk);
     const onSkip = () => STAGE.skipIntro(); BTL.addEventListener('click', onSkip); addEventListener('keydown', onSkip);
-    await playVideo(BOSS_VID.intro, '👑 首領・嵐羽鷹王', true, 8000);   // 全畫面進場影片（Kling 2026-12-24）
-    await STAGE.intro(name, '風鳴山谷的天空之王');
+    if (BOSS_VID.intro) await playVideo(BOSS_VID.intro, '👑 首領・星核巨像', true, 8000);   // 全畫面進場影片
+    await STAGE.intro(name, '守護星落古城一千年的巨人');
     BTL.removeEventListener('click', onSkip); removeEventListener('keydown', onSkip); sk.remove(); bars.style.visibility = ''; }
 
   let result = null;
@@ -777,7 +778,7 @@ async function run({ type, lv, lv0, boss = false, first = false, why = '', rewar
   if (result === 'win') { H.hp = Math.min(maxHp(), H.hp + maxHp() * 0.1 * MD.regen);   // 回復能力：勝利後回血
     if (Math.random() < MD.luck) { lucky = 5 + lv * 6; H.gold = (H.gold || 0) + lucky; } }   // 幸運能力：多一份金幣
   const note = { win: [lucky ? `🍀 幸運！多撿到 ${lucky} 金幣` : '', B.chal ? `⭐ 挑戰題答對 ${B.chal} 題` : '', B.fast ? `⚡ 神速作答 ${B.fast} 次` : ''].filter(Boolean).join('　'), lose: '回到附近休息一下，HP 恢復一半。不會掉金幣和經驗。', run: '', flee: '題目答完還沒打倒，魔物跑掉了（不扣東西）。' }[result];
-  rbox.innerHTML = `<div class="${result === 'win' ? (boss ? 'bosswin win' : 'win') : result}"><h2>${title}</h2>${boss && result === 'win' ? '<p class="bw-sub">「……風會記得你的勇氣。」嵐羽鷹王收起翅膀，讓出了山巔</p>' : ''}${result === 'win' ? winExtra(reward, B.right, B.wrong) + (expGain ? expBarHtml(HERO().lv, HERO().exp | 0) : '') : ''}<p>答對 ${B.right} 題・答錯 ${B.wrong} 題</p>${B.wrong ? '<p style="color:#9ae8ff">答錯的題目已記進錯題本，之後會更常出現喔！</p>' : ''}<p>${note}</p>
+  rbox.innerHTML = `<div class="${result === 'win' ? (boss ? 'bosswin win' : 'win') : result}"><h2>${title}</h2>${boss && result === 'win' ? '<p class="bw-sub">「……星星……等到你了。」星核巨像慢慢坐下，胸口的星核溫柔地亮著</p>' : ''}${result === 'win' ? winExtra(reward, B.right, B.wrong) + (expGain ? expBarHtml(HERO().lv, HERO().exp | 0) : '') : ''}<p>答對 ${B.right} 題・答錯 ${B.wrong} 題</p>${B.wrong ? '<p style="color:#9ae8ff">答錯的題目已記進錯題本，之後會更常出現喔！</p>' : ''}<p>${note}</p>
     <div class="bt-row"><button class="bt-go">回到遺跡 ▶</button></div></div>`;
   rbox.classList.toggle('side', result === 'win'); if (result === 'win') PANEL.style.visibility = 'hidden';   // 勝利時把題目面板收起來，左半邊只看勇者
   rbox.style.display = 'flex'; countUp(rbox); if (result === 'win' && expGain) expBarRun(rbox, HERO().lv, HERO().exp | 0, expGain);
