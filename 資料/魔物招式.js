@@ -27,6 +27,9 @@ function tinted(T, n, hex) {
   im.src = urlOf(n); return t;
 }
 const getTex = (T, n) => tex[n] ||= n.includes('#') ? tinted(T, ...n.split('#')) : (() => { const t = new T.TextureLoader().load(urlOf(n), ready); t.colorSpace = T.SRGBColorSpace; return t; })();
+// 白天的戰場（星砂海岸）：發光疊加會洗成一片白，改成「亮的地方蓋住背景」，顏色才看得出來
+const solid = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <fog_fragment>', '#include <fog_fragment>\n vec3 q = gl_FragColor.rgb * gl_FragColor.a; gl_FragColor = vec4( q, min( 1.0, max( q.r, max( q.g, q.b ) ) * 1.15 ) );'); };
+const mix = (C, o) => { if (C.day) { const T = C.THREE, m = o.material; m.blending = T.CustomBlending; m.blendSrc = T.OneFactor; m.blendDst = T.OneMinusSrcAlphaFactor; m.onBeforeCompile = solid; } return o; };
 export const has = name => !!IMG[name];
 export function preload(name, THREE, R) {   // 戰鬥一開始先載，出招時不會頓一下；上一隻魔物的圖用不到就放掉（iPad 記憶體）
   const L = IMG[name] || []; RD = R; for (const k in tex) if (!L.includes(k)) { tex[k].dispose(); delete tex[k]; } L.forEach(n => getTex(THREE, n));
@@ -34,13 +37,13 @@ export function preload(name, THREE, R) {   // 戰鬥一開始先載，出招時
 
 // 立著的特效圖（永遠面向鏡頭）；upd(k, 圖)，k 從 0 到 1
 function sprite(C, n, pos, size, life, upd) {
-  const T = C.THREE, m = new T.Sprite(new T.SpriteMaterial({ map: getTex(T, n), color: DIM[n] ?? 0xffffff, transparent: true, blending: T.AdditiveBlending, depthWrite: false }));
+  const T = C.THREE, m = mix(C, new T.Sprite(new T.SpriteMaterial({ map: getTex(T, n), color: DIM[n] ?? 0xffffff, transparent: true, blending: T.AdditiveBlending, depthWrite: false })));
   m.position.copy(pos); m.scale.setScalar(size); C.scene.add(m);
   return new Promise(res => C.FX.push({ o: m, life, max: life, upd: k => upd(k, m), end: () => { m.material.dispose(); res(); } }));
 }
 // 平貼地面的特效圖
 function ground(C, n, x, size, life, upd) {
-  const T = C.THREE, m = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ map: getTex(T, n), color: DIM[n] ?? 0xffffff, transparent: true, blending: T.AdditiveBlending, depthWrite: false }));
+  const T = C.THREE, m = mix(C, new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ map: getTex(T, n), color: DIM[n] ?? 0xffffff, transparent: true, blending: T.AdditiveBlending, depthWrite: false })));
   m.rotation.x = -Math.PI / 2; m.position.set(x, 0.07, 0); m.scale.setScalar(size); m.renderOrder = 5; C.scene.add(m);
   return new Promise(res => C.FX.push({ o: m, life, max: life, upd: k => upd(k, m), end: () => { m.material.dispose(); m.geometry.dispose(); res(); } }));
 }
