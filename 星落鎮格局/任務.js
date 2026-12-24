@@ -129,7 +129,7 @@ const pending = name => Object.entries(Q).some(([id, q]) => { if (!open_(id)) re
 // ── 任務追蹤（左側小卡） ──
 const box = document.createElement('div');
 box.style.cssText = 'position:fixed;left:12px;top:150px;z-index:40;display:none;padding:8px 12px;border-radius:12px;background:#16204acc;border:2px solid #c9a227;color:#fff;font:bold 14px "Microsoft JhengHei",sans-serif;line-height:1.6;pointer-events:none;max-width:240px';
-document.body.appendChild(box);
+box.id = 'qTrack'; document.body.appendChild(box);
 function drawBox() {
   reload();
   const rows = Object.entries(Q).filter(([id]) => open_(id) && ['on', 'ready'].includes(st(id).s)).map(([id, q]) => {

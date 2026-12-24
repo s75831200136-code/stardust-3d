@@ -1379,7 +1379,7 @@ const ACTS = [], TICKS = [], MINIS = [];   // 外掛模組（碎片.js 等）用
   });
 }
 actBtn.onclick = () => doAct();
-function doAct() {
+function doAct() { if (window.__MIRP) return;   // 鏡之湖的面板或決戰開著
   if (dlg.style.display === 'block') { dlg.style.display = 'none'; return; }
   if (!near) return;
   if (near.act) { near.act(); return; }
@@ -2707,10 +2707,11 @@ function autoRes(dt) {
   else if (fps > 57 && pr < Math.min(devicePixelRatio, PR_MAX)) renderer.setPixelRatio(Math.min(devicePixelRatio, PR_MAX, pr + 0.1));
 }
 function tick() {
+  if (window.__MIRP === 2) { clock.getDelta(); requestAnimationFrame(tick); return; }   // 鏡之湖決戰中：小鎮不用畫
   const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
   // 輸入方向（相對鏡頭）
-  let ix = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) + joy.x; if (MIR) ix = -ix;
-  let iz = (keys.KeyS || keys.ArrowDown ? 1 : 0) - (keys.KeyW || keys.ArrowUp ? 1 : 0) + joy.y;
+  let ix = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) + joy.x; if (MIR) ix = -ix; if (window.__MIRP) ix = 0;
+  let iz = (keys.KeyS || keys.ArrowDown ? 1 : 0) - (keys.KeyW || keys.ArrowUp ? 1 : 0) + joy.y; if (window.__MIRP) iz = 0;
   const L = Math.hypot(ix, iz);
   const running = keys.ShiftLeft || keys.ShiftRight || Math.hypot(joy.x, joy.y) > 0.92;
   ANIM_MIXERS.forEach(m => m.update(dt));
@@ -3439,7 +3440,7 @@ if (matchMedia('(display-mode: standalone), (display-mode: fullscreen), (display
     if (Math.abs(d) < 0.03) { au.volume = to; clearInterval(fadeT); if (to === 0) au.pause(); return; } const v0 = au.volume; au.volume = v0 + Math.sign(d) * 0.03;
     if (Math.abs(au.volume - v0) < 0.001) { clearInterval(fadeT); if (to === 0) au.pause(); } }, 60); };
   // ↑ iPad 的 Safari 不能調音量：調不動就直接到位，淡出才停得下來
-  function tryPlay() { if (!ready || !started || muted || document.hidden) return; au.play().then(() => fade(VOL)).catch(() => {}); }
+  function tryPlay() { if (!ready || !started || muted || document.hidden || window.__MIRP === 2) return; au.play().then(() => fade(VOL)).catch(() => {}); }
   const sync = () => { bt.textContent = muted ? '🔇' : '🔊'; bt.title = muted ? '開啟音樂（M 鍵）' : '關閉音樂（M 鍵）'; };
   const toggle = () => { muted = !muted; localStorage.setItem(KEY, muted ? '1' : '0'); sync(); muted ? fade(0) : (started = true, tryPlay()); };
   // 瀏覽器規定要先有互動才能出聲 → 第一次點畫面或按鍵就開始

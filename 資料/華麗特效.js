@@ -1,3 +1,4 @@
+import { ghost } from './鏡之獎勵.js';
 // 華麗特效（v329，2026-12-24 yi：「衝擊波很陽春」「不管是招式本身還是招式放出去的東西，都需要是華麗的」）
 // 衝擊波、飛行光彈、劍氣、聚氣、身上的光、命中殘留全部走這裡；6 張地圖共用，呼叫方式和舊的 flashRing／glowBall／crescent 一樣
 // iPad 優先，所以：
@@ -143,12 +144,13 @@ export function weaponTrail({ THREE: T, scene, lite }) {
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
     }` })); m.name = '光影'; m.frustumCulled = false; m.renderOrder = 7; m.visible = false; scene.add(m);
+  const GH = ghost(T, scene);   // 鏡之倒影（鏡之湖獎勵）
   let H = null, S = [], on = 0, hero = null; const h = new T.Vector3(), e = new T.Vector3(), d = new T.Vector3(), last = new T.Vector3();
   return {
-    bind(o) { hero = o; H = null; S = []; const L = []; o?.traverse(b => { if (b.isBone && /hand/i.test(b.name) && !/thumb|index|middle|ring|pinky|finger/i.test(b.name)) L.push(b); }); const R = L.filter(b => /^r[_.]|right|_r\b|\.r\b/i.test(b.name)); H = R[0] || L[0] || null; return H?.name; },
+    bind(o) { GH.bind(o); hero = o; H = null; S = []; const L = []; o?.traverse(b => { if (b.isBone && /hand/i.test(b.name) && !/thumb|index|middle|ring|pinky|finger/i.test(b.name)) L.push(b); }); const R = L.filter(b => /^r[_.]|right|_r\b|\.r\b/i.test(b.name)); H = R[0] || L[0] || null; return H?.name; },
     start(col, el, len = 1.5) { U.c.value.set(col); U.row.value = ix(el); on = len; },
-    stop() { on = 0; }, reset() { S = []; on = 0; m.visible = false; },
-    tick(dt) { if (dt <= 0) return; U.t.value += dt; if (on && H && hero?.parent) { H.getWorldPosition(h); H.parent.getWorldPosition(e); d.copy(h).sub(e).normalize(); const v = h.distanceTo(last) / dt; if (h.distanceTo(last) > 0.9) S.length = 0; last.copy(h); S.unshift({ a: h.clone().addScaledVector(d, 0.15), b: h.clone().addScaledVector(d, on), v }); if (S.length > M) S.length = M; } else if (S.length) S.pop();
+    stop() { on = 0; }, reset() { S = []; on = 0; m.visible = false; GH.reset(); },
+    tick(dt) { if (dt <= 0) return; GH.tick(dt); U.t.value += dt; if (on && H && hero?.parent) { H.getWorldPosition(h); H.parent.getWorldPosition(e); d.copy(h).sub(e).normalize(); const v = h.distanceTo(last) / dt; if (h.distanceTo(last) > 0.9) S.length = 0; last.copy(h); S.unshift({ a: h.clone().addScaledVector(d, 0.15), b: h.clone().addScaledVector(d, on), v }); if (S.length > M) S.length = M; } else if (S.length) S.pop();
       const n = S.length; let sp = 0; for (const s of S) sp = Math.max(sp, s.v); const vis = n > 2 && sp > 5; if (!vis) { m.visible = false; return; } m.visible = true; U.a.value = Math.min(1, (sp - 5) / 7);
       for (let i = 0; i < M; i++) { const s = S[Math.min(i, n - 1)], u = 1 - Math.min(i, n - 1) / (n - 1); pos.set([s.a.x, s.a.y, s.a.z, s.b.x, s.b.y, s.b.z], i * 6); uv.set([u, 0, u, 1], i * 4); } g.attributes.position.needsUpdate = g.attributes.uv.needsUpdate = true; },
   };

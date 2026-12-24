@@ -9,7 +9,7 @@ import { skillsOf, showName } from '../資料/勇者必殺.js';
 import { workOut, WS_CSS } from '../資料/直式步驟.js';   // 答錯時：直式一步一步算
 import { ST, MON_AIL, BOSS_AIL, AIL_RATE, WEAK, STRONG, STRONG_MUL } from '../資料/戰鬥狀態.js';   // 10 種戰鬥狀態
 import { install as installFinal } from '../資料/首領最終形態.js';   // v332 首領最終形態
-import { wornArmor } from '../資料/防具資料.js';
+import { wornArmor } from '../資料/防具資料.js'; import { hasShield, REFLECT } from '../資料/鏡之獎勵.js';
 import { battleMods, curHero } from '../資料/勇者能力.js';
 import { itemIcon } from '../資料/道具圖示.js';   // 道具圖示（藥水選單用）
 import { POTIONS, potions, addPotion, hpFrac, setHpFrac, applyBooks, relicAtk, relicHp } from '../資料/背包.js';   // 藥水、跨地圖血量   // 勇者 10 項能力
@@ -626,6 +626,7 @@ async function run({ type, lv, lv0, boss = false, first = false, why = '', rewar
     if (kind && !counter && LION_KIND_VID[kind]) await playVideo(...LION_KIND_VID[kind], true);   // 全畫面招式影片（答錯時的正式出招才播；答對後的小反擊不播，免得每題都卡 6 秒）
     const atk = boss ? (fn => STAGE.bossAttack(kind, fn)) : (fn => STAGE.monAttack(fn, nm => { const mv = document.createElement('div'); mv.className = 'bt-move'; mv.textContent = nm + '！'; document.body.appendChild(mv); setTimeout(() => mv.remove(), 1300); }));   // v324：魔物招式名稱
     if (B.st.h.shield) { delete B.st.h.shield; await atk(() => { pop('hero', '🛡️ 守護擋下！', '#7cc8ff'); STAGE.aura?.('hero', 0x7cc8ff); drawBars(); }); delete B.st.m.freeze; await wait(350); return; }   // 守護：整下擋掉
+    if (boss && !counter && !B.mirS && hasShield()) { B.mirS = 1; await atk(() => { const d = Math.round(B.max * REFLECT); B.hp = Math.max(1, B.hp - d); pop('hero', '🪞 鏡面盾反彈！', '#bfe8ff'); pop('mon', '🪞 -' + d, '#bfe8ff'); STAGE.aura?.('hero', 0xbfe8ff); drawBars(); }); delete B.st.m.freeze; await wait(350); return; }   // 鏡之湖獎勵：每場首領戰一次
     if (Math.random() < MD.dodge) { await atk(() => { pop('hero', '🌀 閃避！', '#7ce8ff'); }); await wait(350); return; }   // 閃避能力
     await atk(() => { SFX.hit(); H.hp = Math.max(0, H.hp - dmg); pop('hero', '-' + dmg + (blocked > 0 ? `（🛡 擋下 ${blocked}）` : ''), '#ff6a6a'); drawBars(); hurtFlash(dmg / maxHp()); });
     delete B.st.m.freeze;   // 魔物的凍僵用掉

@@ -6,6 +6,7 @@ import QE from './出題引擎.js';
 import { picHTML } from './題圖.js';
 import { workOut, WS_CSS } from './直式步驟.js';
 import { open, shut, ask, isOpen, good, oops, pip, tone, mix, later } from './任務面板.js';
+import { cloneBody, silverMat } from './鏡之獎勵.js';
 
 const G = window.__G, MIR = window.__MIR, { P, ACTS, TICKS, MINIS, scene, camera, renderer, toast, ground, NPCS } = G;
 export const KEY = 'stardust3d-mirror-v1', FOUNT = { x: 1.9, z: 7.9 };
@@ -57,7 +58,7 @@ async function mirror() {
   if (!S.found) { S.found = 1; save(); }
   document.body.classList.add('mir'); document.querySelector('#title b').textContent = '鏡之湖'; if (window.__NIGHT) window.__NIGHT.target = window.__NIGHT.v = 0;
   el('style', '', `${WS_CSS}
-    body.mir #sgBtn,body.mir #talkBtn,body.mir #outfit,body.mir #gold,body.mir #slash,body.mir #heroChip,body.mir #armorChip,body.mir #shardHud,body.mir #gearBtn{display:none!important}
+    body.mir #sgBtn,body.mir #talkBtn,body.mir #outfit,body.mir #gold,body.mir #slash,body.mir #heroChip,body.mir #armorChip,body.mir #shardHud,body.mir #gearBtn,body.mir #qTrack{display:none!important}
     #mrHud{position:fixed;right:12px;top:190px;z-index:6;width:170px;box-sizing:border-box;padding:8px 10px;border-radius:12px;border:2px solid #9ad8ffaa;background:#0d2348d9;color:#e6f6ff;font:bold 15px "Microsoft JhengHei",sans-serif;text-align:center;pointer-events:none}
     #mrHud .b{height:10px;border-radius:5px;background:#ffffff26;overflow:hidden;margin-top:6px}#mrHud .b i{display:block;height:100%;border-radius:5px;background:linear-gradient(90deg,#8fd8ff,#ffe27a);transition:width .8s}
     #mrOut{position:fixed;right:12px;top:254px;z-index:60;width:170px;min-height:44px;border-radius:12px;border:2px solid #c9a227;background:#16204aE6;color:#ffe27a;font:bold 16px "Microsoft JhengHei",sans-serif;cursor:pointer;touch-action:manipulation}
@@ -140,7 +141,8 @@ async function mirror() {
   log(); save();
   const changed = () => window.dispatchEvent(new CustomEvent('mirror-change', { detail: { done: N - left(), need, all: !left() } }));
   if (!C.hi) { C.hi = 1; save(); setTimeout(() => ask('🪞 鏡之湖', `這裡是星落鎮的倒影，左右都相反，顏色也不見了。<br>找到 <b>${N}</b> 片碎片，答對題目，就能把顏色找回來！`, [['開始找', null]], pause), 1800); }
-  window.__MIRQ = { S, C, SH, N, need, left, hudUp, shard, setTone, goTown, changed };
+  const boss = await duel({ S, C, N, need, left, save, log, hudUp, hud }).catch(e => { console.warn('鏡像勇者', e); return null; });
+  window.__MIRQ = { S, C, SH, N, need, left, hudUp, shard, setTone, goTown, changed, boss };
 }
 
 // ════════ 挑出這一週的題目：先放還沒學會的錯題，不夠 8 題再用最弱的單元補 ════════
@@ -155,4 +157,36 @@ async function ready() {
     for (const u of rep.units.filter(u => u.weak > 1).slice(0, 4)) for (const q of QE.pick(bank.filter(q => q.unit === u.unit && fit(q)), 2, { newMin: 0 })) if (out.length < T) add(q, 0);
     for (let i = 0; i < 4 && out.length < T; i++) for (const q of await QE.draw(12)) if (out.length < T) add(q, 0); }
   S.cur = { wk, list: mix(out), done: [], boss: 0 }; save();
+}
+
+// ════════ 鏡像勇者：淨化七成後出現在噴泉前，跟著你的動作慢半拍；戰鬥在 鏡之湖/戰鬥.js ════════
+const BX = 0, BZ = 15.5;
+async function duel({ S, C, N, need, left, save, log, hudUp, hud }) {
+  const g = new THREE.Group(), by = ground(BX, BZ); g.position.set(BX, by, BZ); g.visible = false; scene.add(g); let pairs = [], buf = [], tm = 0, on = false;
+  // 複製小鎮裡的勇者（同一份幾何，多 1～3 次繪製），骨頭每幀抄勇者 0.35 秒前的姿勢
+  function build() { while (g.children.length) g.remove(g.children[0]); const B = cloneBody(THREE, G.hero, m => silverMat(m)); pairs = B.pairs; buf = []; g.add(...B.g.children); }
+  const ready = () => N - left() >= need;
+  TICKS.push((t, dt) => { if (!on) return; if ((tm += dt) > 1 / 30) { tm = 0; const f = new Float32Array(pairs.length * 4); pairs.forEach(([o], i) => o.quaternion.toArray(f, i * 4)); buf.push(f); if (buf.length > 11) buf.shift(); const b = buf[0]; pairs.forEach(([, c], i) => c.quaternion.fromArray(b, i * 4)); }
+    g.position.y = by + Math.sin(t * 1.5) * 0.06; const w = Math.atan2(P.x - BX, P.z - BZ), d = Math.atan2(Math.sin(w - g.rotation.y), Math.cos(w - g.rotation.y)); if (Math.hypot(P.x - BX, P.z - BZ) < 14) g.rotation.y += d * Math.min(1, dt * 3); });
+  const show = first => { if (on || !ready()) return; let bone = 0; G.hero.traverse(o => { if (o.isBone) bone++; }); if (!bone) return void setTimeout(() => show(first), 700);   /* 勇者模型還沒載好 */ try { build(); } catch (e) { console.warn('倒影造型', e); } on = true; g.visible = true; g.scale.x = -1; if (first) { tone(700, 1400, 0.8, 'sine', 0.05); setTimeout(() => toast('🪞 噴泉前面出現了另一個你！去找他吧'), 2600); } };
+  ACTS.push({ mir: 1, x: BX, z: BZ, r: 3.2, get off() { return !on; }, btn: '⚔️ 和自己對決', act: () => talk() }); MINIS.push((c, T) => { if (!on) return; c.fillStyle = '#ffe27a'; c.strokeStyle = '#1a2a6a'; c.lineWidth = 2; c.beginPath(); c.arc(T(BX), T(BZ), 6, 0, 7); c.fill(); c.stroke(); });
+  addEventListener('mirror-change', e => { show(1); if (!e.detail.all || C.clr) return; C.clr = 1; S.clear = (S.clear | 0) + 1; save();   // 🏆 成就：錯題清零（一週一次）
+    setTimeout(() => { if (!isOpen() && window.__MIRP !== 2) { good(); ask('🏆 錯題清零', `這個星期的碎片<b>全部變回星光</b>了！<br>你把 ${N} 個不會，變成了 ${N} 個會。${S.clear > 1 ? `<br><br>這是第 <b>${S.clear}</b> 次清零，太厲害了！` : ''}${C.boss ? '' : '<br><br>噴泉前面，水裡的你在等你喔。'}`, [['太棒了！', null]], pause); } }, 2600); }); show(0);
+  const talk = () => ask('🪞 水裡的自己', C.boss ? '「又來找我啦？我今天也變強了喔！」' : '「你好，我就是你！你會的招式，我全部都會。<br>想不想看看，今天的你能不能<b>超越昨天的自己</b>？」', [['來吧！', fight], ['等一下', null]], pause);
+  // ── 戰鬥畫面：第一次才載入 ──
+  let loaded = null; const load = () => loaded ||= (async () => { const st = document.createElement('style'); st.textContent = `#battle{position:fixed;inset:0;z-index:70;display:none;flex-direction:column;background:#0a1438}#battle .stage{flex:1;display:flex;align-items:flex-end;justify-content:space-between;padding:0 6vw 4vh}#battle canvas{width:34vw;height:52vh}#battle .top{text-align:center;color:#fff;padding-top:4vh;text-shadow:0 2px 8px #000}#btitle{font-size:32px;font-weight:bold;letter-spacing:3px}#bfirst{font-size:19px;margin-top:6px;font-weight:bold;color:#cfe9ff}
+      #battle .panel{background:#1a3a5cee;border-top:3px solid #c9a227;padding:18px;text-align:center;color:#dfe8ff}#battle button{font:bold 20px "Microsoft JhengHei",sans-serif;padding:14px 30px;margin:0 10px;border-radius:30px;border:none;cursor:pointer}body.mirB>.ui,body.mirB>#mrHud,body.mirB>#mrOut,body.mirB>#bgmBtn,body.mirB>#fsBtn,body.mirB>button:not(.bt-go){display:none!important}body.mirB .bt-pop,body.mirB .bt-move,body.mirB .bt-hurt,body.mirB .bt-say,body.mirB .bt-ko,body.mirB #bt-video,body.mirB #bt-result,body.mirB .bt-enc{z-index:80!important}`; document.head.appendChild(st);
+    const b = document.createElement('div'); b.id = 'battle'; b.innerHTML = '<div class="top"><div id="btitle"></div><div id="bfirst"></div></div><div class="stage"><canvas id="bhero"></canvas><canvas id="bmon"></canvas></div><div class="panel"></div>'; document.body.appendChild(b);
+    const H = window.__HEROSEL, id = H?.S?.cur || 'sword', L = H?.S?.lv?.[id] || { lv: 1, exp: 0 }; window.__HERO = { lv: L.lv, exp: L.exp, hp: null, gold: 0 }; await import('../鏡之湖/戰鬥.js'); })().catch(e => { loaded = null; throw e; });
+  const au = {}; const mute = () => localStorage.getItem('starfall3d-muted') === '1', bgm = (k, f, v, loop) => { const a = au[k] ||= Object.assign(new Audio('../音樂/' + encodeURIComponent(f)), { loop, volume: v }); if (!mute()) { a.currentTime = 0; a.play().catch(() => {}); } };
+  window.__MIRLIST = () => C.list; window.__BGM_WIN = () => { au.f?.pause(); bgm('w', '戰鬥_勝利.mp3', 0.6, false); };
+  async function fight() {
+    window.__MIRP = 2; window.__BGM?.pause(); bgm('f', '戰鬥_Heavenly Strike.mp3', 0.45, true); let r = 'run'; const B = () => document.getElementById('battle');
+    try { await load(); document.body.classList.add('mirB'); document.getElementById('btitle').textContent = '和自己對決！'; document.getElementById('bfirst').textContent = '你會的招式，他全部都會'; B().style.display = 'flex';
+      do { r = await window.BATTLE.run({ type: '鏡像勇者', lv: window.__HERO.lv, boss: false, first: false, reward: '' }); if (r === 'again') bgm('f', '戰鬥_Heavenly Strike.mp3', 0.45, true); } while (r === 'again'); }
+    catch (e) { console.warn('決戰沒載入好', e); toast('📡 網路不穩，等一下再試試看'); }
+    au.f?.pause(); au.w?.pause(); if (B()) B().style.display = 'none'; document.body.classList.remove('mirB'); window.__MIRP = 0; if (r === 'win') won(); }
+  function won() { const first = !S.win; S.win = (S.win | 0) + 1; C.boss = 1; if (first) S.shield = S.ghost = 1; log(); save(); hudUp(); good();
+    const gone = left(); ask('🌟 戰勝自己的人', `水裡的你笑著碎成一片星光：<br><b>「你已經超越昨天的自己了！」</b>${first ? '<br><br>🏅 稱號「<b>戰勝自己的人</b>」<br>🛡️ <b>鏡面盾</b>：和首領戰鬥時，每場幫你反彈一次攻擊<br>👥 <b>鏡之倒影</b>：揮劍時，會有銀藍色的分身跟著你' : ''}${gone ? `<br><br>還有 ${gone} 片碎片，全部找到就是「錯題清零」喔！` : ''}`, [['太棒了！', null]], pause); }
+  return { show, fight, won, g, build };
 }
