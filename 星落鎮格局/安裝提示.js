@@ -4,6 +4,7 @@
 // - iPhone／iPad → 蘋果不給網站直接安裝，改成圖解步驟＋箭頭指著分享鈕
 // - LINE／FB／IG 裡點開 → 先帶去外部瀏覽器（LINE 可以一鍵改用外部瀏覽器）
 (() => {
+  if (/[?&]mirror/.test(location.search)) return;   // 走進鏡之湖時不要跳出來
   const K_DONE = 'sd3d_installed', K_SKIP = 'sd3d_install_skip';
   const standalone = matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches || navigator.standalone === true;
   const ls = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };

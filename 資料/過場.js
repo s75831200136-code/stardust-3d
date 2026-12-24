@@ -10,6 +10,7 @@ export const PLACES = {
   shiyu: { name: '石語城', sub: '石頭會說話的學者之城，藏著星核碎片的線索', icon: '📚', bg: 'linear-gradient(#2a5a7a,#0c1c2c)' },   /* v309 */
   thunder: { name: '雷光高原', sub: '雲裡一直在打雷，最高的岩柱頂端好像有什麼', icon: '⚡', bg: 'linear-gradient(#4a3a8a,#120e30)' },   /* v312 */
   shore: { name: '星砂海岸', sub: '沙子裡藏著小小的星星，海浪一波一波唱著歌', icon: '🏖️', bg: 'linear-gradient(#1a7a9a,#06283c)' },   /* v316 */
+  mirror: { name: '鏡之湖', sub: '水面底下，有另一座星落鎮', icon: '🪞', bg: 'linear-gradient(#3a6a9a,#0a1a34)' },   /* v345 */
   harbor: { name: '潮汐港', sub: '全世界的船，都會在這裡停一停', icon: '⚓', bg: 'linear-gradient(#1f6fa8,#0a1f3a)' },   /* v320 */
 };
 const KEY = 'stardust3d-arrive';

@@ -102,6 +102,13 @@ const grab = from => scene.children.slice(from).filter(o => !o.isSprite); const 
 
 // ════════ 基本場景 ════════
 const cv = document.getElementById('c');
+// ════════ 鏡之湖（2026-12-25）：網址加 ?mirror → 同一座小鎮變成水中倒影。整張畫布左右翻面（建築、碰撞、光影都不用另外算），操作方向跟著反過來；玩法在 資料/鏡之湖.js ════════
+const MIR = window.__MIR = /[?&]mirror/.test(location.search);
+if (MIR) { cv.style.transform = document.getElementById('mini').style.transform = 'scaleX(-1)'; document.title = '鏡之湖 3D';
+  // 銀藍色調：借用 toneMappingExposure 當「淨化進度」（0＝銀藍、1＝原本顏色），不用後製、不多畫
+  THREE.ShaderChunk.tonemapping_pars_fragment = THREE.ShaderChunk.tonemapping_pars_fragment.replace('vec3 CustomToneMapping( vec3 color ) { return color; }',
+    'vec3 CustomToneMapping( vec3 color ) { float l = dot( color, vec3( .3, .56, .14 ) ); return mix( mix( vec3( l ), color, .16 ) * vec3( .66, .9, 1.32 ), color, toneMappingExposure ); }');
+  const set0 = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (!/^stardust3d-(finds|finds-all|hop|mush|honey|picnic|riddle|cat|well|fish|scope|outfit)$/.test(k)) set0.call(this, k, v); }; }   // 倒影裡不記小鎮的小發現
 // 手機／平板省效能模式：觸控裝置自動開（網址加 ?hq 強制高畫質、?lite 強制省效能）
 const LITE = /[?&]lite/.test(location.search) || (!/[?&]hq/.test(location.search) && (navigator.maxTouchPoints > 1 || matchMedia('(pointer: coarse)').matches));
 // iPad 高畫質（2026-12-23 yi）：觸控裝置原本自動降成省電畫質（解析度最多 1.25 倍）；改成先用接近原生的 1.75 倍、順就升到 2 倍、卡才降。家長可在出題設定把畫質切回「標準」
@@ -116,6 +123,7 @@ renderer.shadowMap.type = LITE ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
 if (LITE) renderer.shadowMap.autoUpdate = false;   // 2026-12-23：手機版陰影圖隔一幀更新一次（太陽不會動，只有人物影子晚 1/60 秒）
 let shadowFrame = 0;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
+if (MIR) { renderer.toneMapping = THREE.CustomToneMapping; renderer.toneMappingExposure = 0; }
 const scene = new THREE.Scene(); window.__S = scene; window.__R = renderer;   /* 除錯用（量效能） */
 const SKY = 0xf0b878;
 scene.fog = new THREE.Fog(SKY, 80, 230);
@@ -128,6 +136,7 @@ scene.fog = new THREE.Fog(SKY, 80, 230);
       float st = step(0.9985, fract(sin(dot(floor(vP*420.0), vec3(12.9898,78.233,37.719)))*43758.5453));
       c += st * smoothstep(0.35, 0.8, h) * 0.9;
       gl_FragColor = vec4(c, 1.0); }` }));
+  if (MIR) { const u = sky.material.uniforms.uK = window.__skyK = { value: 0 }; sky.material.fragmentShader = 'uniform float uK;' + sky.material.fragmentShader.replace('gl_FragColor = vec4(c, 1.0);', 'c = mix(vec3(dot(c, vec3(.3,.56,.14))) * vec3(.62,.86,1.3), c, uK); c += step(.9965, fract(sin(dot(floor(vP*300.0), vec3(12.9,78.2,37.7)))*43758.5)) * smoothstep(.05,.4,h) * .8 * (1. - uK * .6); gl_FragColor = vec4(c, 1.0);'); }   // 鏡之湖：銀藍星空，星星比較多
   scene.add(sky); window.__sky = sky;
 }
 { // 環境光照：用黃昏天空烘一張環境貼圖，只影響 Tripo 模型（PBR 材質），讓背光面也看得到細節
@@ -1060,6 +1069,7 @@ npc(54, 0, 0x8a3aaa, '稀有商人・夜鴉', '嘿嘿……這裡的東西，別
 npc(56, 48.5, 0x7a4a9a, '旅店老闆・星眠', '住一晚，HP 和 MP 都會回滿！', Math.PI);
 npc(-40, -33.5, 0x4a3a8a, '秘笈書庫・墨老', '學會新的招式，戰鬥會更輕鬆。', 0);
 npc(-7, 12.5, 0xc8a0d8, '鎮長・星語婆婆', '星核碎掉了……孩子們，拜託你們了。', 0);        // 故事起點（鎮民.js 多句對話）
+npc(4.4, 7.1, 0x7ac0e8, '小朋友・小星', '黃昏的時候，水裡的我會對我眨眼睛！你也來看看水面吧。', Math.PI - 0.6);        // 鏡之湖的線索（資料/鏡之湖.js）
 npc(8, -62, 0x4a6a9a, '守衛隊長・葛隆', '北門外就是晨星草原。', 0);
 npc(-59.5, 10.5, 0x5a7a4a, '西門衛兵・阿松', '西門外是迷霧森林，小心濃霧。', Math.PI / 2);
 // 路人（沿路線來回走）
@@ -1081,6 +1091,7 @@ const hero = new THREE.Group();
 }
 scene.add(hero);
 const P = { x: 0, z: 56, y: 0, vy: 0, yaw: Math.PI, onGround: true, R: 0.6 };
+if (/from=mirror/.test(location.search)) { P.x = 1.9; P.z = 11.4; }   // 進出鏡之湖都站在勇者之泉前
 if (/from=west/.test(location.search)) { P.x = -62; P.z = 0; P.yaw = Math.PI / 2; }
 if (/from=north/.test(location.search)) { P.x = 0; P.z = -30; P.yaw = 0; }   // 北門內側正中間是星門紀念碑：站到碑的南邊（鎮內這側），鏡頭才不會卡在拱門或碑裡   // 從晨星草原回來：站在北門內   // 從迷霧森林回來：站在西門內
 
@@ -1111,7 +1122,7 @@ cv.addEventListener('pointermove', e => {
     if (L > mx) { dx *= mx / L; dy *= mx / L; }
     joy.x = dx / mx; joy.y = dy / mx; knob.style.left = (40 + dx) + 'px'; knob.style.top = (40 + dy) + 'px';
   } else if (e.pointerId === look.id) {
-    camYaw -= (e.clientX - look.lx) * 0.006; camPitch = Math.max(0.05, Math.min(1.2, camPitch + (e.clientY - look.ly) * 0.004));
+    camYaw -= (e.clientX - look.lx) * (MIR ? -0.006 : 0.006); camPitch = Math.max(0.05, Math.min(1.2, camPitch + (e.clientY - look.ly) * 0.004));
     look.lx = e.clientX; look.ly = e.clientY; lastLook = performance.now();
   }
 });
@@ -1874,7 +1885,7 @@ label('練習靶', 8.5, 3.6, 28, '#ffe27a', 0.8);
   // 判定：在第幾排（1~8），不在格子上回傳 0
   const rowAt = (x, z) => { const d = HZ0 - z - 40 / 128 * RW * 0; const r = Math.floor((HZ0 - z) / RW) + 1; if (r < 1 || r > 8) return 0; const half = ROWS[r - 1].length === 1 ? RW / 2 : RW; return Math.abs(x - HX) <= half ? r : 0; };
   let prog = 0, hops = 0, wasAir = false, cd = 0, idle = 0;
-  TICKS.push((t, dt) => { if (Math.abs(P.x - HX) > 8 || Math.abs(P.z - (HZ0 - 4)) > 10) { prog = 0; hops = 0; return; }
+  if (!MIR) TICKS.push((t, dt) => { if (Math.abs(P.x - HX) > 8 || Math.abs(P.z - (HZ0 - 4)) > 10) { prog = 0; hops = 0; return; }
     cd -= dt; idle += dt; if (idle > 6 && prog) { prog = 0; hops = 0; }
     const air = !P.onGround; if (wasAir && !air) {   // 剛落地
       const r = rowAt(P.x, P.z);
@@ -2520,7 +2531,7 @@ TLM.well = { x: WX, y: wy, z: WZ, m: bakeStatic([WS]) };
   const SP = []; for (let i = 0; i < 18; i++) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: spT, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending })); sp.scale.setScalar(0.25); scene.add(sp); SP.push({ sp, t: 9, x: 0, z: 0 }); }
   let inside = false, cool = 0, spCd = 0, si = 0, glowV = 0;
   TICKS.push((t, dt) => {
-    const d = Math.hypot(P.x - CX, P.z - CZ); if (d > 30) return;
+    const d = Math.hypot(P.x - CX, P.z - CZ); if (d > 30 || MIR) return;
     cool -= dt;
     if (d < R - 0.4 && !inside) { inside = true; FIND('mush'); if (cool <= 0) { cool = 6; MUSH.forEach((M, i) => { M.delay = i * 0.07; M.on = 2.4 + i * 0.07; });
         toast(localStorage.getItem('stardust3d-mush') ? '🍄 蘑菇圈又亮起來了～' : '🍄 你踩進了蘑菇圈！小蘑菇一個接一個亮起來……（+3 金幣）');
@@ -2698,7 +2709,7 @@ function autoRes(dt) {
 function tick() {
   const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
   // 輸入方向（相對鏡頭）
-  let ix = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) + joy.x;
+  let ix = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) + joy.x; if (MIR) ix = -ix;
   let iz = (keys.KeyS || keys.ArrowDown ? 1 : 0) - (keys.KeyW || keys.ArrowUp ? 1 : 0) + joy.y;
   const L = Math.hypot(ix, iz);
   const running = keys.ShiftLeft || keys.ShiftRight || Math.hypot(joy.x, joy.y) > 0.92;
@@ -2739,6 +2750,7 @@ function tick() {
     h.position.copy(h.parent.worldToLocal(w)); h.updateMatrixWorld(true);
   }
   // 城門外：先擋回來
+  if (MIR && (Math.abs(P.z) > HALF - 1.5 || P.x < -(HALF - 1.5))) { P.x = Math.max(-(HALF - 3), P.x); P.z = Math.max(-(HALF - 3), Math.min(HALF - 3, P.z)); window.__MIRGATE?.(); }   // 倒影的城門外面什麼都沒有
   if (P.z < -(HALF - 1.5)) { P.z = -(HALF - 3); if (!window.__toMeadow) { window.__toMeadow = 1; window.__GO ? window.__GO('../晨星草原/', 'meadow') : (location.href = '../晨星草原/'); } }
   if (P.z > HALF - 1.5) { P.z = HALF - 3; if (!window.__wmCd || performance.now() > window.__wmCd) { window.__wmCd = performance.now() + 3000; window.__WORLDMAP ? window.__WORLDMAP() : toast('🗺️ 冒險地圖'); } }   // 南門：冒險地圖（冒險地圖.js）
   if (P.x < -(HALF - 1.5)) { P.x = -(HALF - 3); if (!window.__toForest) { window.__toForest = 1; window.__GO ? window.__GO('../迷霧森林/', 'forest') : (location.href = '../迷霧森林/'); } }
@@ -2777,13 +2789,13 @@ function tick() {
   });
   // 附近可互動
   near = null; let best = 3.4;
-  for (const n of NPCS) { if (!n.name) continue; const d = Math.hypot(n.x - P.x, n.z - P.z); if (d < best) { best = d; near = n; } }
-  for (const c of CHESTS) { const d = Math.hypot(c.x - P.x, c.z - P.z); if (!c.open && d < best) { best = d; near = c; } }
-  for (const a of ACTS) { if (a.off) continue; const d = Math.hypot(a.x - P.x, a.z - P.z); if (d < (a.r || 3.4) && d < best + 0.5 && Math.abs(P.y - (a.y ?? P.y)) < 3) { best = d; near = a; } }
+  if (!MIR) for (const n of NPCS) { if (!n.name) continue; const d = Math.hypot(n.x - P.x, n.z - P.z); if (d < best) { best = d; near = n; } }
+  if (!MIR) for (const c of CHESTS) { const d = Math.hypot(c.x - P.x, c.z - P.z); if (!c.open && d < best) { best = d; near = c; } }
+  for (const a of ACTS) { if (a.off || (MIR && !a.mir)) continue; const d = Math.hypot(a.x - P.x, a.z - P.z); if (d < (a.r || 3.4) && d < best + 0.5 && Math.abs(P.y - (a.y ?? P.y)) < 3) { best = d; near = a; } }
   if (near) { actBtn.style.display = 'block'; actBtn.textContent = near.btn || (near.lid ? '📦 打開' : '💬 對話'); } else { actBtn.style.display = 'none'; dlg.style.display = 'none'; }
   // 區域名稱
   const [an, sub] = areaAt(P.x, P.z);
-  if (an && an !== curArea) { curArea = an; areaEl.innerHTML = `${an}<small>${sub}</small>`; areaEl.style.opacity = 1; clearTimeout(areaEl.h); areaEl.h = setTimeout(() => areaEl.style.opacity = 0, 2200); }
+  if (an && an !== curArea && !MIR) { curArea = an; areaEl.innerHTML = `${an}<small>${sub}</small>`; areaEl.style.opacity = 1; clearTimeout(areaEl.h); areaEl.h = setTimeout(() => areaEl.style.opacity = 0, 2200); }
   if (!an) curArea = '';
   drawMini();
   lightPool(t);
@@ -3357,7 +3369,7 @@ P.y = ground(P.x, P.z);
 camera.position.set(P.x, 8, P.z + 11);
 tick();
 window.__P = P; window.__TRUNKS = TRUNKS; window.__TREES = PROPS.大樹; window.__blk = blockedAt; window.__hero = hero; window.__heroAnim = () => heroAnim; // 測試用
-window.__G = { bakeStatic, CLOUD_T, scene, camera, ground, P, PADS, renderer, toast, label, NPCS, hero, DUMMIES, getGold: () => gold, addGold: v => { gold = Math.max(0, gold + v); goldHud(); saveProg(); }, MAT, CREEK, BRIDGE, PLATS, BOXES, CIRCS, ACTS, TICKS, MINIS };
+window.__G = { bakeStatic, CLOUD_T, scene, camera, ground, P, PADS, renderer, toast, label, NPCS, hero, DUMMIES, getGold: () => gold, addGold: (v, mir) => { if (MIR && !mir) return; gold = Math.max(0, gold + v); goldHud(); saveProg(); }, MAT, CREEK, BRIDGE, PLATS, BOXES, CIRCS, ACTS, TICKS, MINIS };
 Object.assign(window.__G, { wearOutfit, setAttack: a => { ATTACK = a; }, slashHit, heroBusy: () => !!heroAnim?.busy });   // 選角.js 用
 window.__cam = () => camYaw; window.__setCam = v => { camYaw = v; lastLook = performance.now(); }; window.__blk = blockedAt; window.__ground = ground;
 </script>
@@ -3372,9 +3384,9 @@ window.__cam = () => camYaw; window.__setCam = v => { camYaw = v; lastLook = per
 <script type="module">
 // 地圖切換過場：城門、冒險地圖都走 __GO；從別張地圖來的話，黑幕淡出＋地名；5 秒後先偷偷載入森林、草原
 import { go, arrive, prefetch } from '../資料/過場.js';
-window.__GO = go; arrive('town');
-import('../資料/星門傳送.js').then(m => m.mount('town')).catch(() => {});   // 2026-12-24 v283：🌀 星門傳送按鈕（小地圖下方）
-setTimeout(() => { prefetch('../迷霧森林/'); prefetch('../晨星草原/'); }, 5000);
+window.__GO = go; arrive(window.__MIR ? 'mirror' : 'town');
+if (!window.__MIR) import('../資料/星門傳送.js').then(m => m.mount('town')).catch(() => {});   // 2026-12-24 v283：🌀 星門傳送按鈕（小地圖下方）
+if (!window.__MIR) setTimeout(() => { prefetch('../迷霧森林/'); prefetch('../晨星草原/'); }, 5000);
 </script>
 <script type="module" src="引導.js"></script>
 <script type="module">
@@ -3391,6 +3403,7 @@ mountButton(() => [...document.querySelectorAll('body *')].find(e => /防具[：
 <script type="module" src="展示台光效.js"></script>
 <script type="module" src="選角.js"></script>
 <script type="module" src="防具.js"></script>
+<script type="module" src="../資料/鏡之湖.js"></script>
 <button id="fsBtn" title="全螢幕（F 鍵）" style="position:fixed;right:14px;top:auto;bottom:170px;z-index:50;width:52px;height:52px;border:2px solid #c9a227;border-radius:50%;background:#16204aD9;color:#ffe27a;font:bold 24px sans-serif;cursor:pointer">⛶</button>
 <button id="installBtn" style="display:none;position:fixed;left:14px;top:96px;z-index:50;padding:9px 16px;border:2px solid #c9a227;border-radius:12px;background:#16204aE6;color:#ffe27a;font:bold 15px 'Microsoft JhengHei',sans-serif;cursor:pointer">⬇ 安裝成 App</button>
 <script>
@@ -3418,7 +3431,7 @@ if (matchMedia('(display-mode: standalone), (display-mode: fullscreen), (display
 // 背景音樂：星落鎮主題〈歸鄉〉（Suno）
 (() => {
   const SRC = '../音樂/星落鎮_歸鄉.mp3', VOL = 0.45, KEY = 'starfall3d-muted';
-  const bt = document.getElementById('bgmBtn'), au = new Audio(); au.loop = true; au.volume = 0;
+  const bt = document.getElementById('bgmBtn'), au = new Audio(); if (/[?&]mirror/.test(location.search)) { au.preservesPitch = au.webkitPreservesPitch = false; au.defaultPlaybackRate = au.playbackRate = 0.8; } au.loop = true; au.volume = 0;
   let muted = localStorage.getItem(KEY) === '1', ready = false, started = false, fadeT = null;
   // 整檔抓下來再播：可離線快取，也避免分段請求
   fetch(SRC).then(r => r.blob()).then(b => { au.src = URL.createObjectURL(b); ready = true; tryPlay(); }).catch(() => { bt.style.display = 'none'; });
