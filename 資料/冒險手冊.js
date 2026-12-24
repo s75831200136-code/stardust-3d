@@ -411,6 +411,19 @@ function matGuide() {
   return `<div class="sum">🎒 目前拿得到的材料 <b>${total}</b> 種・常見／偶爾／稀有＝掉落機會大小；右邊是背包裡有幾個</div>` + h
     + (locked.length ? `<div class="sum" style="opacity:.8">🔒 還有 ${locked.length} 種材料（${locked.join('、')}）要等之後的新地圖才拿得到</div>` : '');
 }
+// 🪞 鏡之湖（發現後才有這一頁）
+const MK = 'stardust3d-mirror-v1';
+function mirPage() {
+  const m = rd(MK), c = m.cur, n = c?.list?.length | 0, d = c?.done?.length | 0, sum = (m.hist || []).reduce((a, h) => a + (h.done | 0), 0);
+  const row = (ok, ic, name, desc, hint, tag = '') => `<div class="q"><div class="n"><b>${ok ? `${ic} ${name}` : '❔ ？？？'}</b><small>${ok ? desc : '提示：' + hint}</small></div>${tag || `<span class="tag ${ok ? 't-done' : 't-none'}">${ok ? '✔ 拿到了' : '還沒拿到'}</span>`}</div>`;
+  return `<div class="sum">🪞 勇者之泉的倒影裡，有另一座星落鎮。每個星期一，會出現新的碎片。</div>
+    <div class="q"><div class="n"><b>🔮 這個星期的碎片</b><small>${n ? `變回星光 ${d} / ${n} 片${c.boss ? '・已經打贏水裡的自己' : ''}` : '還沒進去看過'}</small></div><span class="tag ${n && d >= n ? 't-done' : 't-on'}">${n && d >= n ? '✔ 全部完成' : '進行中'}</span></div>
+    <div class="q"><div class="n"><b>✨ 一共變回星光</b><small>你把這麼多個「不會」變成「會」</small></div><span class="tag t-done">${sum} 片</span></div>`
+    + row(m.win, '🏅', '稱號「戰勝自己的人」', `打贏水裡的自己 ${m.win | 0} 次`, '碎片變回星光七成，噴泉前面會有人等你')
+    + row(m.shield, '🛡️', '鏡面盾', '和首領戰鬥時，每場幫你反彈一次攻擊（自動生效）', '打贏水裡的自己')
+    + row(m.ghost, '👥', '鏡之倒影', '出招的時候，銀藍色的分身會跟著你', '打贏水裡的自己', m.ghost ? `<button class="tab ${m.ghostOff ? '' : 'on'}" style="flex:none;padding:9px 16px" data-gh>${m.ghostOff ? '關著' : '✔ 開著'}</button>` : '')
+    + row(m.clear, '🏆', '成就「錯題清零」', `一個星期的碎片全部變回星光，做到 ${m.clear | 0} 次`, '把一個星期的碎片全部變回星光');
+}
 function draw(detail) {
   const d = rd(DK), seen = d.seen || {}, kill = d.kill || {};
   let body = '';
@@ -429,6 +442,8 @@ function draw(detail) {
     body = matGuide();
   } else if (tab === 'evo') {
     body = evoGuide();
+  } else if (tab === 'mir') {
+    body = mirPage();
   } else if (tab === 'tip') {   // 💡 生活小知識（v339）：做過的可以翻回來看重點
     const n = TIPS.filter(x => tipDone(x.k)).length;
     body = `<div class="sum">💡 學會了 <b>${n} / ${TIPS.length}</b> 個生活小知識・都是「大約」的方法，在真實生活裡也用得到</div>` + TIPS.map(x => { const ok = tipDone(x.k);
@@ -451,12 +466,13 @@ function draw(detail) {
     body = `<div class="sum">完成 <b>${done} / ${R.length}</b> 個任務</div>${R.slice().sort((a, b) => order[a.s] - order[b.s]).map(r => { const [c, t] = tg[r.s] || tg.none;
       return `<div class="q"><div class="n"><b>${r.s === 'lock' ? '？？？' : r.name}</b><small>${r.s === 'lock' ? '完成前一段任務後出現' : `${r.who}・${r.what}`}</small></div><span class="tag ${c}">${t}</span></div>`; }).join('')}`;
   }
-  el.innerHTML = `<div class="box"><div class="hd"><b>📖 冒險手冊</b><button class="tab ${tab === 'dex' ? 'on' : ''}" data-t="dex">🐾 魔物圖鑑</button><button class="tab ${tab === 'quest' ? 'on' : ''}" data-t="quest">📜 任務日誌</button><button class="tab ${tab === 'find' ? 'on' : ''}" data-t="find">✨ 小發現</button><button class="tab ${tab === 'tip' ? 'on' : ''}" data-t="tip">💡 生活小知識</button><button class="tab ${tab === 'evo' ? 'on' : ''}" data-t="evo">⭐ 進化</button><button class="tab ${tab === 'mat' ? 'on' : ''}" data-t="mat">🎒 材料</button><button class="gd">📕 攻略書</button><button class="x">✕</button></div><div class="bd">${body}</div></div>`;
+  el.innerHTML = `<div class="box"><div class="hd"><b>📖 冒險手冊</b><button class="tab ${tab === 'dex' ? 'on' : ''}" data-t="dex">🐾 魔物圖鑑</button><button class="tab ${tab === 'quest' ? 'on' : ''}" data-t="quest">📜 任務日誌</button><button class="tab ${tab === 'find' ? 'on' : ''}" data-t="find">✨ 小發現</button><button class="tab ${tab === 'tip' ? 'on' : ''}" data-t="tip">💡 生活小知識</button><button class="tab ${tab === 'evo' ? 'on' : ''}" data-t="evo">⭐ 進化</button><button class="tab ${tab === 'mat' ? 'on' : ''}" data-t="mat">🎒 材料</button>${rd(MK).found ? `<button class="tab ${tab === 'mir' ? 'on' : ''}" data-t="mir">🪞 鏡之湖</button>` : ''}<button class="gd">📕 攻略書</button><button class="x">✕</button></div><div class="bd">${body}</div></div>`;
   el.querySelector('.x').onclick = closeBook;
   el.querySelector('.gd').onclick = openGuide;
   el.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { tab = b.dataset.t; draw(); });
   el.querySelectorAll('[data-m]').forEach(c => c.onclick = () => { if (c.dataset.m) draw(c.dataset.m); });
   el.querySelector('.back')?.addEventListener('click', () => draw());
+  el.querySelector('[data-gh]')?.addEventListener('click', () => { const m = rd(MK); m.ghostOff = m.ghostOff ? 0 : 1; localStorage.setItem(MK, JSON.stringify(m)); if (window.__MIRQ) window.__MIRQ.S.ghostOff = m.ghostOff; draw(); });
 }
 export function openBook(t) {
   if (!el) { const s = document.createElement('style'); s.textContent = CSS; document.head.appendChild(s); el = document.createElement('div'); el.id = 'book'; document.body.appendChild(el); el.addEventListener('click', e => { if (e.target === el) closeBook(); }); }
