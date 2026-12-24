@@ -48,7 +48,8 @@ function open() {
     <div class="pl"><div class="ic">🏛️</div><div class="t"><b>星落遺跡</b>（風鳴山谷北邊）<div class="d">古城廢墟、星隕湖、四層的星核神殿。落下的星石還在發光，首領星核巨像坐在神殿頂端，第四片星紋碎片藏在古城的某個角落。<br>${ruinsTxt}</div></div><button class="go" data-go="../星落遺跡/">出發 ▶</button></div>
     <div class="pl"><div class="ic">📚</div><div class="t"><b>石語城</b>（星落遺跡西邊）<div class="d">學者們住的城鎮，沒有魔物。有大圖書館、石語神殿、圖鑑研究所，還有會說話的石頭。</div></div><button class="go" data-go="../石語城/">出發 ▶</button></div>
     <div class="pl"><div class="ic">⚡</div><div class="t"><b>雷光高原</b>（石語城北邊）<div class="d">六角形的岩柱、會存電的水晶、專門接閃電的高塔。繞著最高的天雷柱走上去，看得到整個高原。首領雷霆龍王睡在雷王座上，第五片星紋碎片藏在高高的地方。<br>📦 寶箱 ${(th.chests || []).length}/11・⚔ 擊敗 ${th.beaten | 0}・🐉 雷霆龍王 ${th.boss ? '✔ 已打倒' : '還沒打倒'}・✨ 碎片 ${th.frag ? '1/1' : '0/1'}</div></div><button class="go" data-go="../雷光高原/">出發 ▶</button></div>
-    <div class="pl"><div class="ic">🏖️</div><div class="t"><b>星砂海岸</b>（雷光高原東邊）<div class="d">會發光的沙灘、藍潟湖、海盜沉船，還有一座記得潮汐的大鐘。首領星潮鯨皇睡在海皇礁，第六片星紋碎片藏在海的中間。<br>📦 寶箱 ${(sh.chests || []).length}/11・⚔ 擊敗 ${sh.beaten | 0}・🐋 星潮鯨皇 ${sh.boss ? '✔ 已打倒' : '還沒打倒'}・✨ 碎片 ${sh.frag ? '1/1' : '0/1'}</div></div><button class="go" data-go="../星砂海岸/">出發 ▶</button></div>`
+    <div class="pl"><div class="ic">🏖️</div><div class="t"><b>星砂海岸</b>（雷光高原東邊）<div class="d">會發光的沙灘、藍潟湖、海盜沉船，還有一座記得潮汐的大鐘。首領星潮鯨皇睡在海皇礁，第六片星紋碎片藏在海的中間。<br>📦 寶箱 ${(sh.chests || []).length}/11・⚔ 擊敗 ${sh.beaten | 0}・🐋 星潮鯨皇 ${sh.boss ? '✔ 已打倒' : '還沒打倒'}・✨ 碎片 ${sh.frag ? '1/1' : '0/1'}</div></div><button class="go" data-go="../星砂海岸/">出發 ▶</button></div>
+    <div class="pl"><div class="ic">⚓</div><div class="t"><b>潮汐港</b>（星砂海岸東邊）<div class="d">全世界的船都會來的大港口，沒有魔物。有三座碼頭、航海公會、港口市集，還有一座會轉光的燈塔。</div></div><button class="go" data-go="../潮汐港/">出發 ▶</button></div>`
       : `<div class="pl lock"><div class="ic">⛰️</div><div class="t"><b>風鳴山谷</b><div class="d">三年級・打倒迷霧森林的星焰獅王之後才會出現。</div></div><button class="go" disabled>🔒</button></div>`}
     <div class="stars">✨ 已找回的星紋碎片：${shards} / 7　　📦 星落鎮寶箱：${(town.chests || []).length} / 4　　🔥 星燈火種：${(() => { try { return JSON.parse(localStorage.getItem('stardust3d-shards-v1') || '[]').length; } catch { return 0; } })()} / 7</div>
     <button class="x">留在星落鎮（Esc）</button></div>`;
@@ -58,7 +59,7 @@ function close() { el.style.display = 'none'; }
 el.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) { if (e.target === el) close(); return; }
   if (b.classList.contains('x')) return close();
-  if (b.dataset.go) { const pl = /森林/.test(b.dataset.go) ? 'forest' : /草原/.test(b.dataset.go) ? 'meadow' : /山谷/.test(b.dataset.go) ? 'valley' : /星砂/.test(b.dataset.go) ? 'shore' : /雷光/.test(b.dataset.go) ? 'thunder' : /石語/.test(b.dataset.go) ? 'shiyu' : /遺跡/.test(b.dataset.go) ? 'ruins' : 'town'; window.__GO ? window.__GO(b.dataset.go, pl) : (location.href = b.dataset.go); }
+  if (b.dataset.go) { const pl = /森林/.test(b.dataset.go) ? 'forest' : /草原/.test(b.dataset.go) ? 'meadow' : /山谷/.test(b.dataset.go) ? 'valley' : /潮汐/.test(b.dataset.go) ? 'harbor' : /星砂/.test(b.dataset.go) ? 'shore' : /雷光/.test(b.dataset.go) ? 'thunder' : /石語/.test(b.dataset.go) ? 'shiyu' : /遺跡/.test(b.dataset.go) ? 'ruins' : 'town'; window.__GO ? window.__GO(b.dataset.go, pl) : (location.href = b.dataset.go); }
 });
 addEventListener('keydown', e => { if (el.style.display === 'flex' && e.code === 'Escape') { close(); e.stopImmediatePropagation(); } }, true);
 window.__WORLDMAP = open;

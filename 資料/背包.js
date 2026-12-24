@@ -47,6 +47,7 @@ export function applyBooks(MD) {
   if (relics().includes('賢者書籤')) MD.luck = (MD.luck || 0) + 0.05;   // 石語城神殿後面的密碼寶箱
   if (relics().includes('雷光徽章')) MD.first = (MD.first || 0) + 0.1;   // 雷光高原避雷塔寶箱：先攻機率 +10%
   if (relics().includes('潮汐懷錶')) MD.dodge = (MD.dodge || 0) + 0.05;   // 星砂海岸潮汐鐘寶箱：閃避率 +5%
+  if (relics().includes('航海羅盤')) MD.crit = (MD.crit || 0) + 0.04;   // 潮汐港船鐘寶箱：爆擊率 +4%
   MD.atk = (MD.atk ?? 1) * relicAtk();   // 2026-12-23 修：遺物攻擊加成原本只算到燃燒，一般攻擊沒吃到
   return MD;
 }
@@ -57,7 +58,7 @@ export const libLeft = () => { const l = read(BK).lib || {}; return l.d === toda
 export const libEarn = g => { const b = read(BK); const l = b.lib && b.lib.d === today() ? b.lib : { d: today(), g: 0 }; const got = Math.min(g, LIB_DAILY - l.g); l.g += got; b.lib = l; write(BK, b); return got; };
 
 // 野外寶箱拿到的寶物（目前：迷霧森林 stardust3d-forest-v1 的 items），帶在身上就有效
-export const relics = () => [...(read('stardust3d-forest-v1').items || []), ...(read('stardust3d-meadow').items || []), ...(read('stardust3d-valley').items || []), ...(read('stardust3d-ruins').items || []), ...(read('stardust3d-shiyu').items || []), ...(read('stardust3d-thunder').items || []), ...(read('stardust3d-shore').items || [])];   // 森林＋草原＋山谷寶箱拿到的
+export const relics = () => [...(read('stardust3d-forest-v1').items || []), ...(read('stardust3d-meadow').items || []), ...(read('stardust3d-valley').items || []), ...(read('stardust3d-ruins').items || []), ...(read('stardust3d-shiyu').items || []), ...(read('stardust3d-thunder').items || []), ...(read('stardust3d-shore').items || []), ...(read('stardust3d-harbor').items || [])];   // 森林＋草原＋山谷寶箱拿到的
 export const relicAtk = () => { const r = relics(); return (r.includes('裂晶護符') ? 1.05 : 1) * (r.includes('晨露短劍') ? 1.05 : 1) * (read(BK).forge ? 1.05 : 1); };   // 裂晶護符、晨露短劍、星鐵劍刃各 +5%
 export const relicHp = () => relics().includes('麥穗護符') ? 1.1 : 1;   // 麥穗護符：最大生命 +10%
 export const setForge = () => { const b = read(BK); b.forge = 1; write(BK, b); };

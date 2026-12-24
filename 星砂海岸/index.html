@@ -256,6 +256,7 @@ const STAR = { x: -14, z: -34, r: 18 };                  // 星砂灘（海邊�
 const MESA = { x: 42, z: -84, r: 15 }, MESA_Y = 1;       // 海皇礁（東北海上）
 const ALTAR = { x: MESA.x, z: MESA.z - 1 }, ALTAR_Y = MESA_Y;
 const ISLE = { x: -34, z: -86, r: 7 }, ISLE_Y = 1.1;     // 星光嶼（西北海上，碎片）
+const EGATE = { x: 104, z: 58 };                         // 海港門（東；往潮汐港，v320）
 const CWAY = [[46, -34], [52, -46], [46, -58], [43, -70]];               // 珊瑚堤道：星砂灘 → 海皇礁
 const BAR = [[-16, -38], [-8, -50], [-16, -62], [-30, -68], [-34, -79]]; // 沙洲：退潮才露出來的星光小路
 let rs = 61; const rnd = () => (rs = (rs * 16807) % 2147483647) / 2147483647;
@@ -280,7 +281,7 @@ function H(x, z) {
     { const w = Math.abs(x - ISLE.x); if (w < 5 && z > ISLE.z + 1 && z < -70) { const t = Math.min(1, Math.max(0, (-73 - z) / 11)); h += (-1.45 + (ISLE_Y + 1.45) * t - h) * (1 - smooth(2.6, 5, w)) * smooth(-70, -73, z); } }   // 上島的緩坡
   }
   const e = Math.max(Math.abs(x), Math.abs(z)) - (W - 12);      // 三面岩壁（南邊入口留開口；北邊是大海）
-  if (z > -70 && !(z > 0 && Math.abs(x) < 13)) h += 17 * smooth(0, 4, e) * smooth(-56, -30, z);
+  if (z > -70 && !(z > 0 && Math.abs(x) < 13)) h += 17 * smooth(0, 4, e) * smooth(-56, -30, z) * (x > 0 ? smooth(6, 11, Math.abs(z - EGATE.z)) : 1);
   return h;
 }
 const BRIDGE = { hw: 0, z0: 0, z1: 0 };
@@ -336,6 +337,7 @@ const PATHS = [
   [[-1, 70], [-20, 72], [-34, 68], [-44, 76], [-66, 76], [-80, 60], [-78, 42], [-60, 28], [-42, 32], [-34, 46], [-34, 68]],   // → 藍潟湖（繞湖一圈）
   [[-1, 70], [22, 66], [40, 56], [VILLAGE.x, VILLAGE.z]],                                        // → 貝殼漁村
   [[VILLAGE.x + 4, VILLAGE.z - 12], [68, 20], [72, 0], [BAY.x, BAY.z + 8]],                      // 漁村 → 沉船灣
+  [[VILLAGE.x, VILLAGE.z], [66, 54.5], [82, 57], [110, EGATE.z]],                                // → 海港門（潮汐港，v320）
   [[12, 2], [34, 6], [56, 2], [70, 0]],                                                          // 廣場 → 沉船灣
   [[-12, 2], [-30, 4], [-48, -2], [LKT.x + 4, LKT.z]],                                           // 廣場 → 望海崖
   [[-60, 28], [-52, 12], [-48, -2]],                                                             // 潟湖 → 望海崖
@@ -630,8 +632,10 @@ const Q90 = Math.PI / 2, RL = { palm: [], coral: [], lamp: [], house: [], boat: 
     for (let i = 0; i < 700 && RL.coral.length < 26; i++) { const k = Math.floor(r3() * (CWAY.length - 1)), s = r3(), x = CWAY[k][0] + (CWAY[k + 1][0] - CWAY[k][0]) * s + (r3() - 0.5) * 15, z = CWAY[k][1] + (CWAY[k + 1][1] - CWAY[k][1]) * s + (r3() - 0.5) * 8, d = polyDist(CWAY, x, z); if (d < 3.9 || d > 7 || H(x, z) > 0.3 || RL.coral.some(c => Math.hypot(c.x - x, c.z - z) < 3)) continue; put(x, z, 0.7 + r3() * 0.7); }
     for (let i = 0; i < 12; i++) { const a = i / 12 * 6.28 + 0.2, x = MESA.x + Math.cos(a) * 15.6, z = MESA.z + Math.sin(a) * 15.6; if (polyDist(CWAY, x, z) < 6) continue; put(x, z, 0.8 + r3() * 0.6); }
     for (const [x, z] of [[BAY.x + 11, BAY.z - 5], [BAY.x - 11, BAY.z - 6], [BAY.x + 8, BAY.z + 4], [-60, 56], [-50, 48], [-62, 46], [ISLE.x + 5, ISLE.z - 5], [ISLE.x - 6, ISLE.z + 1]]) put(x, z, 0.7 + r3() * 0.6);
-    for (const side of [0, 1, 2]) for (let u = -30; u < W - 6; u += 11 + r3() * 9) { const d = W - 5 + r3() * 8, x = side < 2 ? (side ? d : -d) : u * 1.55 - 60, z = side < 2 ? u : d; if (side === 2 && (Math.abs(x) < 24 || Math.abs(x) > W)) continue; RL.palm.push({ x, z, y: H(x, z) - 0.5, s: 0.9 + r3() * 0.6, face: r3() * 6.28 }); } }   // 岩壁頂上的椰子樹（走不到）
+    for (const side of [0, 1, 2]) for (let u = -30; u < W - 6; u += 11 + r3() * 9) { const d = W - 5 + r3() * 8, x = side < 2 ? (side ? d : -d) : u * 1.55 - 60, z = side < 2 ? u : d; if (side === 0 && Math.abs(z - EGATE.z) < 13) continue; if (side === 2 && (Math.abs(x) < 24 || Math.abs(x) > W)) continue; RL.palm.push({ x, z, y: H(x, z) - 0.5, s: 0.9 + r3() * 0.6, face: r3() * 6.28 }); } }   // 岩壁頂上的椰子樹（走不到）
 }
+label('⚓ 往潮汐港', EGATE.x, H(EGATE.x, EGATE.z) + 9.5, EGATE.z, '#ffe27a', 1.05); for (const s of [-1, 1]) solidCirc(EGATE.x + 1, EGATE.z + s * 4.4, 1.6);
+import('../資料/地標工具.js').then(L => L.load('../模型/潮汐港/港口城門.glb').then(src => { if (!src) return; const f = L.fit(src, 0, 9, 0, Math.PI); f.position.set(EGATE.x + 1, H(EGATE.x, EGATE.z) - 0.2, EGATE.z); L.fade(f, nearFade); scene.add(f); }));   // 海港門（v320）
 label('潮汐鐘', 0, H(CLOCK.x, CLOCK.z) + 15, CLOCK.z, '#ffe0a8', 1); label('貝殼漁村', VILLAGE.x + 2, H(VILLAGE.x, VILLAGE.z) + 10, VILLAGE.z - 10, '#ffe0a8', 0.95); label('沉船灣', BAY.x, H(BAY.x, BAY.z) + 13, BAY.z, '#ffe0a8', 0.95);
 const LAMP_L = [[VILLAGE.x, 3.4, VILLAGE.z, 0xffd08a, 14, 18]].map(([x, h, z, c, i, d]) => { const l = new THREE.PointLight(c, i, d); l.position.set(x, H(x, z) + h, z); l.userData.i = i; scene.add(l); return l; });   // 大白天，只開 1 盞
 
@@ -739,7 +743,7 @@ const MON_TYPES = {
 const MON_SPAWNS = [
   ['椰殼猴', -16, 80, 26], ['椰殼猴', 18, 78, 26], ['椰殼猴', -22, 42, 27], ['椰殼猴', 24, 40, 27],   // 椰林
   ['泡泡海馬', -34, 58, 26], ['泡泡海馬', -76, 34, 27], ['泡泡海馬', -88, 58, 27],                  // 藍潟湖邊
-  ['寄居星蟹', 82, 62, 26], ['寄居星蟹', 30, 14, 27], ['寄居星蟹', -26, -24, 28],                  // 漁村外、廣場、沙灘
+  ['寄居星蟹', 84, 40, 26], ['寄居星蟹', 30, 14, 27], ['寄居星蟹', -26, -24, 28],                  // 漁村外、廣場、沙灘
   ['鼓氣河豚', -34, 16, 27], ['鼓氣河豚', 20, -34, 28], ['鼓氣河豚', 56, -30, 29],                 // 往望海崖、沙灘
   ['旋星海星', 6, -26, 28], ['旋星海星', -48, -26, 28], ['旋星海星', 32, -36, 29],                 // 星砂灘
   ['企鵝船長', 62, -12, 29], ['企鵝船長', 90, -10, 29], ['企鵝船長', 88, -30, 30],                 // 沉船灣
@@ -1002,6 +1006,7 @@ function doAct() {
     toast(`${C.kind === 'hidden' ? '🌟 隱藏寶箱！' : ''}獲得 ${C.reward.text}`); hud(); return; }
   if (n.kind === 'frag') { if (HERO.frag) return; HERO.frag = 1; FRAG.visible = false; FRAG.userData.light.intensity = 0; saveValley(); hud(); flash(`✨ 獲得星紋碎片！（${fragTotal()}/7）`, '#9af4ff'); return; }
   if (n.kind === 'gate') { saveValley(); import('../資料/過場.js').then(m => m.go('../雷光高原/?from=shore', 'thunder')).catch(() => location.href = '../雷光高原/?from=shore'); return; }
+  if (n.kind === 'gate6') { saveValley(); import('../資料/過場.js').then(m => m.go('../潮汐港/?from=shore', 'harbor')).catch(() => location.href = '../潮汐港/?from=shore'); return; }
 }
 function toast(t) { t = String(t); toastEl.textContent = t; toastEl.style.fontSize = t.length > 26 ? '22px' : ''; toastEl.style.opacity = 1; clearTimeout(toast.h); toast.h = setTimeout(() => toastEl.style.opacity = 0, Math.min(8000, Math.max(1900, t.length * 110))); }
 function flash(t, c) { toastEl.style.color = c; toast(t); setTimeout(() => toastEl.style.color = '', 2000); }
@@ -1017,7 +1022,7 @@ function interactables() {
   SIGNS.forEach(o => L.push({ kind: 'sign', o, x: o.x, z: o.z, txt: '📜 看看' }));
   CHESTS.forEach(o => { if (!o.open) L.push({ kind: 'chest', o, x: o.x, z: o.z, txt: o.locked ? '🔒 寶箱' : '📦 打開' }); });
   if (FRAG.visible) L.push({ kind: 'frag', x: FRAG.position.x, z: FRAG.position.z, txt: '✨ 拿取' });
-  L.push({ kind: 'gate', x: 0, z: 103, txt: '⚡ 往雷光高原', r: 4.5 });
+  L.push({ kind: 'gate', x: 0, z: 103, txt: '⚡ 往雷光高原', r: 4.5 }); L.push({ kind: 'gate6', x: EGATE.x, z: EGATE.z, txt: '⚓ 往潮汐港', r: 4.8 });
   EXTRA.forEach(o => { if (o.ok()) L.push({ kind: 'extra', o, x: o.x, z: o.z, txt: o.txt, r: o.r }); });
   return L;
 }
@@ -1476,7 +1481,7 @@ function tick() {
   renderer.render(scene, camera);
   requestAnimationFrame(tick);
 }
-P.y = ground(P.x, P.z); camYaw = 0; camera.position.set(P.x, 8, P.z + 11); hud();
+P.y = ground(P.x, P.z); camYaw = 0; camera.position.set(P.x, 8, P.z + 11); if (/from=harbor/.test(location.search)) { P.x = 95; P.z = EGATE.z; P.y = ground(P.x, P.z); P.yaw = -Math.PI / 2; camYaw = Math.PI / 2; camera.position.set(P.x + 11, P.y + 5, P.z); } hud();
 tick();
 window.__HA = () => heroAnim && { cur: heroAnim.cur, busy: heroAnim.busy, slash: !!heroAnim.act.slash, t: heroAnim.act.slash?.time, dur: heroAnim.act.slash?.getClip().duration, run: heroAnim.act.slash?.isRunning(), en: heroAnim.act.slash?.enabled, w: heroAnim.act.slash?.getEffectiveWeight() }; window.__near = () => findNear()?.txt; window.__TRUNKS = TRUNKS; window.__blk = blockedAt; window.__steep = steepUp; window.__ITEMS = interactables; window.__act = doAct; window.__R = renderer; window.__S = scene; window.__C = camera; window.__P = P; window.__MONS = MONS; window.__Q = Q; window.__H = H; window.__HERO = HERO; window.__battle = () => battle; window.__end = endBattle; window.__CHESTS = CHESTS; window.__MILLS = MILLS; window.__ground = ground; window.__BOSS = BOSS; window.__saveValley = saveValley;
 
