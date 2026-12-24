@@ -621,7 +621,7 @@ async function run({ type, lv, lv0, boss = false, first = false, why = '', rewar
     const kind = boss ? nextKind() : null; if (boss) B.atkN++;
     if (kind) { const mv = document.createElement('div'); mv.className = 'bt-move'; mv.textContent = { pounce: '🦁 烈焰飛撲！', roar: '📢 咆哮衝擊波！', meteor: '☄️ 星焰流星雨！' }[kind]; document.body.appendChild(mv); setTimeout(() => mv.remove(), 1600); }
     if (kind && !counter && LION_KIND_VID[kind]) await playVideo(...LION_KIND_VID[kind], true);   // 全畫面招式影片（答錯時的正式出招才播；答對後的小反擊不播，免得每題都卡 6 秒）
-    const atk = boss ? (fn => STAGE.bossAttack(kind, fn)) : (fn => STAGE.monAttack(fn));
+    const atk = boss ? (fn => STAGE.bossAttack(kind, fn)) : (fn => STAGE.monAttack(fn, nm => { const mv = document.createElement('div'); mv.className = 'bt-move'; mv.textContent = nm + '！'; document.body.appendChild(mv); setTimeout(() => mv.remove(), 1300); }));   // v324：魔物招式名稱
     if (B.st.h.shield) { delete B.st.h.shield; await atk(() => { pop('hero', '🛡️ 守護擋下！', '#7cc8ff'); STAGE.aura?.('hero', 0x7cc8ff); drawBars(); }); delete B.st.m.freeze; await wait(350); return; }   // 守護：整下擋掉
     if (Math.random() < MD.dodge) { await atk(() => { pop('hero', '🌀 閃避！', '#7ce8ff'); }); await wait(350); return; }   // 閃避能力
     await atk(() => { SFX.hit(); H.hp = Math.max(0, H.hp - dmg); pop('hero', '-' + dmg + (blocked > 0 ? `（🛡 擋下 ${blocked}）` : ''), '#ff6a6a'); drawBars(); hurtFlash(dmg / maxHp()); });
