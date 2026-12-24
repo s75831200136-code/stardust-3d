@@ -39,11 +39,14 @@ const CSS = `
 #sgPanel .d.here{border-color:#7cff9a88}#sgPanel .d.here .tg{background:#7cff9a;color:#0a3a14}
 #sgPanel .d.lock{opacity:.6;filter:grayscale(1)}#sgPanel .d.lock .tg{background:#666;color:#eee}
 #sgPanel .d[disabled]{cursor:default}
+#sgPanel .fp{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 4px 0;padding:8px 10px;border-radius:12px;background:#ffffff0d;font-size:15px;cursor:pointer}
+#sgPanel .fp input{width:22px;height:22px;accent-color:#c9a227}
+#sgPanel .fp small{width:100%;font-size:12.5px;color:#cfd8f0;padding-left:30px}
 #sgPanel .x{display:block;margin:10px auto 0;padding:8px 22px;border-radius:14px;border:2px solid #c9a227;background:transparent;color:#ffe27a;font:bold 16px inherit;cursor:pointer}
 `;
 
 export function mount(here) {
-  import('./效能顯示.js').then(m => m.start()).catch(() => {});   // v287：網址加 ?fps=1 顯示每秒畫面數與繪製次數
+  import('./效能顯示.js').then(m => m.start()).catch(() => {});   // v287：網址加 ?fps=1，或 v297 星門面板開關打開 → 顯示每秒畫面數與繪製次數
   if (document.getElementById('sgBtn')) return;
   const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
   const btn = document.createElement('button'); btn.id = 'sgBtn'; btn.innerHTML = '<i>🌀</i> 星門傳送'; btn.title = '星門傳送：一鍵回星落鎮或到別張地圖';
@@ -56,7 +59,7 @@ export function mount(here) {
     panel.innerHTML = `<div class="box"><h3>🌀 星門傳送</h3><div class="tip">星門會先幫你存好進度，再把你送到那裡的入口</div>${DEST.map(d => {
       const isHere = d.id === here, ok = d.ok();
       const cls = isHere ? 'here' : ok ? '' : 'lock', tag = isHere ? '📍 你在這裡' : ok ? '傳送 ▶' : '🔒 未解鎖';
-      return `<button class="d ${cls}" data-id="${d.id}" ${isHere || !ok ? 'disabled' : ''}><span class="ic">${ok || isHere ? d.icon : '🔒'}</span><span><b>${d.name}</b><small>${!ok && !isHere ? d.need : d.sub}</small></span><span class="tg">${tag}</span></button>`; }).join('')}<button class="x">取消（Esc）</button></div>`;
+      return `<button class="d ${cls}" data-id="${d.id}" ${isHere || !ok ? 'disabled' : ''}><span class="ic">${ok || isHere ? d.icon : '🔒'}</span><span><b>${d.name}</b><small>${!ok && !isHere ? d.need : d.sub}</small></span><span class="tg">${tag}</span></button>`; }).join('')}<label class="fp"><input type="checkbox" id="sgFps" ${localStorage.getItem('stardust_showFps') === '1' || /[?&]fps=1/.test(location.search) ? 'checked' : ''}> 📊 顯示效能數字<small>（左下角，看 iPad 順不順；四個場景都會記得）</small></label><button class="x">取消（Esc）</button></div>`;
     panel.style.display = 'flex';
   };
   const jump = id => {
@@ -67,6 +70,7 @@ export function mount(here) {
     go(url, id);
   };
   btn.addEventListener('click', e => { e.stopPropagation(); open(); });
+  panel.addEventListener('change', e => { if (e.target.id === 'sgFps') import('./效能顯示.js').then(m => m.setOn(e.target.checked)).catch(() => {}); });   // v297：效能數字開關
   panel.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) { if (e.target === panel) close(); return; }
     if (b.classList.contains('x')) return close();
