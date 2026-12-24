@@ -4,7 +4,8 @@
 // - 傷害規則不變：每招只算一次
 import { key, fade, chest, small } from './魔物招式表.js';
 
-export function makeBoss({ sprite, ground, burst, strike }) {
+// 首領共用的演出工具（最終形態 首領最終形態.js 也用這一份）
+export function kit({ sprite, ground, burst, strike }) {
   const sp = (C, n, ...a) => sprite(C, key(n), ...a), gr = (C, n, ...a) => ground(C, key(n), ...a), bu = (C, n, ...a) => burst(C, key(n), ...a), I = l => l.map(key), body = C => C.mon.userData.body || C.mon;
   // 背後的大圖騰＋鏡頭拉遠＋光聚過來
   const power = (C, img, col, ms = 700, s = 6.4, spin = 3) => {
@@ -19,6 +20,11 @@ export function makeBoss({ sprite, ground, burst, strike }) {
   const tornado = (C, img, col, x0) => { const { V, HX } = C, at = new V(x0, 1.7, 0.8), X = HX + 0.1 - x0; C.fl.charge(at, col, 28, 0.85, 4.2); return sp(C, img, at, 2, 1.28, (k, m) => { const q = Math.min(1, k / 0.62), h = 2.5 + 2.7 * q; m.position.set(x0 + X * q, h * 0.47, 0.4); at.x = m.position.x; m.scale.set(h * (0.9 + 0.1 * Math.sin(k * 60)), h, 1); m.material.opacity = 0.9 * fade(k, 0.72); }); };
   const discs = async (C, img, col, x0, ys) => { const X = C.HX + 0.1 - x0; for (let i = 0; i < 3; i++) { sp(C, img, new C.V(x0, ys[i], 0.7), 1, 0.65, (k, m) => { m.position.set(x0 + X * k, ys[i] + Math.sin(k * Math.PI) * 0.5, 0.7); m.scale.setScalar(1.2 + k); m.material.rotation = k * 22; }).then(() => { if (i < 2) small(C, chest(C), col); }); await C.wait(135); } };
 
+  return { sp, gr, bu, I, body, power, roll, mark, rise, boom, claws, tornado, discs, fade, chest, small, strike };
+}
+
+export function makeBoss(tools) {
+  const { sp, bu, I, body, power, roll, mark, rise, boom, claws, tornado, discs, strike } = kit(tools);
   return {
     古樹守衛: [
       { key: 'root', name: '根鬚纏繞', imgs: I(['落葉環#7aff6a', '震波#7aff6a', '法陣#8aff6a']), async run(C) {   // 樹根一路竄過去纏住勇者 → 把力量吸回樹心

@@ -292,7 +292,7 @@ const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
 const texL = new THREE.TextureLoader();
 const FX = [];          // 特效粒子／飛行物 { o, v, life, max, upd }
 let hero = null, heroAnim = null, mon = null, shake = 0, camPush = 0, camX = 0, camAim = 0, camHold = 0, camHoldT = 0;   // camHold：勝利特寫時鏡頭慢慢推近勇者
-let NORMAL = null, BOSSSET = null, bgNormal = null, isBoss = false, camOv = null, bossAura = null, phaseN = 1;
+let NORMAL = null, BOSSSET = null, bgNormal = null, isBoss = false, camOv = null, bossAura = null, phaseN = 1, evoName = null, evoJob = null;
 let MXc = MX;   // 這一場魔物的站位（首領比較大，站遠一點）
 
 function glowTex(c1, c2) {
@@ -770,7 +770,7 @@ let introSkip = null;   // 首領出場：點畫面跳過
 const STAGE = {
   async open(type, opt = {}) {
     if (!R) init(); R.setPixelRatio(Math.min(window.__AQ?.pr ?? 1.25, 1.25)); size(); FX.forEach(f => f.o?.parent?.remove(f.o)); FX.length = 0; camX = camAim = 0; camHold = camHoldT = 0;   // 跟草原的自動畫質同步
-    isBoss = !!opt.boss; phaseN = 1; camOv = null; shake = 0; zoom = zoomAim = 0; clearTimeout(slowT); slow = 1; FXL.reset(isBoss); FXH.reset(); WTR.reset(); MSK.preload(type, THREE, R);
+    isBoss = !!opt.boss; phaseN = 1; evoName = null; evoJob = null; camOv = null; shake = 0; zoom = zoomAim = 0; clearTimeout(slowT); slow = 1; FXL.reset(isBoss); FXH.reset(); WTR.reset(); MSK.preload(type, THREE, R);
     if (isBoss) BOSSSET ||= bossArena();
     NORMAL.visible = !isBoss; if (BOSSSET) BOSSSET.visible = isBoss;
     scene.background = isBoss ? BOSSSET.userData.bg : bgNormal; scene.fog.color.set(isBoss ? 0x1a0c18 : 0x27525b); scene.fog.near = isBoss ? 18 : 20;
@@ -925,7 +925,16 @@ const STAGE = {
     await wait(500); camOv = null; mon.userData.busy = false;
   },
   // ── 首領招式：roar 咆哮衝擊波／pounce 飛撲／meteor 星焰流星 ──
-  async bossAttack(kind, onHit) { await MSK.play('星焰獅王', mskCtx(onHit), kind); },   // v324：招式在 資料/首領招式表.js
+  // ── 最終形態（v332）：先在背景載模型；變身影片播完就換上新模型，再放一次進化演出 ──
+  evolveLoad(F) { MON[F.name] ||= F; evoJob ||= makeMon(F.name).catch(e => { console.warn('最終形態載入失敗，沿用原本的模型', e); return null; }); },
+  async evolve(F) {
+    this.evolveLoad(F); const m = await evoJob; evoJob = null; if (!running) return; evoName = F.name; MSK.preload(F.name, THREE, R);
+    if (m) { const o = mon; m.position.set(o.position.x, 0, 0); m.userData.home = o.userData.home; m.userData.busy = true; scene.remove(o); scene.add(m); mon = m; }
+    screenFlash('rgba(255,250,225,.25)', 600);
+    const card = document.createElement('div'); card.className = 'boss-card'; card.innerHTML = `<small>進化了！</small><b>${F.name}</b><span>${F.sub}</span>`; document.body.appendChild(card);
+    const M = mon.userData.mats; mon.userData.mats = []; const p = this.phase(3); mon.userData.mats = M; await p; card.classList.add('out'); setTimeout(() => card.remove(), 600);
+  },
+  async bossAttack(kind, onHit) { await MSK.play(evoName || '星焰獅王', mskCtx(onHit), kind); },   // v324：招式在 資料/首領招式表.js
   aura(who, col) { const o = who === 'hero' ? hero : mon; if (!o) return; spark(center(o, 1.1), col, 16, 2.6, 0.45, 0.8); flashRing(center(o, 0.15), col, 0.7); },   // 戰鬥狀態：中招／生效時身上冒光
   burn() { if (!mon) return; const p = center(mon, 0.6); for (let k = 0; k < 4; k++) setTimeout(() => spark(p.clone().add(new THREE.Vector3((Math.random() - 0.5), 0, 0)), 0x4aa8ff, 8, 2.5, 0.6, 0.7), k * 120); },
   // 魔物攻擊：近身撲擊或放飛彈

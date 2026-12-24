@@ -3,7 +3,7 @@
 // - iPad 優先：每招同時最多 4 張特效圖（每張 1 次繪製），圖 512、只在遇到那隻魔物時載入
 // - 傷害規則不變：每招只呼叫一次 C.onHit()
 import { make } from './魔物招式表.js';   // v324 其他 5 張地圖的魔物
-import { makeBoss } from './首領招式表.js';   // v324 其他 5 張地圖的首領
+import { makeBoss } from './首領招式表.js'; import { makeFinal } from './首領最終形態.js';   // v324 其他 5 張地圖的首領
 const DIR = new URL('../模型/魔物技能/', import.meta.url).href;
 const IMG = {
   古像守衛: ['古像守衛_星紋震波', '古像守衛_石拳爆'],
@@ -197,7 +197,7 @@ const SK = {
       await wait(280); C.flashRing(to, 0xffffff, 3.4); C.spark(to, 0x9ae8ff, 24, 9, 0.7, 0.6); strike(C, 2.1, 1.6); await wait(600);
     } }],
 };
-for (const [n, l] of Object.entries({ ...make({ sprite, ground, burst, strike }), ...makeBoss({ sprite, ground, burst, strike }) })) { SK[n] = l; IMG[n] = [...new Set(l.flatMap(q => q.imgs))]; }   // v324
+for (const [n, l] of Object.entries({ ...make({ sprite, ground, burst, strike }), ...makeBoss({ sprite, ground, burst, strike }), ...makeFinal({ sprite, ground, burst, strike }) })) { SK[n] = l; IMG[n] = [...new Set(l.flatMap(q => q.imgs))]; }   // v324
 const METEOR = 0;   // 流星圖的轉向（圖本身的飛行方向和「右上→左下」的差角）
 // 輪流出招；回傳 false＝這隻沒有專屬招式
 export async function play(name, C, key) {   // key＝指定哪一招（首領用）

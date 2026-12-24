@@ -8,6 +8,7 @@ import STAGE from './戰鬥舞台3D.js';
 import { skillsOf, showName } from '../資料/勇者必殺.js';
 import { workOut, WS_CSS } from '../資料/直式步驟.js';   // 答錯時：直式一步一步算
 import { ST, MON_AIL, BOSS_AIL, AIL_RATE, WEAK, STRONG, STRONG_MUL } from '../資料/戰鬥狀態.js';   // 10 種戰鬥狀態
+import { install as installFinal } from '../資料/首領最終形態.js';   // v332 首領最終形態
 import { wornArmor } from '../資料/防具資料.js';
 import { battleMods, curHero } from '../資料/勇者能力.js';
 import { itemIcon } from '../資料/道具圖示.js';   // 道具圖示（藥水選單用）
@@ -448,6 +449,7 @@ async function drawQuestions(type, n, lv = 1, boss = false, lv0 = lv) {
 }
 
 const KIND_TXT = { root: '🌿 根鬚纏繞（打中會吸回生命）', leaf: '🍂 落葉迷蹤', smash: '🪵 巨木重擊' };   // 首領下一招預告
+const FN = installFinal(BOSS_NAME, { TXT: KIND_TXT, VID: LION_KIND_VID, NAME: null, AIL: BOSS_AIL });   // 有做最終形態的首領才有
 // 遭遇轉場（一般魔物；首領有自己的登場）：蓋住載入時間，至少播 0.9 秒才裂開
 function koStamp(txt) { const el = document.createElement('div'); el.className = 'bt-ko'; el.innerHTML = `<b>${txt}</b>`; document.body.appendChild(el); setTimeout(() => el.remove(), 1600); }
 function encounter(type, lv) {
@@ -497,6 +499,7 @@ async function run({ type, lv, lv0, boss = false, first = false, why = '', rewar
     pop('hero', `${p.icon} +${Math.round(H.hp - before)}`, '#7cff9a'); SFX.ok(); drawBars(); PANEL.querySelectorAll('[data-pot]').forEach(x => x.remove()); };
   PANEL.addEventListener('click', onPot);
   const PHASE_NAME = ['', '第一階段', '第二階段・秋風', '最終階段・千年神木甦醒'];
+  if (boss && FN) PHASE_NAME[3] = '最終形態';
   window.__BB = B;   // 除錯用
   const name = boss ? BOSS_NAME : type;
   const wrongPct = boss ? 0.19 : 0.09;
@@ -513,7 +516,7 @@ async function run({ type, lv, lv0, boss = false, first = false, why = '', rewar
         <span>💥 爆擊率 <b>${pc(MD.crit)}</b></span><span>🌀 閃避率 <b>${pc(MD.dodge)}</b></span>
         <span>📈 連擊加成 <b>+${pc(MD.comboCap)}</b></span><span>✨ 每題能量 <b>+${Math.round(MD.energy)}</b></span></div>` : ''}</div>
       ${boss ? '' : `<div class="bt-bar bt-mon"><div class="bh-top"><b>${name}</b><span class="bh-lv">Lv${lv}</span><span class="bh-hp">❤️ ${Math.max(0, Math.ceil(B.hp))}/${B.max}</span></div><div class="bt-hp"><i style="width:${Math.max(0, B.hp) / B.max * 100}%"></i></div></div>`}`;
-    if (boss) bars.insertAdjacentHTML('beforeend', `<div class="bt-boss ${B.phase === 3 ? 'rage' : ''}"><b>👑 首領・${name}</b> <span style="font-size:15px">Lv${lv}</span><span class="ph">${PHASE_NAME[B.phase]}</span>
+    if (boss) bars.insertAdjacentHTML('beforeend', `<div class="bt-boss ${B.phase === 3 ? 'rage' : ''}"><b>👑 首領・${B.evo ? FN.name : name}</b> <span style="font-size:15px">Lv${lv}</span><span class="ph">${PHASE_NAME[B.phase]}</span>
       <div class="bar"><i style="width:${Math.max(0, B.hp) / B.max * 100}%"></i><u style="left:33.3%"></u><u style="left:66.6%"></u></div>
       <div class="sub">❤️ <b>${Math.max(0, Math.ceil(B.hp))} / ${B.max}</b><em>${(() => { const nx = B.phase === 1 ? B.max * 2 / 3 : B.phase === 2 ? B.max / 3 : 0, left = Math.ceil(B.hp - nx); return B.phase === 3 ? '🔥 最後一口氣！加油！' : left <= 0 ? '⚠ 首領要變身了！' : `再打 ${left} 點 → ${B.phase === 1 ? '第二階段' : '最終階段'}`; })()}</em></div></div>`);
     stRender(); animBars(bars, H.hp / maxHp(), !bars.__animed); bars.__animed = true;
@@ -521,7 +524,7 @@ async function run({ type, lv, lv0, boss = false, first = false, why = '', rewar
   bars.__animed = false; drawBars();   // 每場新戰鬥：血條從滿的開始，不接上一場
 
   // ── 首領下一招預告（顯示在首領血條下，讓小朋友知道答錯會怎樣） ──
-  function nextKind() { return [['leaf', 'root'], ['root', 'smash'], ['smash', 'leaf', 'root']][B.phase - 1][(B.atkN || 0) % (B.phase === 3 ? 3 : 2)]; }
+  function nextKind() { if (B.evo) return FN.order[(B.atkN || 0) % FN.order.length]; return [['leaf', 'root'], ['root', 'smash'], ['smash', 'leaf', 'root']][B.phase - 1][(B.atkN || 0) % (B.phase === 3 ? 3 : 2)]; }
   function danger() {   // 勇者血量低：畫面四周紅色危機框＋心跳
     const lo = H.hp > 0 && H.hp / maxHp() <= 0.3; BTL.classList.toggle('danger', lo);
   }
@@ -717,10 +720,19 @@ async function run({ type, lv, lv0, boss = false, first = false, why = '', rewar
   }
 
   // 首領：血量掉到 2/3、1/3 時進入下一階段（播舊版 Kling 技能影片＋3D 變身演出）
+  // 最終形態：播變身影片 → 換上新模型 → 清掉首領身上的狀態、送勇者一次守護（血量不回滿）
+  async function evolve() {
+    B.phase = 3; B.st.m = {}; B.burn = 0; B.charge = false; PANEL.innerHTML = `<div class="bt-q" style="text-align:center;color:#ffe27a">✨ ${name} 發出耀眼的光芒……</div>`;
+    STAGE.evolveLoad(FN); await playVideo(FN.evo, '', true, 8000); B.evo = true; B.atkN = 0; drawBars();
+    PANEL.innerHTML = `<div class="bt-q" style="text-align:center;color:#ffe27a">✨ ${name} 進化成 ${FN.name} 了！</div>`; await STAGE.evolve(FN);
+    addSt('h', 'shield', 3); drawBars(); pop('hero', '🛡️ 星光守護：擋下一次攻擊！', '#7cc8ff'); await wait(700);
+  }
   async function checkPhase() {
     if (!boss || B.hp <= 0) return;
     const want = B.hp <= B.max / 3 ? 3 : B.hp <= B.max * 2 / 3 ? 2 : 1;
     while (B.phase < want) {
+      if (FN && B.phase === 1) STAGE.evolveLoad(FN);   // 先在背景載入最終形態的模型
+      if (FN && B.phase === 2) { await evolve(); continue; }
       B.phase++; drawBars(); PANEL.innerHTML = `<div class="bt-q" style="text-align:center;color:#ffb06a">⚠ ${name} 進入${PHASE_NAME[B.phase]}！</div>`;
       await playVideo(B.phase === 2 ? BOSS_VID.leaf : BOSS_VID.smash, B.phase === 2 ? '古樹守衛・秋風捲起！' : '千年神木・甦醒！', true);
       await STAGE.phase(B.phase); pop('mon', B.phase === 2 ? '🍂 攻擊力上升！' : '🌳 千年神木甦醒！', '#ffd27a'); await wait(400);
