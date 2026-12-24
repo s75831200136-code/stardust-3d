@@ -1481,7 +1481,7 @@ const BUILDINGS = [
 ];
 const NOHIT = { x0: 1e9, x1: 1e9, z0: 1e9, z1: 1e9, y0: 0 };
 const fileCache = {};
-function loadGLB(f) { return fileCache[f] ||= new Promise((ok, no) => loader.load(`../模型/星落鎮/${MODEL_DIR}/${encodeURIComponent(f)}.glb`, ok, undefined, no)); }
+function loadGLB(f) { const F = { 灌木: '灌木_v296' }[f] || f; /* v296 灌木減面版（新檔名，iPad 不會拿到舊存檔） */ return fileCache[f] ||= new Promise((ok, no) => loader.load(`../模型/星落鎮/${MODEL_DIR}/${encodeURIComponent(F)}.glb`, ok, undefined, no)); }
 BUILDINGS.forEach(B => loadGLB(B.f).then(gl => {
   const m = gl.scene.clone(true);
   m.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; if (B.tint) { o.material = o.material.clone(); o.material.color.setHex(B.tint); } } });
