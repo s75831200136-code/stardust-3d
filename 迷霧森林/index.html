@@ -1845,7 +1845,7 @@ tick();
 window.__near = () => findNear()?.txt; window.__TRUNKS = TRUNKS; window.__TREES = PROPS.大樹; window.__move = move; window.__ITEMS = interactables; window.__blk = blockedAt; window.__act = doAct; window.__R = renderer; window.__S = scene; window.__C = camera; window.__P = P; window.__MONS = MONS; window.__Q = Q; window.__H = H; window.__HERO = HERO; window.__battle = () => battle; window.__end = endBattle; window.__CHESTS = CHESTS;
 
 // 冒險手冊（魔物圖鑑＋任務日誌）：按鈕放在左上金幣列下面，按 B 也能打開
-import('../資料/冒險手冊.js').then(m => { m.mountButton(() => document.getElementById('gold')); m.mountTracker(() => ({ fq: window.__FQ?.FQ, q: window.__Q })); }).catch(() => {});   // ＋任務追蹤小卡（含星落鎮交代的森林任務）
+setTimeout(() => import('../資料/生活小知識.js').then(m => m.mount({ k: 'rings', x: 59, z: -54, THREE, scene, loader, EXTRA, H, free: freeSpot, others: interactables, solid: solidCirc, label, where: () => P, pause: v => { paused = v; }, pay: g => { HERO.gold += g; hud(); } })).catch(e => console.warn('生活小知識', e)), 1500); import('../資料/冒險手冊.js').then(m => { m.mountButton(() => document.getElementById('gold')); m.mountTracker(() => ({ fq: window.__FQ?.FQ, q: window.__Q })); }).catch(() => {});   // ＋任務追蹤小卡（含星落鎮交代的森林任務）
 
 // 地圖切換過場：從星落鎮走過來的話，黑幕淡出＋地名；5 秒後先偷偷載入星落鎮
 import('../資料/過場.js').then(m => { m.arrive('forest'); setTimeout(() => m.prefetch('../星落鎮格局/?from=west'), 5000); }).catch(() => {});

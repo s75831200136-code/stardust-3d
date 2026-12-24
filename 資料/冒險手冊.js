@@ -4,6 +4,7 @@
 import { DROP_TABLE, BOSS_DROPS, TIER_RATE, STARSAND_RATE } from './材料掉落.js';
 import { RECIPES, MATERIAL_FAMILIES } from './合成配方.js';
 import { getGold as bagGold } from './背包.js';
+import { TIPS, tipDone } from './生活小知識資料.js';
 
 const DK = 'stardust3d-dex-v1';
 const rd = k => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch { return {}; } };
@@ -188,6 +189,7 @@ const CSS = `
 #book .q .n{flex:1;min-width:0}#book .q .n b{font-size:16px}#book .q .n small{display:block;font-size:13.5px;color:#7a5a30}
 #book .tag{flex:none;font-size:13.5px;font-weight:bold;padding:4px 10px;border-radius:10px}
 #book .t-done{background:#5ad48a;color:#0a3a1a}#book .t-on{background:#ffd25a;color:#4a2a00}#book .t-ready{background:#ff9a4a;color:#3a1400}#book .t-none{background:#d8d0c0;color:#5a4a30}#book .t-lock{background:#bbb;color:#555}
+#book .tip{align-items:flex-start}#book .tip p{margin:5px 0;font-size:15.5px;line-height:1.55}#book .hd{flex-wrap:wrap;gap:6px 8px}#book .hd b{flex:1 0 calc(100% - 70px)}#book .x{order:1}#book .tab,#book .gd{order:2;flex:1 0 auto;padding:7px 8px;white-space:nowrap}
 @media (max-width:720px){#book .grid{grid-template-columns:repeat(2,1fr)}}
 @media (max-width:520px){#book .hd{flex-wrap:wrap}#book .hd b{flex:1 0 calc(100% - 70px)}#book .x{order:1}#book .tab,#book .gd{order:2;flex:1;padding:7px 4px;font-size:15px;white-space:nowrap}}
 @media (max-height:520px){#book .box{height:96vh}#book .hd{padding:5px 10px}#book .hd b{font-size:17px}#book .tab,#book .x{font-size:14px;padding:5px 10px}#book .bd{padding:6px 10px}#book .grid{grid-template-columns:repeat(4,1fr);gap:6px}#book .pic{height:66px}#book .pic.ico{font-size:46px;line-height:66px}#book .det .pic.ico{font-size:90px;line-height:120px}#book .card{padding:4px}#book .card b{font-size:13.5px}#book .det .pic{height:120px}#book .det p{font-size:14px;margin:3px 0}#book .q{padding:5px 10px;margin:4px 0}}
@@ -427,6 +429,10 @@ function draw(detail) {
     body = matGuide();
   } else if (tab === 'evo') {
     body = evoGuide();
+  } else if (tab === 'tip') {   // 💡 生活小知識（v339）：做過的可以翻回來看重點
+    const n = TIPS.filter(x => tipDone(x.k)).length;
+    body = `<div class="sum">💡 學會了 <b>${n} / ${TIPS.length}</b> 個生活小知識・都是「大約」的方法，在真實生活裡也用得到</div>` + TIPS.map(x => { const ok = tipDone(x.k);
+      return `<div class="q tip"><div class="n"><b>${ok ? `${x.ic} ${x.n}` : `❔ ${x.n}`}</b><small>📍 ${x.place}${ok ? '' : `・提示：${x.hint}`}</small>${ok ? `<p>📏 ${x.rule}</p><p>🏡 ${x.use}</p><p>⚠️ ${x.care}</p>` : ''}</div><span class="tag ${ok ? 't-done' : 't-none'}">${ok ? '✔ 學會了' : '還沒玩過'}</span></div>`; }).join('');
   } else if (tab === 'find') {
     const f = rdFinds();
     let fishN = 0; try { fishN = (JSON.parse(localStorage.getItem('stardust3d-fish')) || []).length; } catch {}
@@ -445,7 +451,7 @@ function draw(detail) {
     body = `<div class="sum">完成 <b>${done} / ${R.length}</b> 個任務</div>${R.slice().sort((a, b) => order[a.s] - order[b.s]).map(r => { const [c, t] = tg[r.s] || tg.none;
       return `<div class="q"><div class="n"><b>${r.s === 'lock' ? '？？？' : r.name}</b><small>${r.s === 'lock' ? '完成前一段任務後出現' : `${r.who}・${r.what}`}</small></div><span class="tag ${c}">${t}</span></div>`; }).join('')}`;
   }
-  el.innerHTML = `<div class="box"><div class="hd"><b>📖 冒險手冊</b><button class="tab ${tab === 'dex' ? 'on' : ''}" data-t="dex">🐾 魔物圖鑑</button><button class="tab ${tab === 'quest' ? 'on' : ''}" data-t="quest">📜 任務日誌</button><button class="tab ${tab === 'find' ? 'on' : ''}" data-t="find">✨ 小發現</button><button class="tab ${tab === 'evo' ? 'on' : ''}" data-t="evo">⭐ 進化</button><button class="tab ${tab === 'mat' ? 'on' : ''}" data-t="mat">🎒 材料</button><button class="gd">📕 攻略書</button><button class="x">✕</button></div><div class="bd">${body}</div></div>`;
+  el.innerHTML = `<div class="box"><div class="hd"><b>📖 冒險手冊</b><button class="tab ${tab === 'dex' ? 'on' : ''}" data-t="dex">🐾 魔物圖鑑</button><button class="tab ${tab === 'quest' ? 'on' : ''}" data-t="quest">📜 任務日誌</button><button class="tab ${tab === 'find' ? 'on' : ''}" data-t="find">✨ 小發現</button><button class="tab ${tab === 'tip' ? 'on' : ''}" data-t="tip">💡 生活小知識</button><button class="tab ${tab === 'evo' ? 'on' : ''}" data-t="evo">⭐ 進化</button><button class="tab ${tab === 'mat' ? 'on' : ''}" data-t="mat">🎒 材料</button><button class="gd">📕 攻略書</button><button class="x">✕</button></div><div class="bd">${body}</div></div>`;
   el.querySelector('.x').onclick = closeBook;
   el.querySelector('.gd').onclick = openGuide;
   el.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { tab = b.dataset.t; draw(); });
