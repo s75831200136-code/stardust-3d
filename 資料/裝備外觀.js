@@ -4,7 +4,9 @@
 import * as THREE from 'three';
 import { wornGear } from './合成裝備.js';
 // 有模型的裝備：len＝劍長（勇者高 2.6）；鎧甲：arm 袖洞高、half 半肩寬、hip 臀部高（模型座標，正面 +X）；size＝墜子高
-const MODEL = {
+// v388：外觀等 yi 決定，先不顯示（數值照常有效）；網址加 ?gear3d 可以看試做的樣子
+const SHOW = /[?&]gear3d\b/.test(globalThis.location?.search || '');
+const MODEL = !SHOW ? {} : {
   星砂鍛造劍: { len: 1.35 },
   遺跡星紋甲: { arm: 0.79, half: 0.225, hip: 0.27 },
   星塵星神墜: { size: 0.3 },
