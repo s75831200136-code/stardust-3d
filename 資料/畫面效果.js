@@ -68,6 +68,14 @@ function patchGround(mat, S, W, U) { const prev = mat.onBeforeCompile, g = S.gro
       diffuseColor *= c;`); sh.fragmentShader = s; };
   const k0 = mat.customProgramCacheKey?.bind(mat); mat.customProgramCacheKey = () => 'fxGround' + (k0 ? k0() : ''); mat.needsUpdate = true; }
 
+// 落星鎮的地面是好幾塊拼起來的：每塊都疊上冷暖色塊、顆粒、腳下陰影（grass：只有草地要換色）
+function patchWorld(mat, S, W, U, grass) { const prev = mat.onBeforeCompile, k0 = mat.customProgramCacheKey?.bind(mat), g = S.ground; if (mat.userData.fx) return; mat.userData.fx = 1;
+  mat.onBeforeCompile = (sh, r) => { prev.call(mat, sh, r); Object.assign(sh.uniforms, U); sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uNz, uAO;')
+    .replace('diffuseColor.rgb *= cloudSh(vWP.xz);', `diffuseColor.rgb *= cloudSh(vWP.xz); { vec2 w = vWP.xz; vec4 fz = texture2D(uNz, w / 5.3), fy = texture2D(uNz, w / 19.0 + 0.31), fx = texture2D(uNz, w / 67.0 + 0.13); float up = step(0.7, vWN.y);
+      ${grass ? `diffuseColor.rgb *= mix(vec3(1.0), mix(${v3(g.cool)}, ${v3(g.dry)}, smoothstep(0.3, 0.7, fx.r * 0.62 + fy.r * 0.38)), up);` : `diffuseColor.rgb *= mix(1.0, 0.86 + 0.28 * fy.r, up);`}
+      diffuseColor.rgb *= mix(1.0, 0.72 + 0.56 * fz.g, up * ${f(grass ? g.grain : g.grain * .5)}); diffuseColor.rgb *= 1.0 - up * texture2D(uAO, (w + ${f(W)}) / ${f(2 * W)}).r * ${f(g.ao)}; }`); };
+  mat.customProgramCacheKey = () => 'fxWorld' + (grass ? 'g' : '') + (k0 ? k0() : ''); mat.needsUpdate = true; }
+
 // 腳下的接觸陰影：把有碰撞的東西（樹幹、石頭、房子）畫成柔邊的深色圓，烤成一張圖
 function bakeAO(ctx, W, tex) { const n = 1024, c = tex.image, g = c.getContext('2d'), k = n / (2 * W); g.globalCompositeOperation = 'source-over'; g.fillStyle = '#000'; g.fillRect(0, 0, n, n); g.globalCompositeOperation = 'lighten';
   const blob = (x, z, r) => { const X = (x + W) * k, Y = (z + W) * k, R = Math.max(3, r * k); if (X < -R || Y < -R || X > n + R || Y > n + R) return; const q = g.createRadialGradient(X, Y, R * .25, X, Y, R); q.addColorStop(0, 'rgba(255,0,0,1)'); q.addColorStop(.45, 'rgba(255,0,0,.62)'); q.addColorStop(1, 'rgba(255,0,0,0)'); g.fillStyle = q; g.fillRect(X - R, Y - R, R * 2, R * 2); };
@@ -80,7 +88,7 @@ export function waterMat(S, W, level, H, U, o = {}) { const n = 256, d = new Uin
   const t = new THREE.DataTexture(d, n, n, THREE.RedFormat); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; const w = { ...S.water, ...o };
   return new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: true, uniforms: { ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), ...G, ...U, uD: { value: t }, uFl: w.flash || { value: 0 } },
     vertexShader: '#include <common>\n#include <fog_pars_vertex>\nvarying vec3 vW;\nvoid main(){ vec4 p = modelMatrix * vec4(position, 1.0); vW = p.xyz; vec4 mvPosition = viewMatrix * p; gl_Position = projectionMatrix * mvPosition;\n#include <fog_vertex>\n}',
-    fragmentShader: `#include <common>\n#include <fog_pars_fragment>\nvarying vec3 vW; uniform sampler2D uNz, uD; uniform float uT, uFl;
+    fragmentShader: `#include <common>\n#include <fog_pars_fragment>\nvarying vec3 vW; uniform sampler2D uNz, uD; uniform float uT, uFl, uDay;
 void main(){ vec2 w = vW.xz - vec2(${f(w.cx || 0)}, ${f(w.cz || 0)}); vec3 V = normalize(cameraPosition - vW); float dist = length(cameraPosition - vW);
   vec2 n1 = texture2D(uNz, w / 9.0 + vec2(uT * 0.021, uT * 0.013)).ba - 0.5, n2 = texture2D(uNz, w / 4.1 + vec2(-uT * 0.032, uT * 0.019)).ba - 0.5; vec2 nn = (n1 * 1.3 + n2) * ${f(w.wave)} * mix(1.0, 0.35, smoothstep(20.0, 110.0, dist));
   nn *= 0.45; vec3 N = normalize(vec3(nn.x, 1.0, nn.y));
@@ -91,7 +99,7 @@ void main(){ vec2 w = vW.xz - vec2(${f(w.cx || 0)}, ${f(w.cz || 0)}); vec3 V = n
   float fo = texture2D(uNz, w / 3.3 + vec2(uT * 0.03, -uT * 0.02)).g, band = sin(dep * 9.0 - uT * 1.1 + fo * 5.0) * 0.5 + 0.5, foam = (1.0 - smoothstep(0.02, 0.2, dep + (fo - 0.5) * 0.22)) * 0.85 + (1.0 - smoothstep(0.1, 0.75, dep)) * smoothstep(0.72, 0.95, band) * smoothstep(0.45, 0.65, fo) * 0.55;
   col = mix(col, ${v3(w.foam || [0.93, 0.97, 1])}, clamp(foam, 0.0, 1.0) * ${f(w.foamAmt ?? .9)});
   float a = clamp(mix(${f(w.a0 ?? .55)}, ${f(w.a1 ?? .94)}, k) + foam * 0.4 + fr * 0.3, 0.0, 1.0) * smoothstep(0.0, 0.05, dep + fo * 0.03);
-  gl_FragColor = vec4(col, a);
+  col *= mix(0.32, 1.0, uDay); gl_FragColor = vec4(col, a);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
   #include <fog_fragment>
@@ -142,28 +150,28 @@ function ridges(S) { const R = S.ridge, pos = [], col = [], idx = [], n = 160; c
 // ── 陽光光暈：朝太陽看的時候，畫面柔柔地亮起來（取代整個畫面再處理一次的光暈，便宜很多）──
 function sunGlow(S, dir) { const u = { uD: { value: new THREE.Vector3() }, uK: { value: 0 }, uAs: { value: 1 } }, m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, uniforms: u, vertexShader: 'varying vec2 v; void main(){ v = position.xy; gl_Position = vec4(position.xy, 0.0, 1.0); }',
     fragmentShader: `varying vec2 v; uniform vec3 uD; uniform float uK, uAs; void main(){ vec2 d = (v - uD.xy) * vec2(uAs, 1.0); float r = length(d); float g = exp(-r * 1.5) * 0.34 + exp(-r * 5.0) * 0.22; gl_FragColor = vec4(${v3(hex(S.glow.color))} * g * uK, 1.0); }` })); m.frustumCulled = false; m.renderOrder = 6; m.name = '效果・陽光光暈'; m.userData.keep = 1; const p = new THREE.Vector3(), fwd = new THREE.Vector3();
-  m.userData.tick = (P, cam) => { cam.getWorldDirection(fwd); const k = fwd.dot(dir); p.copy(cam.position).addScaledVector(dir, 200).project(cam); u.uD.value.set(Math.max(-1.6, Math.min(1.6, p.x)), Math.max(-1.4, Math.min(1.4, p.y)), 0); u.uAs.value = cam.aspect; u.uK.value = Math.max(0, Math.min(1, (k - .15) / .6)) * (S.glow.k ?? .5); m.visible = m.userData.on !== false && u.uK.value > .01; }; return m; }
+  m.userData.tick = (P, cam) => { cam.getWorldDirection(fwd); const k = fwd.dot(dir); p.copy(cam.position).addScaledVector(dir, 200).project(cam); u.uD.value.set(Math.max(-1.6, Math.min(1.6, p.x)), Math.max(-1.4, Math.min(1.4, p.y)), 0); u.uAs.value = cam.aspect; u.uK.value = (m.userData.day?.value ?? 1) * Math.max(0, Math.min(1, (k - .15) / .6)) * (S.glow.k ?? .5); m.visible = m.userData.on !== false && u.uK.value > .01; }; return m; }
 
 // 效果名稱：從最吃力（先關）到最便宜（最後關）
 const ORDER = ['陽光光暈', '近處草叢', '微粒', '精緻水面', '遠山'];
 export function mountFX(map, ctx) { const S = merge(BASE, PRESET[map] || {}), { scene, renderer, camera, sun, P } = ctx, W = ctx.W, mir = !!ctx.mirror; if (!FX_ON) { window.__FX = { on: false, names: () => '標準（沒有開）' }; return null; }
-  const t0 = performance.now(), U = { uNz: { value: noiseTex() }, uT: { value: 0 }, uAO: { value: null } }, dir = new THREE.Vector3(...S.sun.off).normalize(), parts = {}, set = (n, on, off) => { parts[n] = { on, off, v: true }; on(); };
+  const t0 = performance.now(), U = { uNz: { value: noiseTex() }, uT: { value: 0 }, uAO: { value: null }, uDay: { value: 1 } }, dir = new THREE.Vector3(...S.sun.off).normalize(), parts = {}, set = (n, on, off) => { parts[n] = { on, off, v: true }; on(); };
   patchChunks(S, mir);
   // 光線：太陽為主、環境光退後，明暗才有層次
   if (sun) { sun.color.set(S.sun.color); sun.intensity = S.sun.k; ctx.SUN_OFF?.set(...S.sun.off); if (!ctx.SUN_OFF) sun.position.set(...S.sun.off); sun.shadow.radius = S.sun.soft ?? 1.6; sun.shadow.normalBias = 0.03; }
   scene.children.forEach(o => { if (o.isHemisphereLight) { o.color.set(S.hemi.sky); o.groundColor.set(S.hemi.ground); o.intensity = o.base = S.hemi.k; } else if (o.isDirectionalLight && o !== sun) { o.color.set(S.fill.color); o.intensity = S.fill.k; } }); scene.environmentIntensity = S.env;
   if (scene.fog && S.fog) { scene.fog.color.set(S.fog.color); if (S.fog.near) scene.fog.near = S.fog.near; if (S.fog.far) scene.fog.far = S.fog.far; }
   if (!mir) { renderer.toneMapping = THREE.CustomToneMapping; renderer.toneMappingExposure = 1; }
-  const A = S.air, sc = hex(A.sun), rim = hex(S.rim.color), onV = () => { set4(G.uFxA.value, [A.k, A.start, A.len, A.low]); set4(G.uFxS.value, [dir.x, dir.y, dir.z, A.scatter]); set4(G.uFxC.value, [...sc, 1]); set4(G.uFxR.value, [...rim, S.rim.k]); }, offV = () => { for (const k in G) if (k !== 'uFxS') set4(G[k].value, [0, 0, 0, 0]); };
+  const A = S.air, sc = hex(A.sun), rim = hex(S.rim.color), onV = () => { set4(G.uFxA.value, [A.k, A.start, A.len, A.low]); const day = sun ? Math.min(1, sun.intensity / S.sun.k) : 1; U.uDay.value = day; if (!mir) renderer.toneMappingExposure = 0.1 + 0.9 * day; set4(G.uFxS.value, [dir.x, dir.y, dir.z, mir ? 0 : A.scatter * day]); set4(G.uFxC.value, [...sc, 1]); set4(G.uFxR.value, [...rim, S.rim.k]); }, offV = () => { for (const k in G) if (k !== 'uFxS') set4(G[k].value, [0, 0, 0, 0]); };
   // 戰鬥畫面有自己的鏡頭和場景：只有畫這個場景時才開大氣感和邊緣光
   scene.onBeforeRender = onV; scene.onAfterRender = offV;
-  if (ctx.terrMat) { const c = document.createElement('canvas'); c.width = c.height = 1024; const g0 = c.getContext('2d'); g0.fillStyle = '#000'; g0.fillRect(0, 0, 1024, 1024); U.uAO.value = new THREE.CanvasTexture(c); U.uAO.value.flipY = false; patchGround(ctx.terrMat, S, W, U); bakeAO(ctx, W, U.uAO.value); setTimeout(() => bakeAO(ctx, W, U.uAO.value), 9000); }
+  if (ctx.terrMat || ctx.worlds) { const c = document.createElement('canvas'); c.width = c.height = 1024; const g0 = c.getContext('2d'); g0.fillStyle = '#000'; g0.fillRect(0, 0, 1024, 1024); U.uAO.value = new THREE.CanvasTexture(c); U.uAO.value.flipY = false; if (ctx.terrMat) patchGround(ctx.terrMat, S, W, U); (ctx.worlds || []).forEach(([m, g]) => patchWorld(m, S, W, U, g)); bakeAO(ctx, W, U.uAO.value); setTimeout(() => bakeAO(ctx, W, U.uAO.value), 9000); }
   // 原本的草叢：背對太陽那一面會變成死黑 → 一律當成朝上受光，和草地同一個亮度
   scene.traverse(o => { const m = o.isInstancedMesh && o.material; if (!m || !/GRASS_T/.test(String(m.onBeforeCompile))) return; const p0 = m.onBeforeCompile; m.onBeforeCompile = (sh, r) => { p0.call(m, sh, r); sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = normalize( ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz );'); }; m.customProgramCacheKey = () => 'fxTuft'; if (S.tuft) m.color.setRGB(...S.tuft); m.needsUpdate = true; });
   const waters = (ctx.waters || []).map(w => ({ m: w.mesh, a: w.mesh.material, b: waterMat(S, w.W || W, w.level, w.H || ctx.H, U, { cx: w.cx, cz: w.cz, flash: w.flash, ...w.o }), r: w.mesh.renderOrder })), falls = (ctx.falls || []).map(m => ({ m, a: m.material, b: fallsMat(U, S.water?.fall) }));
   if (waters.length + falls.length) set('精緻水面', () => [...waters, ...falls].forEach(o => o.m.material = o.b), () => [...waters, ...falls].forEach(o => o.m.material = o.a));
   const objs = []; const add = (n, o) => { objs.push(o); scene.add(o); set(n, () => { o.userData.on = true; o.visible = true; }, () => { o.userData.on = false; o.visible = false; }); };
-  if (S.ridge) add('遠山', ridges(S)); if (S.grass && ctx.H && ctx.maskAt) add('近處草叢', nearGrass(ctx, S, W, U)); if (S.motes) add('微粒', motes(S, U)); if (S.glow) add('陽光光暈', sunGlow(S, dir));
+  if (S.ridge) add('遠山', ridges(S)); if (S.grass && ctx.H && ctx.maskAt) add('近處草叢', nearGrass(ctx, S, ctx.gW || W, U)); if (S.motes) add('微粒', motes(S, U)); if (S.glow && !mir) { const g = sunGlow(S, dir); g.userData.day = U.uDay; add('陽光光暈', g); }
   // ── 自動調整 ──
   const ST = { on: true, map, parts, S, U, dir, log: [], off: [], fps: 60, bad: 0, good: 0, need: 25, target: 50, drawn: false, manual: /fx=keep/.test(Q), ms: Math.round(performance.now() - t0) };
   const flip = (n, v) => { const p = parts[n]; if (!p || p.v === v) return; p.v = v; v ? p.on() : p.off(); }; ST.flip = flip;

@@ -52,4 +52,11 @@ export const PRESET = {
     ground: { cool: [0.76, 0.96, 0.9], dry: [1.24, 1.1, 0.76], edge: [0.86, 0.8, 0.66], cloud: 0.16, jit: 1.5 },
     grass: { n: 4800, h: 0.42, min: 1.2, root: 0x3a6630, tipCool: 0x70ac4c, tipDry: 0xc4c068 }, motes: { color: 0xfff6dc, n: 60, size: 0.07, a: 0.55, vx: 1.2 }, glow: { color: 0xfff0cc, k: 0.35 },
   },
+  // 黃昏小鎮：金色的光、藍紫的影子；晚上由 碎片.js 調暗，這裡的暖光會跟著收起來
+  落星鎮: {
+    sun: { color: 0xffbe7c, k: 3.5, off: [-80, 48, 30] }, hemi: { sky: 0xb0bcff, ground: 0x5c4a50, k: 1.0 }, env: 1.6, fill: { color: 0x98b0ff, k: 0.65 },
+    air: { k: 0.42, start: 24, len: 110, low: 0.4, scatter: 0.6, sun: 0xffb87c }, rim: { color: 0xffcc94, k: 0.9 }, grade: { exp: 1.04, sat: 1.03, con: 1.06, shadow: [0.95, 0.96, 1.1], light: [1.05, 1.0, 0.93] },
+    ground: { cool: [0.76, 0.92, 0.86], dry: [1.3, 1.1, 0.72], ao: 0.5 }, water: { shallow: 0x5cb8cc, deep: 0x1c4a80, skyLow: 0xe0a88c, skyHigh: 0x6c80cc, wave: 0.8, dens: 1.6, refl: 0.8 },
+    grass: { n: 5000, h: 0.4, min: -1, root: 0x2c5a2a, tipCool: 0x5c983e, tipDry: 0xb0b252 }, glow: { color: 0xffb878, k: 0.4 },
+  },
 };

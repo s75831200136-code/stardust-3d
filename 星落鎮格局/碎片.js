@@ -456,7 +456,7 @@ const NIGHT = { v: 0, target: 0 };
   };
   TICKS.push((t, dt) => {
     NIGHT.v += (NIGHT.target - NIGHT.v) * Math.min(1, dt * 2); const n = NIGHT.v;
-    lights.forEach(L => L.o.intensity = L.base * (1 - (L.o.isHemisphereLight ? 0.55 : 0.8) * n));
+    lights.forEach(L => L.o.intensity = L.base * (1 - (L.o.isHemisphereLight ? (window.__FX?.on ? 0.3 : 0.55) : 0.8) * n));
     scene.fog.color.copy(fogDay).lerp(fogNight, n); scene.environmentIntensity = envBase * (1 - 0.55 * n);
     veil.position.copy(G.camera.position); stars.position.copy(G.camera.position);
     veil.material.opacity = 0.82 * n; stars.material.opacity = n;

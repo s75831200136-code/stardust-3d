@@ -83,6 +83,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from '../模型/three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from '../模型/three/examples/jsm/libs/meshopt_decoder.module.js';
 import { villager, villagerTick, lazyNpcModel } from '../資料/村民.js';
+import { mountFX } from '../資料/畫面效果.js';
 import { mergeGeometries } from '../模型/three/examples/jsm/utils/BufferGeometryUtils.js';
 // 靜態小物件合併（2026-12-23）：木箱、花盆、花圃木框這類一堆小零件，同材質合成一個網格 → 少很多繪製次數（手機平板比較順）
 function bakeStatic(list) { const byMat = new Map(), out = [];
@@ -1031,7 +1032,7 @@ const GRASS_T = { value: 0 }, GUST = { value: 0 }, GUSTX = { value: -999 };   //
       m4.compose(new THREE.Vector3(x, ground(x, z), z), q, new THREE.Vector3(sc, sc * (0.8 + Math.random() * 0.5), sc));
       im.setMatrixAt(n, m4); im.setColorAt(n, col.setHSL(0.25 + Math.random() * 0.06, 0.5 + Math.random() * 0.2, 0.8 + Math.random() * 0.15)); n++; }
   }
-  im.count = n; im.receiveShadow = true; im.frustumCulled = false; scene.add(im); window.__GRASS = n;
+  im.count = n; im.receiveShadow = true; im.frustumCulled = false; scene.add(im); window.__GRASS = n; window.__noGrass = blocked;
 }
 
 // ════════ 寶箱（互動） ════════
@@ -3367,6 +3368,8 @@ const F2 = (() => {
     const m = new THREE.Mesh(mergeGeometries(list.map(o => o.geometry)), list[0].material); m.castShadow = m.receiveShadow = true; m.userData.baked = true; scene.add(m);
     list.forEach(o => { scene.remove(o); o.geometry.dispose(); }); }
   console.log('同材質合併', before, '→', [...groups.values()].length); }
+{ const seen = new Set(), worlds = []; scene.traverse(o => { const m = o.material; if (m && !Array.isArray(m) && /^wm/.test(m.customProgramCacheKey?.() || '') && !seen.has(m)) { seen.add(m); worlds.push([m, m === MAT.grass || m === MAT.grass2]); } });
+  mountFX('落星鎮', { scene, renderer, camera, sun, P, W: 120, gW: 72, H: ground, maskAt: () => 0, CIRCS, TRUNKS, BOXES, worlds, mirror: MIR, grassOK: (x, z) => Math.abs(x) < 68.5 && Math.abs(z) < 68.5 && !window.__noGrass(x, z), waters: [{ mesh: water, level: -0.7 }] }); }   // v370：光影、地面、水面、遠近層次
 P.y = ground(P.x, P.z);
 camera.position.set(P.x, 8, P.z + 11);
 tick();
