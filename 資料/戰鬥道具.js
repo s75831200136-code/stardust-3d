@@ -14,23 +14,24 @@ const CSS = `@media (max-width:600px){#battle .bt-row .bt-items{flex-wrap:wrap;j
 #btMore .ls button{display:flex;align-items:center;gap:10px;min-height:72px;padding:6px 12px;border-radius:14px;border:2px solid #c9a22788;background:#ffffff14;color:#fff;font-family:inherit;text-align:left;cursor:pointer;touch-action:manipulation}
 #btMore .ls button:disabled{opacity:.45}#btMore .ls svg{width:48px;height:48px;flex:none}#btMore .ls b{display:block;font-size:18px;color:#ffe9b0}#btMore .ls span{font-size:16px;line-height:1.35}`;
 
-export function battlePots({ B, HERO, maxHp, PANEL, pop, SFX, drawBars, aura }) {
+export function battlePots({ healMax = Infinity, B, HERO, maxHp, PANEL, pop, SFX, drawBars, aura }) {
   if (!document.getElementById('btMoreCss')) { const s = document.createElement('style'); s.id = 'btMoreCss'; s.textContent = CSS; document.head.appendChild(s); }
   const full = () => HERO().hp >= maxHp() - 0.01, enFull = () => B.energy >= 100 || B.ultUsed;
-  const off = p => p.kind === 'hint' ? false : p.kind === 'ult' ? enFull() : p.lucky ? luckyOn()
+  const healLeft = () => Math.max(0, healMax - (B.heals | 0));   // 這場還能喝幾瓶補血的（v390）
+  const off = p => p.heal && !healLeft() ? true : p.kind === 'hint' ? false : p.kind === 'ult' ? enFull() : p.lucky ? luckyOn()
     : !((p.heal && !full()) || (p.en && !enFull()) || (p.cure && Object.keys(B.st.h).some(k => ST[k]?.bad)));
   const have = () => { const n = counts(); return ITEMS.filter(p => n[p.id] > 0).map(p => ({ ...p, n: n[p.id] })); };
   const btn = p => `<button class="bt-run bt-pot" data-pot="${p.id}" title="${p.name}：${p.desc}" ${off(p) ? 'disabled' : ''}>${itemIcon(p.name, 24, 'bt-pi')}${p.short || SHORT[p.id] || p.name} ×${p.n}</button>`;
   const potBtns = () => { if (B.potQ === B.i) return ''; const L = have(); if (!L.length) return '';
     const few = L.length <= 5 ? L : L.slice().sort((a, b) => off(a) - off(b)).slice(0, 4);
-    return '<span class="bt-items"><i>🎒 道具</i>' + few.map(btn).join('') + (few.length < L.length ? `<button class="bt-run bt-pot" data-pot="+">更多 ▸ ${L.length} 種</button>` : '') + '</span>'; };
+    return '<span class="bt-items"><i>🎒 道具</i>' + (healMax < 99 && L.some(p => p.heal) ? `<i class="bt-heal">${healLeft() ? `❤️ 補血還能喝 ${healLeft()} 瓶` : '❤️ 補血這場喝完了'}</i>` : '') + few.map(btn).join('') + (few.length < L.length ? `<button class="bt-run bt-pot" data-pot="+">更多 ▸ ${L.length} 種</button>` : '') + '</span>'; };
   let box = null;
   const shut = () => { box?.remove(); box = null; removeEventListener('keydown', key, true); };
   const key = e => { e.stopImmediatePropagation(); if (e.code === 'Escape') shut(); };   // 開著的時候按數字鍵不會變成作答
   function more() {
     if (box) return;
     box = document.createElement('div'); box.id = 'btMore';
-    box.innerHTML = `<div class="bx"><div class="hd">🎒 選一個道具（這題只能用一個）<button data-x>✕ 關閉</button></div><div class="ls">${have().map(p => `<button data-use="${p.id}" ${off(p) ? 'disabled' : ''}>${itemIcon(p.name, 48)}<span><b>${p.name} ×${p.n}</b>${p.desc}</span></button>`).join('')}</div></div>`;
+    box.innerHTML = `<div class="bx"><div class="hd">🎒 選一個道具（這題只能用一個${healMax < 99 ? `，補血還能喝 ${healLeft()} 瓶` : ''}）<button data-x>✕ 關閉</button></div><div class="ls">${have().map(p => `<button data-use="${p.id}" ${off(p) ? 'disabled' : ''}>${itemIcon(p.name, 48)}<span><b>${p.name} ×${p.n}</b>${p.desc}</span></button>`).join('')}</div></div>`;
     box.addEventListener('click', e => { e.stopPropagation(); const b = e.target.closest('button'); if (e.target === box || (b && 'x' in b.dataset)) return shut(); if (b?.dataset.use && !b.disabled) { shut(); use(b.dataset.use); } });
     document.body.appendChild(box); addEventListener('keydown', key, true);
   }
@@ -47,7 +48,7 @@ export function battlePots({ B, HERO, maxHp, PANEL, pop, SFX, drawBars, aura }) 
     if (!takeItem(p)) return;
     if (p.kind === 'ult') { B.energy = 100; pop('hero', '🌠 能量充滿！', '#ffe27a'); }
     if (p.lucky) { pop('hero', '🍀 下次打贏多拿 1 個材料！', '#a8ff8a'); aura?.('hero', 0xa8ff8a); }
-    if (p.heal) { const h0 = H.hp; H.hp = Math.min(maxHp(), H.hp + maxHp() * p.heal); setHpFrac(H.hp / maxHp()); pop('hero', `${p.icon} +${Math.round(H.hp - h0)}`, '#7cff9a'); if (p.craft) aura?.('hero', 0x7cff9a); }
+    if (p.heal) { B.heals = (B.heals | 0) + 1; const h0 = H.hp; H.hp = Math.min(maxHp(), H.hp + maxHp() * p.heal); setHpFrac(H.hp / maxHp()); pop('hero', `${p.icon} +${Math.round(H.hp - h0)}`, '#7cff9a'); if (p.craft) aura?.('hero', 0x7cff9a); }
     if (p.cure) { let c = 0; for (const k of Object.keys(B.st.h)) if (ST[k]?.bad) { delete B.st.h[k]; c++; } if (c) setTimeout(() => pop('hero', '✨ 壞狀態清掉了！', '#bfe8ff'), 350); }
     if (p.en && !B.ultUsed) { B.energy = Math.min(100, B.energy + p.en); setTimeout(() => pop('hero', B.energy >= 100 ? '🌠 能量充滿！' : `⚡ 能量 +${p.en}`, '#ffe27a'), p.heal ? 350 : 0); if (p.craft && !p.heal) aura?.('hero', 0xffe27a); }
     drawBars(); done(); if (p.kind === 'ult' || p.en) ultBtn();

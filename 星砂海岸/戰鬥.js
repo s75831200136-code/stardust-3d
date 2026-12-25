@@ -3,6 +3,7 @@
 //   win＝打倒、lose＝勇者力竭、run＝勇者逃跑、flee＝題目用完魔物逃走
 import { picHTML } from '../資料/題圖.js';
 import QE from '../資料/出題引擎.js';
+import { balance } from '../資料/戰鬥平衡.js';   // 魔物血量、攻擊力、補血上限（六張地圖共用）
 import GEN from '../資料/題目產生器.js';   // 數學題無限產生（挑戰題、補題）
 import STAGE from './戰鬥舞台3D.js';
 import { skillsOf, showName } from '../資料/勇者必殺.js';
@@ -459,23 +460,21 @@ async function run({ type, lv, lv0, boss = false, first = false, why = '', rewar
   if (encP) { await encP.done(); STAGE.introCam?.(); }
   BTL.classList.toggle('bossfight', boss);
   const lvGap = Math.max(-3, Math.min(6, lv - H.lv));
-  const monMax = Math.round(baseAtk() * (boss ? 9 : 4.6) * (1 + lvGap * 0.08));   // 用基礎攻擊算，換勇者不會讓魔物變硬
   const MD = applyBooks({ ...M() });   // 開打時讀一次勇者能力（加上墨老的秘笈）
+  const GR = wornGear(), ARM = wornBody(), DEF = ARM ? ARM.def : 0;   // 開打時讀一次穿著的防具
+  const BAL = balance({ boss, lvGap, heroLv: H.lv, baseAtk: baseAtk(), baseHp: baseHp(), maxHp: maxHp(), MD, DEF, mode: QE.settings().monPow }), monMax = BAL.monMax;
   if (!first && Math.random() < MD.first) { first = true; setTimeout(() => pop('hero', '💨 速度先攻！', '#ffe27a'), 600); }
   const B = { hp: monMax, max: monMax, combo: 0, wrongStreak: 0, ultUsed: false, burn: 0, i: 0, right: 0, wrong: 0, phase: 1, atkN: 0, st: { h: {}, m: {} } };
   // 必殺能量跨場累積（2026-12-23 yi：這場打到一半，下一場接著存，不再每場歸零）：存在 stardust3d-energy，草原、森林共用
   { let en = 0; try { en = Math.max(0, Math.min(100, +localStorage.getItem('stardust3d-energy') || 0)); } catch {}
     Object.defineProperty(B, 'energy', { enumerable: true, get: () => en, set: v => { en = Math.max(0, Math.min(100, +v || 0)); try { localStorage.setItem('stardust3d-energy', String(Math.round(en * 10) / 10)); } catch {} } }); }
   // 🧪 戰鬥中喝藥水：每題最多喝一瓶，不用回答、魔物也不會趁機攻擊
-  const { potBtns, onPot } = battlePots({ B, HERO, maxHp, PANEL, pop, SFX, drawBars: () => drawBars(), aura: (...a) => STAGE.aura?.(...a) });   // v383：自己做的藥水也能用
+  const { potBtns, onPot } = battlePots({ healMax: BAL.healMax, B, HERO, maxHp, PANEL, pop, SFX, drawBars: () => drawBars(), aura: (...a) => STAGE.aura?.(...a) });   // v383：自己做的藥水也能用
   PANEL.addEventListener('click', onPot);
   const PHASE_NAME = ['', '第一階段', '第二階段・漲潮', '最終階段・星潮滿月'];
   if (boss && FN) PHASE_NAME[3] = '最終形態';
   window.__BB = B;   // 除錯用
   const name = boss ? BOSS_NAME : type;
-  const wrongPct = boss ? 0.19 : 0.09;
-  const COUNTER = boss ? 0.35 : 0.5;   // 答對後魔物反擊的傷害倍率：一般魔物是答錯一下的一半；首領本來就打很痛，反擊只算 35%
-  const GR = wornGear(), ARM = wornBody(), DEF = ARM ? ARM.def : 0;   // 開打時讀一次穿著的防具
 
   function drawBars() {
     const so = statOpen(), pc = v => Math.round(v * 100) + '%';
@@ -483,7 +482,7 @@ async function run({ type, lv, lv0, boss = false, first = false, why = '', rewar
     bars.innerHTML = `<div class="bt-bar bt-hero${so ? ' open' : ''}" data-stat title="點一下${so ? '收起' : '展開'}勇者狀態"><div class="bh-top"><b>${HERO_NAME().replace(/^(.*・)/, '<span class="bh-t">$1</span>')}</b><span class="bh-lv">Lv${H.lv}</span><span class="bh-hp">❤️ ${Math.ceil(H.hp)}/${maxHp()}</span><button class="bh-tg">${so ? '▴' : '▾'}</button></div>
       <div class="bt-hp"><i style="width:${H.hp / maxHp() * 100}%"></i></div><div class="bt-en"><i style="width:${B.energy}%"></i></div>
       ${so ? `<div class="bh-more"><span>⚡ 必殺能量 <b>${Math.min(100, Math.round(B.energy))}%</b></span><span>🔥 連續答對 <b>${B.combo}</b></span>
-        <span>🛡 ${ARM ? `${ARM.id} <b>+${DEF}%</b>` : '沒穿防具'}</span><span>🧱 答錯少扣 <b>${pc(Math.max(0, 1 - MD.taken))}</b></span>
+        <span>🛡 ${ARM ? `${ARM.id} <b>+${DEF}%</b>` : '沒穿防具'}</span><span>🧱 受傷共減少 <b>${pc(Math.max(0, BAL.saved))}</b></span>
         <span>💥 爆擊率 <b>${pc(MD.crit)}</b></span><span>🌀 閃避率 <b>${pc(MD.dodge)}</b></span>
         <span>📈 連擊加成 <b>+${pc(MD.comboCap)}</b></span><span>✨ 每題能量 <b>+${Math.round(MD.energy)}</b></span>${[GR.weapon, GR.head, GR.acc].filter(Boolean).map(g => `<span style="grid-column:1/-1">🔨 ${g.id}：<b>${effText(g)}</b></span>`).join('')}</div>` : ''}</div>
       ${boss ? '' : `<div class="bt-bar bt-mon"><div class="bh-top"><b>${name}</b><span class="bh-lv">Lv${lv}</span><span class="bh-hp">❤️ ${Math.max(0, Math.ceil(B.hp))}/${B.max}</span></div><div class="bt-hp"><i style="width:${Math.max(0, B.hp) / B.max * 100}%"></i></div></div>`}`;
@@ -588,10 +587,9 @@ async function run({ type, lv, lv0, boss = false, first = false, why = '', rewar
   // 魔物攻擊：答錯＝正面攻擊；counter＝答對後魔物還活著的「反擊」（每回合魔物都會出手一次，傷害一半、不累積怒氣）
   async function monHit(counter = false, miss = 0) {   // miss：這一題之前已經連續答錯幾次
     if (!counter) B.wrongStreak++;
-    const rage = counter ? COUNTER : [1, 1.2, 1.4, 1.6][Math.min(3, B.wrongStreak - 1)];
-    const raw = Math.min(baseHp() * 0.25, baseHp() * wrongPct * rage * (boss ? [1, 1, 1.15, 1.3][B.phase] : 1) * (1 + Math.max(0, lvGap) * 0.05)) * MD.taken;   // 防禦能力：少扣血
+    const rage = counter ? 1 : [1, 1.2, 1.4, 1.6][Math.min(3, B.wrongStreak - 1)];
     const strongHit = !counter && isStrong(B.curQ);   // 強項科目答錯：受傷 ×1.5（反擊不算）
-    let dmg = Math.max(1, Math.round(raw * stIn() * (strongHit ? STRONG_MUL : 1) / (1 + DEF / 100))), blocked = Math.round(raw) - dmg, again = 0;   // 防具：傷害 ÷ (1 + 防禦%)
+    let { dmg, blocked } = BAL.hit({ counter, rage, phase: boss ? [1, 1, 1.15, 1.3][B.phase] : 1, mult: stIn() * (strongHit ? STRONG_MUL : 1) }), again = 0;   // 傷害公式：資料/戰鬥平衡.js
     if (!counter && miss && WRONG_HURT) { const d = Math.ceil(H.hp) - Math.max(1, Math.ceil(H.hp / (miss > 1 ? 3 : 2))); if (d >= dmg) { dmg = d; again = miss > 1 ? 3 : 2; } }   // 同一題又錯：剩一半／三分之一（至少留 1）；平常的傷害更重就照平常
     if (counter) pop('mon', '⚔️ 反擊！', '#ffb07a'); else if (rage > 1) pop('mon', `怒氣 ×${rage}`, '#ff9a6a');
     if (strongHit) pop('mon', `🛡 強項科目 ×${STRONG_MUL}`, '#8ab8ff');
@@ -603,7 +601,7 @@ async function run({ type, lv, lv0, boss = false, first = false, why = '', rewar
     if (boss && !counter && !B.mirS && hasShield()) { B.mirS = 1; await atk(() => { const d = Math.round(B.max * REFLECT); B.hp = Math.max(1, B.hp - d); holdHp(); pop('hero', '🪞 鏡面盾反彈！', '#bfe8ff'); pop('mon', '🪞 -' + d, '#bfe8ff'); STAGE.aura?.('hero', 0xbfe8ff); drawBars(); }); delete B.st.m.freeze; await wait(350); return; }   // 鏡之湖獎勵：每場首領戰一次
     if (!again && Math.random() < MD.dodge) { await atk(() => { pop('hero', '🌀 閃避！', '#7ce8ff'); }); await wait(350); return; }   // 閃避能力
     await atk(() => { SFX.hit(); H.hp = Math.max(0, H.hp - dmg); pop('hero', '-' + dmg + (again ? `（血量剩${again > 2 ? '三分之一' : '一半'}）` : blocked > 0 ? `（🛡 擋下 ${blocked}）` : ''), '#ff6a6a'); drawBars(); hurtFlash(dmg / maxHp()); });
-    if (kind === 'storm' && !counter && H.hp > 0) { const ex = Math.max(1, Math.round(dmg * 0.3)); H.hp = Math.max(1, H.hp - ex); pop('hero', '⚡ 餘波 -' + ex, '#9ae8ff'); drawBars(); await wait(300); }   // 嵐羽裂空：多一道餘波（不會直接打倒）
+    if (kind === 'storm' && !counter && H.hp > 0) { const ex = again ? 0 : BAL.extra(dmg); H.hp = Math.max(1, H.hp - ex); if (ex) pop('hero', '⚡ 餘波 -' + ex, '#9ae8ff'); drawBars(); await wait(300); }   // 嵐羽裂空：多一道餘波（不會直接打倒）
     delete B.st.m.freeze;   // 魔物的凍僵用掉
     { const ail = boss ? BOSS_AIL[kind] : MON_AIL[type]; if (ail && H.hp > 0 && Math.random() < (boss ? AIL_RATE.boss : AIL_RATE.mon) * (counter ? 0.5 : 1)) { await wait(250); addSt('h', ail[0], ail[1]); } }   // 魔物的招式附帶狀態
     await wait(350);

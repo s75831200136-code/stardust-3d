@@ -1,0 +1,37 @@
+// ════════ 戰鬥平衡（2026-12-25 yi：「藥水很多不怕攻擊，請加強魔物跟首領的攻擊力」）：六張地圖共用 ════════
+// 家長設定「魔物攻擊力」monPow：soft 溫和（舊的強度、藥水不限）／std 標準／hard 強
+// 新手保護：勇者 Lv5 以下維持舊強度，Lv6～10 慢慢加，Lv10 以後全額；Lv10～30 再跟著等級變強
+// 數字用模擬校正過（遊戲機制.md v390）；鏡之湖不使用這個檔
+const C = {
+  mon:  { hp: [1.6, 2.3], hit: [0.24, 0.34], back: 0.06 },    // hp：血量倍率；hit：答錯扣勇者最大血量的比例；back：答對後的反擊
+  boss: { hp: [1.8, 2.9], hit: [0.32, 0.52], back: 0.045 },
+};
+const HARD = { hit: 1.2, hp: 1.12 };
+export const CAP = 0.45;        // 一次最多扣最大血量的 45%
+export const SAVE_MAX = 0.4;    // 防具、防禦能力、寶物加起來最多少扣 40%
+const HEAL = { mon: 1, boss: 2 };   // 每場最多喝幾瓶補血的
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+// 開打時呼叫一次。old：各地圖原本的魔物血量、傷害算法（溫和和新手用）
+export function balance({ boss, lvGap, heroLv, baseAtk, baseHp, maxHp, MD, DEF, mode = 'std' }) {
+  const c = boss ? C.boss : C.mon, hard = mode === 'hard' ? HARD : { hit: 1, hp: 1 };
+  const t = mode === 'soft' ? 0 : clamp((heroLv - 5) / 5, 0, 1), g = clamp((heroLv - 10) / 20, 0, 1), at = a => a[0] + (a[1] - a[0]) * g, gap = Math.min(3, lvGap);
+  const power = MD.atk * (1 + 0.5 * MD.crit) / 1.06;   // 勇者實際的攻擊力；只拿 60% 去加魔物血量，所以裝備越好還是越好打
+  const hp0 = baseAtk * (boss ? 9 : 4.6), hpOld = hp0 * (1 + lvGap * 0.08), hpNew = hp0 * (1 + gap * 0.08) * at(c.hp) * hard.hp * (1 + 0.6 * Math.max(0, power - 1));
+  const save = Math.max(1 - SAVE_MAX, MD.taken / (1 + DEF / 100));   // 所有減傷合計
+  const body = baseHp * Math.pow(maxHp / baseHp, 0.75);              // 用勇者實際血量算；血量裝備留 1/4 的好處
+  return {
+    t, monMax: Math.round(hpOld + (hpNew - hpOld) * t),
+    healMax: t > 0 ? HEAL[boss ? 'boss' : 'mon'] : Infinity,
+    saved: 1 - (MD.taken / (1 + DEF / 100) * (1 - t) + save * t),
+    extra: dmg => { const ex = Math.max(1, Math.round(dmg * 0.3)); return t > 0 ? Math.max(0, Math.min(ex, Math.round(maxHp * CAP) - dmg)) : ex; },   // 首領的「餘波」：加起來也不超過一次的上限
+    // counter：答對後的反擊；rage：連錯加成；phase：首領階段加成；mult：狀態、蓄力、強項、挑戰題
+    hit({ counter, rage, phase, mult }) {
+      const pct = boss ? 0.19 : 0.09, back = boss ? 0.35 : 0.5;
+      const rawOld = Math.min(baseHp * 0.25, baseHp * pct * (counter ? back : rage) * phase * (1 + Math.max(0, lvGap) * 0.05)) * mult;
+      const rawNew = body * (counter ? c.back : at(c.hit) * hard.hit * rage) * phase * (1 + Math.max(0, gap) * 0.05) * mult;
+      const raw = rawOld + (rawNew - rawOld) * t, d = rawOld * MD.taken / (1 + DEF / 100) * (1 - t) + Math.min(maxHp * CAP, rawNew * save) * t;
+      const dmg = Math.max(1, Math.round(d)); return { dmg, blocked: Math.max(0, Math.round(raw) - dmg) };
+    },
+  };
+}

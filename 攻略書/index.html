@@ -87,7 +87,7 @@
         <tr><th>能力</th><th>用途</th><th>能力 100 時</th></tr>
         <tr><td>❤️ 生命</td><td>血量，能撐幾次答錯</td><td>—</td></tr>
         <tr><td>⚔ 攻擊</td><td>答對時的傷害</td><td>—</td></tr>
-        <tr><td>🛡 防禦</td><td>答錯時少扣血</td><td>防禦 160 只受 71% 傷害；55 要受 143%</td></tr>
+        <tr><td>🛡 防禦</td><td>答錯時少扣血</td><td>防禦 160 只受 71% 傷害；55 要受 143%（和防具加起來最多少受 40%）</td></tr>
         <tr><td>💨 速度</td><td>沒偷襲也能先攻的機率、野外移動</td><td>10%（速度 140 → 30%）</td></tr>
         <tr><td>💥 爆擊</td><td>答對時打出 1.5 倍傷害的機率</td><td>12%</td></tr>
         <tr><td>🌀 閃避</td><td>答錯時整個躲開攻擊的機率</td><td>8%</td></tr>
@@ -197,7 +197,7 @@
 
     <h3>道具、逃跑、輸了怎麼辦</h3>
     <div class="grid" style="--w:260px">
-      <div class="card"><div class="ic">🎒</div><b class="n">戰鬥中喝藥水</b><div class="d">每題最多一瓶，<b>喝藥水不用答題，魔物也不會趁機攻擊</b>。🪶 鴉羽提示會刪掉 2 個錯的選項；🌠 流星碎晶讓必殺技能量直接充滿。</div></div>
+      <div class="card"><div class="ic">🎒</div><b class="n">戰鬥中喝藥水</b><div class="d">每題最多一瓶，<b>喝藥水不用答題，魔物也不會趁機攻擊</b>。勇者 Lv6 以後，補血藥水每場有上限：<b>一般魔物 1 瓶、首領 2 瓶</b>，要留到最需要的時候。🪶 鴉羽提示會刪掉 2 個錯的選項；🌠 流星碎晶讓必殺技能量直接充滿。</div></div>
       <div class="card"><div class="ic">🏃</div><b class="n">逃跑</b><div class="d">隨時可以按逃跑，沒有懲罰。打不贏就先跑，練強了再回來。</div></div>
       <div class="card"><div class="ic">💫</div><b class="n">輸了（勇者力竭）</b><div class="d">HP 回到一半，<b>不會掉金幣也不會掉經驗</b>。勇者退後、3 秒無敵，魔物也會暈 3 秒。大膽挑戰！</div></div>
       <div class="card"><div class="ic">🏆</div><b class="n">打贏的獎勵</b><div class="d">經驗 = 6 ＋ 4 × 魔物等級；金幣 = 5 ＋ 6 × 魔物等級；勝利還回 10% 血，並掉合成材料。</div></div>
@@ -405,7 +405,7 @@
     </div>
 
     <h3>🛡️ 防具鋪（岩爺）</h3>
-    <p>答錯時受到的傷害 ÷（1 ＋ 防禦%）。穿上還會<b>換勇者的外觀</b>！</p>
+    <p>答錯時受到的傷害 ÷（1 ＋ 防禦%），所有減傷加起來最多 40%。魔物會跟著你變強，答錯會很痛，但一次最多扣 45% 的血。穿上還會<b>換勇者的外觀</b>！</p>
     <div class="grid" style="--w:200px">
       <div class="card" style="text-align:center"><img src="img/armor_a1.webp" alt="" style="height:170px;margin:0 auto;object-fit:contain" loading="lazy"><b class="n">霧嶺皮甲 ★★★</b><div class="d">💰 150｜防禦 +10%<br><small class="mut">輕得讓你忘了自己穿著它</small></div></div>
       <div class="card" style="text-align:center"><img src="img/armor_a2.webp" alt="" style="height:170px;margin:0 auto;object-fit:contain" loading="lazy"><b class="n">晨星騎士鎧 ★★★★</b><div class="d">💰 400｜防禦 +25%<br><small class="mut">胸口那顆星會在黎明前發光</small></div></div>
@@ -481,7 +481,7 @@
       <div class="sk" data-n="08"><b>🛡️ 連對 5 題送盾牌</b><p>每連續答對 5 題，得到「守護」：完整擋下魔物一次攻擊。連對第 3、8 題還有「鼓舞」攻擊 +30%。</p></div>
       <div class="sk" data-n="09"><b>⭐ 挑戰題不用怕</b><p>發金光的挑戰題答對傷害 ×2；就算答錯，也只受一半傷害。放心挑戰！</p></div>
       <div class="sk" data-n="10"><b>✨ 必殺技可以先存著</b><p>按了必殺技還能選「先不用」，能量會保留。留到首領最後階段再放最划算。</p></div>
-      <div class="sk" data-n="11"><b>🧪 喝藥水不會被打</b><p>戰鬥中喝藥水不用答題，魔物也不會攻擊。血少時先喝再答題。</p></div>
+      <div class="sk" data-n="11"><b>🧪 喝藥水不會被打</b><p>戰鬥中喝藥水不用答題，魔物也不會攻擊。補血的一般魔物每場 1 瓶、首領 2 瓶，血少時再喝。</p></div>
       <div class="sk" data-n="12"><b>💫 輸了不會掉東西</b><p>勇者力竭只會 HP 回到一半，金幣和經驗一點都不會少。勇敢挑戰比你強的魔物！</p></div>
       <div class="sk" data-n="13"><b>🌙 晚上才找得到的東西</b><p>住一晚旅店（20 金）會變成晚上，月光草和夜光花只在晚上出現。</p></div>
       <div class="sk" data-n="14"><b>📋 每日委託</b><p>星落鎮廣場東邊、森林存檔石旁的告示板，每天 3 個任務。3 個都領完，加碼 50 金＋流星碎晶！</p></div>
