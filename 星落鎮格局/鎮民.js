@@ -151,7 +151,7 @@ TICKS.push(() => {
   // 有商店的村民：按鈕文字每一格都更新（走到面前立刻變成「❗ 任務／⭐ 回報」，不會慢一拍）
   for (const q of talkers) if (q.__shopAct && Math.abs(q.x - P.x) < 6 && Math.abs(q.z - P.z) < 6) {
     const qp = (T && T.npc === q) || window.__TQ?.pending(q.name);
-    const rdy = qp && Object.entries(window.__TQ?.Q || {}).some(([id, x]) => x.npc === q.name && window.__TQ.S[id]?.s === 'ready');
+    const rdy = qp && Object.entries(window.__TQ?.Q || {}).some(([id, x]) => x.npc === q.name && window.__TQ.S[id]?.s === 'ready') || qp && window.__VQ?.mark(q.name) === 3;
     q.btn = T && T.npc === q ? '▶ 繼續' : rdy ? '⭐ 回報' : qp ? '❗ 任務' : q.__shopBtn; q.__qp = qp; }
   if (++tk % 6) return;
   nearNpc = null; let best = 3.6;

@@ -25,7 +25,7 @@ export function owned() {
     if (kd === 'equip') add(n, 'gear', 'craft', q, gearOf(n)); else if (kd === 'potion' || kd === 'alchemy') add(n, 'potion', 'brew', q, brewOf(n)); else if (kd === 'quest') add(n, 'keep', 'quest', q); else add(n, 'mat', 'mat', q); }
   for (const n of rl) add(n, 'keep', 'relic', 1);
   for (const b of BOOKS) if (bk[b.id]) add(b.name, 'keep', 'book', 1, b);
-  const O = Object.keys(SLOTS), R = ['星神', '傳說', '史詩', '稀有'], at = L.findIndex(x => x.c === 'craft');   // 自己做的：依格子、稀有度排好
+  const O = Object.keys(SLOTS), R = ['星神', '傳說', '訂製', '史詩', '稀有'], at = L.findIndex(x => x.c === 'craft');   // 自己做的：依格子、稀有度排好
   if (at >= 0) { const g = L.filter(x => x.c === 'craft').sort((a, b) => O.indexOf(a.o?.slot) - O.indexOf(b.o?.slot) || R.indexOf(a.o?.rank) - R.indexOf(b.o?.rank)), rest = L.filter(x => x.c !== 'craft'); rest.splice(at, 0, ...g); return rest; }
   return L;
 }

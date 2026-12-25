@@ -272,6 +272,11 @@ export const ICONS = {
   '詩劍・青蓮': T('sword', 'jade', { hilt: P.ink, gem: '#ffb0c8' }), 詩劍長衫: T('robe', 'jade', { glyph: 'lotus', trim: '#fff' }),
   月影星語弓: T('bow', 'void', { glyph: 'moon', fletch: '#a8e8ff' }), 齒輪機關鎧: T('armor', 'brown', { emblem: '#7ef0ff', trim: '#ffd34a' }),
   青蓮詩劍墜: T('pendant', 'jade', { glyph: 'lotus' }), 深海沉城冠: T('crown', 'sea', { gem: '#fff' }), 夢境迴廊靴: T('boots', 'pink'), 創世神殿劍: T('sword', 'sun', { hilt: P.white, gem: '#7ef0ff', glow: 1 }),
+  // v387 村民訂製裝備、信物
+  星燈頭帶: T('crown', 'amber', { gem: '#fff7cc' }), 麥香旅行靴: T('boots', 'brown'), 鎮民謝禮章: T('badge', 'gold', { glyph: 'star', ribbon: P.red }),
+  石語者頭環: T('crown', 'steel', { gem: '#7ef0ff' }), 石紋踏靴: T('boots', 'grey'), 賢者懷錶: T('pendant', 'gold', { glyph: 'gear' }),
+  小船長帽: T('crown', 'blue', { gem: '#ffd34a' }), 浪花靴: T('boots', 'sea'), 珍珠潮汐墜: T('pendant', 'sea', { glyph: 'wave' }),
+  星落信物: T('badge', 'amber', { glyph: 'star', ribbon: P.violet }), 石語信物: T('badge', 'grey', { glyph: 'rune', ribbon: P.jade }), 潮汐信物: T('badge', 'sea', { glyph: 'wave', ribbon: P.white }),
   // 材料合成
   // （星塵原石、形態進化石、強化石 已在上面）
   // 任務道具

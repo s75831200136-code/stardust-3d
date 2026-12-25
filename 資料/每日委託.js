@@ -3,6 +3,7 @@
 // 進度來源：出題引擎 record()（答題）、戰鬥.js 勝利（打怪）、材料掉落 addToBag（材料）
 import { addPotion } from './背包.js';
 import { addToBag } from './材料掉落.js';
+import * as VQ from './村民任務.js';   // v387：村民新任務（野外答題）
 import * as REQ from './村民請求.js';   // v386：每天的村民請求（同一塊告示板）
 
 const KEY = 'stardust3d-daily-v1';
@@ -72,7 +73,7 @@ export function bump(kind, info = {}) {
 export const onAnswer = (q, ok, src = '') => { const subj = q.subj === 'poetry' ? 'chinese' : q.subj; bump('ans', { ok, subj });
   if (!WILD.test(src)) return;   // 每日寶箱、村民請求只算野外的題目
   if (ok) { const s = load(); s.w = (s.w | 0) + 1; save(s); if (s.w === CHEST_N) note('🎁 野外答對 20 題！每日寶箱可以打開了，回告示板看看'); }
-  REQ.onWild(subj, ok, note); };
+  REQ.onWild(subj, ok, note); VQ.onWild(src.split('・')[0], ok, note); };
 
 // ── 領獎（addGold 由各頁提供：星落鎮、森林的金幣都在記憶體裡，不能直接寫存檔） ──
 export function claim(id, addGold) {
@@ -140,7 +141,7 @@ export function openBoard(addGold, onChange, pause) {
     panel.querySelectorAll('[data-id]').forEach(b => b.onclick = () => { if (claim(b.dataset.id, addGold)) note(`🎁 領到 💰 ${POOL.find(p => p.id === b.dataset.id).gold}！`); draw(); });
     panel.querySelector('[data-chest]')?.addEventListener('click', () => { const r = openChest(addGold); if (r) note(`🎁 每日寶箱：${r}`); draw(); });
     panel.querySelectorAll('[data-req]').forEach(b => b.onclick = async () => { panel.style.display = 'none';   /* 答題面板打開時，告示板先收起來 */
-      const r = await REQ.give(b.dataset.req, addGold); panel.style.display = 'flex'; draw(); if (r) note(`📮 ${r.q.who.split('・')[1]}：謝謝你！💰 ${r.gold}${r.perfect ? '（全對，獎勵加倍！）' : ''}`); });
+      const r = await REQ.give(b.dataset.req, addGold); panel.style.display = 'flex'; draw(); if (r) note(`📮 ${r.q.who.split('・')[1]}：謝謝你！💰 ${r.gold}${r.perfect ? '（全對，獎勵加倍！）' : ''}　🎖️ ${r.token} ×1`); });
     panel.querySelector('[data-bonus]')?.addEventListener('click', () => { if (claimBonus(addGold)) note(`🌟 大獎：${BONUS.text}！`); draw(); });
   };
   draw(); pause?.(true); panel.style.display = 'flex'; panel.querySelector('.box').scrollTop = 0;

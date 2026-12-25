@@ -65,12 +65,14 @@ export async function give(id, addGold, pause) {
   const r = await turnIn('req-' + s.d + id, { name: q.who.split('・')[1], pause }); if (!r.ok) return null;
   s = load(); if (s.c[id] || !s.ids.includes(id) || got(s, q) < q.n) return null;   // 答題時過了半夜 12 點，或材料用掉了
   if (q.mat) addToBag([[q.mat, -q.n]]);
-  s.c[id] = 1; save(s); const g = q.gold * (r.perfect ? 2 : 1); addGold(g); return { gold: g, perfect: r.perfect, q };
+  s.c[id] = 1; save(s); const g = q.gold * (r.perfect ? 2 : 1); addGold(g);
+  const b = bag(), token = ['星落信物', '石語信物', '潮汐信物'].sort((x, y) => (b[x] | 0) - (b[y] | 0))[0]; addToBag([[token, 1]]);   /* v387：送最少的那一種信物，訂製裝備一定湊得齊 */
+  return { gold: g, perfect: r.perfect, q, token };
 }
 // ── 告示板裡的那一段 ──
 export function html() {
   const s = load(), L = list();
   if (allDone(s)) return `<h3 class="sec">📮 村民請求</h3><div class="t"><span class="ic">😊</span><div class="m"><b>村民都很開心，謝謝你！</b><div class="bar"><i style="width:${s.w / NEED * 100}%"></i></div><div class="g">在野外答對 ${s.w} / ${NEED} 題，就有新的請求（明天也會換新）</div></div></div>`;
-  return `<h3 class="sec">📮 村民請求${needQuiz() ? `<small>交的時候要答 ${quizN()} 題，第一次全對獎勵加倍</small>` : ''}</h3>` + L.map(q => `<div class="t"><span class="ic">${q.mat ? '🎁' : q.k === 'kill' ? '⚔️' : '✏️'}</span><div class="m"><b>${q.text}</b><div class="say">${q.who}：「${q.say}」</div><div class="bar"><i style="width:${q.got / q.n * 100}%"></i></div><div class="g">${q.got} / ${q.n}　・　獎勵 💰 ${q.gold}</div></div>
+  return `<h3 class="sec">📮 村民請求${needQuiz() ? `<small>交的時候要答 ${quizN()} 題，第一次全對金幣加倍；每完成一個送 1 個城鎮信物</small>` : ''}</h3>` + L.map(q => `<div class="t"><span class="ic">${q.mat ? '🎁' : q.k === 'kill' ? '⚔️' : '✏️'}</span><div class="m"><b>${q.text}</b><div class="say">${q.who}：「${q.say}」</div><div class="bar"><i style="width:${q.got / q.n * 100}%"></i></div><div class="g">${q.got} / ${q.n}　・　獎勵 💰 ${q.gold}</div></div>
     ${q.done ? '<button class="done">✔ 完成</button>' : q.got >= q.n ? `<button class="get" data-req="${q.id}">📮 交給村民</button>` : '<button class="wait">進行中</button>'}</div>`).join('');
 }

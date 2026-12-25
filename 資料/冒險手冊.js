@@ -3,6 +3,7 @@
 // 任務日誌讀 stardust3d-townquest-v1（星落鎮）、stardust3d-forest-v1（迷霧森林）
 import { DROP_TABLE, BOSS_DROPS, TIER_RATE, RARE, STARSAND_RATE, REMATCH_CORE, VOID_CORE } from './材料掉落.js';
 import { RECIPES, MATERIAL_FAMILIES } from './合成配方.js';
+import { rows as villageRows, VQ as VQS, TOKEN as VTOKEN } from './村民任務.js';
 import { getGold as bagGold } from './背包.js';
 import { TIPS, tipDone } from './生活小知識資料.js';
 import * as ST from './主線故事.js';
@@ -153,6 +154,7 @@ function questRows() {
     fs('⛵ 出海看一看', '潮汐港・船長老鬍子', '坐上小帆船，看羅盤說出 5 個方向', hq.sail ? 'done' : 'none');
     fs('🎣 十二種魚', '潮汐港・漁翁竿爺', `在釣魚碼頭釣到 12 種不一樣的魚（${fishN}/12）`, hq.fishAll ? 'done' : fishN ? 'on' : 'none');
     fs('🔔 老船鐘的祕密', '潮汐港・岸邊的老船鐘', '看時間敲出正確的鐘聲，打開寶物「航海羅盤」的寶箱', hq.bell ? 'done' : 'none'); }
+  for (const q of villageRows()) fs(q.name, `${q.town}・${q.npc.split('・')[1]}`, q.what, q.s);   // v387 村民新任務
   return rows;
 }
 
@@ -395,6 +397,7 @@ export function matSources(n) {
   for (const [b, list] of Object.entries(BOSS_DROPS)) for (const [m, q] of list) if (m === n) src.push(`👑 ${b}・${m === list[list.length - 1][0] ? '第一次必掉，再戰有機會' : `每打一次都給（第一次 ${q} 個）`}`);
   for (const [b, m] of Object.entries(REMATCH_CORE)) if (m === n) src.push(`👑 ${b}・再挑戰有機會`);
   if (n === VOID_CORE) src.push('👑 每一位首領・再挑戰有小機會');
+  for (const [t, k] of Object.entries(VTOKEN)) if (k === n) src.push(...Object.values(VQS).filter(q => q.town === t).map(q => `📜 ${t}・${q.name}（第一次全對給 4 個）`), '📮 告示板・村民請求（送你最少的那一種）');
   for (const x of EXTRA_SRC[n] || []) src.push(x);
   const raw = m => m === VOID_CORE || Object.values(DROP_TABLE).some(l => l.some(x => x[0] === m)) || Object.values(BOSS_DROPS).some(l => l.some(x => x[0] === m)) || EXTRA_SRC[m] || m === '蒼穹星砂' || RECIPES.some(r => r.out === m && r.kind === 'material' && r.out !== n);
   for (const r of RECIPES) if (r.out === n && r.kind === 'material' && r.need.every(([a]) => raw(a))) src.push(`🔨 鍛造坊合成：${r.need.map(([a, q]) => `${a}×${q}`).join('＋')}`);
@@ -534,6 +537,7 @@ export function mountTracker(live) {
     add(fq.lamp?.s, `🏮 點亮霧燈 ${(fq.lamp?.lit || []).length}/3`, '🏮 回去找旅人霧生');
     add(fq.path?.s, '🎒 沿著發光石頭找霧生的背包', '🎒 把背包交給霧生');
     add(fq.mush?.s, `🍄 採 3 的倍數星光菇 ${(fq.mush?.got || []).length}/3`, '🍄 回去找採菇少女小苔');
+    for (const q of villageRows()) if (q.map === '迷霧森林') add(q.s, `${q.name}${q.prog}`, `${q.name}完成了！回${q.town}找${q.npc.split('・')[1]}`);
     if (!rows.length) { box.style.display = 'none'; return; }
     box.innerHTML = '<b>📜 任務</b><br>' + rows.slice(0, 4).join('<br>');
     if (btn) { const r = btn.getBoundingClientRect(), bp = document.getElementById('bpBtn')?.getBoundingClientRect(); if (r.height) { box.style.top = (Math.max(r.bottom, bp?.height ? bp.bottom : 0) + 6) + 'px'; box.style.left = r.left + 'px'; } }

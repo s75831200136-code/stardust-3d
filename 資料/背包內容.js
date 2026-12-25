@@ -60,7 +60,7 @@ const maxHp = g => Math.round((100 + (lv() - 1) * 12) * battleMods().hp * relicH
 const atk = g => Math.round((18 + lv() * 3) * battleMods().atk * relicAtk(g));
 // ── 比一比：換上之後，哪些數字會變（變多綠色 ▲、變少紅色 ▼）──
 const pct = v => Math.round(v * 100) + '%';
-const numbers = g => { const m = applyBooks({ ...battleMods() }, g); return [['⚔ 攻擊', atk(g), v => v], ['🛡 防禦', wornBody(g)?.def || 0, v => `+${v}%`], ['❤️ 最大血量', maxHp(g), v => v], ['💥 爆擊率', m.crit, pct], ['📈 連擊加成', m.comboCap, v => '+' + pct(v)], ['✨ 每題能量', Math.round(m.energy), v => '+' + v], ['💰 多拿金幣的機會', m.luck, pct]]; };
+const numbers = g => { const m = applyBooks({ ...battleMods() }, g); return [['⚔ 攻擊', atk(g), v => v], ['🛡 防禦', wornBody(g)?.def || 0, v => `+${v}%`], ['❤️ 最大血量', maxHp(g), v => v], ['💥 爆擊率', m.crit, pct], ['📈 連擊加成', m.comboCap, v => '+' + pct(v)], ['✨ 每題能量', Math.round(m.energy), v => '+' + v], ['💰 多拿金幣的機會', m.luck, pct], ['💨 先攻機會', m.first || 0, pct]]; };
 export function compare(next) {   // next：換上之後身上的樣子
   const a = numbers(), b = numbers(next), L = a.map(([n, x, f], i) => [n, f(x), f(b[i][1]), b[i][1] - x]).filter(r => r[1] !== r[2]);
   return L.length ? L.map(([n, x, y, d]) => `<div class="cp ${d > 0 ? 'up' : 'dn'}">${n} <b>${x} → ${y}</b> ${d > 0 ? '▲' : '▼'}</div>`).join('') : '<div class="cp">數字跟現在一樣</div>';

@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import { addPotion, setForge } from '../資料/背包.js';
 import * as DAILY from '../資料/每日委託.js';
+import * as V from '../資料/村民任務.js';   // v387：村民新任務
 import { turnIn, needQuiz, askLine } from '../資料/交任務答題.js';   // v386：交任務先答題
 
 const G = window.__G;
@@ -91,6 +92,7 @@ function pick(it) {
   if (s.got.length >= q.need) { s.s = 'ready'; save(); setTimeout(() => toast(`✔ ${q.name}找齊了！回去找${q.npc.split('・')[1]}吧`), 1600); }
   refresh();
 }
+const MARKED = new Set();   /* 新任務掛過記號的村民（完成後要把記號拿掉） */
 function refresh() {
   for (const it of ITEMS) {
     const s = st(it.id), q = Q[it.id];
@@ -101,7 +103,8 @@ function refresh() {
   for (const [id, q] of Object.entries(Q)) { if (!open_(id)) continue;
     const s = q.check && st(id).s === 'on' && q.check() ? 'ready' : st(id).s, r = { ready: 3, none: 2, on: 1 }[s] || 0;
     if (r > (best[q.npc] || 0)) best[q.npc] = r; }
-  for (const npcName of new Set(Object.values(Q).map(q => q.npc))) {
+  const VN = NPCS.map(n => n.name).filter(n => V.mark(n) || MARKED.has(n)); for (const n of VN) { MARKED.add(n); best[n] = Math.max(best[n] || 0, V.mark(n)); }
+  for (const npcName of new Set([...Object.values(Q).map(q => q.npc), ...VN])) {
     const n = NPCS.find(o => o.name === npcName); if (!n) continue;
     const mark = ['', '❔', '❗', '⭐'][best[npcName] || 0];
     if (n.__qm?.__txt !== mark) { if (n.__qm) { scene.remove(n.__qm); n.__qm = null; }
@@ -112,10 +115,18 @@ function refresh() {
 // ── 給鎮民.js 用：這位 NPC 有沒有任務要說 ──
 function reload() { try { const f = JSON.parse(localStorage.getItem(KEY)) || {}; if (f.wheat2) S.wheat2 = f.wheat2; } catch {} }
 let ASK = null, READY = null;   // ASK：這段對話講完就出題；READY：答完了，可以領獎
+let VEND = null, VSAY = null;   // v387：新任務這段話說完要做的事／小遊戲、答題後要接著說的話
+addEventListener('talkdone', e => { const v = VEND; VEND = null; if (v && v.name === e.detail) v.end(); });
 addEventListener('talkdone', async e => { const a = ASK; ASK = null; if (!a || a.name !== e.detail) return;
   const r = await turnIn(a.id, { name: a.name.split('・')[1] }); const n = NPCS.find(o => o.name === a.name);
   if (r.ok && n) { READY = { id: a.id, perfect: r.perfect }; window.__TALK?.talk(n); } else if (!r.ok) toast('📝 還沒答完，再找村民說話就能接著答'); });
 function pages(name) {
+  if (VSAY?.name === name) { const v = VSAY; VSAY = null; VEND = v.end ? { name, end: v.end } : null; return { pages: v.pages, only: true }; }
+  VEND = null; const old = oldPages(name); if (old?.only) return old;
+  const v = V.pages(name); if (!v) return old; if (v.end) VEND = { name, end: v.end };
+  return v.only || !old ? v : { pages: [...v.pages, ...old.pages], only: false };
+}
+function oldPages(name) {
   reload();
   for (const [id, q] of Object.entries(Q)) {
     if (!open_(id)) continue;
@@ -134,7 +145,7 @@ function pages(name) {
   }
   return null;
 }
-const pending = name => Object.entries(Q).some(([id, q]) => { if (!open_(id)) return false; const s = st(id).s; if (q.check && s === 'on' && q.check()) return true; return (q.npc === name && (s === 'none' || s === 'ready')) || (q.to === name && s === 'on'); });
+const pending = name => V.urgent(name) || Object.entries(Q).some(([id, q]) => { if (!open_(id)) return false; const s = st(id).s; if (q.check && s === 'on' && q.check()) return true; return (q.npc === name && (s === 'none' || s === 'ready')) || (q.to === name && s === 'on'); });
 
 // ── 任務追蹤（左側小卡） ──
 const box = document.createElement('div');
@@ -149,6 +160,7 @@ function drawBox() {
     const who = (s.s === 'ready' ? q.npc : q.to || q.npc).split('・')[1];
     return s.s === 'ready' ? `⭐ ${q.name}：回去找${who}` : q.to ? `❔ ${q.name}：送去給${q.to.split('・')[1]}` : `❔ ${q.name} ${s.got.length}/${q.need}${q.nightOnly && !night() ? '（晚上才看得到）' : ''}`;
   });
+  for (const q of V.rows('星落鎮')) if (q.s === 'on' || q.s === 'ready') rows.push(q.s === 'ready' ? `⭐ ${q.name}：回去找${q.npc.split('・')[1]}` : q.next ? `❔ ${q.name}${q.prog}：下一封 ${q.next.split('・')[1]}` : q.map ? `❔ ${q.name}${q.prog}（${q.map}）` : `❔ ${q.name}：找${q.npc.split('・')[1]}`);
   box.innerHTML = rows.length ? '📜 任務<br>' + rows.join('<br>') : ''; box.style.display = rows.length ? 'block' : 'none';
   if (!rows.length) return;
   // 位置：放在左上角名牌（勇者、防具）下面；矮螢幕（手機橫向）放到畫面上方正中間，才不會被擋住或擋到按鈕
@@ -167,6 +179,10 @@ TICKS.push(() => {
   drawBox();
 });
 MINIS.push((g, T) => { g.fillStyle = '#ffe27a'; for (const it of ITEMS) if (it.g.visible) { g.beginPath(); g.arc(T(it.x), T(it.z), 3.5, 0, 7); g.fill(); } });
+V.setup({ town: '星落鎮', toast, refresh: () => refresh(), open: { dew: () => st('wheat').s === 'done', test: () => st('iron').s === 'done' },
+  say: (name, p, end) => { const n = NPCS.find(o => o.name === name); if (!n) return; VSAY = { name, pages: p, end }; window.__TALK?.end(); window.__TALK?.talk(n); },
+  pay: (gold, exp) => { G.addGold(gold); const up = window.__HEROSEL?.gainExp?.(exp); return `💰 +${gold}　EXP +${exp}${up ? '　⭐ 升級了！' : ''}`; },
+  spots: () => ['秘笈書庫・墨老', '藥水店・薄荷', '武器商・鐵叔', '旅店老闆・星眠', '鎮長・星語婆婆'].map(n => { const o = NPCS.find(k => k.name === n); return o ? [o.x, o.z] : [0, 0]; }) });
 setTimeout(refresh, 1500); refresh();
 window.__TQ = { pages, pending, S, Q, refresh };
 

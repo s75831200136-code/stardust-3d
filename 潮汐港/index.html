@@ -1055,6 +1055,15 @@ FX2.push((t, dt) => { const v = VOY; if (!v.on) return; [P.x, P.z] = v.keep;   /
 EXTRA.push({ x: 28.4, z: -47, r: 2.4, txt: '⛵ 坐船出海', ok: () => !VOY.on, act: goSail });
 QT.sail = () => { if (!Q.sail && !Q.met) { Q.met = 1; return ['哈哈哈！想不想坐我的小帆船，出海看一看？', '船就停在碼頭右邊，走過去就能上船。', '我來開船，你來看<b>羅盤</b>告訴我方向！']; } return Q.sail && Math.random() < 0.4 ? ['海底下那座發光的城市……我開船四十年，也只看過三次。', '總有一天，會有人潛到最深的地方去看看。說不定就是你！'] : null; };
 CAPT.todo = () => !Q.sail;
+// ════════ v387 村民新任務（資料/村民任務.js）：城裡原本的任務先說，說完才輪到新任務 ════════
+import('../資料/村民任務.js').then(V => {
+  const say = (name, lines, end) => { talk = { name, lines, i: 0 }; HAND = end ? { lines, go: () => { HAND = null; end(); } } : null; showLine(); };
+  V.setup({ town: '潮汐港', toast, pay, say, pause: v => { paused = v; }, open: { bolt: () => Q.light === 'done', drift: () => Q.cat === 'done', tide: () => !!Q.sail || !!Q.met, net: () => !!Q.fTold } });
+  for (const [n, id] of [[KEEP, 'light'], [BOBO, 'cat'], [CAPT, 'sail'], [FISHER, 'fish']]) { const old = QT[id], todo = n.todo; let shown = false;
+    QT[id] = () => { const ug = V.urgent(n.name); if (!ug) { const v = old?.(); if (v) return v; if (!ug && (shown = !shown) === false) return null; } 
+      const r = V.pages(n.name); if (!r) return old?.() || null; if (r.end) HAND = { lines: r.pages, go: () => { HAND = null; r.end(); } }; return r.pages; };
+    n.todo = () => !!todo?.() || V.urgent(n.name); }
+}).catch(e => console.warn('村民任務載入失敗', e));
 
 // ════════ 6 個小發現 ════════
 const meshS = (g, geo, mat, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); g.add(m); return m; }, LAM = c => new THREE.MeshLambertMaterial({ color: c });

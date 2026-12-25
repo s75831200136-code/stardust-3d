@@ -5,8 +5,8 @@ import { wornArmor, curHeroId } from './防具資料.js';
 
 export const GEAR_KEY = 'stardust3d-gear-v1';
 export const SLOTS = { weapon: '⚔️ 武器', body: '🛡 身體', head: '👑 頭或腳', acc: '💍 飾品' };
-export const RANKS = { 稀有: { c: '#5ad0ff', s: 3, atk: 0.04, def: 12, hp: 0.03 }, 史詩: { c: '#c07cff', s: 4, atk: 0.07, def: 27, hp: 0.05 }, 傳說: { c: '#ffb020', s: 5, atk: 0.10, def: 45, hp: 0.07 }, 星神: { c: '#ff7ab8', s: 6, atk: 0.15, def: 60, hp: 0.10 } };
-const G = (id, slot, rank, lore, fx) => { const R = RANKS[rank], k = { weapon: 'atk', body: 'def', head: 'hp' }[slot]; return { id, slot, rank, lore, ...(k ? { [k]: R[k] } : { fx }) }; };
+export const RANKS = { 稀有: { c: '#5ad0ff', s: 3, atk: 0.04, def: 12, hp: 0.03 }, 史詩: { c: '#c07cff', s: 4, atk: 0.07, def: 27, hp: 0.05 }, 訂製: { c: '#5fe0a0', s: 4, atk: 0.085, def: 36, hp: 0.06 }, 傳說: { c: '#ffb020', s: 5, atk: 0.10, def: 45, hp: 0.07 }, 星神: { c: '#ff7ab8', s: 6, atk: 0.15, def: 60, hp: 0.10 } };
+const G = (id, slot, rank, lore, fx) => { const R = RANKS[rank], k = { weapon: 'atk', body: 'def', head: 'hp' }[slot]; return { id, slot, rank, lore, ...(k ? { [k]: R[k] } : {}), ...(fx || {}).hp ? { hp: fx.hp } : {}, ...(fx ? { fx: Object.fromEntries(Object.entries(fx).filter(([n]) => n !== 'hp')) } : {}) }; };
 export const GEAR = [
   G('星砂鍛造劍', 'weapon', '稀有', '劍身裡有星砂在流動，揮一下就會閃。'),
   G('嵐心鍛造劍', 'weapon', '史詩', '山谷的風住在劍裡，揮起來會有呼呼聲。'),
@@ -30,6 +30,16 @@ export const GEAR = [
   G('幻蛾星塵冠', 'head', '史詩', '戴上它，頭頂會飄著細細的星塵。'),
   G('夢境迴廊靴', 'head', '傳說', '走一步，好像踩在雲上面。'),
   G('深海沉城冠', 'head', '星神', '海底王國的冠冕，貼近耳朵聽得到海浪。'),
+  // v387 村民訂製裝備（要城鎮任務的信物；數值介於史詩和傳說；靴子＝血量少一點、多一點先攻）
+  G('星燈頭帶', 'head', '訂製', '小麥縫的頭帶，額頭上有一盞小小的星燈。'),
+  G('麥香旅行靴', 'head', '訂製', '鎮民一起做的靴子，走路會聞到麥子香。', { hp: 0.05, first: 0.03 }),
+  G('石語者頭環', 'head', '訂製', '上面刻著古代的「看見」這個字。'),
+  G('石紋踏靴', 'head', '訂製', '踩在石頭上，會印出一個小小的古字。', { hp: 0.05, first: 0.03 }),
+  G('小船長帽', 'head', '訂製', '老鬍子船長小時候戴的帽子，帽簷還有海的味道。'),
+  G('浪花靴', 'head', '訂製', '每走一步，腳邊就濺起白白的浪花。', { hp: 0.05, first: 0.03 }),
+  G('鎮民謝禮章', 'acc', '訂製', '全鎮的人一起刻的謝禮，背面有大家的名字。', { luck: 0.12 }),
+  G('賢者懷錶', 'acc', '訂製', '滴答滴答，提醒你慢慢想，不要急。', { energy: 0.06 }),
+  G('珍珠潮汐墜', 'acc', '訂製', '珍珠會跟著潮水，一下子亮，一下子暗。', { crit: 0.06 }),
   G('琥珀鍛造墜', 'acc', '稀有', '琥珀裡睡著一顆很小很小的星星。', { crit: 0.03 }),
   G('晨星徽章', 'acc', '史詩', '晨星騎士團送給勇敢孩子的徽章。', { combo: 0.05 }),
   G('青蓮詩劍墜', 'acc', '傳說', '墜子會唸詩，聽了心情就變好，連錢包都變重。', { luck: 0.15 }),
@@ -41,7 +51,7 @@ export const gearOf = id => BY[id] || null;
 export const isShoe = g => /靴/.test(g.id);
 const FX = { crit: ['💥', '爆擊率'], combo: ['📈', '連擊加成'], luck: ['💰', '多拿金幣的機會'], energy: ['✨', '必殺能量累積'], first: ['💨', '先攻機會'] };
 const pc = v => '+' + Math.round(v * 100) + '%';
-export const effText = g => g.atk ? `⚔ 攻擊 ${pc(g.atk)}` : g.def ? `🛡 防禦 +${g.def}%` : g.hp ? `❤️ 血量 ${pc(g.hp)}` : Object.entries(g.fx).map(([k, v]) => `${FX[k][0]} ${FX[k][1]} ${pc(v)}`).join('、');
+export const effText = g => g.atk ? `⚔ 攻擊 ${pc(g.atk)}` : g.def ? `🛡 防禦 +${g.def}%` : [...(g.hp ? [`❤️ 血量 ${pc(g.hp)}`] : []), ...Object.entries(g.fx || {}).map(([k, v]) => `${FX[k][0]} ${FX[k][1]} ${pc(v)}`)].join('、');
 
 const rd = k => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch { return {}; } };
 export const hasGear = id => (rd('stardust3d-craft-v1').bag?.[id] | 0) > 0;
@@ -65,5 +75,5 @@ export const SHOP_ATK = { 星落之劍: 0.05 };   // 武器店的劍：攻擊 +5
 export const gearAtk = (w = wornGear()) => 1 + (w.weapon ? w.weapon.atk : SHOP_ATK[w.shop] || 0);
 export const gearHp = (w = wornGear()) => 1 + (w.head?.hp || 0);
 export const wornBody = (w = wornGear()) => w.body ? { id: w.body.id, def: w.body.def } : w.armor !== undefined ? w.armor : wornArmor();
-export function applyGear(MD, w = wornGear()) { const f = w.acc?.fx || {};
+export function applyGear(MD, w = wornGear()) { const f = { ...w.acc?.fx }; for (const [k, v] of Object.entries(w.head?.fx || {})) f[k] = (f[k] || 0) + v;
   if (f.crit) MD.crit = (MD.crit || 0) + f.crit; if (f.combo) MD.comboCap = (MD.comboCap || 0) + f.combo; if (f.luck) MD.luck = (MD.luck || 0) + f.luck; if (f.energy) MD.energy = (MD.energy || 0) * (1 + f.energy); if (f.first) MD.first = (MD.first || 0) + f.first; return MD; }

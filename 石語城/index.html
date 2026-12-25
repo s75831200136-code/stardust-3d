@@ -947,6 +947,15 @@ QT.stu = () => {
   if (Q.book === 'on') return handIn('book', '學生・小紙', m => { Q.book = 'done'; addPot('hint', 1 * m); chord([523, 659, 784]); toast(`📘 完成「弄丟的書」！${pay(80 * m, 30 * m)}　🪶 鴉羽提示 ×${1 * m}`); return ['三本都找到了！你是我的英雄！', '跟你說一個祕密：城裡的 4 隻貓頭鷹石像會說話，每一隻都有一個數字。', '聽說<b>神殿後面</b>有一個打不開的石頭，說不定就是要用那些數字！']; });
   return null; };
 STUDENT.todo = () => Q.book === 'none' || (Q.book === 'on' && bitN(Q.bookN, 3) === 3);
+// ════════ v387 村民新任務（資料/村民任務.js）：城裡原本的任務先說，說完才輪到新任務 ════════
+import('../資料/村民任務.js').then(V => {
+  const say = (name, lines, end) => { talk = { name, lines, i: 0 }; HAND = end ? { lines, go: () => { HAND = null; end(); } } : null; showLine(); };
+  V.setup({ town: '石語城', toast, pay, say, pause: v => { paused = v; }, open: { rub: () => Q.dec === 'done', slab: () => Q.book === 'done' } });
+  for (const [n, id] of [[DECODER, 'dec'], [LIBN, 'lib'], [STUDENT, 'stu'], [MASON_N, 'mason']]) { const old = QT[id], todo = n.todo; let shown = false;
+    QT[id] = () => { const ug = V.urgent(n.name); if (id === 'lib' || id === 'mason' || !ug) { const v = old?.(); if (v) return v; if (!ug && (shown = !shown) === false) return null; } if (n.shop && V.st('stone').s === 'on' && (shown = !shown) === false) return null;   /* 磐叔：小遊戲和商店輪流 */
+      const r = V.pages(n.name); if (!r) return old?.() || null; if (r.end) HAND = { lines: r.pages, go: () => { HAND = null; r.end(); } }; return r.pages; };
+    n.todo = () => !!todo?.() || V.urgent(n.name); }
+}).catch(e => console.warn('村民任務載入失敗', e));
 
 // ── 隱藏：四隻貓頭鷹的數字 → 神殿後面的密碼石 → 寶物「賢者書籤」──
 const OWLS = [[-7, -38, '我是<b>第 1 隻</b>貓頭鷹。我的數字是：3 個 3，一共是多少？'], [7, -38, '我是<b>第 2 隻</b>貓頭鷹。我的數字是：15 減掉 8。'], [-28.5, -7.4, '我是<b>第 3 隻</b>貓頭鷹。我的數字是：10 個東西，平分給 5 個人，每個人有幾個？'], [-28.5, 7.4, '我是<b>第 4 隻</b>貓頭鷹。我的數字是：正方形有幾個邊？']], CODE = [9, 7, 2, 4];

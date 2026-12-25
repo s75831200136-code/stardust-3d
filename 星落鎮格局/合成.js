@@ -86,7 +86,7 @@ function render(msg) {
     <div class="list">${list.map(r => {
       const known = !r.hidden || S.made.includes(r.id) || enough(r);
       const need = r.need.map(([n, q]) => `<span class="${has(n) >= q ? 'ok' : 'no'}">${itemIcon(n, 22)}${n} ${has(n)}/${q}</span>`).join('');
-      return `<div class="row ${r.hidden ? 'hid' : ''}">${known ? `<div class="oi">${itemIcon(r.out, 54)}</div>` : '<div class="oi unk">？</div>'}<div class="t"><b>${known ? r.out : '？？？'}</b><span class="rate">成功率 ${Math.round(r.rate * 100)}%${r.hidden ? '・隱藏配方' : ''}</span>
+      return `<div class="row ${r.hidden ? 'hid' : ''}">${known ? `<div class="oi">${itemIcon(r.out, 54)}</div>` : '<div class="oi unk">？</div>'}<div class="t"><b>${known ? r.out : '？？？'}</b><span class="rate">成功率 ${Math.round(r.rate * 100)}%${r.hidden ? '・隱藏配方' : r.town ? '・村民訂製（信物＝城鎮任務、村民請求）' : ''}</span>
         ${known && effOf(r) ? `<div class="eff">${effOf(r)}</div>` : ''}${known ? `<div class="need">${need}</div>` : ''}${r.hidden && !known ? `<div class="hint">${r.hint || '隱藏配方'}</div>` : ''}</div>
         ${gearOf(r.out) && hasGear(r.out) ? `<button data-wear="${r.out}" class="have">${wornGear()[gearOf(r.out).slot]?.id === r.out ? '✔ 穿著中' : '穿上'}</button>` : `<button data-go="${r.id}" ${enough(r) ? '' : 'disabled'}>合成</button>`}</div>`;
     }).join('')}</div>
