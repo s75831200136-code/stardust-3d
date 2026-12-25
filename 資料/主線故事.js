@@ -129,7 +129,7 @@ export const CH = [
       '🧭 那裡好像有誰，一直在等人來。'] } } },
 ];
 const LAST = { ic: '❔', n: '最後一片碎片', line: '海溝底下，有人一直在等。他會是誰呢？' };
-const READY = new Set(['start', 'meadow', 'forest', 'valley', 'ruins', 'shiyu', 'thunder']);   // 已經放進遊戲的章節（一批一批打開）
+const READY = new Set(['start', 'meadow', 'forest', 'valley', 'ruins', 'shiyu', 'thunder', 'shore', 'harbor']);   // 已經放進遊戲的章節（一批一批打開）
 
 // ── 哪些段落可以看：讀各地圖存檔 ──
 const DONE_Q = { shiyu: q => q?.dec === 'done', harbor: q => q?.chart === 'done' };
@@ -183,7 +183,7 @@ export function mount({ place, pause, free }) {
   let first = !seen('a') && !had.b && !had.f && !had.d; if (first) hold = place + 'a';
   const run = (s, done) => { pause(true); if (!play(place, s, () => { pause(false); done?.(); })) pause(false); };
   // 第一次和村民說話：先播「剛到」那段，再接回原本的對話。回傳 true＝先不要開對話
-  window.__STORY = { arrive(go) { if (!first || showing()) return false; first = false; hold = ''; run('a', go); return true; } };
+  window.__STORY = { arrive(go) { if (!first || showing()) return false; first = false; run('a', () => { hold = ''; go(); }); return true; } };
   setInterval(() => {
     const now = raw(c.key);
     if (now !== last) { last = now; const f = flags(rd(c.key)); for (const s of ['b', 'f', 'd']) if (f[s] && !had[s] && c.segs[s] && !seen(s)) queue.push(s); had = f; }   // 只有「這次玩的時候」新完成的才自動播，以前完成的到手冊補看
@@ -202,9 +202,12 @@ export function page() {
     if (!ok.length) { h += row('❔', c.n, `<small>提示：${c.hint}</small>`, '<span class="tag t-none">還沒去過</span>'); continue; }
     h += `<div class="q"><div class="n"><b>${c.ic} ${c.n}</b><div class="stR">${ids.map(s => { const g = c.segs[s], o = ok.includes(s), see = S.seen?.[c.id + s];
       return o ? `<button class="stB ${see || c.id === 'start' ? '' : 'new'}" data-st="${c.id}|${s}">${see || c.id === 'start' ? '🔁' : '▶ 看故事：'} ${g.t}</button>` : `<span class="stN">❔ ${s === 'b' ? '打贏首領後就能看' : s === 'f' ? '找到星紋碎片後就能看' : '完成城裡的任務後就能看'}</span>`; }).join('')}</div></div></div>`; }
+  // 🧩 名字拼圖：六片碎片各給一個提示；六個都有了也不公布答案
+  const N = CH.filter(c => c.segs.f), got = N.filter(c => open(c, 'f')).length;
+  h += `<div class="q"><div class="n"><b>🧩 披深藍斗篷的人，叫什麼名字？（${got} / ${N.length}）</b><div class="stH">${N.map(c => open(c, 'f') ? `<span class="on">${c.ic} ${c.segs.f.name}</span>` : `<span>❔ 找到${c.n}的星紋碎片，就會出現提示</span>`).join('')}</div>${got === N.length ? '<small>六個提示都找到了！你猜到了嗎？先放在心裡，最後一片會告訴你。</small>' : ''}</div></div>`;
   return `<div class="stP">` + h + row(LAST.ic, LAST.n, `<small>${LAST.line}</small>`, '<span class="tag t-none">之後的故事</span>') + '</div>';
 }
-export const PAGE_CSS = `#book .stP .sum{font-size:18px}#book .stP .q .n b{font-size:20px}#book .stP .q .n small{font-size:18px;line-height:1.5}#book .stP .tag{font-size:16px}#book .stR{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px;align-items:center}#book .stB{min-height:44px;padding:6px 16px;border-radius:14px;border:2px solid #c9a227;background:#fff;color:#4a2a00;font:bold 18px "Microsoft JhengHei",sans-serif;cursor:pointer}#book .stB.new{background:#ffe27a;border-color:#c53030}#book .stN{font-size:17px;color:#7a5a30;padding:6px 4px}
+export const PAGE_CSS = `#book .stP .sum{font-size:18px}#book .stP .q .n b{font-size:20px}#book .stP .q .n small{font-size:18px;line-height:1.5}#book .stP .tag{font-size:16px}#book .stR{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px;align-items:center}#book .stB{min-height:44px;padding:6px 16px;border-radius:14px;border:2px solid #c9a227;background:#fff;color:#4a2a00;font:bold 18px "Microsoft JhengHei",sans-serif;cursor:pointer}#book .stB.new{background:#ffe27a;border-color:#c53030}#book .stH{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:6px;margin:6px 0}#book .stH span{font-size:18px;line-height:1.5;padding:6px 12px;border-radius:12px;background:#0000000d;color:#7a5a30}#book .stH .on{background:#fff3c4;color:#4a2a00;font-weight:bold}#book .stN{font-size:17px;color:#7a5a30;padding:6px 4px}
 .stDot{position:absolute;right:-5px;top:-5px;width:14px;height:14px;border-radius:50%;background:#e02020;border:2px solid #fff;box-sizing:border-box;pointer-events:none}`;
 export function known() { const s = rd(K); s.known ||= {}; openIds().forEach(id => s.known[id] = 1); put(s); dot(); }   // 打開過故事頁：紅點熄掉，沒看的那顆按鈕仍是黃色
 // 手冊按鈕上的小紅點
