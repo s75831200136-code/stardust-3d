@@ -10,6 +10,7 @@ const CSS = `.mx-card{text-align:center;font-size:19px;line-height:1.6;color:#ff
 .mx-tag.fl{background:#7a2a12dd;border-color:#ffb02a}
 .mx-fl{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:14px;margin-top:8px}.mx-fl button{padding:8px 6px 12px;border:3px solid #ffb02a;border-radius:20px;background:radial-gradient(circle at 50% 25%,#ffcf5a,#e0521a 45%,#5a1408);color:#fff;font:bold 20px/1.35 inherit;font-family:inherit;text-shadow:0 2px 4px #000a;cursor:pointer;touch-action:manipulation}
 .mx-fl button>*{display:block}.mx-fl i{font-style:normal;font-size:44px;line-height:1.15}.mx-fl .s2 i{font-size:54px;line-height:.94}.mx-fl .s3 i{font-size:64px;line-height:.8}.mx-fl b{font-size:21px;color:#fff}.mx-fl span{font-size:24px;color:#ffe27a;letter-spacing:2px}.mx-fl em{font-style:normal;font-size:18px}.mx-fl .s3{box-shadow:0 0 22px #ffb02a}
+.mx-tag.rn{background:#4a2f86dd;border-color:#c9a6ff}
 .mx-tag.wd{background:#1d5a7add;border-color:#9ae8ff}
 .mx-wind{display:grid;gap:8px}.mx-wind>*{padding:9px 16px;border:2px solid #9ae8ff;border-radius:14px;background:#173a66;color:#fff;font:600 21px/1.4 inherit;font-family:inherit;text-align:left;touch-action:manipulation}.mx-wind .on,.mx-wind .out{background:#5a4a1a;border-color:#ffd75a}.mx-wind .out{text-decoration:line-through;color:#ffe9a8}.mx-wind.show{margin:6px 0 8px}
 @media (min-width:900px){.mx-wind{grid-template-columns:1fr 1fr}}@media (max-width:600px),(max-height:520px){.mx-wind{gap:5px}.mx-wind>*{font-size:16px;padding:6px 10px}}
@@ -144,7 +145,32 @@ function wind({ DF, B, qs, QE, PANEL, pop, STAGE, wait, addSt }) {
   };
 }
 
-const MECH = { 古樹守衛: ring, 星焰獅王: flames, 嵐羽鷹王: wind };
+// ── 🗿 符文密碼 ──
+// 看線索猜出胸口的鎖（英雄 3 條線索、傳說 2 條）。解開：護盾打開，首領破甲 3 回合；解錯：護盾關上，接下來 4 題傷害減半
+export function runeMath(legend) {
+  const mkQ = (k, clues, ask, v, near, exp) => ({ id: 'rune-ma-' + k, grade: 2, level: 2, diff: 4, subj: 'math', unit: '符文密碼', unitId: 'RUNE', tag: '數學・符文密碼', q: clues.join('　') + '　' + ask, text: ask, answer: String(v), options: numOpts(v, near), exp });
+  if (legend) { const b = rnd(2, 5), a = rnd(b + 1, 9); return mkQ(`p${a}-${b}`, [`☾ × ✦ ＝ ${a * b}`, `☾ ＋ ✦ ＝ ${a + b}`, '☾ 比 ✦ 大'], '☾ 是多少？', a, [b, a + b, a - b, a + 1, a - 1], `${a} × ${b} ＝ ${a * b}，${a} ＋ ${b} ＝ ${a + b}，所以 ☾ 是 ${a}。`); }
+  const a = rnd(3, 15); let b = rnd(2, 15); if (b === a) b++; return mkQ(`s${a}-${b}`, [`☾ ＋ ☾ ＝ ${a * 2}`, `☾ ＋ ✦ ＝ ${a + b}`], '✦ 是多少？', b, [a, a * 2, a + b, b + 1, b + 2], `☾ 是 ${a}，${a + b} － ${a} ＝ ${b}。`);
+}
+const RUNE_SVG = `<svg viewBox="0 0 420 130"><g font-weight="bold" text-anchor="middle"><g fill="#2a2048" stroke="#c9a6ff" stroke-width="3"><rect x="14" y="36" width="64" height="58" rx="12"/><rect x="90" y="36" width="64" height="58" rx="12"/><rect x="166" y="36" width="64" height="58" rx="12"/></g><g fill="#ffe27a" font-size="30"><text x="46" y="76">①</text><text x="122" y="76">②</text><text x="198" y="76">③</text></g><path d="M242 65h34m-12-12l14 12-14 12" stroke="#ffe27a" stroke-width="6" fill="none"/><path d="M318 58V42a27 27 0 0 1 54 0v4" stroke="#c9a6ff" stroke-width="9" fill="none"/><rect x="304" y="58" width="82" height="58" rx="12" fill="#6a45b8" stroke="#ffe27a" stroke-width="3"/><circle cx="345" cy="82" r="8" fill="#ffe27a"/><path d="M345 84v18" stroke="#ffe27a" stroke-width="7"/></g></svg>`;
+function rune({ DF, B, qs, QE, PANEL, pop, STAGE, wait, addSt }) {
+  const hard = DF.id > 2, at = [2, 8, 14, 20], used = new Set(); let cur = null, src = null, seal = 0;
+  return {
+    async before() {
+      if (!at.length || B.i < at[0] || cur) return; at.shift(); if (B.i + 1 >= qs.length) return;
+      if (!src) { const m = await import('./題庫/符文題.js').catch(() => null); if (!m) return; src = { english: m.RUNE_EN, chinese: m.RUNE_ZH, math: 1 }; }
+      const s = subjBy(QE, src), q0 = s === 'math' ? runeMath(hard) : s && oldest(QE, src[s], used); if (!q0) return;
+      await card(PANEL, 'rune', '🗿 符文密碼', RUNE_SVG, `巨像的胸口上了鎖。<b>把線索合在一起想</b>，猜出密碼！<br>答對：護盾打開，巨像<b>破甲 3 回合</b>。答錯：接下來 <b>4 題傷害減半</b>。`);
+      pop('mon', '🗿 符文密碼！', '#c9a6ff'); STAGE.aura?.('mon', 0xc9a6ff); await wait(300); cur = { ...q0 }; seal = 0; putQ(B, qs, cur);
+    },
+    text: q => q === cur && q.clues ? q.clues.slice(0, hard ? 2 : 3).map((c, i) => '①②③'[i] + ' ' + c).join('　') + '　' + q.ask : null, open: q => q === cur,
+    tag: q => q === cur ? '<span class="mx-tag rn">🗿 <b>符文密碼</b>　答對：巨像破甲 3 回合　答錯：4 題傷害減半</span>' : seal > 0 ? `<span class="mx-tag rn">🔒 護盾關著，傷害減半（還有 ${seal} 題）</span>` : '',
+    ok(q) { if (q === cur) { addSt('m', 'brk', 3); pop('hero', '🔓 護盾打開了！', '#ffe27a'); STAGE.aura?.('hero', 0xc9a6ff); return 1; } return seal > 0 ? 0.5 : 1; },
+    async after(q, ok) { if (q === cur) { cur = null; if (!ok && B.hp > 0) { seal = 4; pop('mon', '🔒 護盾關上了', '#c9a6ff'); STAGE.aura?.('mon', 0xc9a6ff); await wait(500); } } else if (seal > 0) seal--; },
+  };
+}
+
+const MECH = { 古樹守衛: ring, 星焰獅王: flames, 嵐羽鷹王: wind, 星核巨像: rune };
 // ── 👀 看招應對：第一次、第二次變身時的大招 ──
 // 先看提示，再選防禦／閃避／反擊；選對傷害減半，選錯照一般傷害。規則全部首領一樣（三個圖），每隻首領的兩招固定，記住就會贏
 const WAYS = [['guard', '🛡️', '防禦', '滿天都是，躲不掉'], ['dodge', '💨', '閃避', '看得出會打在哪裡'], ['hit', '⚔️', '反擊', '集氣很久，露出弱點']];

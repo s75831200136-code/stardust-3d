@@ -6,17 +6,17 @@
 import { REMATCH_CORE } from './材料掉落.js';
 export const DIFF = [null,
   { id: 1, name: '普通', icon: '🌱', hp: 1, hit: 1 },
-  { id: 2, name: '英雄', icon: '⚔️', hp: 1.2, hpG: 1.15, hit: 1.12, backCut: 0.25, backMin: 0.15, ail: 0.5, n: 28, color: '#ffb02a' },
-  { id: 3, name: '傳說', icon: '🌟', hp: 1.1, hpG: 1, hit: 0.87, backCut: 0.2, backMin: 0.2, ail: 0.5, n: 28, noItems: true, color: '#d78bff' }];
+  { id: 2, name: '英雄', icon: '⚔️', hp: 1.2, hit: 1.12, backCut: 0.25, backMin: 0.15, ail: 0.5, n: 28, color: '#ffb02a' },
+  { id: 3, name: '傳說', icon: '🌟', hp: 1.1, hit: 0.87, backCut: 0.2, backMin: 0.2, ail: 0.5, n: 28, noItems: true, color: '#d78bff' }];
 const KEY = 'stardust3d-diff-v1', rd = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
 export const wins = name => { const w = rd().won?.[name] || []; return [0, 0, w[0] | 0, w[1] | 0]; };   // [ , , 英雄次數, 傳說次數]
 export const opened = (name, beaten, d) => d <= 1 || (d === 2 ? !!beaten : wins(name)[2] > 0);
 
 const sel = {};   // 這次選的難度（重新整理就回到普通）
 export const choose = (name, d) => { sel[name] = d; };
-// 看招應對（v403，資料/首領機制.js）：這四隻變身時多放一招大招，血量用 hpG（工具/平衡模擬/看招.py：記住規律後，勝率和沒有看招時一樣）
-export const GUESS_BOSS = ['古樹守衛', '星焰獅王', '嵐羽鷹王', '星核巨像'];
-export const diffOf = name => { const D = DIFF[sel[name] || 1]; return D.hpG && GUESS_BOSS.includes(name) ? { ...D, hp: D.hpG } : D; };
+// 每隻首領的機制不同，血量分開校正，讓六隻的勝率差不多（工具/平衡模擬/合併.mjs）
+export const BOSS_HP = { 古樹守衛: [1.2, 1.1], 星焰獅王: [1.15, 0.92], 嵐羽鷹王: [1.35, 1.12], 星核巨像: [1.12, 0.95] };   // [英雄, 傳說]；沒列的用上面的 hp
+export const diffOf = name => { const D = DIFF[sel[name] || 1]; const h = BOSS_HP[name]?.[D.id - 2]; return h ? { ...D, hp: h } : D; };
 
 let last = null;   // 剛打贏的那一場，給掉落用
 export function diffWin(name, d) {
