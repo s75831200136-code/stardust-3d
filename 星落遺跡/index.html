@@ -618,7 +618,7 @@ const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
 const fileCache = {};
 const FIELD_LOW = ['大樹', '灌木', '花叢', '岩石'];   // 野外用低面數版（模型/晨星草原/野外）
 function loadGLB(f, fine = false) { const low = !fine && FIELD_LOW.includes(f), k = f + (low ? '_low' : '');
-  return fileCache[k] ||= new Promise((ok, no) => loader.load(low ? `../模型/晨星草原/野外/${encodeURIComponent(f)}.glb` : `../模型/星落鎮/${LITE ? '輕量' : '遊戲用'}/${encodeURIComponent(f)}.glb`, ok, undefined, no)); }
+  return fileCache[k] ||= new Promise((ok, no) => loader.load(low ? `../模型/精緻/共用/${encodeURIComponent({ 大樹: '闊葉樹', 岩石: '圓石' }[f] || f)}.glb` : `../模型/星落鎮/${LITE ? '輕量' : '遊戲用'}/${encodeURIComponent(f)}.glb`, ok, undefined, no)); }
 const YAW = { S: 0, E: Math.PI / 2, N: Math.PI, W: -Math.PI / 2 }, PROP_FRONT = 'E';
 function instancesFor(kind, gl) {
   const root = gl.scene; root.updateMatrixWorld(true);
@@ -712,7 +712,7 @@ setTimeout(async () => {
   if (L['石燈']) RL.lamp.forEach(p => put(LT.fit(L['石燈'], 0, 2.8), p.x, p.z, H(p.x, p.z) - 0.05, Math.atan2(LAKE.x - p.x, LAKE.z - p.z)));
   if (L['市集石攤']) RL.stall.forEach(p => put(LT.fit(L['市集石攤'], 0, 2.3, 0, -Q), p.x, p.z, H(p.x, p.z) - 0.05, p.face));
   LT.load('../模型/風鳴山谷/木牌.glb').then(src => src && SIGNS.forEach(sg => { const f = LT.fit(src, 0, 2.4, 0, -Q); sg.g.children.forEach(o => o.visible = false); sg.g.add(f); }));   // 路標共用山谷的 Tripo 木牌
-  import('../資料/野外山壁.js').then(m => m.default({ scene, H, W, nearFade, SKYC, excl: [[-104, WESTGATE.z, 8.5]], seed: 5, tint: 0xf0dcc8, far: { R: 250, h: 150, y: -4, fog: false, mix: 0.4, at: [[-2.2, 0], [-1.2, 1], [0.3, 0]] } })).catch(e => console.warn('野外山壁', e));   // 坑壁岩殼＋遠山
+  setTimeout(() => import('../資料/精緻擺設.js').then(m => m.default('星落遺跡', { scene, H, P: window.__P, nearFade, solidCirc, freeSpot, PATHS })).catch(e => console.warn('精緻擺設', e)), 1500); import('../資料/野外山壁.js').then(m => m.default({ scene, H, W, nearFade, SKYC, excl: [[-104, WESTGATE.z, 8.5]], seed: 5, tint: 0xf0dcc8, far: { R: 250, h: 150, y: -4, fog: false, mix: 0.4, at: [[-2.2, 0], [-1.2, 1], [0.3, 0]] } })).catch(e => console.warn('野外山壁', e));   // 坑壁岩殼＋遠山
 }, 1500);
 
 // ════════ Tripo 小物件：樹、灌木、岩石、花叢（InstancedMesh） ════════
@@ -726,8 +726,8 @@ for (let t = 0; t < 4000 && PROPS.大樹.length < 70; t++) {
   if (!freeSpot(x, z, 2.4)) continue;
   const s = 0.7 + rnd() * 0.5; PROPS.大樹.push({ x, z, y: H(x, z), s, rot: rnd() * 6.28 });
 }
-PROPS.大樹.forEach(p => { const a = p.rot - Math.PI / 2, ox = 0.335 * p.s, oz = 0.045 * p.s;
-  TRUNKS.push({ x: p.x + ox * Math.cos(a) + oz * Math.sin(a), z: p.z - ox * Math.sin(a) + oz * Math.cos(a), r: 1.09 * p.s }); });
+PROPS.大樹.forEach(p => { const a = p.rot - Math.PI / 2, ox = -0.05 * p.s, oz = 0.05 * p.s;
+  TRUNKS.push({ x: p.x + ox * Math.cos(a) + oz * Math.sin(a), z: p.z - ox * Math.sin(a) + oz * Math.cos(a), r: 0.9 * p.s }); });
 for (let t = 0; t < 3000 && PROPS.灌木.length < 80; t++) { const x = (rnd() * 2 - 1) * (W - 13), z = (rnd() * 2 - 1) * (W - 13);
   if (!freeSpot(x, z, 0.6)) continue; PROPS.灌木.push({ x, z, y: H(x, z), s: 0.7 + rnd() * 0.6, rot: rnd() * 6.28 }); }
 // 岩石：隕石坑到處是碎石，星晶碎片坡和湖岸特別多

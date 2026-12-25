@@ -18,7 +18,10 @@ export default async function (map, ctx) {
         im.castShadow = !!o.cast; im.receiveShadow = true; im.computeBoundingSphere(); im.name = '擺設・' + name; scene.add(im); made.push(im); groups.push({ im, list, far: o.far || 60 }); }); });
     if (o.solid && solidCirc) at.forEach(([x, z, , s = 1]) => solidCirc(x, z, o.solid * s));
     return made; }); jobs.push(j); return j; };
-  const mod = await import(`./擺設/${map}.js`); mod.default({ ...ctx, THREE, load, fit, fade, floatGeo, DIR }, put);
+  // glow([[x, z, 離地高], …], 顏色, 大小)：柔和的光暈（燈火、火盆），全部合在一起只多畫 1 次
+  const glow = (at, color, size) => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), r = g.createRadialGradient(32, 32, 2, 32, 32, 31); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.25, 'rgba(255,255,255,.55)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64);
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(at.flatMap(([x, z, h]) => [x, H(x, z) + h, z]), 3)); const m = new THREE.PointsMaterial({ map: new THREE.CanvasTexture(c), color, size, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }); const o = new THREE.Points(geo, m); o.name = '擺設・光'; scene.add(o); return o; };
+  const mod = await import(`./擺設/${map}.js`); mod.default({ ...ctx, THREE, load, fit, fade, floatGeo, DIR, glow }, put);
   await Promise.all(jobs); let hid = false;
   const tick = () => { for (const g of groups) { let d = 1e9; for (const [x, z] of g.list) d = Math.min(d, Math.hypot(x - P.x, z - P.z)); g.im.visible = d < g.far; } };
   tick(); setInterval(tick, 400); window.__DECO = { groups, map };
