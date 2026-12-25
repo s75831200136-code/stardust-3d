@@ -28,11 +28,19 @@ const DEFAULTS = {
   diffShift: 0,         // auto／map 時再加減幾級（-2~+2）
   mathCat: {},          // 數學範圍（2026-12-23 yi：數學再往下分加減乘除或其他範圍）：{ 範圍: 'focus' | 'off' }；focus ×3、off 不出
   zhCat: {},            // 國語範圍（2026-12-23 yi：國語也照範圍細分）：同 mathCat
-  retryGap: 3,          // 錯題必回（2026-12-23 yi）：答錯的題隔幾隻魔物一定再考一次（0 = 關閉）
+  retryGap: -1,         // 錯題必回：-1 = 下一隻就考（2026-12-25 yi 新預設，每隻最多佔一半）；1~5 = 隔幾隻魔物再考 1 題；0 = 關閉
+  rgUp: 1,              // 舊存檔的預設 3 已經升級過（只升一次；之後家長自己選 3 就照 3）
+  wrongHurt: true,      // 同一題又答錯：第 2 次血量剩一半、第 3 次起剩三分之一
   // ⚡ 決勝（2026-12-23 yi：細節放進設定）：開關、要連對幾題才解鎖、每天幾次（0 = 不限）、答錯的後果（ko 倒下 / one 剩 1 滴血）
   decOn: true, decNeed: 5, decDay: 5, decLose: 'ko'
 };
-function loadS() { try { return Object.assign({}, DEFAULTS, JSON.parse(store.getItem(SKEY)) || {}); } catch (e) { return { ...DEFAULTS }; } }
+function loadS() {
+  try {
+    const o = JSON.parse(store.getItem(SKEY)); if (!o) return { ...DEFAULTS };
+    if (!o.rgUp) { o.rgUp = 1; if ((o.retryGap ?? 3) === 3) o.retryGap = -1; store.setItem(SKEY, JSON.stringify(o)); }
+    return Object.assign({}, DEFAULTS, o);
+  } catch (e) { return { ...DEFAULTS }; }
+}
 let S;
 // 熟練盒（0 = 剛答錯 … 5 = 已精熟）：盒子越低越常出；兩端由設定決定，中間等比內插
 let BOX_W, REVIEW;
@@ -169,6 +177,7 @@ const detail = (q, ok, ms, src, pick, n = 1) => LREC({ src, s: q.subj, u: q.unit
 function record(q, ok, ms = 0, src = '', pick = null, n = 1) {
   detail(q, ok, ms, src, pick, n);
   const now = Date.now();
+  const miss = missed(q);                                                // 這次作答之前，已經連續答錯幾次
   const s = D.q[q.id] ||= { n: 0, c: 0, w: 0, box: 0, last: 0, unit: q.unit, subj: q.subj, text: q.text || '' };
   s.n++; s.last = now;
   if (ok) {
@@ -176,6 +185,7 @@ function record(q, ok, ms = 0, src = '', pick = null, n = 1) {
     const u = D.u[q.unit], slow = u && u.ms && ms > u.ms * 3;          // 答對但想很久（超過平常 3 倍）→ 不升盒，再練一次
     if (!slow) s.box = Math.min(5, s.box + 1);
   } else { s.w++; s.box = 0; }
+  setMiss(q, ok ? 0 : miss + 1);
   retryMark(q, ok);
   const u = D.u[q.unit] ||= { subj: q.subj, n: 0, c: 0, r: [], ms: 0 };
   u.n++; if (ok) u.c++;
@@ -186,24 +196,49 @@ function record(q, ok, ms = 0, src = '', pick = null, n = 1) {
   save();
   import('./每日委託.js').then(m => m.onAnswer(q, ok)).catch(() => {});   // 每日委託：答題進度
 }
-// ── 錯題必回：答錯 → 隔 retryGap 隻魔物一定再考；再考答對才移出名單，又錯就重新排隊 ──
+// ── 同一題連續答錯幾次（中間答對一次就歸零）──
+// D.ws = { 題目: 次數 }。心算題同一類共用一個 id，所以要連題目文字一起認
+const qkey = q => q.gen || String(q.id).startsWith('gen-') ? q.id + '|' + (q.q || '') : String(q.id);
+function missed(q) {
+  const k = qkey(q), w = D.ws?.[k]; if (w != null) return w;
+  if ((D.rq || []).some(e => qkey(e.q) === k)) return 1;                  // 舊存檔看不出次數 → 當作錯過 1 次
+  const s = k === String(q.id) ? D.q[q.id] : null; return s && s.box === 0 && s.w > 0 ? 1 : 0;
+}
+function setMiss(q, n) { D.ws ||= {}; const k = qkey(q); if (n || D.q[q.id]?.box === 0) D.ws[k] = n; else delete D.ws[k]; }
+// ── 錯題必回：答錯就排隊；再考答對才移出名單，又錯就重新排到最後面 ──
 // D.bn = 第幾場戰鬥；D.rq = [{ q: 題目, due: 第幾場要考 }]（存整題，連程式產生的數學題也能重考）
+const RQ_MAX = 200;
+const playable = q => !!q && !!q.q && (Array.isArray(q.words) || (Array.isArray(q.options) && q.options.includes(q.answer)));   // 戰鬥畫面考得出來的題
 function retryMark(q, ok) {
-  D.rq ||= []; const i = D.rq.findIndex(e => e.q.id === q.id);
+  D.rq ||= []; const k = qkey(q), i = D.rq.findIndex(e => qkey(e.q) === k);
   if (i >= 0) D.rq.splice(i, 1);
-  if (!ok && (S.retryGap | 0) > 0) {
-    const { challenge, retry, ...qq } = q;
-    D.rq.push({ q: qq, due: (D.bn || 0) + (S.retryGap | 0) + 1 });
-    if (D.rq.length > 30) D.rq.shift();
+  const g = S.retryGap | 0;
+  if (!ok && g !== 0) {
+    const { challenge, retry, ch, ans, t0, ...qq } = q;
+    if (!qq.options && ch) { qq.options = ch.map(String); qq.answer = String(ans); }   // 古代石碑的題目換成戰鬥用的格式
+    if (!playable(qq)) return;
+    D.rq.push({ q: qq, due: (D.bn || 0) + Math.max(0, g) + 1 });
+    if (D.rq.length > RQ_MAX) D.rq.shift();
   }
 }
-// 每場戰鬥開始呼叫一次：場次 +1，回傳一題到期的錯題（沒有就 null）；每場最多 1 題
-function retryTake(opt = {}) {
-  D.bn = (D.bn || 0) + 1; D.rq ||= [];
-  const e = D.rq.find(e => e.due <= D.bn && (!opt.subj || [].concat(opt.subj).includes(e.q.subj)));
-  if (!e) { save(); return null; }
-  e.due = D.bn + 1;   // 這場沒作答（逃跑）就下一場再出；有作答時 record 會重新排或移出
-  save(); return { ...e.q, retry: true };
+// 答對了但不算「學會」時用（鏡之湖 12 小時內重做）：只把連錯次數和排隊清掉
+function retryClear(q) { setMiss(q, 0); retryMark(q, true); save(); }
+// 每場戰鬥開始呼叫一次：場次 +1，回傳這場要考的錯題（陣列，先錯的先考）。這場沒考到的留在名單裡，下一隻再考
+function retryTake(n = 8) {
+  D.bn = (D.bn || 0) + 1; D.rq = (D.rq || []).filter(e => playable(e.q)); const g = S.retryGap | 0; let L = [];
+  if (g < 0) L = D.rq.slice(0, Math.max(1, Math.floor(n / 2)));                          // 下一隻就考：最多佔一半
+  else if (g > 0) { L = D.rq.filter(e => e.due <= D.bn).slice(0, 1); for (const e of L) e.due = D.bn + 1; }   // 隔幾隻：每場 1 題
+  save(); return L.map(e => ({ ...e.q, retry: true }));
+}
+// 把錯題穿插進這場的題目（第 2、4、6…題），題數不變；挑戰題盡量留著
+function retryWeave(qs) {
+  const n = qs.length, L = n ? retryTake(n) : [];
+  L.forEach((r, j) => {
+    const p = Math.min(2 * j + 1, n - 1), i = qs.findIndex(x => qkey(x) === qkey(r)), old = qs[p];
+    if (i >= 0) qs[i] = old; else if (old.challenge) { const k = qs.findIndex((x, m) => m >= 2 && m % 2 === 0 && !x.challenge); if (k >= 0) qs[k] = old; }
+    qs[p] = r;
+  });
+  return qs;
 }
 // 家長頁統計
 function report(now = Date.now()) {
@@ -257,6 +292,6 @@ function diffFor(lv = 1, lv0 = lv, boss = false) {
 function settings() { return JSON.parse(JSON.stringify(S)); }
 function setSettings(patch) { S = Object.assign({}, S, patch); applyS(); try { store.setItem(SKEY, JSON.stringify(S)); } catch (e) { } }
 function resetSettings() { S = { ...DEFAULTS }; applyS(); try { store.setItem(SKEY, JSON.stringify(S)); } catch (e) { } }
-const QE = { pick, draw, diffFor, retryTake, mathCat, mathOK, MATH_CATS, zhCat, zhOK, ZH_CATS, retryList: () => (D.rq || []).slice(), battleNo: () => D.bn || 0, loadBank, GRADE_FILE, record, detail, report, weight, unitMult, settings, setSettings, resetSettings, DEFAULTS, KEY, SKEY, data: () => D, reset: () => { D = { v: 1, q: {}, u: {}, log: [] }; save(); }, reload: () => { D = load(); } };
+const QE = { pick, draw, diffFor, retryTake, retryWeave, retryClear, missed, mathCat, mathOK, MATH_CATS, zhCat, zhOK, ZH_CATS, retryList: () => (D.rq || []).slice(), battleNo: () => D.bn || 0, loadBank, GRADE_FILE, record, detail, report, weight, unitMult, settings, setSettings, resetSettings, DEFAULTS, KEY, SKEY, data: () => D, reset: () => { D = { v: 1, q: {}, u: {}, log: [] }; save(); }, reload: () => { D = load(); } };
 if (typeof window !== 'undefined') window.QE = QE;
 export default QE;

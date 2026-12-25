@@ -50,6 +50,7 @@ css.textContent = `
 .bt-row button{font:bold 19px "Microsoft JhengHei",sans-serif;padding:12px 26px;border-radius:30px;border:none;cursor:pointer;margin:0}
 .bt-go{background:linear-gradient(#ffe27a,#f0a020);color:#4a2a00;box-shadow:0 4px 0 #a86a00}.bt-go:disabled{opacity:.4}
 .bt-run{background:#ffffff22;color:#fff;border:2px solid #fff8 !important}
+#battle .qt.miss{background:#7a3a08;color:#ffe9b0;border:2px solid #ffb84a;font-size:17px}#battle .qt.miss.m2{background:#7a1414;color:#fff;border-color:#ff7a5a}.dec .qt.miss{display:none}
 .bt-dec{background:#3a2a08;color:#ffd75a;border:2px solid #ffd75a !important}.bt-dec.on{background:linear-gradient(#ffe27a,#e0a010);color:#2a1800;box-shadow:0 0 18px #ffd75a;animation:btpulse .8s infinite}
 #battle .panel.dec{box-shadow:0 -8px 26px #0009,0 0 0 3px #ffd75a inset,0 0 34px #ffd75aaa}
 .bt-dec:disabled{opacity:.55;animation:none;box-shadow:none}
@@ -436,7 +437,6 @@ async function passage(id) { PASSAGES ||= (await import('../資料/題庫/閱讀
 async function drawQuestions(type, n, lv = 1, boss = false, lv0 = lv) {
   const theme = THEME[type], diff = QE.diffFor(lv, lv0, boss);   // 難度由家長設定決定（出題設定頁：跟魔物等級／看地圖／固定）
   let qs = [];
-  const rq = QE.retryTake?.();   // 錯題必回：到期的錯題這場一定出（每場最多 1 題）
   const G3 = QE.settings?.().grade || MAP_GRADE;   // v300：跟其他地圖一樣照家長設定的年級（預設小二）
   if (theme) { qs = await QE.draw(Math.ceil(n / 2), { subj: theme, diff, grade: G3 }); if (qs.length < Math.ceil(n / 2)) for (const q of await QE.draw(Math.ceil(n / 2), { subj: theme, diff })) { if (qs.length >= Math.ceil(n / 2)) break; if (!qs.some(x => x.id === q.id)) qs.push(q); } }
   const rest = [...await QE.draw(n * 2, { diff, grade: G3 }), ...await QE.draw(n, { diff })];
@@ -447,8 +447,7 @@ async function drawQuestions(type, n, lv = 1, boss = false, lv0 = lv) {
   const hard = (await QE.draw(6, { diff: 5 })).filter(q => (q.diff ?? 3) >= cd && !q.words && !qs.some(x => x.id === q.id));
   const slots = [...Array(n).keys()].slice(2).sort(() => Math.random() - 0.5).slice(0, nc);   // 前兩題不放挑戰題
   for (const k of slots) qs[k] = { ...(Math.random() < 0.6 || !hard.length ? GEN.make(cd) : hard.shift()), challenge: true };
-  if (rq) { const j = qs.findIndex(x => x.id === rq.id); if (j >= 0) qs.splice(j, 1); else qs.splice(1, 1); qs.splice(Math.min(1, qs.length), 0, rq); }
-  return qs;
+  return QE.retryWeave(qs);   // 錯題必回：穿插在這場的題目中間（資料/出題引擎.js）
 }
 
 const KIND_TXT = { fist: '👊 星石重拳（打中會破防）', rain: '☄️ 落星雨（會被星火灼傷）', nova: '💥 星核爆發（蓄力重擊，傷害很高）' };   // 首領下一招預告
@@ -558,7 +557,8 @@ async function run({ type, lv, lv0, boss = false, first = false, why = '', rewar
   function grpS(s) { return s === 'poetry' ? 'chinese' : s; }
   function qTags(q) {
     PANEL.classList.toggle('chal', !!q.challenge);
-    const t = [];
+    const t = [], ms = QE.missed(q);
+    if (ms) t.push(`<span class="qt miss${ms > 1 ? ' m2' : ''}">${ms > 1 ? `🔥 這題錯過 ${ms} 次了！${WRONG_HURT ? '再錯，血量只剩三分之一！' : '看清楚再選！'}` : `⚠️ 這是你錯過的題目！${WRONG_HURT ? '再錯，血量只剩一半！' : '看清楚再選！'}`}</span>`);
     if (q.challenge) t.push('<span class="qt chal">⭐ 挑戰題：答對傷害 ×2，答錯只受一半傷害</span>');
     if (weakS().includes(grpS(q.subj))) t.push('<span class="qt weak">🎯 弱點科目：答對 ×1.4</span>');
     if (isStrong(q)) t.push(`<span class="qt strong">🛡 強項科目：答錯受傷 ×${STRONG_MUL}</span>`);
@@ -617,12 +617,13 @@ async function run({ type, lv, lv0, boss = false, first = false, why = '', rewar
   async function heroHit(mult) { const tier = B.combo >= 8 ? 3 : B.combo >= 5 ? 2 : 1; showName(STAGE.attackName()); await STAGE.slash(dealer(mult, tier), tier);   // 連擊越高刀數越多（總傷害不變，分成幾下）
     if (B.st.h.freeze) { delete B.st.h.freeze; drawBars(); } }   // 凍僵：用掉一次
   // 魔物攻擊：答錯＝正面攻擊；counter＝答對後魔物還活著的「反擊」（每回合魔物都會出手一次，傷害一半、不累積怒氣）
-  async function monHit(counter = false) {
+  async function monHit(counter = false, miss = 0) {   // miss：這一題之前已經連續答錯幾次
     if (!counter) B.wrongStreak++;
     const rage = counter ? COUNTER : [1, 1.2, 1.4, 1.6][Math.min(3, B.wrongStreak - 1)];
     const raw = Math.min(baseHp() * 0.25, baseHp() * wrongPct * rage * (boss ? [1, 1, 1.15, 1.3][B.phase] : 1) * (1 + Math.max(0, lvGap) * 0.05)) * MD.taken;   // 防禦能力：少扣血
     const strongHit = !counter && isStrong(B.curQ);   // 強項科目答錯：受傷 ×1.5（反擊不算）
-    const dmg = Math.max(1, Math.round(raw * stIn() * (strongHit ? STRONG_MUL : 1) / (1 + DEF / 100))), blocked = Math.round(raw) - dmg;   // 防具：傷害 ÷ (1 + 防禦%)
+    let dmg = Math.max(1, Math.round(raw * stIn() * (strongHit ? STRONG_MUL : 1) / (1 + DEF / 100))), blocked = Math.round(raw) - dmg, again = 0;   // 防具：傷害 ÷ (1 + 防禦%)
+    if (!counter && miss && WRONG_HURT) { const d = Math.ceil(H.hp) - Math.max(1, Math.ceil(H.hp / (miss > 1 ? 3 : 2))); if (d >= dmg) { dmg = d; again = miss > 1 ? 3 : 2; } }   // 同一題又錯：剩一半／三分之一（至少留 1）；平常的傷害更重就照平常
     if (counter) pop('mon', '⚔️ 反擊！', '#ffb07a'); else if (rage > 1) pop('mon', `怒氣 ×${rage}`, '#ff9a6a');
     if (strongHit) pop('mon', `🛡 強項科目 ×${STRONG_MUL}`, '#8ab8ff');
     const kind = boss ? nextKind() : null; if (boss) B.atkN++;
@@ -631,8 +632,8 @@ async function run({ type, lv, lv0, boss = false, first = false, why = '', rewar
     const atk = boss ? (fn => STAGE.bossAttack(kind, fn)) : (fn => STAGE.monAttack(fn, nm => { const mv = document.createElement('div'); mv.className = 'bt-move'; mv.textContent = nm + '！'; document.body.appendChild(mv); setTimeout(() => mv.remove(), 1300); }));   // v301：魔物招式名稱
     if (B.st.h.shield) { delete B.st.h.shield; await atk(() => { pop('hero', '🛡️ 守護擋下！', '#7cc8ff'); STAGE.aura?.('hero', 0x7cc8ff); drawBars(); }); delete B.st.m.freeze; await wait(350); return; }   // 守護：整下擋掉
     if (boss && !counter && !B.mirS && hasShield()) { B.mirS = 1; await atk(() => { const d = Math.round(B.max * REFLECT); B.hp = Math.max(1, B.hp - d); holdHp(); pop('hero', '🪞 鏡面盾反彈！', '#bfe8ff'); pop('mon', '🪞 -' + d, '#bfe8ff'); STAGE.aura?.('hero', 0xbfe8ff); drawBars(); }); delete B.st.m.freeze; await wait(350); return; }   // 鏡之湖獎勵：每場首領戰一次
-    if (Math.random() < MD.dodge) { await atk(() => { pop('hero', '🌀 閃避！', '#7ce8ff'); }); await wait(350); return; }   // 閃避能力
-    await atk(() => { SFX.hit(); H.hp = Math.max(0, H.hp - dmg); pop('hero', '-' + dmg + (blocked > 0 ? `（🛡 擋下 ${blocked}）` : ''), '#ff6a6a'); drawBars(); hurtFlash(dmg / maxHp()); });
+    if (!again && Math.random() < MD.dodge) { await atk(() => { pop('hero', '🌀 閃避！', '#7ce8ff'); }); await wait(350); return; }   // 閃避能力
+    await atk(() => { SFX.hit(); H.hp = Math.max(0, H.hp - dmg); pop('hero', '-' + dmg + (again ? `（血量剩${again > 2 ? '三分之一' : '一半'}）` : blocked > 0 ? `（🛡 擋下 ${blocked}）` : ''), '#ff6a6a'); drawBars(); hurtFlash(dmg / maxHp()); });
     if (kind === 'nova' && !counter && H.hp > 0) { const ex = Math.max(1, Math.round(dmg * 0.3)); H.hp = Math.max(1, H.hp - ex); pop('hero', '💥 餘波 -' + ex, '#9ae8ff'); drawBars(); await wait(300); }   // 星核爆發：多一道餘波（不會直接打倒）
     delete B.st.m.freeze;   // 魔物的凍僵用掉
     { const ail = boss ? BOSS_AIL[kind] : MON_AIL[type]; if (ail && H.hp > 0 && Math.random() < (boss ? AIL_RATE.boss : AIL_RATE.mon) * (counter ? 0.5 : 1)) { await wait(250); addSt('h', ail[0], ail[1]); } }   // 魔物的招式附帶狀態
@@ -647,7 +648,7 @@ async function run({ type, lv, lv0, boss = false, first = false, why = '', rewar
   // 一題：回傳 true＝答對
   // ⚡ 決勝（2026-12-23 yi）：小朋友很有把握時自己按，答對＝魔物直接被打倒，答錯＝勇者直接倒下；每場一次、首領戰不能用
   // 控管（yi：「不能太頻繁地使用這一招」）：①要先「連續答對 5 題」集滿決勝能量（跨場累計，答錯歸零，用掉也歸零）②每場一次 ③每天最多 5 次（三張地圖合計）④首領戰不能用
-  const DS = (globalThis.QE?.settings?.() || {}), DEC_ON = DS.decOn ?? true, DEC_NEED = Math.max(1, DS.decNeed ?? 5), DEC_DAY = DS.decDay ?? 5, DEC_LOSE = DS.decLose || 'ko', DEC_KEY = 'stardust3d-dec-v1';   // 家長在出題設定裡調
+  const DS = (globalThis.QE?.settings?.() || {}), DEC_ON = DS.decOn ?? true, DEC_NEED = Math.max(1, DS.decNeed ?? 5), DEC_DAY = DS.decDay ?? 5, DEC_LOSE = DS.decLose || 'ko', DEC_KEY = 'stardust3d-dec-v1', WRONG_HURT = DS.wrongHurt ?? true;   // 家長在出題設定裡調
   function decSt() { const d = new Date().toLocaleDateString('sv'); let o = {}; try { o = JSON.parse(localStorage.getItem(DEC_KEY) || '{}'); } catch {} return { d, n: o.d === d ? o.n | 0 : 0, s: o.s | 0 }; }
   function decSave(o) { localStorage.setItem(DEC_KEY, JSON.stringify(o)); }
   function decSpend() { const o = decSt(); o.n++; o.s = 0; decSave(o); }
@@ -769,6 +770,7 @@ async function run({ type, lv, lv0, boss = false, first = false, why = '', rewar
     if (B.i >= qs.length) { result = 'flee'; break; }
     const q = qs[B.i]; B.curQ = q;
     if (!B.charge && B.i % 4 === 3) { B.charge = true; pop('mon', '💢 蓄力中！', '#ff7a3a'); STAGE.aura?.('mon', 0xff5a2a); drawBars(); await wait(450); }   // 魔物蓄力：答對打斷、答錯重擊
+    const miss = QE.missed(q);   // 作答前先記下：同一題連續錯過幾次
     const r = await ask(q);
     if (r.run) { result = 'run'; break; }
     if (r.ult) { await ult(); continue; }
@@ -776,6 +778,7 @@ async function run({ type, lv, lv0, boss = false, first = false, why = '', rewar
     if (!r.dec) decStreak(r.ok);   // 決勝能量：連續答對累計
     if (r.ok) {
       const comeback = B.wrongStreak > 0; B.right++; (B.hist ||= []).push(true); if (B.st.h.para) pop('hero', '⚡ 麻痺：連擊停住', '#ffe24a'); else B.combo++; B.wrongStreak = 0; B.energy = Math.min(100, B.energy + MD.energy); SFX.ok();   // 智慧能力
+      if (miss) { const h0 = H.hp; H.hp = Math.min(maxHp(), H.hp + maxHp() * 0.1); const up = Math.round(H.hp - h0); pop('hero', '✨ 克服錯題！' + (up > 0 ? ` ❤️ +${up}` : ''), '#7cff9a'); STAGE.aura?.('hero', 0x7cff9a); drawBars(); await wait(500); }
       let mult = 1 + Math.min(MD.comboCap, (B.combo - 1) * 0.08);   // 連擊能力：加成上限
       mult *= bonus(q, r);   // 挑戰題、弱點、神速、打斷蓄力
       if (first && B.i === 1) { mult *= 1.5; pop('hero', '先攻！', '#ffe27a'); }
@@ -784,9 +787,9 @@ async function run({ type, lv, lv0, boss = false, first = false, why = '', rewar
       if (B.hp > 0 && H.hp > 0) { await wait(250); await monHit(true); }   // 每回合魔物都會出手：答對後還活著就反擊
     } else {
       B.wrong++; (B.hist ||= []).push(false); B.combo = 0; SFX.no();
-      await monHit(); B.charge = false;
-      if (r.dec) { B.decUsed = true; decSpend(); if (H.hp > 0) await showExp(q); pop('hero', '⚡ 決勝失敗…', '#ff7a6a'); H.hp = DEC_LOSE === 'ko' ? 0 : Math.min(H.hp, 1); drawBars(); await wait(500); }
-      else if (H.hp > 0) await showExp(q);
+      await monHit(false, r.dec ? 0 : miss); B.charge = false;
+      if (r.dec) { B.decUsed = true; decSpend(); await showExp(q); pop('hero', '⚡ 決勝失敗…', '#ff7a6a'); H.hp = DEC_LOSE === 'ko' ? 0 : Math.min(H.hp, 1); drawBars(); await wait(500); }
+      else await showExp(q);   // 答錯一定看解說（就算倒下了也要看）
     }
     await tickBurn(); await tickSt();
   }
