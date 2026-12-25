@@ -2,6 +2,7 @@
 // 存檔和裝備仍記舊檔名（例：勇者_動作），載入時才換成精緻版；沒有精緻版的勇者照原本的方式播放。
 // 動作控制：依實際移動速度選走路／小跑／衝刺並調整播放速度（腳步對得上地面）、起步停步銜接、轉彎傾斜、跳躍、站久了的小動作
 import * as THREE from 'three';
+import { dressGear, gearSword } from './裝備外觀.js';
 // 舊檔名｜換色 → 精緻版檔名（模型/角色/精緻/）；每位的腳步速度、出手時間寫在 HERO
 const SET = { '勇者_動作|': '晨1', '勇者_霧嶺皮甲_動作|': '晨2', '勇者_晨星騎士鎧_動作|': '晨3', '勇者_星君星冠鎧_動作|': '晨4', '勇者_天璇星神鎧_動作|': '晨5',
   '星辰法師_動作|': '法師1', '星辰法師_動作|leather': '法師2', '星辰法師_進階_動作|': '法師3', '星辰法師_進階_動作|gold': '法師4', '勇者_星辰法師_天璇星神鎧_動作|': '法師5',
@@ -28,9 +29,11 @@ export const isFine = root => !!root?.userData?.fine;
 export function loadExtra(loader, n, mixer, act) {
   return Promise.all(['idle2', 'victory'].map(c => new Promise(ok => loader.load(`../模型/角色/精緻/${encodeURIComponent(`${n}_${c}`)}.glb`, gl => { const a = act[c] = mixer.clipAction(gl.animations[0]); a.setLoop(THREE.LoopOnce); a.clampWhenFinished = true; ok(); }, undefined, ok)))); }
 // 地圖用：wearHero 換好模型後呼叫一次；回傳 null＝沒有精緻版
+globalThis.__GEARSWORD = gearSword; let ON = null; globalThis.addEventListener?.('gear-change', () => ON?.());   // 在背包、鍛造坊換裝備，身上馬上跟著換
 export function setupMap(gl, f, tint, mixer, act, loader, hold = true) {
   const n = fineName(f, tint); if (!n || !act.jog) return null; const C = cfgOf(n), M = heroMotion(gl.scene, mixer, act, C); if (!M) return null;
-  loadExtra(loader, n, mixer, act); M.bare = tierOf(n) <= C.sword; if (M.bare && hold) equipSword(loader, gl.scene); return M; }   // bare：模型本身沒有武器，要另外掛
+  loadExtra(loader, n, mixer, act); M.bare = tierOf(n) <= C.sword; if (M.bare && hold) equipSword(loader, gl.scene);
+  const root = gl.scene; ON = () => dressGear(loader, root, { bareSword: () => hold ? M.bare && equipSword(loader, root) : window.__HANDSWORD?.() }); ON(); return M; }   // bare：模型本身沒有武器，要另外掛
 export function heroMotion(root, mixer, act, C) {
   if (!act.jog || !act.idle) return null; root.userData.fine = 1; const FEET = C.feet;
   for (const n of ['jump', ...C.atk]) if (act[n]) { act[n].setLoop(THREE.LoopOnce); act[n].clampWhenFinished = true; }
@@ -65,9 +68,9 @@ export function heroMotion(root, mixer, act, C) {
 const FREE = /^(idle|idle2|slash|slash2|cast_a_spell|cast2|chop|chop2|box_02|box2|shoot|shoot2|victory|jump)$/;
 export const pin = (A, w, at) => { const goal = A.fine && FREE.test(A.cur) ? 0 : 1; A.pinK = A.pinK == null ? goal : A.pinK + (goal - A.pinK) * 0.18; w.x += (at.x - w.x) * A.pinK; w.z += (at.z - w.z) * A.pinK; return w; };
 // 手上的劍（跟戰鬥舞台同一套掛法）：有裝備的劍就拿裝備的，沒有就拿星落之劍
-export function equipSword(loader, root, ok = () => true) {
+export function equipSword(loader, root, ok = () => true) { if (gearSword()) return;
   let id = '星落之劍'; try { const eq = JSON.parse(localStorage.getItem('stardust3d-shop-v1') || '{}').equipped; if (eq && /劍/.test(eq)) id = eq; } catch {}
-  loader.load(`../模型/武器/遊戲用/${encodeURIComponent(id)}.glb`, gl => ok() && holdSword(root, gl.scene), undefined, () => {}); }
+  loader.load(`../模型/武器/遊戲用/${encodeURIComponent(id)}.glb`, gl => ok() && !gearSword() && holdSword(root, gl.scene), undefined, () => {}); }
 export function holdSword(root, src, len = 1.3) {
   let hand = null; root.traverse(o => { if (!hand && o.isBone && o.name === 'R_Hand') hand = o; }); if (!hand || !src) return null;
   const m = src.clone(true); m.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(m), sz = bb.getSize(new THREE.Vector3()), c = bb.getCenter(new THREE.Vector3()), k = len / Math.max(sz.x, sz.y, sz.z);

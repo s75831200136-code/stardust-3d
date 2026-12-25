@@ -270,7 +270,7 @@ async function loadHero() {
   m.scale.setScalar(s); m.position.y = -bb.min.y * s;
   m.rotation.y = { N: Math.PI, E: -Math.PI / 2, S: 0, W: Math.PI / 2 }[/^(勇者_動作|狂焰鬥士_動作)$/.test(info.f) ? 'N' : 'E'];
   m.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
-  hero.add(m); if (/^晨[1-3]$/.test(fineName(info.f, info.tint) || '')) equipSword(new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), m);   // 1～3 階的劍要另外掛
+  hero.add(m); import('../資料/裝備外觀.js').then(q => q.dressGear(new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), m)); if (/^晨[1-3]$/.test(fineName(info.f, info.tint) || '')) equipSword(new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), m);   // 1～3 階的劍要另外掛
   if (gl.animations.length) { heroMix = new THREE.AnimationMixer(m); for (const c of gl.animations) heroClips[c.name.toLowerCase()] = c; }
   return info;
 }

@@ -301,7 +301,10 @@ function guess(n) {
 
 const cache = new Map();
 // 回傳一段 <svg>；同名同尺寸會快取（gradient id 每次重編，避免同頁多個圖示互相干擾）
+// 已經有 3D 模型的裝備：圖示直接用同一個模型拍的照片，跟身上穿的一樣
+const SHOT = new Set(['星砂鍛造劍', '遺跡星紋甲', '星塵星神墜']);
 export function itemIcon(name, size = 44, cls = 'item-ico') {
+  if (SHOT.has(name)) return `<img class="${cls}" alt="" width="${size}" height="${size}" style="object-fit:contain" src="${new URL(`../模型/裝備/圖示/${encodeURIComponent(name)}_1.webp`, import.meta.url).href}">`;
   const key = name + '|' + size + '|' + cls;
   if (!cache.has(key)) {
     const [shape, pal, opt] = ICONS[name] || guess(String(name));

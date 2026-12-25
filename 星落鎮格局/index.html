@@ -2618,7 +2618,7 @@ let wearTok = 0;
 // 換形態後，把商店裝備的武器從舊模型的手移到新模型的手
 function reHold() { const h = window.__SHOP?.held, n = h?.parent?.name; if (!n || !heroModel) return; let b = null; heroModel.traverse(o => { if (!b && o.isBone && o.name === n) b = o; }); if (b && b !== h.parent) b.add(h); }
 // 手上的劍：商店裝備了劍、弓、飛刃、炸彈就用商店那把；沒裝備或只拿盾 → 拿星落之劍
-window.__HANDSWORD = () => { const m = heroAnim?.mixer.getRoot(), id = window.__SHOP?.equipped, need = () => heroAnim?.fine?.bare && heroAnim.mixer.getRoot() === m && (!window.__SHOP?.equipped || window.__SHOP.equipped === '星落之盾');
+window.__HANDSWORD = () => { if (window.__GEARSWORD?.()) return; const m = heroAnim?.mixer.getRoot(), id = window.__SHOP?.equipped, need = () => heroAnim?.fine?.bare && heroAnim.mixer.getRoot() === m && (!window.__SHOP?.equipped || window.__SHOP.equipped === '星落之盾');
   const hd = window.__SHOP?.held; if (hd && id === '星落之劍') hd.visible = !(heroAnim?.fine && !heroAnim.fine.bare);   // 4、5 階的模型自己有劍，不要拿兩把
   if (!m) return; const old = []; m.traverse(o => { if (o.name === '手上的劍') old.push(o); }); if (!need()) old.forEach(o => o.parent.remove(o)); else if (!old.length) equipSword(loader, m, need); };
 // other = { f, name }：選角.js 換成別的勇者時用；選了非劍士的勇者時（__heroLock）換裝鍵不作用

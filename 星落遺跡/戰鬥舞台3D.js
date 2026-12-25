@@ -1,5 +1,6 @@
 // ════════ 3D 戰鬥舞台：側面鏡頭、3D 勇者衝刺揮劍、技能真的飛過去打中魔物 ════════
 // 魔物目前用舊版待機動畫圖（立體看板），星焰獅王用 3D 模型；之後有 Tripo 魔物模型就換掉
+import { dressGear, gearSword } from '../資料/裝備外觀.js';
 import * as THREE from 'three';
 import { applyLook } from '../資料/形態換色.js';
 import { heroFile, fineName, loadExtra, pin as finePin } from '../資料/勇者動作.js';   // 勇者精緻版（v375）
@@ -479,7 +480,8 @@ async function makeHero() {
   let hip = null; gl.scene.traverse(o => { if (!hip && o.isBone && /hip|pelvis/i.test(o.name)) hip = o; });   // 動畫自帶根位移（Hip），每幀釘回原地
   const peak = act.slash ? attackPeak(gl.scene, act.slash) : null;
   heroAnim = { mixer, act, cur: null, hip, peak, raise: act.slash ? attackRaise(gl.scene, act.slash, peak) : null, fine: !!(fine && act.jog) }; play('idle', 0); if (heroAnim.fine) loadExtra(loader, fine, mixer, act);
-  if ((!LOOK.id || LOOK.id === 'sword') && !/星君星冠鎧|天璇星神鎧/.test(LOOK.f || '')) holdSword(gl.scene);   // 只有星落勇者要另外掛劍（第 4、5 階鎧甲模型本身就有劍，不再多掛一把）
+  if ((!LOOK.id || LOOK.id === 'sword') && !/星君星冠鎧|天璇星神鎧/.test(LOOK.f || '') && !gearSword()) holdSword(gl.scene);   // 只有星落勇者要另外掛劍（第 4、5 階鎧甲模型本身就有劍，不再多掛一把）
+  dressGear(loader, gl.scene, { done: addRim });   // 自己做的裝備
   return g;
 }
 // 勇者輪廓光（Fresnel）：越靠近邊緣越亮的淡青白光，只加在勇者和他的劍上；同一份材質只改一次
