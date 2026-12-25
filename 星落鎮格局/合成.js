@@ -3,6 +3,7 @@
 // 配方數值：../資料/合成配方.js（遊戲機制.md 第 6 節）；特效：../合成特效試玩/index.html?embed（同一份程式）
 // Lv10 開店（YI 2026-12-21 定案）；岩爺也開防具鋪（防具.js），說話時先選一個；網址加 ?craft 可跳過等級限制（測試用）
 import { RECIPES, RECIPE_KINDS, MATERIAL_FAMILIES, CRAFT_FAIL_PITY } from '../資料/合成配方.js';
+import { brewOf, settleKeeps, setOf, KEEP_GOLD } from '../資料/合成道具.js';
 import { itemIcon } from '../資料/道具圖示.js';   // 道具圖示（程式畫的 SVG）
 
 const G = window.__G;
@@ -19,6 +20,7 @@ const reload = () => { let T; try { T = JSON.parse(localStorage.getItem(SAVE_KEY
 const persist = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch {} };
 const heroLv = () => { try { const h = JSON.parse(localStorage.getItem('stardust3d-heroes-v1')) || {}; return h.lv?.[h.cur || 'sword']?.lv || 1; } catch { return 1; } };
 const isOpenShop = () => TEST || heroLv() >= OPEN_LV;
+const effOf = r => { const b = brewOf(r.out), s = setOf(r.out); return b ? '⚔️ 戰鬥中使用：' + b.desc : r.kind === 'quest' ? `🏅 收藏品：第一次做出來送 💰 ${KEEP_GOLD}${s ? `；${s.n}兩個都有，再送稀有材料` : ''}` : r.kind === 'material' ? '🔨 合成其他東西的材料' : ''; };
 const has = n => S.bag[n] | 0;
 const enough = r => r.need.every(([n, q]) => has(n) >= q);
 
@@ -57,6 +59,7 @@ css.textContent = `
 #craft .row button{flex:none;min-width:96px;padding:10px 14px;border:none;border-radius:22px;font:900 16px inherit;cursor:pointer;background:linear-gradient(#ff9b3d,#d4521b);color:#fff;box-shadow:0 3px 0 #8a3008}
 #craft .row button:disabled{background:#4a4038;color:#998a78;box-shadow:none;cursor:default}
 #craft .bag{margin-top:10px;font-size:14px;color:#e8d8bc;line-height:1.9;max-height:20vh;overflow:auto}
+#craft .eff{font-size:16px;color:#bff0a0;margin:2px 0 4px}
 #craft .bag b{color:#ffe27a}
 #craft .bag span{display:inline-block;background:#0005;border-radius:10px;padding:0 8px;margin:0 4px 4px 0}
 #craft .close{display:block;margin:10px auto 0;padding:9px 40px;border:2px solid #c9a227;border-radius:24px;background:transparent;color:#ffe27a;font-size:17px;cursor:pointer}
@@ -80,7 +83,7 @@ function render(msg) {
       const known = !r.hidden || S.made.includes(r.id) || enough(r);
       const need = r.need.map(([n, q]) => `<span class="${has(n) >= q ? 'ok' : 'no'}">${itemIcon(n, 22)}${n} ${has(n)}/${q}</span>`).join('');
       return `<div class="row ${r.hidden ? 'hid' : ''}">${known ? `<div class="oi">${itemIcon(r.out, 54)}</div>` : '<div class="oi unk">？</div>'}<div class="t"><b>${known ? r.out : '？？？'}</b><span class="rate">成功率 ${Math.round(r.rate * 100)}%${r.hidden ? '・隱藏配方' : ''}</span>
-        ${known ? `<div class="need">${need}</div>` : ''}${r.hidden && !known ? `<div class="hint">${r.hint || '隱藏配方'}</div>` : ''}</div>
+        ${known && effOf(r) ? `<div class="eff">${effOf(r)}</div>` : ''}${known ? `<div class="need">${need}</div>` : ''}${r.hidden && !known ? `<div class="hint">${r.hint || '隱藏配方'}</div>` : ''}</div>
         <button data-go="${r.id}" ${enough(r) ? '' : 'disabled'}>合成</button></div>`;
     }).join('')}</div>
     <div class="bag"><b>🎒 背包：</b>${Object.entries(S.bag).filter(([, q]) => q > 0).map(([n, q]) => `<span>${itemIcon(n, 22)}${n} ×${q}</span>`).join('') || '（空空的，去冒險撿材料吧）'}</div>
@@ -109,7 +112,8 @@ async function craft(r) {
   // 先算好、存檔，特效只是播放（中途關掉也不會少東西）
   if (ok) { r.need.forEach(([n, q]) => S.bag[n] = has(n) - q); S.bag[r.out] = has(r.out) + 1; if (first) S.made.push(r.id); S.fails = 0; }
   else S.fails = Math.min(CRAFT_FAIL_PITY, S.fails + 1);   // 失敗不扣材料
-  persist();
+  const gift = settleKeeps(S);
+  persist(); if (gift.gold) G.addGold(gift.gold);
   box.style.display = 'none';
   await loadFx(); fx.style.display = 'block'; fx.focus();
   const fails = result === 'fail' ? S.fails - 1 : 0;
@@ -117,7 +121,7 @@ async function craft(r) {
   next.textContent = ok ? '收下 ▶' : '再來一次 ▶'; next.style.display = 'block';
   await new Promise(res => next.onclick = res);
   next.style.display = 'none'; fx.style.display = 'none'; busy = false;
-  if (isOpen) { box.style.display = 'flex'; render(ok ? `${r.out} 放進背包了！` : '別灰心，材料都還在，再試一次！'); }
+  if (isOpen) { box.style.display = 'flex'; render(ok ? `${r.out} 放進背包了！${gift.msgs.join('；')}` : '別灰心，材料都還在，再試一次！'); }
 }
 
 function openCraft() {
@@ -127,6 +131,7 @@ function openCraft() {
     S.greeted = true; STARTER.forEach(([n, q]) => S.bag[n] = has(n) + q); persist(); tab = 'potion';
     msg = '你也到 Lv10 啦！來，這些草藥和晨露送你，先做一瓶「小草藥水」試試看——兩份草藥、一顆晨露就行！';
   }
+  const gift = settleKeeps(S); if (gift.msgs.length) { persist(); if (gift.gold) G.addGold(gift.gold); msg = '之前做的紀念品，我補禮物給你！' + gift.msgs.join('；'); }   // 舊存檔已經做好的，第一次打開時補發
   render(msg); box.style.display = 'flex';
 }
 function closeCraft() { if (busy) return; isOpen = false; box.style.display = 'none'; }

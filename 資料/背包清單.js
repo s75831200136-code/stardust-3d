@@ -3,6 +3,7 @@
 import { ARMORS, ARMOR_KEY } from './防具資料.js';
 import { potions, POTIONS, books, BOOKS, relics } from './背包.js';
 import { RECIPES } from './合成配方.js';
+import { brewOf } from './合成道具.js';
 export const rd = k => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch { return {}; } };
 const KIND = {}; for (const r of RECIPES) KIND[r.out] = r.kind;
 // 武器（數值、圖片跟 星落鎮格局/商店.js 的 GOODS 相同，改的時候兩邊都要改）
@@ -20,7 +21,7 @@ export function owned() {
   for (const a of ARMORS) if (A.includes(a.id)) add(a.id, 'gear', 'armor', 1, a);
   for (const p of POTIONS) if (pot[p.id] > 0) add(p.name, 'potion', 'pot', pot[p.id], p);
   for (const [n, q] of Object.entries(bag)) { if (!(q > 0)) continue; const kd = KIND[n];
-    if (kd === 'equip') add(n, 'gear', 'craft', q); else if (kd === 'potion' || kd === 'alchemy') add(n, 'potion', 'brew', q); else if (kd === 'quest') add(n, 'keep', 'quest', q); else add(n, 'mat', 'mat', q); }
+    if (kd === 'equip') add(n, 'gear', 'craft', q); else if (kd === 'potion' || kd === 'alchemy') add(n, 'potion', 'brew', q, brewOf(n)); else if (kd === 'quest') add(n, 'keep', 'quest', q); else add(n, 'mat', 'mat', q); }
   for (const n of rl) add(n, 'keep', 'relic', 1);
   for (const b of BOOKS) if (bk[b.id]) add(b.name, 'keep', 'book', 1, b);
   return L;

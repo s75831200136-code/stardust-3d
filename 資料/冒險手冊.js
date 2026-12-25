@@ -1,7 +1,7 @@
 // ════════ 冒險手冊：魔物圖鑑＋任務日誌（星落鎮、迷霧森林、晨星草原共用；按 B 或左上「📖 冒險手冊」打開） ════════
 // 圖鑑存檔 stardust3d-dex-v1：{ seen:{魔物:1}, kill:{魔物:次數} }；戰鬥.js 開打時 seen、勝利時 kill
 // 任務日誌讀 stardust3d-townquest-v1（星落鎮）、stardust3d-forest-v1（迷霧森林）
-import { DROP_TABLE, BOSS_DROPS, TIER_RATE, STARSAND_RATE } from './材料掉落.js';
+import { DROP_TABLE, BOSS_DROPS, TIER_RATE, RARE, STARSAND_RATE, REMATCH_CORE, VOID_CORE } from './材料掉落.js';
 import { RECIPES, MATERIAL_FAMILIES } from './合成配方.js';
 import { getGold as bagGold } from './背包.js';
 import { TIPS, tipDone } from './生活小知識資料.js';
@@ -390,11 +390,13 @@ const EXTRA_SRC = {   // 不是打怪掉的來源（寫死在各地圖的程式�
 export function matSources(n) {
   const src = [];
   for (const [mon, list] of Object.entries(DROP_TABLE)) for (const [m, t] of list) if (m === n) {
-    const d = DEX.find(x => x.n === mon); src.push(`🐾 ${mon}（${RATE_TXT(TIER_RATE[t])}）${d ? '・' + d.where : ''}`); }
+    const d = DEX.find(x => x.n === mon); src.push(`🐾 ${mon}（${RARE.has(mon) ? '稀有魔物，' + ['一定掉', '很容易掉', '有機會掉'][t] : RATE_TXT(TIER_RATE[t])}）${d ? '・' + d.where : ''}`); }
   if (n === '蒼穹星砂') src.push(`🐾 所有小怪（${RATE_TXT(STARSAND_RATE)}）`);
   for (const [b, list] of Object.entries(BOSS_DROPS)) for (const [m, q] of list) if (m === n) src.push(`👑 ${b}・${m === list[list.length - 1][0] ? '第一次必掉，再戰有機會' : `每打一次都給（第一次 ${q} 個）`}`);
+  for (const [b, m] of Object.entries(REMATCH_CORE)) if (m === n) src.push(`👑 ${b}・再挑戰有機會`);
+  if (n === VOID_CORE) src.push('👑 每一位首領・再挑戰有小機會');
   for (const x of EXTRA_SRC[n] || []) src.push(x);
-  const raw = m => Object.values(DROP_TABLE).some(l => l.some(x => x[0] === m)) || Object.values(BOSS_DROPS).some(l => l.some(x => x[0] === m)) || EXTRA_SRC[m] || m === '蒼穹星砂' || RECIPES.some(r => r.out === m && r.kind === 'material' && r.out !== n);
+  const raw = m => m === VOID_CORE || Object.values(DROP_TABLE).some(l => l.some(x => x[0] === m)) || Object.values(BOSS_DROPS).some(l => l.some(x => x[0] === m)) || EXTRA_SRC[m] || m === '蒼穹星砂' || RECIPES.some(r => r.out === m && r.kind === 'material' && r.out !== n);
   for (const r of RECIPES) if (r.out === n && r.kind === 'material' && r.need.every(([a]) => raw(a))) src.push(`🔨 鍛造坊合成：${r.need.map(([a, q]) => `${a}×${q}`).join('＋')}`);
   return src;
 }

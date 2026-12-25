@@ -13,7 +13,7 @@ import { install as installFinal } from '../資料/首領最終形態.js';   // 
 import { wornArmor } from '../資料/防具資料.js'; import { hasShield, REFLECT } from '../資料/鏡之獎勵.js';
 import { battleMods, curHero } from '../資料/勇者能力.js';
 import { itemIcon } from '../資料/道具圖示.js';   // 道具圖示（藥水選單用）
-import { POTIONS, potions, addPotion, hpFrac, setHpFrac, applyBooks, relicAtk, relicHp } from '../資料/背包.js';   // 藥水、跨地圖血量   // 勇者 10 項能力
+import { battlePots } from '../資料/戰鬥道具.js'; import { hpFrac, setHpFrac, applyBooks, relicAtk, relicHp } from '../資料/背包.js';   // 藥水、跨地圖血量   // 勇者 10 項能力
 window.QE = QE;
 
 const VID = '../模型/星落遺跡/戰鬥/';
@@ -334,7 +334,6 @@ bars.addEventListener('click', e => { if (!e.target.closest('[data-stat]')) retu
 
 const vbox = document.createElement('div'); vbox.id = 'bt-video'; vbox.innerHTML = '<video playsinline webkit-playsinline preload="auto"></video><b></b><small>點畫面可以跳過</small>'; document.body.appendChild(vbox);
 const rbox = document.createElement('div'); rbox.id = 'bt-result'; document.body.appendChild(rbox);
-const POT_SHORT = { small: '小藥水', big: '大藥水', cookie: '餅乾', hint: '鴉羽', ult: '碎晶' };
 
 // 鍵盤：1~5 選答案、Enter 確定／繼續（電腦玩比較快）
 addEventListener('keydown', e => {
@@ -480,25 +479,7 @@ async function run({ type, lv, lv0, boss = false, first = false, why = '', rewar
   { let en = 0; try { en = Math.max(0, Math.min(100, +localStorage.getItem('stardust3d-energy') || 0)); } catch {}
     Object.defineProperty(B, 'energy', { enumerable: true, get: () => en, set: v => { en = Math.max(0, Math.min(100, +v || 0)); try { localStorage.setItem('stardust3d-energy', String(Math.round(en * 10) / 10)); } catch {} } }); }
   // 🧪 戰鬥中喝藥水：每題最多喝一瓶，不用回答、魔物也不會趁機攻擊
-  const potBtns = () => { const have = potions(), H = HERO(); if (B.potQ === B.i) return '';
-    const list = POTIONS.filter(p => have[p.id] > 0); if (!list.length) return '';
-    return '<span class="bt-items"><i>🎒 道具</i>' + list.map(p => `<button class="bt-run bt-pot" data-pot="${p.id}" title="${p.name}：${p.desc}" ${(p.kind === 'ult' ? B.energy >= 100 || B.ultUsed : p.kind === 'hint' ? false : H.hp >= maxHp()) ? 'disabled' : ''}>${itemIcon(p.name, 24, 'bt-pi')}${POT_SHORT[p.id] || p.name} ×${have[p.id]}</button>`).join('') + '</span>'; };
-  const onPot = e => { const b = e.target.closest('[data-pot]'); if (!b || b.disabled) return;
-    const p = POTIONS.find(q => q.id === b.dataset.pot), H = HERO(); if (!p || potions()[p.id] <= 0 || B.potQ === B.i) return;
-    if (p.kind === 'hint') {   // 鴉羽提示：刪掉 2 個錯的選項
-      const wrong = [...PANEL.querySelectorAll('[data-o]')].filter(x => B.curOpts?.[+x.dataset.o] !== B.curAns && !x.disabled).sort(() => Math.random() - 0.5).slice(0, 2);
-      if (!wrong.length) return; addPotion(p.id, -1); B.potQ = B.i;
-      wrong.forEach(x => { x.disabled = true; x.classList.remove('sel'); x.style.opacity = '0.25'; x.style.textDecoration = 'line-through'; });
-      pop('hero', '🪶 刪掉 2 個錯的選項', '#c8b0ff'); SFX.ok(); PANEL.querySelectorAll('[data-pot]').forEach(x => x.remove()); return;
-    }
-    if (p.kind === 'ult') {   // 流星碎晶：必殺技能量充滿
-      addPotion(p.id, -1); B.potQ = B.i; B.energy = 100; drawBars(); pop('hero', '🌠 能量充滿！', '#ffe27a'); SFX.ok();
-      PANEL.querySelectorAll('[data-pot]').forEach(x => x.remove());
-      if (!PANEL.querySelector('[data-ult]') && B.ultRes) { const u = document.createElement('button'); u.className = 'bt-ult'; u.dataset.ult = ''; u.textContent = '✨ 必殺技'; u.onclick = B.ultRes; PANEL.querySelector('.bt-row')?.prepend(u); }
-      return;
-    }
-    addPotion(p.id, -1); B.potQ = B.i; const before = H.hp; H.hp = Math.min(maxHp(), H.hp + maxHp() * p.heal); setHpFrac(H.hp / maxHp());
-    pop('hero', `${p.icon} +${Math.round(H.hp - before)}`, '#7cff9a'); SFX.ok(); drawBars(); PANEL.querySelectorAll('[data-pot]').forEach(x => x.remove()); };
+  const { potBtns, onPot } = battlePots({ B, HERO, maxHp, PANEL, pop, SFX, drawBars: () => drawBars(), aura: (...a) => STAGE.aura?.(...a) });   // v383：自己做的藥水也能用
   PANEL.addEventListener('click', onPot);
   const PHASE_NAME = ['', '第一階段', '第二階段・裂岩', '最終階段・星核爆發'];
   if (boss && FN) PHASE_NAME[3] = '最終形態';

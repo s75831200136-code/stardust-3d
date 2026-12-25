@@ -1,8 +1,9 @@
 // 🎒 背包畫面的內容（v381）：按下背包按鈕才載入。分頁：身上穿的／裝備／藥水道具／材料／收藏
 // 只讀寫原本的存檔：武器 stardust3d-shop-v1、防具 stardust3d-armor-v1＋stardust3d-heroes-v1、藥水 stardust3d-bag-v1、材料 stardust3d-craft-v1（只讀）
 import { ARMORS, ARMOR_KEY, wornArmor, curHeroId } from './防具資料.js';
-import { addPotion, potions, hpFrac, setHpFrac, relicAtk, relicHp } from './背包.js';
+import { hpFrac, setHpFrac, relicAtk, relicHp } from './背包.js';
 import { RECIPES } from './合成配方.js';
+import { counts, takeItem, luckyOn, setOf } from './合成道具.js';
 import { itemIcon } from './道具圖示.js';
 import { battleMods, formTier } from './勇者能力.js';
 import { matSources, RELICS, openBook } from './冒險手冊.js';
@@ -18,7 +19,6 @@ const EMPTY = {
   potion: '還沒有藥水。<br>星落鎮藥草園的「薄荷」有賣藥水，市集的「小麥」有賣星星餅乾！',
   mat: '還沒有材料。<br>到野外打魔物、開寶箱，就會拿到材料！',
   keep: '還沒有收藏品。<br>野外有很多藏起來的寶箱，打開就會拿到寶物！' };
-const BREW = { potion: '自己做的藥水。很快就能喝了，先好好收著！', alchemy: '自己煉出來的寶貝。很快就能用了，先好好收著！' };
 const BASE = new URL('../模型/', import.meta.url).href, img = p => BASE + p.split('/').map(encodeURIComponent).join('/');
 
 const CSS = `#bagPanel{position:fixed;inset:0;z-index:95;align-items:center;justify-content:center;background:#000a;font-family:"Microsoft JhengHei","PingFang TC",sans-serif}
@@ -78,8 +78,9 @@ function hold(id) {
 }
 const held = () => window.__SHOP ? window.__SHOP.equipped : rd('stardust3d-shop-v1').equipped || null;
 function drink(p) {
-  if (!p.heal || potions()[p.id] <= 0 || hpFrac() >= 0.999) return;
-  addPotion(p.id, -1); const f = Math.min(1, hpFrac() + p.heal); setHpFrac(f); if (window.__HERO?.hp != null) window.__HERO.hp = maxHp() * f;
+  if (p.lucky) { if (!luckyOn() && takeItem(p)) msg = '🍀 幸運符生效了！下一次打贏，一定多拿 1 個材料。'; return; }
+  if (!p.heal || counts()[p.id] <= 0 || hpFrac() >= 0.999 || !takeItem(p)) return;
+  const f = Math.min(1, hpFrac() + p.heal); setHpFrac(f); if (window.__HERO?.hp != null) window.__HERO.hp = maxHp() * f;
   msg = `❤️ 喝下去了！血量回到 ${Math.round(maxHp() * f)}／${maxHp()}`;
 }
 
@@ -91,17 +92,18 @@ const isOn = x => x.c === 'weapon' ? held() === x.k : x.c === 'armor' && wornArm
 const tag = x => isOn(x) ? '<small class="on">✔ 裝備中</small>' : x.c === 'craft' ? `<small>${x.n > 1 ? x.n + ' 件・' : ''}即將可以穿上</small>` : ['pot', 'brew', 'mat', 'quest'].includes(x.c) ? `<small>${x.n} 個</small>` : x.c === 'relic' || x.c === 'book' ? '<small class="on">✔ 有效</small>' : '<small>可以裝備</small>';
 
 function detail(x) {
+  if (!x && msg) return `<div class="nt">${msg}</div>`;
   if (!x) return '<div class="em" style="font-size:19px">點一下東西，<br>就能看它有什麼用</div>';
   let s = `<div class="pi">${pic(x)}</div><h3>${nameOf(x)}</h3>`; const on = isOn(x);
   if (x.c === 'weapon') s += `<p>${x.o.eff}</p><button class="go ${on ? 'off' : ''}" data-hold="${x.k}">${on ? '收起來' : '裝備'}</button>`;
   else if (x.c === 'armor') s += `<p>🛡 防禦 +${x.o.def}%，答錯時少扣一些血。</p><button class="go ${on ? 'off' : ''}" data-wear="${x.k}">${on ? '脫下來' : '穿上'}</button>`;
   else if (x.c === 'craft') s += `<p>你在鍛造坊做出來的裝備，有 <b>${x.n}</b> 件。</p><div class="nt">✨ 即將可以穿上<br>先好好收著，不會不見！</div>`;
-  else if (x.c === 'pot') { const full = hpFrac() >= 0.999, p = x.o; s += `<p>${p.desc.replace(/的 HP/, '的血量').replace(/^HP /, '血量')}。<br>還有 <b>${x.n}</b> 個。</p>`
-    + (!p.heal ? '<div class="nt">⚔️ 戰鬥中使用</div>' : full ? '<div class="nt">❤️ 血量是滿的，先留著吧！<br>戰鬥中也能用</div>' : `<p>❤️ 現在血量 <b>${Math.round(maxHp() * hpFrac())}／${maxHp()}</b></p><button class="go" data-drink="${p.id}">${p.id === 'cookie' ? '吃一個' : '喝一瓶'}</button>`); }
-  else if (x.c === 'brew') { const r = RECIPES.filter(q => q.need.some(a => a[0] === x.k)); s += `<p>${BREW[RECIPES.find(q => q.out === x.k).kind]}<br>有 <b>${x.n}</b> 個。</p>${r.length ? `<p><b>也能用來做：</b>${r.map(q => q.out).join('、')}</p>` : ''}`; }
+  else if (x.c === 'pot' || x.c === 'brew') { const full = hpFrac() >= 0.999, p = x.o; s += `<p>${p.desc.replace(/的 HP/, '的血量').replace(/^HP /, '血量')}。<br>還有 <b>${x.n}</b> 個。</p>`
+    + (p.lucky ? (luckyOn() ? '<div class="nt">🍀 已經有一張生效了，打贏一場後再用</div>' : `<button class="go" data-drink="${p.id}">現在使用</button>`) : !p.heal ? '<div class="nt">⚔️ 戰鬥中使用</div>' : full ? '<div class="nt">❤️ 血量是滿的，先留著吧！<br>戰鬥中也能用</div>' : `<p>❤️ 現在血量 <b>${Math.round(maxHp() * hpFrac())}／${maxHp()}</b></p><button class="go" data-drink="${p.id}">${p.id === 'cookie' ? '吃一個' : '喝一瓶'}</button>`);
+    const r = x.c === 'brew' ? RECIPES.filter(q => q.need.some(a => a[0] === x.k)) : []; if (r.length) s += `<p><b>也能用來做：</b>${r.map(q => q.out).join('、')}</p>`; }
   else if (x.c === 'mat') { const src = matSources(x.k), r = RECIPES.filter(q => q.need.some(a => a[0] === x.k) && !q.hidden);
     s += `<p>有 <b>${x.n}</b> 個。</p><p><b>哪裡拿得到：</b><br>${src.length ? src.slice(0, 5).join('<br>') + (src.length > 5 ? '<br>還有其他地方' : '') : '目前沒有固定的地方'}</p><p><b>能做什麼：</b><br>${r.length ? r.slice(0, 8).map(q => q.out).join('、') + (r.length > 8 ? '……' : '') : '先收藏起來'}</p>`; }
-  else if (x.c === 'quest') s += `<p>你做出來的紀念品，有 <b>${x.n}</b> 個。</p><div class="nt">🏅 收藏品</div>`;
+  else if (x.c === 'quest') s += `<p>你做出來的紀念品，有 <b>${x.n}</b> 個。</p>${(q => q ? `<p><b>${q.n}</b>（兩個都做出來，岩爺會再送稀有材料）：<br>${q.need.join('、')}</p>` : '')(setOf(x.k))}<div class="nt">🏅 收藏品</div>`;
   else if (x.c === 'relic') { const r = RELICS.find(q => q[0] === x.k); s += `<p>${r ? `${r[2]}。<br><b>在哪裡拿到：</b>${r[3]}` : '冒險拿到的寶物。'}</p><div class="nt">✔ 帶在身上就有效，不用裝備</div>`; }
   else if (x.c === 'book') s += `<p>${x.o.desc}。</p><div class="nt">✔ 讀過就一直有效</div>`;
   return s + (msg ? `<div class="nt">${msg}</div>` : '');
