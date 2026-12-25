@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { wornGear } from './合成裝備.js';
 // 有模型的裝備：len＝劍長（勇者高 2.6）；盔甲：emblem 胸徽寬、pad 肩甲大小、follow 肩甲跟著手臂轉多少（勇者高 2.6 時的大小）；size＝墜子高
-// v396 起分批打開：第 1 批＝武器、遺跡星紋甲、星塵星神墜；第 2 批（v398）＝其他盔甲（頭、鞋、其他飾品還沒有模型，只有數值）
+// v396 起分批打開：第 1 批＝武器、遺跡星紋甲、星塵星神墜；第 2 批（v398）＝其他盔甲；第 3 批（v399）＝頭、鞋、其他飾品
 const MODEL = {
   星砂鍛造劍: { len: 1.35 },
   嵐心鍛造劍: { of: '星砂鍛造劍', len: 1.35, hue: [2.2, 1.1, 1] },
@@ -27,6 +27,25 @@ const MODEL = {
   古樹星神鎧: { em: '羽葉胸徽', emblem: 0.56, pad: 0.38, follow: 0.35, padHue: [1.4, 1.2, 0.6] },
   嵐羽星神甲: { em: '羽葉胸徽', emblem: 0.56, pad: 0.38, follow: 0.35, hue: [1.3, 1.1, 1.25], padHue: [3.0, 1.1, 1.05] },
   星塵星神墜: { size: 0.3 },
+  // 飾品：hue 第 4 個數字 1＝前三個是紅綠藍，只把紫色的寶石染成這個顏色，金框不變；v＝模型檔的後段
+  珍珠潮汐墜: { of: '星塵星神墜', size: 0.27, hue: [0.86, 0.93, 1.0, 1] },
+  琥珀鍛造墜: { of: '星塵星神墜', size: 0.25, hue: [1.0, 0.55, 0.08, 1] },
+  青蓮詩劍墜: { of: '星塵星神墜', size: 0.28, hue: [0.15, 0.85, 0.6, 1] },
+  晨星徽章: { of: '遺跡星紋甲', v: '徽_2', size: 0.2, glow: 1, hue: [0, 1.25, 1.15] },
+  鎮民謝禮章: { of: '遺跡星紋甲', v: '徽_2', size: 0.2, hue: [-0.2, 0.7, 0.7] },
+  賢者懷錶: { size: 0.24, glow: 1 },
+  音波星神環: { size: 0.27, glow: 1 },
+  // 頭：ring＝戴在頭髮外圈（down＝比頭頂低多少）；hat＝小帽子放在頭頂
+  幻蛾星塵冠: { kind: 'ring', down: 0.165, glow: 1 },
+  深海沉城冠: { of: '幻蛾星塵冠', kind: 'ring', down: 0.165, glow: 1, hue: [-1.7, 1.1, 1.05] },
+  石語者頭環: { kind: 'ring', down: 0.19, max: 0.14, glow: 1, hue: [0, 0.45, 0.95] },
+  星燈頭帶: { of: '石語者頭環', kind: 'ring', down: 0.19, max: 0.14, glow: 1, hue: [0.05, 1.1, 1.1] },
+  小船長帽: { kind: 'hat', size: 0.5 },
+  // 鞋：一對腳踝護環，不蓋住原本的鞋子
+  麥香旅行靴: { kind: 'shoe', glow: 1 },
+  石紋踏靴: { of: '麥香旅行靴', kind: 'shoe', glow: 1, hue: [0.3, 0.3, 0.95] },
+  浪花靴: { of: '麥香旅行靴', kind: 'shoe', glow: 1, hue: [2.6, 1.0, 1.15] },
+  夢境迴廊靴: { of: '麥香旅行靴', kind: 'shoe', glow: 1, hue: [-2.0, 1.1, 1.05] },
 };
 export const gearLook = id => MODEL[id] || null;
 // 武器給誰拿在手上：劍＝晨、弓＝疾風弓手、錘＝鋼盾騎士；其他勇者背在背上，攻擊仍用自己的武器
@@ -53,7 +72,7 @@ const look = (R, h, a) => { const H = Math.min(NH - 1, Math.max(0, h * NH - 0.5)
 // 星紋、寶石這些青藍色的地方自己會亮（只多一點點計算，不加燈）
 // hue＝[色相轉幾弧度, 彩度倍率, 亮度倍率]：同一個模型換顏色，不用多下載檔案
 const GLOW = new WeakMap(); function glow(mt, hue, on = 1) { let G = GLOW.get(mt); if (!G) GLOW.set(mt, G = {}); const key = (hue || '') + '|' + on; if (G[key]) return G[key]; const g = mt.clone(); g.onBeforeCompile = sh => { if (hue) sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
-{ vec3 c = diffuseColor.rgb; float l = dot(c, vec3(0.299, 0.587, 0.114)), a = ${hue[0].toFixed(3)}; vec3 k = vec3(0.57735), d = c - l; d = d * cos(a) + cross(k, d) * sin(a) + k * dot(k, d) * (1.0 - cos(a)); diffuseColor.rgb = clamp((l + d * ${hue[1].toFixed(3)}) * ${hue[2].toFixed(3)}, 0.0, 1.0); }`); if (on) sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n{ float k = smoothstep(0.12, 0.4, min(diffuseColor.g, diffuseColor.b) - diffuseColor.r); totalEmissiveRadiance += diffuseColor.rgb * k * 1.1; }'); }; g.customProgramCacheKey = () => 'gearGlow' + key; return G[key] = g; }
+{ vec3 c = diffuseColor.rgb; float l = dot(c, vec3(0.299, 0.587, 0.114)), a = ${hue[0].toFixed(3)}; vec3 k = vec3(0.57735), d = c - l; d = d * cos(a) + cross(k, d) * sin(a) + k * dot(k, d) * (1.0 - cos(a)); vec3 n = ${hue[3] ? `mix(vec3(${hue.slice(0, 3).map(x => x.toFixed(3))}) * (0.45 + l * 1.3), vec3(1.0), smoothstep(0.6, 1.0, l) * 0.7)` : `clamp((l + d * ${hue[1].toFixed(3)}) * ${hue[2].toFixed(3)}, 0.0, 1.0)`}; diffuseColor.rgb = mix(c, n, ${hue[3] ? 'smoothstep(-0.04, 0.05, c.b - c.g)' : '1.0'}); }`); if (on) sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n{ float k = smoothstep(0.12, 0.4, min(diffuseColor.g, diffuseColor.b) - diffuseColor.r); totalEmissiveRadiance += diffuseColor.rgb * k * 1.1; }'); }; g.customProgramCacheKey = () => 'gearGlow' + key; return G[key] = g; }
 const paint = (m, C) => m.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; if (C.hue || C.glow) o.material = glow(o.material, C.hue, C.glow || 0); } });
 const piece = (src, k, mid, C) => { const m = src.clone(true); m.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(m), c = b.getCenter(V()); m.scale.setScalar(k); m.position.set(-c.x * k, -(mid ? c.y : b.max.y) * k, -c.z * k); paint(m, { hue: C.hue, glow: 1 }); return m; };
 
@@ -115,9 +134,34 @@ function wearPendant(root, src, C, AM) { const parts = []; root.traverse(o => { 
   const span = F.N.clone().sub(F.P).dot(F.up), o = F.L.clone().add(F.R).multiplyScalar(0.5), oo = o.clone().addScaledVector(F.up, -o.dot(F.up)), h0 = F.P.dot(F.up), h1 = F.N.dot(F.up) + span * 0.1, R = smooth(bodyMap(parts, F, oo, h0, h1), 1), H0 = h0, H1 = h1;
   const at = (y, a, k = 1.03) => { const r = look(R, (y - H0) / (H1 - H0), a) || F.half * 0.6; return oo.clone().addScaledVector(F.up, y).addScaledVector(F.left, Math.sin(a * Math.PI * 2) * r * k).addScaledVector(F.fwd, Math.cos(a * Math.PI * 2) * r * k); };
   const inv = sk.boneInverses[sk.bones.indexOf(b)], unit = span / 0.75, size = C.size * unit, yn = F.N.dot(F.up), yc = AM?.low ? AM.low.p.dot(F.up) : yn - span * 0.3, g = new THREE.Group(); g.name = '裝備_飾品'; g.userData.gear = 1;   // unit：勇者高 2.6 時，骨盆到脖子約 0.75
-  const m = src.clone(true); m.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(m), z = bb.getSize(V()), k = size / z.y, w = new THREE.Group(); m.scale.setScalar(k); m.position.set(0, -bb.max.y * k, 0); w.add(m); w.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(F.fwd, F.up, F.left.clone().negate())); const p = at(yc, 0); { let d = 0; for (const y of [0, 0.33, 0.66, 1]) for (const a of [-0.07, -0.035, 0, 0.035, 0.07]) { const A = a * Math.PI * 2; d = Math.max(d, look(R, (yc - size * y - H0) / (H1 - H0), a) * Math.cos(A)); } p.addScaledVector(F.fwd, Math.max(0, d - p.clone().sub(oo).dot(F.fwd)) + size * 0.13); } /* 放在胸口最凸的地方前面，不陷進去 */ w.position.copy(p); g.add(w);
+  const m = src.clone(true); m.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(m), z = bb.getSize(V()), k = size / z.y, w = new THREE.Group(); m.scale.setScalar(k); m.position.set(0, -bb.max.y * k, 0); paint(m, C); w.add(m); w.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(F.fwd, F.up, F.left.clone().negate())); const p = at(yc, 0); { let d = 0; for (const y of [0, 0.33, 0.66, 1]) for (const a of [-0.07, -0.035, 0, 0.035, 0.07]) { const A = a * Math.PI * 2; d = Math.max(d, look(R, (yc - size * y - H0) / (H1 - H0), a) * Math.cos(A)); } p.addScaledVector(F.fwd, Math.max(0, d - p.clone().sub(oo).dot(F.fwd)) + size * 0.13); } /* 放在胸口最凸的地方前面，不陷進去 */ w.position.copy(p); g.add(w);
   const cm = new THREE.MeshStandardMaterial({ color: 0xe8b84a, metalness: 0.6, roughness: 0.35 }); if (!AM?.low) for (const s of [-1, 1]) { const c = new THREE.CatmullRomCurve3([p.clone(), at(yc + (yn - yc) * 0.5, s * 0.05, 1.06), at(yn, s * 0.13, 1.04)]), t = new THREE.Mesh(new THREE.TubeGeometry(c, 8, size * 0.035, 5), cm); g.add(t); }
   g.applyMatrix4(inv); g.traverse(q => { if (q.isMesh) { q.castShadow = true; q.frustumCulled = false; } }); b.add(g); }
+
+// 量一圈：骨頭座標附近、某個高度的頭（或小腿）有多寬
+function near(parts, names, re, o, F, y0, y1) { const T = names.map(n => re.test(n) ? 1 : 0), v = V(), out = []; for (const m of parts) { const p = m.geometry.attributes.position, si = m.geometry.attributes.skinIndex, sw = m.geometry.attributes.skinWeight; for (let i = 0; i < p.count; i++) { let t = 0; for (let j = 0; j < 4; j++) if (T[si.getComponent(i, j)]) t += sw.getComponent(i, j); if (t < 0.6) continue; v.fromBufferAttribute(p, i).sub(o); const y = v.dot(F.up); if (y >= y0 && y < y1) out.push([v.dot(F.left), y, v.dot(F.fwd)]); } } return out; }
+const pct = (a, k) => a.length ? a.slice().sort((x, y) => x - y)[Math.min(a.length - 1, Math.floor(a.length * k))] : 0;
+// 模型下半部（戴在頭上、套在腳上的那一圈）的範圍
+const lower = (m, k) => { m.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(m), r = new THREE.Box3(), v = V(), y = b.min.y + (b.max.y - b.min.y) * k; m.traverse(o => { if (!o.isMesh) return; const p = o.geometry.attributes.position; for (let i = 0; i < p.count; i++) if (v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld).y <= y) r.expandByPoint(v); }); return { b, r }; };
+const FACE = F => new THREE.Matrix4().makeBasis(F.fwd, F.up, F.left.clone().negate());
+const rig = root => { const parts = []; root.traverse(o => { if (o.isSkinnedMesh && !o.userData.gear) parts.push(o); }); const sk = parts[0]?.skeleton, F = sk && frame(sk); return F && { parts, sk, F, names: sk.bones.map(b => b.name), unit: F.N.clone().sub(F.P).dot(F.up) / 0.75 }; };
+// 第 5 階頭上的光環：戴頭部裝備時收起來（找頭頂上方、中間空心的那一圈）
+function hideHalo(G, o, top) { const { F, unit, parts } = G; for (const m of parts) { const g = m.geometry; if (g.userData.noHalo !== undefined) { if (g.userData.noHalo) { m.userData.geo0 ||= g; m.geometry = g.userData.noHalo; } continue; } g.userData.noHalo = null; const p = g.attributes.position, I = g.index; if (!I) continue;
+    const par = new Int32Array(p.count).map((_, i) => i), find = i => { while (par[i] !== i) i = par[i] = par[par[i]]; return i; }, at = new Map(), v = V(); for (let i = 0; i < p.count; i++) { const k = Math.round(p.getX(i) / unit * 2000) + ',' + Math.round(p.getY(i) / unit * 2000) + ',' + Math.round(p.getZ(i) / unit * 2000); if (at.has(k)) par[find(i)] = find(at.get(k)); else at.set(k, i); }
+    for (let i = 0; i < I.count; i += 3) { const a = find(I.getX(i)); par[find(I.getX(i + 1))] = a; par[find(I.getX(i + 2))] = a; }
+    const S = {}; for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).sub(o); const q = S[find(i)] ||= { n: 0, y: 9e9, x: 0, z: 0, P: [] }, x = v.dot(F.left), z = v.dot(F.fwd); q.n++; q.y = Math.min(q.y, v.dot(F.up)); q.x += x; q.z += z; q.P.push([x, z]); }
+    const bad = new Set(); for (const k in S) { const q = S[k]; if (q.n < 24 || q.y < top - unit * 0.08) continue; let a = 9e9, b = 0; for (const [x, z] of q.P) { const d = Math.hypot(x - q.x / q.n, z - q.z / q.n); a = Math.min(a, d); b = Math.max(b, d); } if (b > unit * 0.08 && a > b * 0.4) bad.add(+k); }
+    if (bad.size) g.userData.noHalo = cut(m, i => bad.has(find(i))) || null; } }
+function wearHead(root, src, C) { const G = rig(root), b = G && bone(root, 'Head'), o = b && G.F.at('Head'); if (!o) return; const { F, unit, parts, names } = G, m = src.clone(true), { b: bb, r } = lower(m, 0.35), g = new THREE.Group(), w = new THREE.Group(); paint(m, C); g.name = '裝備_頭'; w.add(m); g.add(w);
+  // 先找頭的中心和頭頂（只看正中間，帽兜、翹起來的頭髮不算）
+  const all = near(parts, names, /^Head/, o, F, 0, unit * 0.75), mid = all.filter(a => a[1] > unit * 0.12 && a[1] < unit * 0.26).map(a => a[2]), cz = (pct(mid, 0.05) + pct(mid, 0.95)) / 2, top = pct(all.filter(a => Math.abs(a[0]) < unit * 0.08 && Math.abs(a[2] - cz) < unit * 0.08).map(a => a[1]), 0.93);
+  hideHalo(G, o, top);
+  if (C.kind === 'hat') { const k = C.size * unit / (bb.max.z - bb.min.z); m.position.set(-(bb.min.x + bb.max.x) / 2, -bb.min.y, -(bb.min.z + bb.max.z) / 2); w.scale.setScalar(k); w.rotation.set(0.1, 0, 0.12); g.position.copy(o).addScaledVector(F.up, top - C.size * unit * 0.36).addScaledVector(F.fwd, cz); }
+  else { const y = Math.min(top - C.down * unit, Math.max((C.max ?? 9) * unit, top - 0.29 * unit)); const P = all.filter(a => Math.abs(a[1] - y) < unit * 0.05), hw = pct(P.map(a => Math.abs(a[0])), 0.88), f0 = pct(P.map(a => a[2]), 0.06), f1 = pct(P.map(a => a[2]), 0.94), sz = hw * 2.2 / (r.max.z - r.min.z), sx = (f1 - f0) * 1.17 / (r.max.x - r.min.x); m.position.set(-(r.min.x + r.max.x) / 2, -r.min.y, -(r.min.z + r.max.z) / 2); w.scale.set(sx, Math.min((sx + sz) / 2, unit * 0.52), sz); w.rotation.z = 0.1; g.position.copy(o).addScaledVector(F.up, y).addScaledVector(F.fwd, (f0 + f1) / 2); }
+  g.quaternion.setFromRotationMatrix(FACE(F)); g.applyMatrix4(G.sk.boneInverses[G.sk.bones.indexOf(b)]); g.traverse(q => { q.userData.gear = 1; }); b.add(g); }
+function wearShoes(root, src, C) { const G = rig(root); if (!G) return; const { F, unit, parts, names, sk } = G; for (const n of ['L_', 'R_']) { const b = bone(root, n + 'Calf'), K = F.at(n + 'Calf'), A = F.at(n + 'Foot'); if (!b || !K || !A) continue; const up = K.clone().sub(A), len = up.length(), c = A.clone().addScaledVector(up, 0.3); up.normalize(); const H = { up, left: F.left.clone().addScaledVector(up, -F.left.dot(up)).normalize() }; H.fwd = H.left.clone().cross(up).normalize();
+    const P = near(parts, names, new RegExp('^' + n + '(Calf|Foot)'), c, H, -len * 0.08, len * 0.12), x = P.map(a => a[0]), z = P.map(a => a[2]), x0 = pct(x, 0.08), x1 = pct(x, 0.92), z0 = pct(z, 0.08), z1 = pct(z, 0.92), rr = Math.min(unit * 0.17, Math.max(unit * 0.07, Math.max(x1 - x0, z1 - z0) / 2));
+    const m = src.clone(true); m.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(m), k = rr * 2.7 / (bb.max.x - bb.min.x), g = new THREE.Group(); paint(m, C); m.position.set(-(bb.min.x + bb.max.x) / 2, -(bb.min.y + bb.max.y) / 2, -(bb.min.z + bb.max.z) / 2); g.name = '裝備_鞋'; g.add(m); g.scale.set(k, k * 1.35, k); g.quaternion.setFromRotationMatrix(FACE(H)); g.position.copy(c).addScaledVector(H.left, (x0 + x1) / 2).addScaledVector(H.fwd, (z0 + z1) / 2); g.applyMatrix4(sk.boneInverses[sk.bones.indexOf(b)]); g.traverse(q => { q.userData.gear = 1; }); b.add(g); } }
 
 // 模型裡直接做好的劍、法杖（晨 4、5 階等）：右手骨頭帶著、離手很遠的面收起來
 function hideBuiltIn(root) { root.traverse(m => { if (!m.isSkinnedMesh || m.userData.gear) return; const sk = m.skeleton, F = m.userData.fr ||= frame(sk), hi = sk.bones.findIndex(b => b.name === 'R_Hand'); if (!F || hi < 0) return; const hp = F.at('R_Hand'), fa = F.at('R_Forearm'), lim = fa.distanceTo(hp) * 0.75, H = sk.bones.map(b => { let q = b; while (q) { if (q.name === 'R_Hand') return 1; q = q.parent; } return 0; }), v = V();
@@ -131,9 +175,9 @@ function sweep(keep) { for (const k in SRC) if (!keep.has(k)) { SRC[k].then(g =>
 const ownPads = () => { try { const L = JSON.parse(localStorage.getItem('stardust3d-look') || '{}'); return /天璇星神鎧/.test(L.f || '') && (!L.id || L.id === 'sword' || L.id === 'knight'); } catch { return false; } };
 // 穿上目前的裝備；done：外觀換好後呼叫（例如戰鬥舞台補輪廓光）
 export async function dressGear(loader, root, { w = wornGear(), done, bareSword, noPad = ownPads() } = {}) {
-  const tok = root.userData.gearTok = (root.userData.gearTok || 0) + 1, L = ['weapon', 'body', 'acc'].map(s => w[s] && MODEL[w[s].id] ? w[s].id : null), keep = new Set(), G = (id, v = '1') => { id = MODEL[id]?.of || id; keep.add(id + v); return get(loader, id, v); };
-  const src = await Promise.all(L.map((id, i) => !id ? null : i === 1 ? Promise.all([G(MODEL[id].em || '遺跡星紋甲', '徽_2'), noPad ? null : G('遺跡星紋甲', '肩_2')]) : G(id))); if (tok !== root.userData.gearTok) return;
-  const had = root.userData.gearHand; undress(root); const [sw, ar, ac] = src, C = MODEL[L[0]]; let hand = false;
+  const tok = root.userData.gearTok = (root.userData.gearTok || 0) + 1, L = ['weapon', 'body', 'acc', 'head'].map(s => w[s] && MODEL[w[s].id] ? w[s].id : null), keep = new Set(), G = (id, v = '1') => { id = MODEL[id]?.of || id; keep.add(id + v); return get(loader, id, v); };
+  const src = await Promise.all(L.map((id, i) => !id ? null : i === 1 ? Promise.all([G(MODEL[id].em || '遺跡星紋甲', '徽_2'), noPad ? null : G('遺跡星紋甲', '肩_2')]) : G(id, MODEL[id].v))); if (tok !== root.userData.gearTok) return;
+  const had = root.userData.gearHand; undress(root); const [sw, ar, ac, hd] = src, C = MODEL[L[0]]; let hand = false;
   try { if (sw) { const own = C.kind && ownWeapon(root, OWN[C.kind]); if (own) wearSame(root, own, sw, C); else if (!C.kind && !ownWeapon(root, ANY)) { hideBuiltIn(root); wearSword(root, sw, C); hand = true; } else wearBack(root, sw, C); }
-    const AM = ar ? wearArmor(root, ar, MODEL[L[1]]) : null; if (ac) wearPendant(root, ac, MODEL[L[2]], AM); } catch (e) { console.warn('裝備外觀', e); undress(root); hand = false; }
+    const AM = ar ? wearArmor(root, ar, MODEL[L[1]]) : null; if (ac) wearPendant(root, ac, MODEL[L[2]], AM); if (hd) (MODEL[L[3]].kind === 'shoe' ? wearShoes : wearHead)(root, hd, MODEL[L[3]]); } catch (e) { console.warn('裝備外觀', e); undress(root); hand = false; }
   root.userData.gearHand = hand; sweep(keep); if (had && !hand) bareSword?.(); done?.(root); }
