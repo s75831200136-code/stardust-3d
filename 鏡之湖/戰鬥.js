@@ -4,6 +4,7 @@
 //   win＝打倒、lose＝勇者力竭、run＝勇者逃跑、flee＝題目用完魔物逃走
 import { picHTML } from '../資料/題圖.js';
 import QE from '../資料/出題引擎.js';
+import { pickUlt, ultNote, ultReady, ultSpend, ultFail } from '../資料/必殺技.js';   // 答對才放得出來（共用）
 import GEN from '../資料/題目產生器.js';   // 數學題無限產生（挑戰題、補題）
 import STAGE from './戰鬥舞台3D.js';
 import { skillsOf, showName } from '../資料/勇者必殺.js';
@@ -463,7 +464,7 @@ async function run({ type, lv, lv0, boss = false, first = false, why = '', rewar
   const monMax = Math.round(baseAtk() * (boss ? 9 : 12) * (1 + lvGap * 0.08));   // 用基礎攻擊算，換勇者不會讓魔物變硬
   const MD = applyBooks({ ...M() });   // 開打時讀一次勇者能力（加上墨老的秘笈）
   if (!first && Math.random() < MD.first) { first = true; setTimeout(() => pop('hero', '💨 速度先攻！', '#ffe27a'), 600); }
-  const B = { hp: monMax, max: monMax, combo: 0, wrongStreak: 0, ultUsed: false, burn: 0, i: 0, right: 0, wrong: 0, phase: 1, atkN: 0, st: { h: {}, m: {} } };
+  const B = { hp: monMax, max: monMax, combo: 0, wrongStreak: 0, ultUsed: false, burn: 0, i: 0, right: 0, wrong: 0, phase: 1, atkN: 0, st: { h: {}, m: {} } }; window.__BT = B;   // 除錯用
   // 必殺能量跨場累積（2026-12-23 yi：這場打到一半，下一場接著存，不再每場歸零）：存在 stardust3d-energy，草原、森林共用
   { let en = 0; try { en = Math.max(0, Math.min(100, +localStorage.getItem('stardust3d-energy') || 0)); } catch {}
     Object.defineProperty(B, 'energy', { enumerable: true, get: () => en, set: v => { en = Math.max(0, Math.min(100, +v || 0)); try { localStorage.setItem('stardust3d-energy', String(Math.round(en * 10) / 10)); } catch {} } }); }
@@ -655,11 +656,11 @@ async function run({ type, lv, lv0, boss = false, first = false, why = '', rewar
         };
         render(); return;
       }
-      const opts = [...q.options].sort(() => Math.random() - 0.5);
+      const opts = B.optQ === B.i ? B.curOpts : [...q.options].sort(() => Math.random() - 0.5); if (B.optQ !== B.i) B.cut = []; B.optQ = B.i;   // 選完必殺回來：題目、選項順序、刪掉的選項都不變
       let sel = -1; B.curOpts = opts; B.curAns = q.answer; B.ultRes = () => res({ ult: true });
-      PANEL.innerHTML = meta + tags + pass + `<div class="bt-q">${esc(q.q)}${picHTML(q)}</div>
-        <div class="bt-opts${B.st.h.fog ? ' fog' : ''}">${opts.map((o, i) => `<button data-o="${i}"><i class="on">${i + 1}</i>${esc(o)}</button>`).join('')}</div>
-        <div class="bt-row">${potBtns()}${B.energy >= 100 && !B.ultUsed ? '<button class="bt-ult" data-ult>✨ 必殺技</button>' : ''}${decBtn()}<button class="bt-run" data-run>🏃 逃跑</button><button class="bt-go" data-go disabled style="display:none">✔ 確定</button></div>`;
+      PANEL.innerHTML = meta + tags + pass + ultNote(B) + `<div class="bt-q">${esc(q.q)}${picHTML(q)}</div>
+        <div class="bt-opts${B.st.h.fog ? ' fog' : ''}">${opts.map((o, i) => `<button data-o="${i}"${B.cut.includes(i) ? ' disabled style="opacity:.25;text-decoration:line-through"' : ''}><i class="on">${i + 1}</i>${esc(o)}</button>`).join('')}</div>
+        <div class="bt-row">${potBtns()}${ultReady(B) ? '<button class="bt-ult" data-ult>✨ 必殺技</button>' : ''}${decBtn()}<button class="bt-run" data-run>🏃 逃跑</button><button class="bt-go" data-go disabled style="display:none">✔ 確定</button></div>`;
       decWire();
       // 2026-12-22 yi 要求：按下選項就直接送出答案，不再另外按「確定」（確定鈕藏起來，送出流程沿用）
       PANEL.querySelectorAll('[data-o]').forEach(b => b.onclick = () => { if (b.disabled) return; sel = +b.dataset.o;
@@ -682,17 +683,10 @@ async function run({ type, lv, lv0, boss = false, first = false, why = '', rewar
       PANEL.appendChild(box); box.querySelector('button').onclick = res; PANEL.scrollTop = PANEL.scrollHeight;
     });
   }
-  async function ult() {
-    const pick = await new Promise(res => {
-      SKILLS = skillsOf(curHero().id); const fu = STAGE.formUltName?.(); PANEL.innerHTML = `<div class="bt-q">✨ 選擇必殺技${fu ? `<br><small style="font-size:16px;color:#ffe27a">形態加成：最後再補一記「${fu}」</small>` : ''}</div><div class="bt-skills">${SKILLS.map((s, i) => `<button data-s="${i}">${s.name}<small>${s.sub}</small><em class="bt-sk-tag">${s.tag}</em></button>`).join('')}</div>
-        <div class="bt-row"><button class="bt-run" data-back>↩ 先不用，回去答題</button></div>`;
-      PANEL.querySelectorAll('[data-s]').forEach(b => b.onclick = () => res(SKILLS[+b.dataset.s]));
-      PANEL.querySelector('[data-back]').onclick = () => res(null);
-    });
-    if (!pick) return;   // 先不用：能量保留，回到同一題
-    B.energy = 0; B.ultUsed = true; drawBars();
+  const ult = () => { SKILLS = skillsOf(curHero().id); return pickUlt({ B, PANEL, SKILLS, form: STAGE.formUltName?.() }); };   // 選招 → 蓄力，回到同一題
+  async function castUlt(pick, mult) {   // 答對：放出蓄力的那一招，取代普通攻擊；這題的加成（連擊、弱點、挑戰題…）加在威力上
     PANEL.innerHTML = `<div class="bt-q" style="text-align:center;color:#9ae8ff">✨ ${pick.name}！<br><small style="font-size:16px;color:#dfe8ff">${pick.sub}</small></div>`;
-    await STAGE.skill(SKILLS.indexOf(pick), dealer(pick.mult, pick.hits || 1, '#9ae8ff'), pick.hits || 1); if (pick.burn) B.burn = 2; { const si = SKILLS.indexOf(pick); if (si === 0) addSt('m', 'freeze', 3); if (si === 1) addSt('m', 'brk', 2); } await checkPhase();
+    await STAGE.skill(SKILLS.indexOf(pick), dealer(pick.mult + Math.max(0, mult - 1), pick.hits || 1, '#9ae8ff'), pick.hits || 1); if (pick.burn) B.burn = 2; { const si = SKILLS.indexOf(pick); if (si === 0) addSt('m', 'freeze', 3); if (si === 1) addSt('m', 'brk', 2); } await checkPhase();
   }
 
   // 首領：血量掉到 2/3、1/3 時進入下一階段（播舊版 Kling 技能影片＋3D 變身演出）
@@ -732,6 +726,7 @@ async function run({ type, lv, lv0, boss = false, first = false, why = '', rewar
     const r = await ask(q);
     if (r.run) { result = 'run'; break; }
     if (r.ult) { await ult(); continue; }
+    const spell = ultSpend(B, r.ok);   // 蓄力中作答：能量歸零、這場的必殺用掉
     B.i++;
     if (!r.dec) decStreak(r.ok);   // 決勝能量：連續答對累計
     if (r.ok) {
@@ -741,10 +736,11 @@ async function run({ type, lv, lv0, boss = false, first = false, why = '', rewar
       mult *= bonus(q, r);   // 挑戰題、弱點、神速、打斷蓄力
       if (first && B.i === 1) { mult *= 1.5; pop('hero', '先攻！', '#ffe27a'); }
       if (r.dec) { B.decUsed = true; decSpend(); pop('hero', '⚡ 決勝一擊！', '#ffd75a'); STAGE.aura?.('hero', 0xffd75a); await wait(350); await STAGE.slash(() => { const d = Math.max(1, Math.ceil(B.hp)); B.hp = 0; SFX.hit(); pop('mon', '⚡ -' + d, '#ffd75a'); drawBars(); }, 3); continue; }
-      if (B.right % 2 === 1) say(SAY_OK[(B.right >> 1) % SAY_OK.length]); await wait(350); await heroHit(mult); gainBuffs(comeback); await checkPhase();
+      if (B.right % 2 === 1) say(SAY_OK[(B.right >> 1) % SAY_OK.length]); await wait(350); if (spell) await castUlt(spell, mult); else await heroHit(mult); gainBuffs(comeback); await checkPhase();
       if (B.hp > 0 && H.hp > 0) { await wait(250); await monHit(true); }   // 每回合魔物都會出手：答對後還活著就反擊
     } else {
       say(SAY_NO[B.wrong % SAY_NO.length]); B.wrong++; (B.hist ||= []).push(false); B.combo = 0; SFX.no();
+      if (spell) { drawBars(); await ultFail(spell); }   // 必殺失敗：扣血照一般答錯
       await monHit(false, r.dec ? 0 : miss); B.charge = false;
       if (r.dec) { B.decUsed = true; decSpend(); await showExp(q); pop('hero', '⚡ 決勝失敗…', '#ff7a6a'); H.hp = DEC_LOSE === 'ko' ? 0 : Math.min(H.hp, 1); drawBars(); await wait(500); }
       else await showExp(q);   // 答錯一定看解說（就算倒下了也要看）

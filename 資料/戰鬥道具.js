@@ -36,12 +36,13 @@ export function battlePots({ healMax = Infinity, B, HERO, maxHp, PANEL, pop, SFX
     document.body.appendChild(box); addEventListener('keydown', key, true);
   }
   const done = () => { B.potQ = B.i; SFX.ok(); PANEL.querySelectorAll('[data-pot]').forEach(x => x.remove()); };
-  const ultBtn = () => { if (B.energy >= 100 && !B.ultUsed && !PANEL.querySelector('[data-ult]') && B.ultRes) { const u = document.createElement('button'); u.className = 'bt-ult'; u.dataset.ult = ''; u.textContent = '✨ 必殺技'; u.onclick = B.ultRes; PANEL.querySelector('.bt-row')?.prepend(u); } };
+  const ultBtn = () => { if (!B.ulting && B.energy >= 100 && !B.ultUsed && !PANEL.querySelector('[data-ult]') && B.ultRes) { const u = document.createElement('button'); u.className = 'bt-ult'; u.dataset.ult = ''; u.textContent = '✨ 必殺技'; u.onclick = B.ultRes; PANEL.querySelector('.bt-row')?.prepend(u); } };
   function use(id) {
     const p = ITEMS.find(q => q.id === id), H = HERO(); if (!p || B.potQ === B.i || off(p) || !PANEL.querySelector('[data-pot]')) return;
     if (p.kind === 'hint') {   // 鴉羽提示：刪掉 2 個錯的選項
       const wrong = [...PANEL.querySelectorAll('[data-o]')].filter(x => B.curOpts?.[+x.dataset.o] !== B.curAns && !x.disabled).sort(() => Math.random() - 0.5).slice(0, 2);
       if (!wrong.length || !takeItem(p)) return;
+      B.cut = [...(B.cut || []), ...wrong.map(x => +x.dataset.o)];   // 重畫同一題時記得刪掉哪幾個
       wrong.forEach(x => { x.disabled = true; x.classList.remove('sel'); x.style.opacity = '0.25'; x.style.textDecoration = 'line-through'; });
       pop('hero', '🪶 刪掉 2 個錯的選項', '#c8b0ff'); return done();
     }

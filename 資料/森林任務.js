@@ -124,13 +124,13 @@ export function forestQuests(C) {
   const LESSON = [
     { t: '第 1 課：偷偷靠近', g: '從<b>背後</b>慢慢走近一隻<b>草露史萊姆</b>，碰到牠就能先攻，然後打贏牠。', tip: '用走的，不要跑！也不要揮劍。牠頭上沒有出現「！」就對了。' },
     { t: '第 2 課：看清楚再出手', g: '和魔物戰鬥，<b>連續答對 3 題</b>。', tip: '哪一種魔物都可以。這場不夠，下一場可以接著算。' },
-    { t: '第 3 課：全力一擊', g: '在戰鬥裡用一次<b>必殺技</b>。', tip: '答對會累積能量，能量滿 100 就會出現「必殺技」按鈕，會存到下一場。' }];
+    { t: '第 3 課：全力一擊', g: '在戰鬥裡放出一次<b>必殺技</b>。選好招以後，要<b>答對</b>才放得出來。', tip: '答對會累積能量，能量滿 100 就會出現「必殺技」按鈕，會存到下一場。' }];
   const hunt = () => RP.hunt || (FQ.hunt.s === 'on' ? FQ.hunt : null), lesson = n => [`${LESSON[n].t}<br>${LESSON[n].g}`, `小提示：${LESSON[n].tip}`];
   function battleEnd(b, res) {   // 每場戰鬥結束時由地圖呼叫
     const h = hunt(), B = window.__BT; if (!h || h.n >= 3 || !b || !B) return; const win = res === true || res === 'win', slime = b.m?.type === '草露史萊姆'; let ok = false, msg = '';
     if (h.n === 0) { ok = win && slime && b.first && !b.why; if (!ok && slime) msg = !win ? '' : b.first ? '🎯 揮劍也很厲害！不過這一課要<b>不揮劍</b>，從背後走過去碰牠' : '🎯 被牠發現了！從背後慢慢走，再試一次'; }
     else if (h.n === 1) { let k = h.k | 0; for (const r of B.hist || []) { k = r ? k + 1 : 0; if (k >= 3) { ok = true; break; } } h.k = ok ? 0 : k; if (!ok) msg = k ? `🎯 已經連續答對 ${k} 題，下一場接著算！` : '🎯 這次斷掉了，沒關係，再試一次！'; }
-    else { ok = !!B.ultUsed; if (!ok) msg = '🎯 能量會存到下一場，滿了就用必殺技！'; }
+    else { ok = !!B.ultHit; if (!ok) msg = B.ultUsed ? '🎯 這次答錯，必殺技沒放出來。能量再集滿，答對就會成功！' : '🎯 能量會存到下一場，滿了就用必殺技！'; }
     if (ok) { h.n++; if (h.n >= 3 && !RP.hunt) h.s = 'ready'; save(); msg = h.n >= 3 ? '✔ 獵人三課都完成了！回去找小獵人阿竹吧' : `✔ 通過了！（${h.n}/3）接著是${LESSON[h.n].t.replace('：', '「')}」`; setTimeout(good, 2300); } else if (h === FQ.hunt) save();
     if (msg) setTimeout(() => toast(msg.replace(/<[^>]*>/g, '')), 2300);
   }
