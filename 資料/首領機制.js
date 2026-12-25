@@ -10,6 +10,9 @@ const CSS = `.mx-card{text-align:center;font-size:19px;line-height:1.6;color:#ff
 .mx-tag.fl{background:#7a2a12dd;border-color:#ffb02a}
 .mx-fl{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:14px;margin-top:8px}.mx-fl button{padding:8px 6px 12px;border:3px solid #ffb02a;border-radius:20px;background:radial-gradient(circle at 50% 25%,#ffcf5a,#e0521a 45%,#5a1408);color:#fff;font:bold 20px/1.35 inherit;font-family:inherit;text-shadow:0 2px 4px #000a;cursor:pointer;touch-action:manipulation}
 .mx-fl button>*{display:block}.mx-fl i{font-style:normal;font-size:44px;line-height:1.15}.mx-fl .s2 i{font-size:54px;line-height:.94}.mx-fl .s3 i{font-size:64px;line-height:.8}.mx-fl b{font-size:21px;color:#fff}.mx-fl span{font-size:24px;color:#ffe27a;letter-spacing:2px}.mx-fl em{font-style:normal;font-size:18px}.mx-fl .s3{box-shadow:0 0 22px #ffb02a}
+.mx-tag.wd{background:#1d5a7add;border-color:#9ae8ff}
+.mx-wind{display:grid;gap:8px}.mx-wind>*{padding:9px 16px;border:2px solid #9ae8ff;border-radius:14px;background:#173a66;color:#fff;font:600 21px/1.4 inherit;font-family:inherit;text-align:left;touch-action:manipulation}.mx-wind .on,.mx-wind .out{background:#5a4a1a;border-color:#ffd75a}.mx-wind .out{text-decoration:line-through;color:#ffe9a8}.mx-wind.show{margin:6px 0 8px}
+@media (min-width:900px){.mx-wind{grid-template-columns:1fr 1fr}}@media (max-width:600px),(max-height:520px){.mx-wind{gap:5px}.mx-wind>*{font-size:16px;padding:6px 10px}}
 .mx-tip{font-size:22px;margin:6px 0 10px;color:#fff}.mx-tip b{color:#ffe27a}
 .mx-way{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.mx-way>*{padding:8px 6px 12px;border:3px solid #7cc8ff;border-radius:20px;background:linear-gradient(#2c5aa8,#1a2f66);color:#fff;font-family:inherit;touch-action:manipulation}.mx-way>*>*{display:block}
 .mx-way i{font-style:normal;font-size:46px;line-height:1.2}.mx-way b{font-size:24px;color:#fff}.mx-way span{font-size:18px;color:#cfe4ff}.mx-way.show>*{background:#0e1c44;border-color:#7cc8ff66}.mx-way.show{margin-bottom:8px}
@@ -104,7 +107,44 @@ function flames({ DF, B, qs, QE, PANEL, pop, STAGE, wait, addSt }) {
 }
 const strongOf = QE => QE.subjOn('math') ? 'math' : null;   // 星焰獅王的強項＝數學（資料/戰鬥狀態.js 的 STRONG）
 
-const MECH = { 古樹守衛: ring, 星焰獅王: flames };
+// ── 第 3 批共用：照家長比例抽科目、抽最久沒做過的題、把題目插進這場 ──
+function subjBy(QE, src) { const W = QE.settings().subj || {}, on = Object.keys(src).filter(s => QE.subjOn(s) && src[s]); let r = Math.random() * on.reduce((t, s) => t + (+W[s] || 0), 0); for (const s of on) if ((r -= +W[s] || 0) < 0) return s; return on[0]; }
+function oldest(QE, L, used) { const D = QE.data().q || {}, q = shuf(L.filter(q => !used.has(q.id))).sort((a, b) => (D[a.id]?.last || 0) - (D[b.id]?.last || 0))[0]; if (q) used.add(q.id); return q; }
+function putQ(B, qs, q) { qs.splice(B.i, 0, q); let i = qs.length - 1; while (i > B.i && (qs[i].retry || qs[i].challenge)) i--; qs.splice(i > B.i ? i : qs.length - 1, 1); }   // 插進來，後面拿掉一題（錯題、挑戰題留著）
+
+// ── 🦅 風捲線索 ──
+// 風把用不到的句子吹進題目（英雄 1 句、傳說 2 句）。先找出來，剩下的線索就是題目。找對又答對：傷害 ×2；有一步錯：破甲 2 回合
+export function windMath() {
+  const c = rnd(2, 6), mkQ = (k, need, junk, ask, v, near, exp) => ({ id: 'wind-ma-' + k, grade: 2, level: 2, diff: 4, subj: 'math', unit: '風捲線索', unitId: 'WIND', tag: '數學・風捲線索', need, junk, ask, q: need.join('') + ask, text: ask, answer: String(v), options: numOpts(v, near), exp });
+  const T = rnd(0, 2);
+  if (T === 0) { const v = rnd(3, 9), t = v * c, a = rnd(1, t - 1), b = t - a; return mkQ(`f${a}-${b}-${c}`, [`老鷹早上抓 ${a} 條魚。`, `下午抓 ${b} 條魚。`, `牠把魚全部平分給 ${c} 隻小鷹。`], [`鷹巢在 ${rnd(2, 9) * 100} 公尺高的山上。`, `老鷹今年 ${rnd(3, 9)} 歲。`], '每隻小鷹分到幾條魚？', v, [t, a, b, v + 1, v + c], `${a} ＋ ${b} ＝ ${t}，${t} ÷ ${c} ＝ ${v}。`); }
+  if (T === 1) { const m = rnd(3, 9), t = m * c, b = rnd(2, t - 1), v = t - b; return mkQ(`e${c}-${m}-${b}`, [`媽媽買了 ${c} 盒蛋，每盒 ${m} 顆。`, `做蛋糕用掉 ${b} 顆蛋。`], [`媽媽走了 ${rnd(5, 20)} 分鐘到商店。`, `店裡有 ${rnd(3, 9)} 個客人。`], '還剩幾顆蛋？', v, [t, t + b, c + m, v + 1, v + 10], `${c} × ${m} ＝ ${t}，${t} － ${b} ＝ ${v}。`); }
+  const m = rnd(4, 9), b = rnd(2, 15), v = c * m + b; return mkQ(`s${c}-${m}-${b}`, [`小美有 ${c} 包貼紙，每包 ${m} 張。`, `哥哥又給她 ${b} 張貼紙。`], [`小美的書包重 ${rnd(2, 4)} 公斤。`, `哥哥今年 ${rnd(9, 15)} 歲。`], '小美現在一共有幾張貼紙？', v, [c * m, c + m + b, v + 1, v - 1, v + 10], `${c} × ${m} ＝ ${c * m}，${c * m} ＋ ${b} ＝ ${v}。`);
+}
+const WIND_SVG = `<div class="mx-wind show"><div>🔑 鑰匙在藍盒子裡。</div><div>🔑 藍盒子在床底下。</div><div class="out">🌪️ 床是新買的。</div></div>`;
+function wind({ DF, B, qs, QE, PANEL, pop, STAGE, wait, addSt }) {
+  const n = DF.id > 2 ? 2 : 1, at = [2, 8, 14, 20], used = new Set(); let cur = null, src = null;
+  return {
+    async before() {
+      if (!at.length || B.i < at[0] || cur) return; at.shift(); if (B.i + 1 >= qs.length) return;
+      if (!src) { const m = await import('./題庫/線索題.js').catch(() => null); if (!m) return; src = { english: m.WIND_EN, chinese: m.WIND_ZH, math: 1 }; }
+      const s = subjBy(QE, src), q0 = s === 'math' ? windMath() : s && oldest(QE, src[s], used); if (!q0) return; const q = { ...q0 };
+      await card(PANEL, 'wind', '🦅 風捲線索', WIND_SVG, `大風把<b>用不到的句子</b>吹進題目裡了！先看問題，<b>找出用不到的${n > 1 ? '兩' : '那一'}句</b>，再作答。<br>都對：傷害 <b>×2</b>！有錯：<b>破甲 2 回合</b>。`);
+      pop('mon', '🌪️ 風捲線索！', '#9ae8ff'); STAGE.aura?.('mon', 0x9ae8ff); await wait(300);
+      const junk = shuf(q.junk).slice(0, n), L = shuf([...q.need, ...junk]), got = new Set();
+      await new Promise(done => { const draw = () => { PANEL.innerHTML = `<div class="mx-card"><h3>🌪️ 哪${n > 1 ? '兩' : '一'}句用不到？${n > 1 ? `（${got.size}／2）` : ''}</h3><p class="mx-tip">❓ ${esc(q.ask)}</p><div class="mx-wind">${L.map((t, i) => `<button data-mx="${i}" class="${got.has(i) ? 'on' : ''}">${got.has(i) ? '🌪️ ' : ''}${esc(t)}</button>`).join('')}</div></div>`;
+        PANEL.querySelectorAll('[data-mx]').forEach(b => b.onclick = () => { const i = +b.dataset.mx; got.has(i) ? got.delete(i) : got.add(i); if (got.size >= n) done(); else draw(); }); }; draw(); });
+      const ok = [...got].every(i => junk.includes(L[i])); PANEL.innerHTML = `<div class="mx-card"><h3>${ok ? '✅ 找對了！' : '❌ 用不到的是這' + (n > 1 ? '兩' : '一') + '句：'}</h3><div class="mx-wind show">${junk.map(t => `<div class="out">🌪️ ${esc(t)}</div>`).join('')}</div></div>`;
+      if (!ok) addSt('h', 'brk', 2); await wait(ok ? 900 : 2400); PANEL.innerHTML = ''; cur = { q, ok }; putQ(B, qs, q);
+    },
+    text: () => null, open: q => q === cur?.q,
+    tag: q => q === cur?.q ? `<span class="mx-tag wd">🦅 <b>風捲線索</b>　${cur.ok ? '線索找對了！答對傷害 ×2' : '用剩下的線索作答'}，答錯破甲 2 回合</span>` : '',
+    ok(q) { if (q !== cur?.q || !cur.ok) return 1; pop('hero', '🌪️ 看穿大風！×2', '#ffe27a'); STAGE.aura?.('hero', 0x9ae8ff); return 2; },
+    async after(q, ok) { if (q !== cur?.q) return; cur = null; if (!ok && B.hp > 0) { addSt('h', 'brk', 2); await wait(400); } },
+  };
+}
+
+const MECH = { 古樹守衛: ring, 星焰獅王: flames, 嵐羽鷹王: wind };
 // ── 👀 看招應對：第一次、第二次變身時的大招 ──
 // 先看提示，再選防禦／閃避／反擊；選對傷害減半，選錯照一般傷害。規則全部首領一樣（三個圖），每隻首領的兩招固定，記住就會贏
 const WAYS = [['guard', '🛡️', '防禦', '滿天都是，躲不掉'], ['dodge', '💨', '閃避', '看得出會打在哪裡'], ['hit', '⚔️', '反擊', '集氣很久，露出弱點']];
