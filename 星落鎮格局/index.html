@@ -1527,18 +1527,20 @@ function instancesFor(kind, gl) {
 }
 const FADE_U = { uCam: { value: new THREE.Vector3() }, uTgt: { value: new THREE.Vector3() } };   // 鏡頭、勇者位置（每幀更新）
 // 擋在鏡頭和勇者視線上的樹冠也一起溶掉
+// v373：大樹擋在鏡頭到勇者之間時整棵收掉（只收畫面，影子和碰撞照舊），不會剩一截樹根或樹冠飄在空中
+const TREE_V = '\n#ifdef USE_INSTANCING\n  vec2 to = (modelMatrix * vec4(instanceMatrix[3].xyz, 1.0)).xz - uCam.xz, ts = uTgt.xz - uCam.xz; float tl = max(length(ts), 0.01), ta = dot(to, ts) / tl, tk = clamp(ta / tl, 0.0, 1.0);\n  float tr = mix(6.0, 2.4, tk) * (1.0 - smoothstep(tl - 1.6, tl - 0.4, ta)); vTr = smoothstep(tr - 0.5, tr + 0.3, length(to - ts / tl * clamp(ta, 0.0, tl)));\n  if (vTr < 0.2) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);\n#else\n  vTr = 1.0;\n#endif';
 function nearFade(mat) { (Array.isArray(mat) ? mat : [mat]).forEach(m => { if (!m || m.userData.nearFade) return; m.userData.nearFade = true;
   const prev = m.onBeforeCompile, prevKey = m.customProgramCacheKey;   // 疊在原本的 shader 改寫（例如 worldMat）之上，不覆蓋
   m.onBeforeCompile = (sh, r) => { prev?.call(m, sh, r); sh.uniforms.uCam = FADE_U.uCam; sh.uniforms.uTgt = FADE_U.uTgt;
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vCamD; varying vec3 vFP;').replace('#include <project_vertex>', '#include <project_vertex>\n  vCamD = -mvPosition.z;\n  vec4 wq = vec4(transformed, 1.0);\n#ifdef USE_INSTANCING\n  wq = instanceMatrix * wq;\n#endif\n  vFP = (modelMatrix * wq).xyz;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vCamD; varying vec3 vFP; uniform vec3 uCam; uniform vec3 uTgt;').replace('#include <clipping_planes_fragment>',
-      '#include <clipping_planes_fragment>\n  float ign = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));\n  vec3 ab = uTgt - uCam; float L = max(length(ab), 0.01); vec3 dr = ab / L; float tt = dot(vFP - uCam, dr), dl = length(vFP - uCam - dr * tt);\n  float occ = (tt > 0.0 && tt < L - 1.2) ? 1.0 - smoothstep(1.6, 3.0, dl) : 0.0;\n  if (min(smoothstep(3.0, 8.0, vCamD), 1.0 - occ * 0.88) < ign) discard;'); };
-  m.customProgramCacheKey = () => (prevKey ? prevKey.call(m) : '') + '|nearFade'; m.needsUpdate = true; }); }
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vCamD; varying vec3 vFP; varying float vTr; uniform vec3 uCam; uniform vec3 uTgt;').replace('#include <project_vertex>', '#include <project_vertex>\n  vCamD = -mvPosition.z;\n  vec4 wq = vec4(transformed, 1.0);\n#ifdef USE_INSTANCING\n  wq = instanceMatrix * wq;\n#endif\n  vFP = (modelMatrix * wq).xyz;' + (m.userData.tree ? TREE_V : ''));
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vCamD; varying vec3 vFP; varying float vTr; uniform vec3 uCam; uniform vec3 uTgt;').replace('#include <clipping_planes_fragment>',
+      '#include <clipping_planes_fragment>\n  float lf = ' + (m.userData.tree ? 'clamp(0.5 + 0.05 * dot(sin(vFP * 3.1 + vFP.zxy * 1.7), cos(vFP.yzx * 2.3)), 0.3, 0.7)' : 'fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))))') + ';\n  vec3 ab = uTgt - uCam; float L = max(length(ab), 0.01); vec3 dr = ab / L; float tt = dot(vFP - uCam, dr), dl = length(vFP - uCam - dr * tt);\n  float occ = (tt > 0.0 && tt < L - 1.2) ? 1.0 - smoothstep(1.6, 3.0, dl) : 0.0;\n' + (m.userData.tree ? '  float ne = min(6.2, L * 0.55);\n  if (min(smoothstep(ne, ne + 1.5, vCamD), 1.0 - occ) < lf || vTr < lf) discard;' : '  if (min(smoothstep(3.0, 8.0, vCamD), 1.0 - occ * 0.88) < lf) discard;')); };
+  m.customProgramCacheKey = () => (prevKey ? prevKey.call(m) : '') + '|nearFade5' + (m.userData.tree ? 'T' : ''); m.needsUpdate = true; }); }
 function placeInstanced(kind, gl, list) {
   if (!list.length) return;
   const { root, norm } = instancesFor(kind, gl), meshes = [];
   root.traverse(o => { if (o.isMesh) meshes.push(o); });
-  if (kind === '大樹' || kind === '市集攤位' || kind === '路燈') meshes.forEach(o => nearFade(o.material));   // 樹、攤位、路燈貼近鏡頭或擋住勇者時溶掉
+  if (kind === '大樹' || kind === '市集攤位' || kind === '路燈') meshes.forEach(o => { if (kind === '大樹') o.material.userData.tree = 1; nearFade(o.material); });   // 樹、攤位、路燈貼近鏡頭或擋住勇者時溶掉
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
   meshes.forEach(src => {
     const im = new THREE.InstancedMesh(src.geometry, src.material, list.length);
