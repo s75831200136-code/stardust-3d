@@ -81,6 +81,7 @@ window.__showErr=show;})();</script>
 <script type="module">
 import * as THREE from 'three';
 import { GLTFLoader } from '../模型/three/examples/jsm/loaders/GLTFLoader.js';
+import { heroURL, setupMap, equipSword } from '../資料/勇者動作.js';   // 勇者精緻版：檔案對照＋動作控制（v375）
 import { MeshoptDecoder } from '../模型/three/examples/jsm/libs/meshopt_decoder.module.js';
 import { villager, villagerTick, lazyNpcModel } from '../資料/村民.js';
 import { mountFX } from '../資料/畫面效果.js';
@@ -1610,7 +1611,7 @@ window.__WEAPONS = WEAPON_SHOW;
 
 // ════════ Tripo 角色（減面版、靜態，尚未綁骨架：移動時維持同一姿勢） ════════
 // 角色模型原始正面各自不同：勇者朝 -Z（N）、獅王朝 +Z（S）；建築則是 +X
-function loadChar(f) { return new Promise((ok, no) => loader.load(`../模型/角色/${encodeURIComponent(f)}.glb`, ok, undefined, no)); }
+function loadChar(f, tint) { return new Promise((ok, no) => loader.load(`../模型/角色/${heroURL(f, tint)}.glb`, ok, undefined, no)); }
 function fitChar(gl, height, face, front) {   // 縮放到指定高度、腳底貼地、正面朝 face 方向
   const m = gl.scene; m.rotation.y = face - YAW[front]; m.updateMatrixWorld(true);
   let bb = new THREE.Box3().setFromObject(m); m.scale.setScalar(height / bb.getSize(new THREE.Vector3()).y); m.updateMatrixWorld(true);
@@ -1621,7 +1622,7 @@ function fitChar(gl, height, face, front) {   // 縮放到指定高度、腳底�
 }
 // 勇者：換掉方塊人（hero 群組的 +Z 是前進方向）。有骨架動作版：待機／走路／跑步／揮劍（J 鍵）
 const HERO_FRONT = 'N';
-let heroAnim = null;   // { mixer, act, cur, busy }
+let heroAnim = null; window.__HAF = () => heroAnim;   // { mixer, act, cur, busy }
 function heroPlay(n, fade = 0.2) {
   const A = heroAnim; if (!A || !A.act[n] || A.cur === n) return;
   A.act[n].reset().fadeIn(fade).play(); if (A.cur && A.act[A.cur]) A.act[A.cur].fadeOut(fade); A.cur = n;
@@ -1629,7 +1630,7 @@ function heroPlay(n, fade = 0.2) {
 // 攻擊方式：預設揮劍；選角.js 換勇者時會換掉（例：法師＝施法射星光彈）
 let ATTACK = { clip: 'slash', delay: 380, hit: () => slashHit() };
 function heroSlash() {
-  const A = heroAnim; if (!A || A.busy) return;
+  const A = heroAnim; if (!A || A.busy) return; if (A.fine) return A.fine.slash(A, ATTACK.delay, () => ATTACK.hit());
   const c = A.act[ATTACK.clip] ? ATTACK.clip : 'slash'; if (!A.act[c]) return;
   A.busy = true; heroPlay(c, 0.1);
   if (ATTACK.from) A.act[c].time = ATTACK.from;   // 只用動作的一段（例：弓手從拉弓那段開始）
@@ -2614,14 +2615,20 @@ const HERO_OUTFITS = [   // 依防具階級：1 階布衣 → 2 階皮甲 → 3 
   { f: '勇者_天璇星神鎧_動作', name: '天璇星神鎧（星神）' }];
 let outfitIdx = +(localStorage.getItem('stardust3d-outfit') || 0) % HERO_OUTFITS.length, heroModel = null;
 let wearTok = 0;
+// 換形態後，把商店裝備的武器從舊模型的手移到新模型的手
+function reHold() { const h = window.__SHOP?.held, n = h?.parent?.name; if (!n || !heroModel) return; let b = null; heroModel.traverse(o => { if (!b && o.isBone && o.name === n) b = o; }); if (b && b !== h.parent) b.add(h); }
+// 手上的劍：商店裝備了劍、弓、飛刃、炸彈就用商店那把；沒裝備或只拿盾 → 拿星落之劍
+window.__HANDSWORD = () => { const m = heroAnim?.mixer.getRoot(), id = window.__SHOP?.equipped, need = () => heroAnim?.fine?.bare && heroAnim.mixer.getRoot() === m && (!window.__SHOP?.equipped || window.__SHOP.equipped === '星落之盾');
+  const hd = window.__SHOP?.held; if (hd && id === '星落之劍') hd.visible = !(heroAnim?.fine && !heroAnim.fine.bare);   // 4、5 階的模型自己有劍，不要拿兩把
+  if (!m) return; const old = []; m.traverse(o => { if (o.name === '手上的劍') old.push(o); }); if (!need()) old.forEach(o => o.parent.remove(o)); else if (!old.length) equipSword(loader, m, need); };
 // other = { f, name }：選角.js 換成別的勇者時用；選了非劍士的勇者時（__heroLock）換裝鍵不作用
 function wearOutfit(i, announce, other) {
   if (!other && window.__heroLock) { if (announce) toast('這位勇者目前只有一套外觀'); return Promise.resolve(); }
   const O = other || HERO_OUTFITS[i], tok = ++wearTok;
-  return loadChar(O.f).then(gl => {
+  return loadChar(O.f, O.tint).then(gl => {
   if (tok !== wearTok) return;   // 連續切換時，只留最後一次
   const g = fitChar(gl, 2.6, 0, /^(勇者_動作|狂焰鬥士_動作)$/.test(O.f) ? 'N' : 'E');
-  if (O.tint) import('../資料/形態換色.js').then(m => m.applyLook(gl.scene, O.tint)).catch(() => {});   // 其他勇者第 2、4 階換色外觀（2026-12-23）   // 選角.js 的新勇者正面方向不同，會帶 front
+  if (O.tint && !gl.animations.some(c => c.name === 'jog')) import('../資料/形態換色.js').then(m => m.applyLook(gl.scene, O.tint)).catch(() => {});   // 其他勇者第 2、4 階換色外觀（2026-12-23）   // 選角.js 的新勇者正面方向不同，會帶 front
   hero.children.forEach(o => o.visible = false); if (heroModel) hero.remove(heroModel); heroModel = g; hero.add(g);
   if (!other) { outfitIdx = i; localStorage.setItem('stardust3d-outfit', i); }
   if (announce) toast(`🛡 換上「${O.name}」`);
@@ -2635,7 +2642,7 @@ function wearOutfit(i, announce, other) {
   for (const k in act) if (!LOOPS.includes(k)) { act[k].setLoop(THREE.LoopOnce); act[k].clampWhenFinished = true; act[k].timeScale = ATK_TS[k] || 1.4; }
   mixer.addEventListener('finished', e => { if (!LOOPS.includes(e.action.getClip().name)) heroAnim.busy = false; });
   let hip = null; gl.scene.traverse(o => { if (!hip && o.isBone && /hip|pelvis/i.test(o.name)) hip = o; });
-  heroAnim = { mixer, act, cur: null, busy: false, hip }; heroPlay('idle', 0);
+  heroAnim = { mixer, act, cur: null, busy: false, hip }; if (!(heroAnim.fine = setupMap(gl, O.f, O.tint, mixer, act, loader, false))) heroPlay('idle', 0); reHold(); window.__HANDSWORD();
   console.log('角色 勇者已換上', O.name, Object.keys(act));
   });
 }
@@ -2721,7 +2728,7 @@ function tick() {
   if (lionWalk) { const W = lionWalk; W.a += W.w * dt; const s = Math.sin(W.a), c = Math.cos(W.a);
     W.g.position.set(W.cx + s * W.R, ground(W.cx + s * W.R, W.cz + c * W.R), W.cz + c * W.R); W.g.rotation.y = Math.atan2(c, -s); }
   for (const d of DUMMIES) { d.g.rotation.x = Math.sin(t * 22) * 0.3 * d.wob; d.wob = Math.max(0, d.wob - dt * 1.6); }
-  if (heroAnim) { heroAnim.mixer.update(dt); if (!heroAnim.busy) heroPlay(L > 0.12 ? (running ? 'run' : 'walk') : 'idle'); }
+  if (heroAnim) { heroAnim.mixer.update(dt); if (heroAnim.fine) heroAnim.fine.step(dt, { speed: Math.hypot(VEL.x, VEL.z), yaw: P.yaw, busy: heroAnim.busy, air: !P.onGround }); else if (!heroAnim.busy) heroPlay(L > 0.12 ? (running ? 'run' : 'walk') : 'idle'); }
   if (L > 0.12) {
     ix /= Math.max(1, L); iz /= Math.max(1, L);
     const run = running;
@@ -2748,7 +2755,7 @@ function tick() {
   else { P.vy -= 22 * dt; P.y += P.vy * dt; if (P.y <= g) { P.y = g; P.vy = 0; P.onGround = true; } }
   hero.position.set(P.x, P.y + (P.onGround && !heroAnim ? Math.abs(Math.sin(bob)) * 0.12 * (L > 0.12 ? 1 : 0) : 0), P.z);
   hero.rotation.y = P.yaw;
-  if (heroAnim && heroAnim.hip) {
+  if (heroAnim && heroAnim.hip && !heroAnim.fine) {
     const h = heroAnim.hip; hero.updateMatrixWorld(true);
     const w = h.getWorldPosition(new THREE.Vector3()); w.x = hero.position.x; w.z = hero.position.z;
     h.position.copy(h.parent.worldToLocal(w)); h.updateMatrixWorld(true);

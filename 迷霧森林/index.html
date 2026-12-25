@@ -72,6 +72,7 @@
 import * as THREE from 'three';
 import { mountFX } from '../資料/畫面效果.js';
 import { GLTFLoader } from '../模型/three/examples/jsm/loaders/GLTFLoader.js';
+import { heroURL, setupMap } from '../資料/勇者動作.js';   // 勇者精緻版：檔案對照＋動作控制（v375）
 import { MeshoptDecoder } from '../模型/three/examples/jsm/libs/meshopt_decoder.module.js';
 import { villager, villagerTick, lazyNpcModel } from '../資料/村民.js'; import { forestQuests } from '../資料/森林任務.js';
 const cv = document.getElementById('c');
@@ -1400,7 +1401,7 @@ function move(dx, dz) {
 
 
 const ANIM_MIXERS = [];
-function loadChar(f) { return new Promise((ok, no) => loader.load(`../模型/角色/${encodeURIComponent(f)}.glb`, ok, undefined, no)); }
+function loadChar(f, tint) { return new Promise((ok, no) => loader.load(`../模型/角色/${heroURL(f, tint)}.glb`, ok, undefined, no)); }
 function fitChar(gl, height, face, front) {
   const m = gl.scene; m.rotation.y = face - YAW[front]; m.updateMatrixWorld(true);
   let bb = new THREE.Box3().setFromObject(m); m.scale.setScalar(height / bb.getSize(new THREE.Vector3()).y); m.updateMatrixWorld(true);
@@ -1429,25 +1430,25 @@ let MA = null; const MAP3D = import('../資料/魔物動作.js').then(x => MA = 
       g.traverse(o => { if (o.isMesh) nearFade(o.material); }); }   // 3D 魔物貼近鏡頭或擋到勇者時溶掉
   }).catch(e => console.warn('3D 魔物載入失敗，維持看板圖', type, e));
 }
-let heroAnim = null;
+let heroAnim = null; window.__HAF = () => heroAnim;
 function heroPlay(n, fade = 0.2) { const A = heroAnim; if (!A || !A.act[n] || A.cur === n) return;
   A.act[n].reset().fadeIn(fade).play(); if (A.cur && A.act[A.cur]) A.act[A.cur].fadeOut(fade); A.cur = n; }
-function heroSlash() { const A = heroAnim; if (!A || !A.act.slash || A.busy) return; A.busy = true; heroPlay('slash', 0.1); setTimeout(slashHit, 380);   // 2026-12-23：揮劍動作檔長 6.6 秒（×1.6 倍速＝4 秒），整段播完前不能再揮、走路也卡在揮劍姿勢 → 1.6 秒提早收招（同星落鎮 ATTACK.end）
+function heroSlash() { const A = heroAnim; if (!A || !A.act.slash || A.busy) return; if (A.fine) return A.fine.slash(A, 380, slashHit); A.busy = true; heroPlay('slash', 0.1); setTimeout(slashHit, 380);   // 2026-12-23：揮劍動作檔長 6.6 秒（×1.6 倍速＝4 秒），整段播完前不能再揮、走路也卡在揮劍姿勢 → 1.6 秒提早收招（同星落鎮 ATTACK.end）
   setTimeout(() => { if (heroAnim === A && A.cur === 'slash' && A.busy) { A.busy = false; A.cur = null; A.act.slash.fadeOut(0.25); } }, 1600); }
 // 勇者外觀跟星落鎮一樣：穿著防具就換成那套防具外觀（資料/防具資料.js），沒穿照舊讀 stardust3d-outfit
 const HERO_OUTFITS = ['勇者_動作', '勇者_晨星騎士鎧_動作'];
 const outfitIdx = +(localStorage.getItem('stardust3d-outfit') || 0) % HERO_OUTFITS.length;
 const LOOK = (() => { try { return JSON.parse(localStorage.getItem('stardust3d-look')) || {}; } catch { return {}; } })();   // 星落鎮選的勇者（選角.js 寫入）
-const wearHero = f => loadChar(f).then(gl => {
+const wearHero = f => loadChar(f, f === LOOK.f ? LOOK.tint : '').then(gl => {
   const g = fitChar(gl, 2.6, 0, /^(勇者_動作|狂焰鬥士_動作)$/.test(f) ? 'N' : 'E'); hero.children.forEach(o => o.visible = false); hero.add(g);
-  if (LOOK.tint && f === LOOK.f) import('../資料/形態換色.js').then(m => m.applyLook(gl.scene, LOOK.tint)).catch(() => {});   // 其他勇者第 2、4 階換色外觀
+  if (LOOK.tint && f === LOOK.f && !gl.animations.some(c => c.name === 'jog')) import('../資料/形態換色.js').then(m => m.applyLook(gl.scene, LOOK.tint)).catch(() => {});   // 其他勇者第 2、4 階換色外觀
   const mixer = new THREE.AnimationMixer(gl.scene), act = {}; gl.animations.forEach(c => act[c.name] = mixer.clipAction(c));
   if (!act.slash) act.slash = act[LOOK.clip] || Object.values(act).find(a => !['idle', 'walk', 'run'].includes(a.getClip().name));   // 其他勇者的攻擊動作（施法、重劈、射擊…）
   if (act.walk) act.walk.timeScale = 1.3;
   if (act.slash) { act.slash.setLoop(THREE.LoopOnce); act.slash.clampWhenFinished = true; act.slash.timeScale = 1.6; }
   mixer.addEventListener('finished', e => { if (e.action === act.slash) heroAnim.busy = false; });
   let hip = null; gl.scene.traverse(o => { if (!hip && o.isBone && /hip|pelvis/i.test(o.name)) hip = o; });
-  heroAnim = { mixer, act, cur: null, busy: false, hip }; heroPlay('idle', 0);
+  heroAnim = { mixer, act, cur: null, busy: false, hip }; if (!(heroAnim.fine = setupMap(gl, f, f === LOOK.f ? LOOK.tint : '', mixer, act, loader))) heroPlay('idle', 0);
 });
 import('../資料/防具資料.js').then(m => { if (LOOK.id && LOOK.id !== 'sword' && LOOK.f) return LOOK.f; const a = m.curHeroId() === 'sword' && m.wornArmor(); return a ? a.f : (LOOK.id === 'sword' && LOOK.f) || HERO_OUTFITS[outfitIdx]; }, () => LOOK.f || HERO_OUTFITS[outfitIdx])   // 穿著防具 → 換成那一套外觀
   .then(wearHero).catch(() => wearHero('勇者_動作')).catch(e => console.warn('勇者模型載入失敗，維持方塊人', e));
@@ -1732,7 +1733,7 @@ function tick() {
   let iz = (keys.KeyS || keys.ArrowDown ? 1 : 0) - (keys.KeyW || keys.ArrowUp ? 1 : 0) + joy.y;
   const L = Math.hypot(ix, iz), running = keys.ShiftLeft || keys.ShiftRight || Math.hypot(joy.x, joy.y) > 0.92;
   ANIM_MIXERS.forEach(m => m.update(dt));
-  if (heroAnim) { heroAnim.mixer.update(dt); if (!heroAnim.busy) heroPlay(L > 0.12 ? (running ? 'run' : 'walk') : 'idle'); }
+  if (heroAnim) { heroAnim.mixer.update(dt); if (heroAnim.fine) heroAnim.fine.step(dt, { speed: Math.hypot(VEL.x, VEL.z), yaw: P.yaw, busy: heroAnim.busy, air: !P.onGround }); else if (!heroAnim.busy) heroPlay(L > 0.12 ? (running ? 'run' : 'walk') : 'idle'); }
   if (L > 0.12 && !talk) {
     ix /= Math.max(1, L); iz /= Math.max(1, L);
     const sp = (running ? 13 : 7) * Math.min(1, L) * dt;
@@ -1749,7 +1750,7 @@ function tick() {
   if (P.onGround) P.y += (g - P.y) * Math.min(1, dt * 20); else { P.vy -= 22 * dt; P.y += P.vy * dt; if (P.y <= g) { P.y = g; P.vy = 0; P.onGround = true; } }
   hero.position.set(P.x, P.y, P.z); hero.rotation.y = P.yaw;
   if (P.inv > 0) { P.inv -= dt; hero.visible = Math.floor(P.inv * 10) % 2 === 0 || P.inv <= 0; } else hero.visible = true;
-  if (heroAnim && heroAnim.hip) { const h = heroAnim.hip; hero.updateMatrixWorld(true); const w = h.getWorldPosition(new THREE.Vector3()); w.x = hero.position.x; w.z = hero.position.z; h.position.copy(h.parent.worldToLocal(w)); h.updateMatrixWorld(true); }
+  if (heroAnim && heroAnim.hip && !heroAnim.fine) { const h = heroAnim.hip; hero.updateMatrixWorld(true); const w = h.getWorldPosition(new THREE.Vector3()); w.x = hero.position.x; w.z = hero.position.z; h.position.copy(h.parent.worldToLocal(w)); h.updateMatrixWorld(true); }
   // 鏡頭（古樹丘頂自動拉遠看風景）
   const onTop = Math.hypot(P.x - VIEW.x, P.z - VIEW.z) < 6; camBoost += ((onTop ? 9 : 0) - camBoost) * Math.min(1, dt * 1.5);
   const tx = P.x, ty = P.y + 2.2, tz = P.z, cd = camDist + camBoost;

@@ -102,7 +102,7 @@ function render(msg) {
       const btn = !has ? `<button class="buy" data-buy="${a.id}" ${g < a.price ? 'disabled' : ''}>💰 ${a.price}</button>`
         : `<div class="btns"><button class="${on ? 'on' : 'eq'}" data-eq="${a.id}">${on ? '✔ 穿著中' : '穿上'}</button>`
           + `<button class="sell${askSell === a.id ? ' ask' : ''}" data-sell="${a.id}">${askSell === a.id ? '確定賣出' : '賣回'} 💰 ${sellPrice(a)}</button></div>`;
-      return `<div class="row${on ? ' worn' : ''}" data-row="${a.id}" style="--rc:${RANK_COLOR[a.rank]}"><img src="../模型/角色/${encodeURIComponent(a.img)}" alt=""><div class="t"><b>🛡 ${a.id}</b><span class="rank">${a.rank}</span><span class="stars">${'★'.repeat(a.stars)}</span><div class="lore">「${a.lore}」</div><div class="desc">${a.desc}</div></div>${btn}</div>`;
+      return `<div class="row${on ? ' worn' : ''}" data-row="${a.id}" style="--rc:${RANK_COLOR[a.rank]}"><img src="../模型/角色/${encodeURI(a.img)}" alt=""><div class="t"><b>🛡 ${a.id}</b><span class="rank">${a.rank}</span><span class="stars">${'★'.repeat(a.stars)}</span><div class="lore">「${a.lore}」</div><div class="desc">${a.desc}</div></div>${btn}</div>`;
     }).join('')}
     <div class="note">${who.icon} 目前勇者：${who.name}${hasLook() ? '　穿上防具，外觀會跟著改變' : '　穿上防具會換上對應的星光外觀'}　・點「穿著中」可以脫下</div>
     <button class="close">離開（Esc）</button></div>`;
@@ -226,7 +226,7 @@ window.__ARMOR = { ARMORS, A, wear, open, cycle, get worn() { return worn(); } }
   const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
   function loadAll() {
     loading = true;
-    STANDS.forEach(st => loader.load(`../模型/角色/${encodeURIComponent(st.a.f.replace('_動作', '_展示'))}.glb`, gl => {
+    STANDS.forEach(st => loader.load(`../模型/角色/精緻/${encodeURIComponent('晨' + (st.a.tier + 1))}_展示.glb`, gl => {
       const m = gl.scene; m.updateMatrixWorld(true);
       const bb = new THREE.Box3().setFromObject(m), sz = bb.getSize(new THREE.Vector3()), c = bb.getCenter(new THREE.Vector3());
       const k = HT / sz.y; m.scale.setScalar(k); m.position.set(-c.x * k, -bb.min.y * k, -c.z * k);

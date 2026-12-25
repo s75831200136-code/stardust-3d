@@ -128,6 +128,7 @@ function findHand(side) {
   return hit;
 }
 async function equip(id) {
+  setTimeout(() => window.__HANDSWORD?.(), 0);
   equipped = id;
   if (held) { held.parent?.remove(held); held = null; }
   if (!id) { toast('收起武器'); return; }
@@ -142,7 +143,7 @@ async function equip(id) {
   const wrap = new THREE.Group(); wrap.add(m);
   // 抵消骨架的縮放，讓武器維持真實大小
   hand.updateMatrixWorld(true); const ws = new THREE.Vector3(); hand.getWorldScale(ws); wrap.scale.set(1 / ws.x, 1 / ws.y, 1 / ws.z);
-  hand.add(wrap); held = wrap;
+  hand.add(wrap); held = wrap; window.__HANDSWORD?.();
 }
 
 // ── 接到鐵叔身上 ──

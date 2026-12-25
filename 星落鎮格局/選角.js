@@ -9,6 +9,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from '../模型/three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from '../模型/three/examples/jsm/libs/meshopt_decoder.module.js';
 import { STATS, statAt } from '../資料/勇者能力.js';
+import { heroURL, fineName, isFine, loadExtra, pin as finePin } from '../資料/勇者動作.js';   // 勇者精緻版（v375）
 import { applyLook } from '../資料/形態換色.js';   // 第 2、4 階換色外觀（2026-12-23）   // 10 項能力（答題戰鬥也用同一份）
 
 const G = window.__G;
@@ -89,7 +90,7 @@ const byId = id => HEROES.find(h => h.id === id);
 const POSTURE = { sword: { Spine01: 4, Spine02: 6, NeckTwist01: 5, Head: 9 } };
 const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _ax = new THREE.Vector3();
 function straighten(root, model, id) {
-  const cfg = POSTURE[id]; if (!cfg || !model) return;
+  const cfg = POSTURE[id]; if (!cfg || !model || isFine(model) || isFine(model.children?.[0])) return;   // 精緻版的站姿本來就抬頭挺胸，不用修
   const B = model.userData.postureBones ||= (() => { const m = {}; model.traverse(o => { if (o.isBone && cfg[o.name] != null) m[o.name] = o; }); return m; })();
   root.updateMatrixWorld(true);
   const axW = _ax.set(1, 0, 0).applyQuaternion(root.getWorldQuaternion(_q));   // 角色的左右軸（世界座標）
@@ -453,18 +454,18 @@ function loadStage() {
 }
 function loadSlot(s, fmOver) {
   const fm0 = fmOver || curForm(s.h), file = fm0.f, key = s.file = fkey(fm0), first = !s.g;
-  loader.load(`../模型/角色/${encodeURIComponent(file)}.glb`, gl => {
+  loader.load(`../模型/角色/${heroURL(file, fm0.tint)}.glb`, gl => {
     if (s.file !== key) return;
     if (s.g) { S3.remove(s.g); s.mixer?.stopAllAction(); } s.act = {}; s.hip = null; s.cur = null;
     const m = gl.scene; m.rotation.y = -FRONT_YAW[frontOf(file)];   // 依模型原本的正面方向，轉成面對 +Z（鏡頭）
     let bb = new THREE.Box3().setFromObject(m); m.scale.setScalar(2.6 / bb.getSize(new THREE.Vector3()).y); m.updateMatrixWorld(true);
     bb = new THREE.Box3().setFromObject(m); const c = bb.getCenter(new THREE.Vector3()); m.position.set(-c.x, -bb.min.y, -c.z);
-    if (fm0.tint) applyLook(m, fm0.tint);
+    s.fine = !!fineName(file, fm0.tint) && gl.animations.some(c => c.name === 'jog'); s.pinK = null; if (s.fine) m.userData.fine = 1; if (fm0.tint && !s.fine) applyLook(m, fm0.tint);
     s.mats = []; m.traverse(o => { if (o.isMesh) { o.castShadow = true; o.userData.slot = s; (Array.isArray(o.material) ? o.material : [o.material]).forEach(mt => { if (mt.color && !s.mats.includes(mt)) { mt.userData.c0 = mt.color.clone(); s.mats.push(mt); } }); } });
     const g = new THREE.Group(); g.add(m); g.position.set(s.x, 0, s.z); g.rotation.y = Math.atan2(F.x - s.x, F.z - s.z); S3.add(g); s.g = g;
     m.traverse(o => { if (!s.hip && o.isBone && /hip|pelvis/i.test(o.name)) s.hip = o; });   // 鎖住臀部水平位置，避免動作把人帶離舞台
     s.mixer = new THREE.AnimationMixer(m); gl.animations.forEach(c => s.act[c.name] = s.mixer.clipAction(c));
-    const atk = s.act[s.h.act.clip]; if (atk) { atk.setLoop(THREE.LoopOnce); atk.clampWhenFinished = true; }
+    if (s.fine) { const mx = s.mixer; loadExtra(loader, fineName(file, fm0.tint), mx, s.act).then(() => { if (s.mixer === mx && s === slots[sel] && s.cur === 'idle') showOff(s); }); } const atk = s.act[s.h.act.clip]; if (atk) { atk.setLoop(THREE.LoopOnce); atk.clampWhenFinished = true; }
     s.mixer.addEventListener('finished', () => play(s, 'idle'));
     play(s, 'idle'); s.act.idle && (s.act.idle.time = Math.random() * 5);
     if (first && ++loaded === slots.length) $('.load').style.display = 'none';
@@ -482,7 +483,7 @@ function giveSword(s) {
   // Tripo 生成的耍劍動作（只取動畫，不用那個檔的網格：它自帶一把劍）→ 殿堂裡循環播放
   const mx = s.mixer;
   (flourishSrc ||= new Promise(ok => loader.load(`../模型/角色/${encodeURIComponent('勇者_耍劍')}.glb`, gl => ok(gl.animations[0] || null), undefined, () => ok(null)))).then(clip => {
-    if (!clip || s.mixer !== mx || s.file !== '勇者_動作') return;   // 耍劍動作是照初始衣服的骨架做的，套到其他形態會扭成倒地 → 其他形態用自己的待機
+    if (!clip || s.mixer !== mx || s.fine || s.file !== '勇者_動作') return;   // 耍劍動作是照初始衣服的骨架做的，套到其他形態會扭成倒地 → 其他形態用自己的待機
     s.act.flourish = mx.clipAction(clip); s.act.flourish.setLoop(THREE.LoopRepeat);
     play(s, 'flourish', 0.3);
   });
@@ -503,7 +504,7 @@ const _e = new THREE.Euler(), _qp = new THREE.Quaternion();
 // 有精神的待機（yi：「為什麼他們都很像在站著罰站一樣」）：在原本待機動作上疊加呼吸、身體慢慢轉、頭左右張望、手臂離開身體、雙腳打開
 const ALIVE = window.__ALIVE = { breath: 2, turn: 7, look: 14, chin: 4, arm: 12, leg: 5 };
 function aliveIdle(s, dt) {
-  s.aw = THREE.MathUtils.lerp(s.aw || 0, s.cur === 'idle' && !DEMO ? 1 : 0, Math.min(1, dt * 4));
+  s.aw = THREE.MathUtils.lerp(s.aw || 0, s.cur === 'idle' && !DEMO && !s.fine ? 1 : 0, Math.min(1, dt * 4));
   if (s.aw < 0.01) return;
   const t = clk.elapsedTime + (s.ph ??= Math.random() * 20), A = ALIVE, w = s.aw * Math.PI / 180;
   s.ab ||= {}; const B = n => s.ab[n] !== undefined ? s.ab[n] : (s.ab[n] = (() => { let r = null; s.g.traverse(o => { if (!r && o.isBone && o.name === n) r = o; }); return r; })());
@@ -518,7 +519,7 @@ function aliveIdle(s, dt) {
   rot('L_Thigh', 0, 0, A.leg); rot('R_Thigh', 0, 0, -A.leg);
 }
 function hallPose(s, dt) {   // 待機時把劍舉起來；揮劍時淡出
-  const cfg = (window.__HPOSE || HALL_POSE)[s.h.id]; if (!cfg) return;
+  const cfg = (window.__HPOSE || HALL_POSE)[s.h.id]; if (!cfg || s.fine) return;
   s.pw = THREE.MathUtils.lerp(s.pw || 0, s.cur === 'idle' ? 1 : 0, Math.min(1, dt * 6));
   if (s.pw < 0.01) return;
   const tu = (clk.elapsedTime - (s.twT ?? -9)) / 1.1, env = tu >= 0 && tu < 1 ? Math.sin(Math.PI * tu) : 0;   // 轉劍時手臂往外打開
@@ -602,7 +603,7 @@ function cineSound(id, D) {
 function evoCine(s, fm, k, preview = false) {   // preview：只看動畫（🎬 鈕），不解鎖、看完換回原本外觀
   const D = CINE_DUR[k] || 3, base = new THREE.Color(HERO_COL[s.h.id] || 0xffe27a);
   const col = k === 4 ? new THREE.Color(0xffd040) : k === 2 ? base.clone().lerp(new THREE.Color(0xeef4ff), 0.55) : base;
-  fetch(`../模型/角色/${encodeURIComponent(fm.f)}.glb`).catch(() => {});   // 先載，換裝那一刻比較快
+  fetch(`../模型/角色/${heroURL(fm.f, fm.tint)}.glb`).catch(() => {});   // 先載，換裝那一刻比較快
   CINE = { s, fm, k, D, t: 0, col, swapped: false, preview, a0: Math.atan2(F.x - s.x, F.z - s.z) };
   const N = k + 1, id = s.h.id, C0 = CINE;
   cDisk.material.map = tfT(N === 3 ? `transform_t3_circle_${id}` : `transform_t${N}_circle`); cDisk.material.needsUpdate = true;
@@ -680,7 +681,8 @@ async function demoForm(s, i) {
   if (DEMO !== me) return; DEMO = null; demoCap.className = ''; loadSlot(s);   // 換回穿著中的形態
 }
 function showOff(s) {   // 被選中時秀一次招式
-  if (!s.g) return; if (s.h.id === 'sword') { s.shown = clk.elapsedTime; if (s.act.flourish) play(s, 'flourish', 0.3); return; }   // 轉劍會砍到自己 → 暫停，等 Tripo 生成耍劍動作 play(s, s.h.act.clip, 0.15);
+  if (!s.g) return; if (s.fine) { s.shown = clk.elapsedTime; s.nth = (s.nth | 0) + 1; play(s, s.act.victory && s.nth % 2 ? 'victory' : s.act.idle2 ? 'idle2' : 'idle', 0.35); return; }   // 精緻版：勝利動作、站立小動作輪流
+  if (s.h.id === 'sword') { s.shown = clk.elapsedTime; if (s.act.flourish) play(s, 'flourish', 0.3); return; }   // 轉劍會砍到自己 → 暫停，等 Tripo 生成耍劍動作 play(s, s.h.act.clip, 0.15);
   clearTimeout(s.tEnd); if (s.h.act.end) s.tEnd = setTimeout(() => play(s, 'idle'), s.h.act.end + 400);
 }
 
@@ -787,7 +789,7 @@ function loop() {
   const t = clk.elapsedTime;
   const w = cv.clientWidth, hh = cv.clientHeight;
   if (cv.width !== Math.round(w * R.getPixelRatio()) || cv.height !== Math.round(hh * R.getPixelRatio())) R.setSize(w, hh, false);
-  for (const s of slots) if (s.mixer) { s.mixer.update(dt); straighten(s.g, s.g.children[0], s.h.id); hallPose(s, dt); aliveIdle(s, dt); if (s.hip && s.g) { s.g.updateMatrixWorld(true); const w = s.hip.getWorldPosition(new THREE.Vector3()); w.x = s.g.position.x; w.z = s.g.position.z; s.hip.position.copy(s.hip.parent.worldToLocal(w)); } }
+  for (const s of slots) if (s.mixer) { s.mixer.update(dt); straighten(s.g, s.g.children[0], s.h.id); hallPose(s, dt); aliveIdle(s, dt); if (s.hip && s.g) { s.g.updateMatrixWorld(true); const w = finePin(s, s.hip.getWorldPosition(new THREE.Vector3()), s.g.position); s.hip.position.copy(s.hip.parent.worldToLocal(w)); } }
   // 取景：勇者正面、置中在空白區，身高約佔空白區 82%
   const s = slots[sel], fa = freeArea(w, hh);
   cam.aspect = fa.w / fa.h; cam.setViewOffset(fa.w, fa.h, -fa.x, -fa.y, w, hh);
@@ -797,7 +799,7 @@ function loop() {
   const wantPos = new THREE.Vector3(s.x, H * 0.5 + 0.9, s.z).addScaledVector(d, dist);
   const wantLook = new THREE.Vector3(s.x, H * 0.5, s.z);
   const k = snap ? 1 : Math.min(1, dt * 3); snap = false; cam.position.lerp(wantPos, k); look.lerp(wantLook, k); cam.lookAt(look);
-  if (!DEMO && s.cur === 'idle' && t - (s.shown || 0) > (s.h.id === 'sword' ? 4.5 : 7)) { s.shown = t; if (s.h.id !== 'sword') showOff(s); }   // 劍士轉劍；其他勇者秀招式   // 選中的勇者每 7 秒秀一次招式
+  if (!DEMO && s.cur === 'idle' && t - (s.shown || 0) > (s.h.id === 'sword' && !s.fine ? 4.5 : 7)) { s.shown = t; if (s.h.id !== 'sword' || s.fine) showOff(s); }   // 劍士轉劍；其他勇者秀招式   // 選中的勇者每 7 秒秀一次招式
   halo.position.x += (s.x - halo.position.x) * k; halo.position.z += (s.z - halo.position.z) * k; halo.rotation.z += dt * 0.6;
   beam.position.x = halo.position.x; beam.position.z = halo.position.z; beam.material.opacity = 0.35 + Math.sin(t * 2) * 0.08;
   for (let i = 0; i < SPK; i++) { const q = spkSeed[i]; q.y += q.v * dt; if (q.y > 4.5) q.y = 0; const a = q.a + t * 0.4;

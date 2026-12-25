@@ -5,6 +5,7 @@
 import { picHTML } from '../資料/題圖.js';
 import * as THREE from 'three';
 import { GLTFLoader } from '../模型/three/examples/jsm/loaders/GLTFLoader.js';
+import { heroURL, fineName, equipSword } from '../資料/勇者動作.js';
 import { MeshoptDecoder } from '../模型/three/examples/jsm/libs/meshopt_decoder.module.js';
 import { makeCape } from './披風.js';
 
@@ -257,19 +258,19 @@ function curHeroInfo() {
   const id = H.S.cur, h = H.HEROES.find(x => x.id === id), lv = (H.S.lv[id] || { lv: 1 }).lv;
   const ok = H.FORMS[id].map((fm, i) => ({ fm, i })).filter(o => o.fm.f && lv >= o.fm.lv).map(o => o.i);
   const fi = ok.includes(H.S.form[id]) ? H.S.form[id] : ok[ok.length - 1] ?? 0;
-  return { ...h, f: H.FORMS[id][fi].f, lv };
+  return { ...h, f: H.FORMS[id][fi].f, tint: H.FORMS[id][fi].tint || '', lv };
 }
 async function loadHero() {
   const info = curHeroInfo();
-  if (info.f === heroFile) return info;
-  heroFile = info.f; hero.clear(); hero.add(cape.mesh); heroMix = null; heroClips = {};
-  const gl = await new Promise((ok, no) => loader.load(`../模型/角色/${encodeURIComponent(info.f)}.glb`, ok, undefined, no)).catch(() => null);
+  if (info.f + '|' + info.tint === heroFile) return info;
+  heroFile = info.f + '|' + info.tint; hero.clear(); hero.add(cape.mesh); heroMix = null; heroClips = {};
+  const gl = await new Promise((ok, no) => loader.load(`../模型/角色/${heroURL(info.f, info.tint)}.glb`, ok, undefined, no)).catch(() => null);
   if (!gl) { const m = new THREE.Mesh(new THREE.CapsuleGeometry(0.4, 1.2), new THREE.MeshStandardMaterial({ color: 0x3a6fd8 })); m.position.y = 1; hero.add(m); return info; }
   const m = gl.scene; const bb = new THREE.Box3().setFromObject(m), h = bb.max.y - bb.min.y || 1, s = 2.4 / h;
   m.scale.setScalar(s); m.position.y = -bb.min.y * s;
   m.rotation.y = { N: Math.PI, E: -Math.PI / 2, S: 0, W: Math.PI / 2 }[/^(勇者_動作|狂焰鬥士_動作)$/.test(info.f) ? 'N' : 'E'];
   m.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
-  hero.add(m);
+  hero.add(m); if (/^晨[1-3]$/.test(fineName(info.f, info.tint) || '')) equipSword(new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), m);   // 1～3 階的劍要另外掛
   if (gl.animations.length) { heroMix = new THREE.AnimationMixer(m); for (const c of gl.animations) heroClips[c.name.toLowerCase()] = c; }
   return info;
 }
@@ -369,7 +370,7 @@ function ask(q, { meta, hint, ult }) {
     const pass = q.passage ? `<details><summary>📖 閱讀文章（點開）</summary>${esc(await passage(q.passage))}</details>` : '';
     PN.style.display = 'block';
     PN.innerHTML = `<div class="meta"><span>${meta}</span><span>${SUBJ[q.subj] || q.subj || ''}・${esc(q.unit || '')}</span></div>${pass}
-      <div class="q">${esc(q.q)}${picHTML(q)}</div><div class="ch">${opts.map((o, i) => `<button data-i="${i}">${'①②③④⑤'[i]} ${esc(o)}</button>`).join('')}</div>
+      <div class="q">${esc(q.q)}${picHTML(q)}</div><div class="ch">${opts.map((o, i) => `<button data-i="${i}">${'①②③④⑤⑥'[i]} ${esc(o)}</button>`).join('')}</div>
       <div class="row">${ult ? '<button class="ult" data-u>✨ 必殺技</button>' : ''}${hint.left > 0 ? `<button class="ghost" data-h>💡 星光提示（剩 ${hint.left} 次）</button>` : ''}<button class="ghost" data-x>🚪 離開試煉</button></div>`;
     PN.querySelector('[data-x]').onclick = () => res({ leave: true });
     PN.querySelector('[data-u]')?.addEventListener('click', () => res({ ult: true }));
@@ -506,7 +507,7 @@ async function heroAttack(info, hit) {
   const ranged = ['mage', 'archer'].includes(info.id);
   const clip = info.act?.clip || 'slash';
   if (!ranged) { heroPlay('run'); await tween(0.25, k => hero.position.lerpVectors(a, b, ease(k))); }
-  const dur = heroPlay(clip, true);
+  const dur = heroPlay(clip, true); if (heroAct) heroAct.timeScale = heroClips.jog ? 600 / Math.min(600, info.act?.delay || 380) : 1;   // 精緻版：打到的那一刻對準傷害
   await wait(Math.min(600, (info.act?.delay || 380) * (dur ? 1 : 0.5)));
   if (ranged) await bolt(hero.position.clone().add(new THREE.Vector3(0, 1.5, 0)), GPOS.clone().add(new THREE.Vector3(0, 1.8, 0)), info.id === 'mage' ? 0x7ce8ff : 0x9cf58a);
   slashFx(GPOS); SFX.hit(); hit(); flash(); shake = 0.25;

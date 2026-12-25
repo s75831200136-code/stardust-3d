@@ -2,6 +2,7 @@
 // 魔物目前用舊版待機動畫圖（立體看板），星焰獅王用 3D 模型；之後有 Tripo 魔物模型就換掉
 import * as THREE from 'three';
 import { applyLook } from '../資料/形態換色.js';
+import { heroFile, fineName, loadExtra, pin as finePin } from '../資料/勇者動作.js';   // 勇者精緻版（v375）
 import { loadSpecials, playSpecial, attackName } from '../資料/勇者必殺.js';
 import { formTier } from '../資料/勇者能力.js';   // 目前穿第幾階形態（形態專屬招式用）   // 其他勇者第 2、4 階換色外觀（2026-12-23）
 import { GLTFLoader } from '../模型/three/examples/jsm/loaders/GLTFLoader.js';
@@ -490,10 +491,10 @@ async function makeHero() {
   const files = ['勇者_動作', '勇者_晨星騎士鎧_動作'];
   let L = {}; try { L = JSON.parse(localStorage.getItem('stardust3d-look')) || {}; } catch {}   // 星落鎮選的勇者
   const f = L.f || files[+(localStorage.getItem('stardust3d-outfit') || 0) % files.length]; LOOK = L;
-  const gl = await clone(await loadChar(f).catch(() => loadChar('勇者_動作')));
+  const fine = fineName(f, f === L.f ? L.tint : ''), gl = await clone(await loadChar(heroFile(f, f === L.f ? L.tint : '')).catch(() => loadChar('勇者_動作')));
   // 轉向 +X（面對魔物）：模型正面朝 -Z 的（晨、鬥士的初始外觀）轉 -90°，其他模型正面本來就是 +X
   const g = fit(gl, 2.6, /^(勇者_動作|狂焰鬥士_動作)$/.test(f) ? Math.PI / 2 - Math.PI : 0);
-  if (L.tint && f === L.f) applyLook(gl.scene, L.tint);   // 霧嶺皮甲／星君星冠鎧的換色外觀
+  if (L.tint && f === L.f && !fine) applyLook(gl.scene, L.tint);   // 霧嶺皮甲／星君星冠鎧的換色外觀
   addRim(gl.scene);   // 淡淡的輪廓光：暗場景也看得清楚勇者的身形
   const mixer = new THREE.AnimationMixer(gl.scene), act = {}; gl.animations.forEach(c => act[c.name] = mixer.clipAction(c));
   if (!act.slash) act.slash = act[LOOK.clip] || Object.values(act).find(a => !['idle', 'walk', 'run'].includes(a.getClip().name));
@@ -508,7 +509,7 @@ async function makeHero() {
   window.__FSOK = { kind: FS?.skill?.kind, form: !!act.form, ult: !!act.formUlt };   // 測試用：形態動作有沒有套上
   let hip = null; gl.scene.traverse(o => { if (!hip && o.isBone && /hip|pelvis/i.test(o.name)) hip = o; });   // 動畫自帶根位移（Hip），每幀釘回原地
   const peak = act.slash ? attackPeak(gl.scene, act.slash) : null;
-  heroAnim = { mixer, act, cur: null, hip, peak, raise: act.slash ? attackRaise(gl.scene, act.slash, peak) : null }; play('idle', 0);
+  heroAnim = { mixer, act, cur: null, hip, peak, raise: act.slash ? attackRaise(gl.scene, act.slash, peak) : null, fine: !!(fine && act.jog) }; play('idle', 0); if (heroAnim.fine) loadExtra(loader, fine, mixer, act);
   if ((!LOOK.id || LOOK.id === 'sword') && !/星君星冠鎧|天璇星神鎧/.test(LOOK.f || '')) holdSword(gl.scene);   // 只有星落勇者要另外掛劍（第 4、5 階鎧甲模型本身就有劍，不再多掛一把）
   return g;
 }
@@ -524,7 +525,7 @@ function addRim(root) { root.traverse(o => { if (!o.isMesh) return; (Array.isArr
   mt.customProgramCacheKey = () => 'heroRim'; mt.needsUpdate = true; }); }); }
 // 待機時抬頭挺胸：原本的待機動作頭太低、看不到臉 → 待機時頭往上抬一點（其他動作時慢慢放回）
 let headUpK = 0; const _q1 = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _ax = new THREE.Vector3();
-function heroHeadUp(dt) { const A = heroAnim; if (!A || !hero) return; if (A.head === undefined) { A.head = null; hero.traverse(o => { if (!A.head && o.isBone && o.name === 'Head') A.head = o; }); }
+function heroHeadUp(dt) { const A = heroAnim; if (!A || !hero || A.fine) return; if (A.head === undefined) { A.head = null; hero.traverse(o => { if (!A.head && o.isBone && o.name === 'Head') A.head = o; }); }
   const hd = A.head; if (!hd || !hd.parent || (LOOK.id && LOOK.id !== 'sword')) return;
   headUpK += ((A.cur === 'idle' ? 1 : 0) - headUpK) * Math.min(1, dt * 4); if (headUpK < 0.01) return;
   hero.updateMatrixWorld(true); _ax.set(0, 0, 1).applyQuaternion(hero.getWorldQuaternion(_q2)).normalize();
@@ -734,7 +735,7 @@ function loop() {
     const one = U.oneT > 0 ? 1 : 0, ww = U.idle ? Math.min(1, U.walk?.timeScale || 0) : 1; U.walk?.setEffectiveWeight((1 - one) * ww); U.idle?.setEffectiveWeight((1 - one) * (1 - ww)); }   // 不動就不踏步（不再原地太空漫步）
   heroAnim?.mixer.update(dt); heroAnim?.post?.(dt); mon?.userData.mixer?.update(dt);
   heroHeadUp(dt);
-  if (heroAnim?.hip && hero) { const h = heroAnim.hip; hero.updateMatrixWorld(true); const w = h.getWorldPosition(_hipV); w.x = hero.position.x; w.z = hero.position.z; h.position.copy(h.parent.worldToLocal(w)); }   // 身體不會自己衝到前面再彈回
+  if (heroAnim?.hip && hero) { const h = heroAnim.hip; hero.updateMatrixWorld(true); const w = h.getWorldPosition(_hipV); finePin(heroAnim, w, hero.position); h.position.copy(h.parent.worldToLocal(w)); }   // 身體不會自己衝到前面再彈回
   if (mon?.userData.tex) { mon.userData.f += dt * 12; const f = Math.floor(mon.userData.f) % 18; mon.userData.tex.offset.set((f % 6) / 6, 1 - (Math.floor(f / 6) + 1) / 3); }
   if (mon?.userData.body && (!mon.userData.mixer?._actions.length || (mon.userData.walk && !mon.userData.idle)) && !mon.userData.busy) idleMove(mon, t);   // 沒骨架的 3D 魔物：各自的待機個性
   if (mon?.userData.plane) { const T = mon.userData.T; mon.userData.plane.position.y = T.h / 2 + (T.fly || 0) + (T.fly ? Math.sin(t * 2.4) * 0.2 : 0); }
@@ -973,7 +974,8 @@ const STAGE = {
     await tween(0.12, k => h.scale.set(sx * (1 + 0.08 * k), sy * (1 - 0.12 * k), sx * (1 + 0.08 * k))); h.scale.set(sx, sy, sx);
     await tween(0.6, k => { h.position.y = Math.sin(k * Math.PI) * 1.4; h.rotation.y = ry + Math.PI * 2 * (1 - (1 - k) ** 2); if (k > 0.3 && Math.random() < 0.5) spark(center(h, 1.2), 0xffe27a, 2, 2, 0.4, 0.3); });
     h.rotation.y = ry; h.position.y = 0;
-    if (A?.act.slash && A.raise != null) { const a = A.act.slash.reset(); a.time = A.raise; a.timeScale = 0; a.fadeIn(0.12).play(); if (A.cur && A.cur !== 'slash') A.act[A.cur]?.fadeOut(0.12); A.cur = 'slash'; }
+    if (A?.fine && A.act.victory) { play('victory', 0.15); A.act.victory.timeScale = 1; }
+    else if (A?.act.slash && A.raise != null) { const a = A.act.slash.reset(); a.time = A.raise; a.timeScale = 0; a.fadeIn(0.12).play(); if (A.cur && A.cur !== 'slash') A.act[A.cur]?.fadeOut(0.12); A.cur = 'slash'; }
     if (LOOK.id === 'archer' && A) A.post = raiseArm(h, 'L');   // 弓手：射箭動作手舉不高，勝利時把持弓的手直直舉過頭
     const foot = new THREE.Vector3(h.position.x, 0.1, 0); flashRing(foot, 0xffe27a, 2.6); spark(center(h, 1.6), 0xffe27a, 26, 5, 0.6, 0.9); spark(foot, 0xd9c9a0, 12, 3, 0.4, 0.4); shake = 0.25;
     FXH.pillar(h.position.x, 0, 0xffe27a, 1.7, 6, 1.6, 0.6); FXH.aura(h, 0xffd860, 1.6, { el: 'holy' });
