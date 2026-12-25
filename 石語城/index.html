@@ -411,7 +411,7 @@ const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
 const fileCache = {};
 const FIELD_LOW = ['大樹', '灌木', '花叢', '岩石'];   // 野外用低面數版（模型/晨星草原/野外）
 function loadGLB(f, fine = false) { const low = !fine && FIELD_LOW.includes(f), k = f + (low ? '_low' : '');
-  return fileCache[k] ||= new Promise((ok, no) => loader.load(low ? `../模型/晨星草原/野外/${encodeURIComponent(f)}.glb` : `../模型/星落鎮/${LITE ? '輕量' : '遊戲用'}/${encodeURIComponent(f)}.glb`, ok, undefined, no)); }
+  return fileCache[k] ||= new Promise((ok, no) => loader.load(low ? `../模型/精緻/共用/${encodeURIComponent({ 大樹: '闊葉樹', 岩石: '圓石' }[f] || f)}.glb` : `../模型/星落鎮/${LITE ? '輕量' : '遊戲用'}/${encodeURIComponent(f)}.glb`, ok, undefined, no)); }
 const YAW = { S: 0, E: Math.PI / 2, N: Math.PI, W: -Math.PI / 2 }, PROP_FRONT = 'E';
 function instancesFor(kind, gl) {
   const root = gl.scene; root.updateMatrixWorld(true);
@@ -539,7 +539,7 @@ setTimeout(async () => {
   for (const k of ['創城者石像', '渾天儀', '解讀桌', '圖鑑書台']) { const [, x, z, h, f] = BIG.find(b => b[0] === k); TOWN[k] = put(L[k], h, x, z, f); }
   many(L['石燈'], 0, 4, 0, 0, LAMPS); many(L['石椅'], 2.4, 1.1, 1, -Q90, BENCH); many(L['花壇'], 0, 1.7, 0, 0, PLANT); many(L['柏樹'], 0, 7.5, 0, 0, CYP);
   LTM.load('../模型/風鳴山谷/木牌.glb').then(src => src && SIGNS.forEach(sg => { const f = LTM.fit(src, 0, 2.4, 0, -Q90); LTM.fade(f, nearFade); sg.g.add(f); }));
-  window.__TOWN_OK = true;
+  window.__TOWN_OK = true; import('../資料/精緻擺設.js').then(m => m.default('石語城', { scene, H, P: window.__P, nearFade, solidCirc, freeSpot, PATHS: PATHS.map(p => p[1]) })).catch(e => console.warn('精緻擺設', e));
 }, 300);
 // 城外的遠山（兩座低面數模型，跟野外地圖共用）
 setTimeout(() => LTP.then(async LT => { const L = await LT.loadAll('../模型/野外共用', ['遠山_連峰', '遠山_尖峰']);
@@ -554,8 +554,8 @@ for (let t = 0; t < 3000 && CYP.length < 46; t++) {   // 柏樹：排在路邊
   if (!near1 || !freeSpot(x, z, 1.6)) continue; CYP.push({ x, z, s: 0.8 + rnd() * 0.45, face: rnd() * 6.28 }); solidCirc(x, z, 0.7); }
 for (let t = 0; t < 3000 && PROPS.大樹.length < 16; t++) { const x = (rnd() * 2 - 1) * (WALL - 6), z = (rnd() * 2 - 1) * (WALL - 6);
   if (!freeSpot(x, z, 3.2) || PROPS.大樹.some(p => Math.hypot(p.x - x, p.z - z) < 8)) continue; PROPS.大樹.push({ x, z, y: H(x, z), s: 0.7 + rnd() * 0.4, rot: rnd() * 6.28 }); }
-PROPS.大樹.forEach(p => { const a = p.rot - Math.PI / 2, ox = 0.335 * p.s, oz = 0.045 * p.s;
-  TRUNKS.push({ x: p.x + ox * Math.cos(a) + oz * Math.sin(a), z: p.z - ox * Math.sin(a) + oz * Math.cos(a), r: 1.09 * p.s }); });
+PROPS.大樹.forEach(p => { const a = p.rot - Math.PI / 2, ox = -0.05 * p.s, oz = 0.05 * p.s;
+  TRUNKS.push({ x: p.x + ox * Math.cos(a) + oz * Math.sin(a), z: p.z - ox * Math.sin(a) + oz * Math.cos(a), r: 0.9 * p.s }); });
 for (let t = 0; t < 3000 && PROPS.灌木.length < 46; t++) { const x = (rnd() * 2 - 1) * (WALL - 4), z = (rnd() * 2 - 1) * (WALL - 4); if (!freeSpot(x, z, 0.8)) continue; PROPS.灌木.push({ x, z, y: H(x, z), s: 0.6 + rnd() * 0.5, rot: rnd() * 6.28 }); }
 for (let t = 0; t < 3000 && PROPS.花叢.length < 70; t++) { const g = PROPS.花叢.length < 30, a = rnd() * 6.28, r = 11 + rnd() * 8, x = g ? POND.x + Math.cos(a) * r : (rnd() * 2 - 1) * (WALL - 4), z = g ? POND.z + Math.sin(a) * r : (rnd() * 2 - 1) * (WALL - 4);
   if (!freeSpot(x, z, 0.4)) continue; PROPS.花叢.push({ x, z, y: H(x, z), s: 0.6 + rnd() * 0.5, rot: rnd() * 6.28 }); }
