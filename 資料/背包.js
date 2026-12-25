@@ -1,5 +1,6 @@
 // ════════ 共用背包：金幣、藥水、目前血量（星落鎮、晨星草原、迷霧森林、戰鬥都讀同一份）════════
 // 金幣沿用星落鎮的存檔 stardust3d-progress-v1 的 gold 欄位；藥水與血量存在 stardust3d-bag-v1
+import { gearAtk, gearHp, applyGear } from './合成裝備.js';
 const PK = 'stardust3d-progress-v1', BK = 'stardust3d-bag-v1';
 const read = k => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch { return {}; } };
 const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
@@ -31,7 +32,7 @@ export const BOOKS = [
 ];
 export const books = () => read(BK).books || {};
 export const addBook = id => { const b = read(BK); b.books = { ...(b.books || {}), [id]: 1 }; write(BK, b); };
-export function applyBooks(MD) {
+export function applyBooks(MD, gear) {   // gear：不填＝身上穿的；背包比較新舊裝備時會帶別的進來
   const o = books();
   if (o.swift) MD.first = (MD.first || 0) + 0.1;
   if (o.wise) MD.energy = (MD.energy || 0) * 1.25;
@@ -51,7 +52,7 @@ export function applyBooks(MD) {
   if (relics().includes('水手繩環')) MD.taken = (MD.taken ?? 1) * 0.95;   // 潮汐港航海公會的飾品（v321）
   if (relics().includes('船長望遠鏡')) MD.first = (MD.first || 0) + 0.05;
   if (relics().includes('藍海耳環')) MD.dodge = (MD.dodge || 0) + 0.03;
-  MD.atk = (MD.atk ?? 1) * relicAtk();   // 2026-12-23 修：遺物攻擊加成原本只算到燃燒，一般攻擊沒吃到
+  applyGear(MD, gear); MD.atk = (MD.atk ?? 1) * relicAtk(gear);   // 2026-12-23 修：遺物攻擊加成原本只算到燃燒，一般攻擊沒吃到
   return MD;
 }
 // 書庫複習獎勵：每天最多 60 金
@@ -62,6 +63,6 @@ export const libEarn = g => { const b = read(BK); const l = b.lib && b.lib.d ===
 
 // 野外寶箱拿到的寶物（目前：迷霧森林 stardust3d-forest-v1 的 items），帶在身上就有效
 export const relics = () => [...(read('stardust3d-forest-v1').items || []), ...(read('stardust3d-meadow').items || []), ...(read('stardust3d-valley').items || []), ...(read('stardust3d-ruins').items || []), ...(read('stardust3d-shiyu').items || []), ...(read('stardust3d-thunder').items || []), ...(read('stardust3d-shore').items || []), ...(read('stardust3d-harbor').items || [])];   // 森林＋草原＋山谷寶箱拿到的
-export const relicAtk = () => { const r = relics(); return (r.includes('裂晶護符') ? 1.05 : 1) * (r.includes('晨露短劍') ? 1.05 : 1) * (read(BK).forge ? 1.05 : 1); };   // 裂晶護符、晨露短劍、星鐵劍刃各 +5%
-export const relicHp = () => relics().includes('麥穗護符') ? 1.1 : 1;   // 麥穗護符：最大生命 +10%
+export const relicAtk = gear => { const r = relics(); return gearAtk(gear) * (r.includes('裂晶護符') ? 1.05 : 1) * (r.includes('晨露短劍') ? 1.05 : 1) * (read(BK).forge ? 1.05 : 1); };   // 裂晶護符、晨露短劍、星鐵劍刃各 +5%
+export const relicHp = gear => gearHp(gear) * (relics().includes('麥穗護符') ? 1.1 : 1);   // 麥穗護符：最大生命 +10%
 export const setForge = () => { const b = read(BK); b.forge = 1; write(BK, b); };

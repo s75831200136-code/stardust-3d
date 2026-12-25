@@ -2,6 +2,7 @@
 // 星焰劍士有 5 套外觀（布衣＋4 件防具），穿哪一件就換成那一套；其他勇者＝原模型改材質＋光效（檔尾）
 // 存檔：stardust3d-armor-v1（自己的 key）；穿著的階級同步寫進選角存檔的 S.armor，讓形態系統認得
 // 依賴：window.__G（NPCS、P、getGold、addGold、toast、TICKS）、window.__HEROSEL（S、FORMS、apply、HEROES）
+import { clearSlot, wornBody } from '../資料/合成裝備.js';
 import * as THREE from 'three';
 import { GLTFLoader } from '../模型/three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from '../模型/three/examples/jsm/libs/meshopt_decoder.module.js';
@@ -42,7 +43,7 @@ const hasLook = () => cur() === 'sword';
 // 穿上／脫下：寫入兩邊存檔 → 重新套用勇者（形態系統會換上對應外觀）
 function wear(id, quiet) {
   const a = byId(id), h = cur();
-  if (a) A.worn[h] = id; else delete A.worn[h];
+  if (a) { A.worn[h] = id; clearSlot('body'); } else delete A.worn[h];   // 身體只有一格：穿鎧甲就放下自己做的
   H.S.armor[h] = a ? a.tier : 0;
   syncForm(h, a);
   saveA(); saveHeroes(); H.apply(h);
@@ -87,7 +88,8 @@ css.textContent = `
 document.head.appendChild(css);
 const box = document.createElement('div'); box.id = 'armory'; document.body.appendChild(box);
 const chipEl = document.createElement('div'); chipEl.id = 'armorChip'; document.body.appendChild(chipEl);
-function renderChip() { const a = worn(); chipEl.innerHTML = `🛡 防具：<b>${a ? a.id : (hasLook() ? '初始裝束' : '未穿戴')}</b>${a ? `　防禦 +${a.def}%` : ''}`; }
+function renderChip() { const a = wornBody(); chipEl.innerHTML = `🛡 防具：<b>${a ? a.id : (hasLook() ? '初始裝束' : '未穿戴')}</b>${a ? `　防禦 +${a.def}%` : ''}`; }
+addEventListener('gear-change', () => renderChip());
 chipEl.onclick = () => { const a = worn(); if (!a && !A.owned.length) toast('去鍛造坊找岩爺買防具吧！'); else cycle(); };
 
 let yan = null, isOpen = false;

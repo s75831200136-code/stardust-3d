@@ -1,7 +1,8 @@
 // 🎒 背包畫面的內容（v381）：按下背包按鈕才載入。分頁：身上穿的／裝備／藥水道具／材料／收藏
 // 只讀寫原本的存檔：武器 stardust3d-shop-v1、防具 stardust3d-armor-v1＋stardust3d-heroes-v1、藥水 stardust3d-bag-v1、材料 stardust3d-craft-v1（只讀）
 import { ARMORS, ARMOR_KEY, wornArmor, curHeroId } from './防具資料.js';
-import { hpFrac, setHpFrac, relicAtk, relicHp } from './背包.js';
+import { hpFrac, setHpFrac, relicAtk, relicHp, applyBooks } from './背包.js';
+import { wornGear, wearGear, clearSlot, wornBody, gearOf, effText, SLOTS, RANKS, isShoe } from './合成裝備.js';
 import { RECIPES } from './合成配方.js';
 import { counts, takeItem, luckyOn, setOf } from './合成道具.js';
 import { itemIcon } from './道具圖示.js';
@@ -41,6 +42,8 @@ const CSS = `#bagPanel{position:fixed;inset:0;z-index:95;align-items:center;just
 #bagPanel .dt .pi{height:128px;display:flex;align-items:center;justify-content:center;font-size:90px}#bagPanel .dt h3{margin:6px 0 2px;font-size:23px;color:#ffe27a}#bagPanel .dt p{margin:8px 0;text-align:left}#bagPanel .dt p b{color:#ffd98a}
 #bagPanel .go{display:block;width:100%;min-height:54px;margin-top:10px;border:none;border-radius:27px;background:linear-gradient(#ffe27a,#f0a020);color:#4a2a00;font-size:20px;font-weight:bold;cursor:pointer;box-shadow:0 3px 0 #a86a00}
 #bagPanel .go.off{background:#3aa05a;color:#fff;box-shadow:0 3px 0 #1f6a38}#bagPanel .nt{margin-top:10px;padding:10px;border-radius:14px;background:#ffffff1c;color:#ffe9b0;font-size:18px;font-weight:bold}
+#bagPanel .cp{margin:5px 0;padding:6px 10px;border-radius:10px;background:#0005;font-size:18px;color:#e8e0d0}#bagPanel .cp b{font-size:20px;color:#fff}#bagPanel .cp.up{color:#8dffa0}#bagPanel .cp.dn{color:#ff9a8a}
+#bagPanel .dt .go{position:sticky;bottom:0;z-index:1}
 #bagPanel .em{height:100%;display:flex;align-items:center;justify-content:center;text-align:center;font-size:22px;line-height:1.8;color:#ffe9b0;padding:20px}
 #bagPanel .me{flex:1;display:flex;gap:18px;min-height:0;overflow:auto}#bagPanel .me .po{flex:0 0 38%;display:flex;align-items:center;justify-content:center;border-radius:16px;background:radial-gradient(#6a8ad0,#22305c)}#bagPanel .me .po img{width:100%;height:100%;max-height:500px;object-fit:contain}
 #bagPanel .me .rt{flex:1;min-width:0}#bagPanel .me h3{margin:2px 0;font-size:26px;color:#ffe27a}#bagPanel .me .lv{font-size:20px;margin-bottom:8px}
@@ -53,13 +56,23 @@ let root = null, close = null, tab = 'me', sel = null, msg = '';
 
 // ── 目前的勇者 ──
 const lv = () => { const H = rd('stardust3d-heroes-v1'); return H.lv?.[curHeroId()]?.lv || 1; };
-const maxHp = () => Math.round((100 + (lv() - 1) * 12) * battleMods().hp * relicHp());   // 跟各地圖 戰鬥.js 的 maxHp、heroAtk 同一套算法
-const atk = () => Math.round((18 + lv() * 3) * battleMods().atk * relicAtk());
+const maxHp = g => Math.round((100 + (lv() - 1) * 12) * battleMods().hp * relicHp(g));   // 跟各地圖 戰鬥.js 的 maxHp、heroAtk 同一套算法
+const atk = g => Math.round((18 + lv() * 3) * battleMods().atk * relicAtk(g));
+// ── 比一比：換上之後，哪些數字會變（變多綠色 ▲、變少紅色 ▼）──
+const pct = v => Math.round(v * 100) + '%';
+const numbers = g => { const m = applyBooks({ ...battleMods() }, g); return [['⚔ 攻擊', atk(g), v => v], ['🛡 防禦', wornBody(g)?.def || 0, v => `+${v}%`], ['❤️ 最大血量', maxHp(g), v => v], ['💥 爆擊率', m.crit, pct], ['📈 連擊加成', m.comboCap, v => '+' + pct(v)], ['✨ 每題能量', Math.round(m.energy), v => '+' + v], ['💰 多拿金幣的機會', m.luck, pct]]; };
+export function compare(next) {   // next：換上之後身上的樣子
+  const a = numbers(), b = numbers(next), L = a.map(([n, x, f], i) => [n, f(x), f(b[i][1]), b[i][1] - x]).filter(r => r[1] !== r[2]);
+  return L.length ? L.map(([n, x, y, d]) => `<div class="cp ${d > 0 ? 'up' : 'dn'}">${n} <b>${x} → ${y}</b> ${d > 0 ? '▲' : '▼'}</div>`).join('') : '<div class="cp">數字跟現在一樣</div>';
+}
+const wearNext = x => { const g = wornGear(); if (x.c === 'craft') { const n = { ...g, [x.o.slot]: x.o }; if (x.o.slot === 'weapon') delete n.shop; return n; }
+  if (x.c === 'weapon') { const n = { ...g, shop: x.k }; delete n.weapon; return n; } const n = { ...g, armor: { id: x.k, def: x.o.def } }; delete n.body; return n; };
 const look = () => { const id = curHeroId(), L = rd('stardust3d-look'), a = wornArmor(); if (id === 'sword' && a) return fineName(a.f, ''); return (L.id || 'sword') === id && fineName(L.f || '勇者_動作', L.tint || '') || WHO[id] + '1'; };
 
 // ── 換裝：星落鎮用原本商店的程式；其他地圖直接改同一份存檔，再請地圖換上模型 ──
 function wear(id) {
   if (window.__ARMOR) return window.__ARMOR.wear(id);
+  if (id) clearSlot('body');
   const h = curHeroId(), a = ARMORS.find(x => x.id === id), A = rd(ARMOR_KEY), H = rd('stardust3d-heroes-v1'); A.owned ||= []; A.worn ||= {}; H.cur ||= h; H.form ||= {}; H.armor ||= {};
   if (a && !A.owned.includes(id)) return;
   if (a) A.worn[h] = id; else delete A.worn[h];
@@ -74,7 +87,7 @@ function wear(id) {
 }
 function hold(id) {
   if (window.__SHOP?.use) return window.__SHOP.use(id);
-  const S = rd('stardust3d-shop-v1'); if (id && !(S.owned || []).includes(id)) return; S.equipped = id; try { localStorage.setItem('stardust3d-shop-v1', JSON.stringify(S)); } catch {}
+  const S = rd('stardust3d-shop-v1'); if (id && !(S.owned || []).includes(id)) return; S.equipped = id; if (id) clearSlot('weapon'); try { localStorage.setItem('stardust3d-shop-v1', JSON.stringify(S)); } catch {}
 }
 const held = () => window.__SHOP ? window.__SHOP.equipped : rd('stardust3d-shop-v1').equipped || null;
 function drink(p) {
@@ -88,16 +101,17 @@ function drink(p) {
 const pic = x => x.c === 'weapon' ? `<img alt="" src="${img(`武器/${x.k}_預覽.png`)}">` : x.c === 'armor' ? `<img alt="" src="${img(`角色/立像/${WHO[curHeroId()]}${x.o.tier + 1}.webp`)}">`
   : x.c === 'relic' ? (RELICS.find(r => r[0] === x.k)?.[1] || '🎁') : x.c === 'book' ? x.o.icon : itemIcon(x.k, 120);
 const nameOf = x => x.c === 'weapon' ? x.o.name : x.k;
-const isOn = x => x.c === 'weapon' ? held() === x.k : x.c === 'armor' && wornArmor()?.id === x.k;
-const tag = x => isOn(x) ? '<small class="on">✔ 裝備中</small>' : x.c === 'craft' ? `<small>${x.n > 1 ? x.n + ' 件・' : ''}即將可以穿上</small>` : ['pot', 'brew', 'mat', 'quest'].includes(x.c) ? `<small>${x.n} 個</small>` : x.c === 'relic' || x.c === 'book' ? '<small class="on">✔ 有效</small>' : '<small>可以裝備</small>';
+const isOn = x => x.c === 'craft' ? wornGear()[x.o?.slot]?.id === x.k : x.c === 'weapon' ? !wornGear().weapon && held() === x.k : x.c === 'armor' && !wornGear().body && wornArmor()?.id === x.k;
+const tag = x => isOn(x) ? '<small class="on">✔ 裝備中</small>' : x.c === 'craft' && x.o ? `<small style="color:${RANKS[x.o.rank].c}">${x.o.rank}</small>` : ['pot', 'brew', 'mat', 'quest'].includes(x.c) ? `<small>${x.n} 個</small>` : x.c === 'relic' || x.c === 'book' ? '<small class="on">✔ 有效</small>' : '<small>可以裝備</small>';
 
 function detail(x) {
   if (!x && msg) return `<div class="nt">${msg}</div>`;
   if (!x) return '<div class="em" style="font-size:19px">點一下東西，<br>就能看它有什麼用</div>';
   let s = `<div class="pi">${pic(x)}</div><h3>${nameOf(x)}</h3>`; const on = isOn(x);
-  if (x.c === 'weapon') s += `<p>${x.o.eff}</p><button class="go ${on ? 'off' : ''}" data-hold="${x.k}">${on ? '收起來' : '裝備'}</button>`;
-  else if (x.c === 'armor') s += `<p>🛡 防禦 +${x.o.def}%，答錯時少扣一些血。</p><button class="go ${on ? 'off' : ''}" data-wear="${x.k}">${on ? '脫下來' : '穿上'}</button>`;
-  else if (x.c === 'craft') s += `<p>你在鍛造坊做出來的裝備，有 <b>${x.n}</b> 件。</p><div class="nt">✨ 即將可以穿上<br>先好好收著，不會不見！</div>`;
+  if (x.c === 'weapon') s += `<p>${x.o.eff}</p>${on ? '' : compare(wearNext(x))}<button class="go ${on ? 'off' : ''}" data-hold="${x.k}">${on ? '收起來' : '裝備'}</button>`;
+  else if (x.c === 'armor') s += `<p>🛡 防禦 +${x.o.def}%，答錯時少扣一些血。</p>${on ? '' : compare(wearNext(x))}<button class="go ${on ? 'off' : ''}" data-wear="${x.k}">${on ? '脫下來' : '穿上'}</button>`;
+  else if (x.c === 'craft' && x.o) { const g = x.o; s += `<div style="color:${RANKS[g.rank].c};font-weight:bold">${g.rank} ${'★'.repeat(RANKS[g.rank].s)}・${SLOTS[g.slot]}</div><p><b>${effText(g)}</b><br>${g.lore}</p>${on ? '' : compare(wearNext(x))}`
+    + (g.slot === 'head' ? '<div class="nt">👑👢 頭和腳共用一格，一次只能穿一件</div>' : '') + `<button class="go ${on ? 'off' : ''}" data-gear="${g.id}">${on ? '脫下來' : g.slot === 'weapon' ? '拿起來' : '穿上'}</button>`; }
   else if (x.c === 'pot' || x.c === 'brew') { const full = hpFrac() >= 0.999, p = x.o; s += `<p>${p.desc.replace(/的 HP/, '的血量').replace(/^HP /, '血量')}。<br>還有 <b>${x.n}</b> 個。</p>`
     + (p.lucky ? (luckyOn() ? '<div class="nt">🍀 已經有一張生效了，打贏一場後再用</div>' : `<button class="go" data-drink="${p.id}">現在使用</button>`) : !p.heal ? '<div class="nt">⚔️ 戰鬥中使用</div>' : full ? '<div class="nt">❤️ 血量是滿的，先留著吧！<br>戰鬥中也能用</div>' : `<p>❤️ 現在血量 <b>${Math.round(maxHp() * hpFrac())}／${maxHp()}</b></p><button class="go" data-drink="${p.id}">${p.id === 'cookie' ? '吃一個' : '喝一瓶'}</button>`);
     const r = x.c === 'brew' ? RECIPES.filter(q => q.need.some(a => a[0] === x.k)) : []; if (r.length) s += `<p><b>也能用來做：</b>${r.map(q => q.out).join('、')}</p>`; }
@@ -109,13 +123,14 @@ function detail(x) {
   return s + (msg ? `<div class="nt">${msg}</div>` : '');
 }
 function me() {
-  const id = curHeroId(), a = wornArmor(), w = WEAPONS.find(q => q.id === held()), L = look(), t = +L.slice(-1) - 1, mh = maxHp();
+  const id = curHeroId(), G = wornGear(), a = wornBody(G), w = G.weapon ? { id: G.weapon.id, name: G.weapon.id, own: 1 } : WEAPONS.find(q => q.id === held()), L = look(), t = +L.slice(-1) - 1, mh = maxHp();
   return `<div class="me"><div class="po"><img alt="" src="${img(`角色/立像/${L}.webp`)}"></div><div class="rt"><h3>${NAME[id]}</h3><div class="lv">⭐ 等級 ${lv()}・${FORM[t] || ''}</div>
-    <button class="sl" data-to="${w ? w.id : ''}"><span class="pi">${w ? `<img alt="" src="${img(`武器/${w.id}_預覽.png`)}">` : '🗡️'}</span><span><small>武器</small>${w ? w.name : '沒有拿'}</span><i>換 ▶</i></button>
-    <button class="sl" data-to="${a ? a.id : ''}"><span class="pi">${a ? itemIcon(a.id, 56) : '🧥'}</span><span><small>防具</small>${a ? a.id : '沒有穿'}</span><i>換 ▶</i></button>
+    <button class="sl" data-to="${w ? w.id : ''}"><span class="pi">${!w ? '🗡️' : w.own ? itemIcon(w.id, 56) : `<img alt="" src="${img(`武器/${w.id}_預覽.png`)}">`}</span><span><small>武器</small>${w ? w.name : '沒有拿'}</span><i>換 ▶</i></button>
+    <button class="sl" data-to="${a ? a.id : ''}"><span class="pi">${a ? itemIcon(a.id, 56) : '🧥'}</span><span><small>身體</small>${a ? a.id : '沒有穿'}</span><i>換 ▶</i></button>
+    ${[['head', '👑', '頭或腳（只能穿一件）'], ['acc', '💍', '飾品']].map(([s, ic, n]) => `<button class="sl" data-to="${G[s]?.id || ''}"><span class="pi">${G[s] ? itemIcon(G[s].id, 56) : ic}</span><span><small>${n}</small>${G[s] ? `${G[s].id}<small>${effText(G[s])}</small>` : '沒有穿'}</span><i>換 ▶</i></button>`).join('')}
     <div class="st"><div>⚔ 攻擊<b>${atk()}</b></div><div>🛡 防禦<b>+${a ? a.def : 0}%</b></div><div>❤️ 血量<b>${Math.round(mh * hpFrac())}／${mh}</b></div></div></div></div>`;
 }
-const SEC = { weapon: '⚔️ 武器', armor: '🛡 防具', craft: '🔨 自己做的裝備', pot: '🧪 藥水和道具', brew: '⚗️ 自己做的藥水', mat: '', relic: '🎁 寶物', book: '📚 秘笈', quest: '🏅 自己做的紀念品' };
+const SEC = { weapon: '⚔️ 武器', armor: '🛡 防具', craft: '🔨 自己做的裝備', weapon2: '🔨 自己做的武器', body2: '🔨 自己做的鎧甲', head2: '🔨 頭或腳（一次只能穿一件）', acc2: '🔨 飾品', pot: '🧪 藥水和道具', brew: '⚗️ 自己做的藥水', mat: '', relic: '🎁 寶物', book: '📚 秘笈', quest: '🏅 自己做的紀念品' };
 function draw(keep) {
   const S = seen(), all = owned(), y = keep ? root.querySelector('.ls')?.scrollTop | 0 : 0, L = all.filter(x => x.t === tab), gold = rd('stardust3d-progress-v1').gold | 0;
   const x = L.find(q => q.k === sel); if (!x) sel = null;
@@ -123,7 +138,7 @@ function draw(keep) {
   let body;
   if (tab === 'me') body = `<div class="bd">${me()}</div>`;
   else if (!L.length) body = `<div class="bd"><div class="ls"><div class="em">${EMPTY[tab]}</div></div></div>`;
-  else { let h = '', c = null; for (const q of L) { if (q.c !== c) { if (c) h += '</div>'; c = q.c; h += (SEC[c] ? `<h4>${SEC[c]}</h4>` : '') + '<div class="gr">'; }
+  else { let h = '', c = null; for (const q of L) { const qc = q.c === 'craft' && q.o ? q.o.slot + '2' : q.c; if (qc !== c) { if (c) h += '</div>'; c = qc; h += (SEC[c] ? `<h4>${SEC[c]}</h4>` : '') + '<div class="gr">'; }
       h += `<button class="it ${q.k === sel ? 'sel' : ''} ${NEW.has(q.k) || !S[q.k] ? 'new' : ''}" data-k="${q.k}"><span class="pi">${pic(q)}</span><b>${nameOf(q)}</b>${tag(q)}</button>`; }
     body = `<div class="bd two"><div class="ls">${h}</div>${tab === 'mat' ? '<button class="go" data-book style="width:auto;padding:0 24px">📖 看全部材料在哪裡拿</button>' : ''}</div><div class="dt">${detail(x)}</div></div>`; }
   root.innerHTML = `<div class="bx"><div class="hd"><b>🎒 背包</b><span>💰 ${window.__G?.getGold?.() ?? window.__HERO?.gold ?? gold}</span><button class="x">✕ 關閉</button></div><div class="tb">${tabs}</div>${body}</div>`;
@@ -139,6 +154,7 @@ function click(e) {
   if (d.to != null) { tab = 'gear'; sel = d.to || null; msg = ''; return draw(); }
   if (d.hold) { hold(held() === d.hold ? null : d.hold); return draw(true); }
   if (d.wear) { wear(wornArmor()?.id === d.wear ? null : d.wear); return draw(true); }
+  if (d.gear) { const f = hpFrac(); wearGear(d.gear); setHpFrac(f); if (window.__HERO?.hp != null) window.__HERO.hp = maxHp() * f; return draw(true); }
   if (d.drink) { const x = owned().find(q => q.o?.id === d.drink); if (x) drink(x.o); return draw(true); }
   if ('book' in d) { close(); openBook('mat'); }
 }

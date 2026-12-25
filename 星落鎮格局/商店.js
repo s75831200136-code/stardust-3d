@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from '../模型/three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from '../模型/three/examples/jsm/libs/meshopt_decoder.module.js';
 
+import { clearSlot } from '../資料/合成裝備.js';
 const G = window.__G;
 const { NPCS, P, toast, TICKS } = G;
 
@@ -12,12 +13,12 @@ const SAVE_KEY = 'stardust3d-shop-v1';
 const save = (() => { try { return JSON.parse(localStorage.getItem(SAVE_KEY)) || {}; } catch { return {}; } })();
 const owned = new Set(save.owned || []);
 let equipped = save.equipped || null;
-const persist = () => localStorage.setItem(SAVE_KEY, JSON.stringify({ owned: [...owned], equipped }));
+const persist = () => { localStorage.setItem(SAVE_KEY, JSON.stringify({ owned: [...owned], equipped })); if (equipped) clearSlot('weapon'); };   // 武器只有一格：拿商店的，就放下自己做的
 
 // 價格：四個寶箱總共 450 金幣，剛好可以全部買齊
 const GOODS = [
   { id: '星落之劍', icon: '🗡️', price: 150, hand: 'R', size: 1.3, name: '斬星・流光聖劍', rank: '傳說', stars: 5,
-    lore: '星辰墜落的那一夜，唯有握住此劍之人，能斬開黑暗的盡頭。', desc: '攻擊力 +5。勇者真正的第一把劍。' },
+    lore: '星辰墜落的那一夜，唯有握住此劍之人，能斬開黑暗的盡頭。', desc: '攻擊 +5%。勇者真正的第一把劍。' },
   { id: '星落之盾', icon: '🛡️', price: 90, hand: 'L', size: 0.9, name: '蒼穹守護・星紋聖盾', rank: '史詩', stars: 4,
     lore: '它擋下的不只是攻擊——還有名為「絕望」的東西。', desc: '按住舉盾，展開星光護罩，把星砲台的星球彈反彈回去。' },
   { id: '星弦弓', icon: '🏹', price: 120, hand: 'L', size: 1.3, name: '天狼・破曉之弦', rank: '傳說', stars: 5,

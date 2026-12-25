@@ -4,6 +4,7 @@
 // Lv10 開店（YI 2026-12-21 定案）；岩爺也開防具鋪（防具.js），說話時先選一個；網址加 ?craft 可跳過等級限制（測試用）
 import { RECIPES, RECIPE_KINDS, MATERIAL_FAMILIES, CRAFT_FAIL_PITY } from '../資料/合成配方.js';
 import { brewOf, settleKeeps, setOf, KEEP_GOLD } from '../資料/合成道具.js';
+import { gearOf, effText, RANKS, SLOTS, hasGear, wearGear, wornGear } from '../資料/合成裝備.js';
 import { itemIcon } from '../資料/道具圖示.js';   // 道具圖示（程式畫的 SVG）
 
 const G = window.__G;
@@ -20,7 +21,9 @@ const reload = () => { let T; try { T = JSON.parse(localStorage.getItem(SAVE_KEY
 const persist = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch {} };
 const heroLv = () => { try { const h = JSON.parse(localStorage.getItem('stardust3d-heroes-v1')) || {}; return h.lv?.[h.cur || 'sword']?.lv || 1; } catch { return 1; } };
 const isOpenShop = () => TEST || heroLv() >= OPEN_LV;
-const effOf = r => { const b = brewOf(r.out), s = setOf(r.out); return b ? '⚔️ 戰鬥中使用：' + b.desc : r.kind === 'quest' ? `🏅 收藏品：第一次做出來送 💰 ${KEEP_GOLD}${s ? `；${s.n}兩個都有，再送稀有材料` : ''}` : r.kind === 'material' ? '🔨 合成其他東西的材料' : ''; };
+let CMP = null; import('../資料/背包內容.js').then(m => CMP = m.compare).catch(() => {});   // 比較新舊裝備的數字，跟背包同一套
+const effOf = r => { const g = gearOf(r.out); if (g) { const n = { ...wornGear(), [g.slot]: g }; if (g.slot === 'weapon') delete n.shop; return `<span style="color:${RANKS[g.rank].c}">${g.rank} ${'★'.repeat(RANKS[g.rank].s)}</span>　${SLOTS[g.slot]}・${effText(g)}${g.slot === 'head' ? '（頭和腳一次只能穿一件）' : ''}${CMP && wornGear()[g.slot] !== g ? CMP(n) : ''}`; }
+  const b = brewOf(r.out), s = setOf(r.out); return b ? '⚔️ 戰鬥中使用：' + b.desc : r.kind === 'quest' ? `🏅 收藏品：第一次做出來送 💰 ${KEEP_GOLD}${s ? `；${s.n}兩個都有，再送稀有材料` : ''}` : r.kind === 'material' ? '🔨 合成其他東西的材料' : ''; };
 const has = n => S.bag[n] | 0;
 const enough = r => r.need.every(([n, q]) => has(n) >= q);
 
@@ -60,6 +63,7 @@ css.textContent = `
 #craft .row button:disabled{background:#4a4038;color:#998a78;box-shadow:none;cursor:default}
 #craft .bag{margin-top:10px;font-size:14px;color:#e8d8bc;line-height:1.9;max-height:20vh;overflow:auto}
 #craft .eff{font-size:16px;color:#bff0a0;margin:2px 0 4px}
+#craft .cp{display:inline-block;margin:2px 8px 2px 0;padding:1px 8px;border-radius:8px;background:#0005;color:#e8e0d0}#craft .cp b{font-size:inherit!important}#craft .cp.up{color:#8dffa0}#craft .cp.dn{color:#ff9a8a}#craft .row button.have{background:#3aa05a;color:#fff}
 #craft .bag b{color:#ffe27a}
 #craft .bag span{display:inline-block;background:#0005;border-radius:10px;padding:0 8px;margin:0 4px 4px 0}
 #craft .close{display:block;margin:10px auto 0;padding:9px 40px;border:2px solid #c9a227;border-radius:24px;background:transparent;color:#ffe27a;font-size:17px;cursor:pointer}
@@ -84,7 +88,7 @@ function render(msg) {
       const need = r.need.map(([n, q]) => `<span class="${has(n) >= q ? 'ok' : 'no'}">${itemIcon(n, 22)}${n} ${has(n)}/${q}</span>`).join('');
       return `<div class="row ${r.hidden ? 'hid' : ''}">${known ? `<div class="oi">${itemIcon(r.out, 54)}</div>` : '<div class="oi unk">？</div>'}<div class="t"><b>${known ? r.out : '？？？'}</b><span class="rate">成功率 ${Math.round(r.rate * 100)}%${r.hidden ? '・隱藏配方' : ''}</span>
         ${known && effOf(r) ? `<div class="eff">${effOf(r)}</div>` : ''}${known ? `<div class="need">${need}</div>` : ''}${r.hidden && !known ? `<div class="hint">${r.hint || '隱藏配方'}</div>` : ''}</div>
-        <button data-go="${r.id}" ${enough(r) ? '' : 'disabled'}>合成</button></div>`;
+        ${gearOf(r.out) && hasGear(r.out) ? `<button data-wear="${r.out}" class="have">${wornGear()[gearOf(r.out).slot]?.id === r.out ? '✔ 穿著中' : '穿上'}</button>` : `<button data-go="${r.id}" ${enough(r) ? '' : 'disabled'}>合成</button>`}</div>`;
     }).join('')}</div>
     <div class="bag"><b>🎒 背包：</b>${Object.entries(S.bag).filter(([, q]) => q > 0).map(([n, q]) => `<span>${itemIcon(n, 22)}${n} ×${q}</span>`).join('') || '（空空的，去冒險撿材料吧）'}</div>
     <button class="close">離開鍛造坊（Esc）</button></div>`;
@@ -93,6 +97,7 @@ box.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) { if (e.target === box) closeCraft(); return; }
   if (b.classList.contains('close')) return closeCraft();
   if (b.dataset.tab) { tab = b.dataset.tab; render(); }
+  if (b.dataset.wear) { wearGear(b.dataset.wear); const y = box.querySelector('.list')?.scrollTop | 0; render(wornGear()[gearOf(b.dataset.wear).slot]?.id === b.dataset.wear ? `${b.dataset.wear}，穿起來真好看！` : '先收起來也好。'); const l = box.querySelector('.list'); if (l) l.scrollTop = y; return; }
   if (b.dataset.go) craft(RECIPES.find(r => r.id === b.dataset.go));
 });
 
@@ -121,7 +126,7 @@ async function craft(r) {
   next.textContent = ok ? '收下 ▶' : '再來一次 ▶'; next.style.display = 'block';
   await new Promise(res => next.onclick = res);
   next.style.display = 'none'; fx.style.display = 'none'; busy = false;
-  if (isOpen) { box.style.display = 'flex'; render(ok ? `${r.out} 放進背包了！${gift.msgs.join('；')}` : '別灰心，材料都還在，再試一次！'); }
+  if (isOpen) { box.style.display = 'flex'; render(ok ? `${r.out} 放進背包了！${gearOf(r.out) ? '按「穿上」試試看！' : ''}${gift.msgs.join('；')}` : '別灰心，材料都還在，再試一次！'); }
 }
 
 function openCraft() {
