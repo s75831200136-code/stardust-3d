@@ -833,7 +833,7 @@ function doAct() {
   if (!near || paused) return;
   const n = near; near = null;
   if (n.kind === 'extra') { n.o.act(); return; }
-  if (n.kind === 'npc') { n.o.seen = true; if (n.o.shop) { n.o.shop(); return; } talk = { name: n.o.name, lines: n.o.talk(), i: 0 }; showLine(); return; }
+  if (n.kind === 'npc') { if (window.__STORY?.arrive(() => { near = n; doAct(); })) return; n.o.seen = true; if (n.o.shop) { n.o.shop(); return; } talk = { name: n.o.name, lines: n.o.talk(), i: 0 }; showLine(); return; }
   if (n.kind === 'sign') { talk = { name: n.o.name, lines: n.o.lines, i: 0 }; showLine(); return; }
   if (n.kind === 'chest') {
     const C = n.o; if (C.open) return; if (C.locked) { toast('🔒 上鎖了……好像要鑰匙'); return; }
@@ -1219,6 +1219,7 @@ setTimeout(() => import('../資料/生活小知識.js').then(m => m.mount({ k: '
 
 // 地圖切換過場：從星落鎮走過來的話，黑幕淡出＋地名；5 秒後先偷偷載入星落鎮
 import('../資料/過場.js').then(m => { m.arrive('harbor'); setTimeout(() => m.prefetch('../星砂海岸/?from=harbor'), 5000); }).catch(() => {});
+import('../資料/主線故事.js').then(m => m.mount({ place: 'harbor', pause: v => { paused = v; }, free: () => !paused && !talk })).catch(e => console.warn('主線故事', e));   // v351 📖 星星的故事
 import('../資料/星門傳送.js').then(m => m.mount('harbor')).catch(() => {});   // 2026-12-24 v283：🌀 星門傳送按鈕（小地圖下方）
 
 </script>

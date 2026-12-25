@@ -493,7 +493,7 @@ const AHAI = npc(VILLAGE.x - 7, VILLAGE.z - 3.6, 0xf08a8a, '漁村・阿海奶�
   if (Q.shell === 'none') { Q.shell = 'on'; Q.shellN = 0; saveValley(); S8.shellNew(); return ['哎呀，小勇者來啦！我是阿海奶奶，我在用貝殼串門簾。', '每一條門簾要用的貝殼，數量都要<b>剛剛好</b>。多一個太長，少一個太短。', '廣場上有 6 籃貝殼，籃子上寫著有幾個。挑幾籃加起來，剛好等於中間那個數字！', '挑好了，就到中間的大籃子<b>數一數</b>。']; }
   if (Q.shell === 'on') return [`第 ${r + 1} 條門簾，要剛剛好 <b>${S8.goal()}</b> 個貝殼。`, r === 0 ? '小提示：先看個位。兩個數的個位加起來，要和答案的個位一樣。' : '小提示：先挑一個大的，再算算看還差多少。'];
   if (Q.shell === 'ready') { Q.shell = 'done'; SHELL_CHEST.locked = false; saveValley(); chord([523, 784, 1047]); return ['三條門簾都剛剛好！風一吹，叮叮噹噹的，真好聽。', '你算得又快又準，奶奶年輕的時候也沒這麼厲害。', '（漁村旁邊的寶箱解鎖了！）']; }
-  return MF.cyc2('shell', [['我們家的屋頂也是貝殼做的喔，下雨的時候聲音特別好聽。'], ['很久以前，有一顆大星星掉進海裡。', '從那天起，沙灘上就有了星星形狀的沙子。'], ['出海的人都說，南邊過去有一座很大的港口，什麼國家的船都有。']]);
+  return MF.cyc2('shell', [['我們家的屋頂也是貝殼做的喔，下雨的時候聲音特別好聽。'], ['很久以前，有一顆大星星掉進海裡。', '從那天起，沙灘上就有了星星形狀的沙子。'], ['出海的人都說，東邊過去有一座很大的港口，什麼國家的船都有。']]);
 }, Math.PI / 2);
 AHAI.want = () => Q.shell !== 'done';
 const XIAOLAN = npc(LAKE.x + 21, LAKE.z - 3, 0x4ac8c8, '海龜保育員・小藍', () => {
@@ -509,7 +509,7 @@ const DACHUAN = npc(BAY.x - 8, BAY.z + 10, 0x3a5a9a, '造船師・大船叔', ()
   if (Q.bottle === 'none') { Q.bottle = 'on'; saveValley(); return ['嘿！我是大船叔。這艘船擱淺一百年啦，我在想辦法修好它。', '船長留下一個寶藏，還把線索寫成 <b>4 封信</b>，裝進瓶子丟到海裡。', '這幾天瓶子漂回來了！沿著海邊找找看，一共 4 個。', '寶藏的鑰匙，就埋在旁邊 6 個記號的其中一個下面。把 4 條線索合起來想，就知道是哪一個！']; }
   if (Q.bottle === 'on') return n ? [`找到 ${n}/4 封信了：`, ...S8.clues.filter((_, i) => Q.bottles & 1 << i).map((c, i) => `✉️ ${c}`), n < 4 ? '再沿著海邊找找看，從望海崖下面一直找到這裡！' : '線索都到齊了！一條一條檢查，把不對的記號劃掉。'] : ['瓶子會被海浪推到水邊。從望海崖下面，沿著海邊一直走過來找！'];
   if (Q.bottle === 'ready') { Q.bottle = 'done'; BOTTLE_CHEST.locked = false; saveValley(); chord([523, 784, 1047]); return ['就是這把鑰匙！你把不對的一個一個劃掉，剩下的就是答案。', '這種方法叫做<b>推理</b>，大偵探都是這樣想的！', '（沉船旁邊的寶箱解鎖了！）']; }
-  return MF.cyc2('ship', [['等船修好了，我要把它開到南邊的潮汐港去！'], ['木頭會浮在水上，鐵會沉下去。可是鐵做的大船也會浮喔！', '因為船的肚子是空的，可以推開很多很多水。'], ['每次鯨皇翻身，這艘船就會晃一晃。牠大概也想叫船起床吧。']]);
+  return MF.cyc2('ship', [['等船修好了，我要把它開到東邊的潮汐港去！'], ['木頭會浮在水上，鐵會沉下去。可是鐵做的大船也會浮喔！', '因為船的肚子是空的，可以推開很多很多水。'], ['每次鯨皇翻身，這艘船就會晃一晃。牠大概也想叫船起床吧。']]);
 }, 0.4);
 DACHUAN.want = () => Q.bottle !== 'done';
 
@@ -816,7 +816,7 @@ const HEROES_KEY = 'stardust3d-heroes-v1';
 try { const h = JSON.parse(localStorage.getItem(HEROES_KEY)) || {}, p = h.lv?.[h.cur || 'sword']; if (p) { HERO.lv = Math.max(1, p.lv | 0); HERO.exp = Math.max(0, p.exp | 0); } } catch {}
 function saveLv() { try { const h = JSON.parse(localStorage.getItem(HEROES_KEY)) || {}; h.lv ||= {}; h.lv[h.cur || 'sword'] = { lv: HERO.lv, exp: HERO.exp }; localStorage.setItem(HEROES_KEY, JSON.stringify(h)); } catch {} }
 // 全部地圖的星紋碎片數（森林、草原、山谷各一片；其他還沒做的地圖之後補）
-const fragTotal = () => { let n = 0; for (const k of ['stardust3d-forest-v1', 'stardust3d-meadow', 'stardust3d-valley', 'stardust3d-ruins', 'stardust3d-thunder', VALLEY_KEY]) { try { if ((JSON.parse(localStorage.getItem(k)) || {}).frag) n++; } catch {} } return n; };
+const fragTotal = () => ['stardust3d-meadow','stardust3d-forest-v1','stardust3d-valley','stardust3d-ruins','stardust3d-thunder'].filter(k => { try { return (JSON.parse(localStorage.getItem(k)) || {}).frag; } catch { return false; } }).length + (HERO.frag ? 1 : 0);   // v351：數全部 6 張地圖（自己這張看記憶體），不照順序玩也正確
 
 // 勇者方塊（模型載入前的替身）
 const hero = new THREE.Group();
@@ -998,7 +998,7 @@ function doAct() {
   const n = near; near = null;
   if (n.kind === 'boss') { startBattle(BOSS, false); return; }
   if (n.kind === 'extra') { n.o.act(); return; }
-  if (n.kind === 'npc') { n.o.seen = true; talk = { name: n.o.name, lines: n.o.talk(), i: 0 }; showLine(); return; }
+  if (n.kind === 'npc') { if (window.__STORY?.arrive(() => { near = n; doAct(); })) return; n.o.seen = true; talk = { name: n.o.name, lines: n.o.talk(), i: 0 }; showLine(); return; }
   if (n.kind === 'sign') { talk = { name: n.o.name, lines: n.o.lines, i: 0 }; showLine(); return; }
   if (n.kind === 'chest') {
     const C = n.o; if (C.open) return; if (C.locked) { toast('🔒 上鎖了……好像要鑰匙'); return; }
@@ -1490,6 +1490,7 @@ import('../資料/冒險手冊.js').then(m => m.mountButton(() => document.getEl
 
 // 地圖切換過場：從星落鎮走過來的話，黑幕淡出＋地名；5 秒後先偷偷載入星落鎮
 import('../資料/過場.js').then(m => { m.arrive('shore'); setTimeout(() => m.prefetch('../雷光高原/?from=shore'), 5000); }).catch(() => {});
+import('../資料/主線故事.js').then(m => m.mount({ place: 'shore', pause: v => { paused = v; }, free: () => !battle && !paused && !talk })).catch(e => console.warn('主線故事', e));   // v351 📖 星星的故事
 import('../資料/星門傳送.js').then(m => m.mount('shore')).catch(() => {});   // 2026-12-24 v283：🌀 星門傳送按鈕（小地圖下方）
 
 </script>

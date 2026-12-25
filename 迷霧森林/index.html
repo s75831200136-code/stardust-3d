@@ -1212,7 +1212,7 @@ const PATH = { stones: [], chest: null };   // 霧生第二段的小路
 { const [x, z] = fqSpot(30, -34);
   const n = npc(x, z, 0x7a7a9a, '迷路的旅人・霧生', () => {
     const q = FQ.lamp;
-    if (q.s === 'none') { q.s = 'on'; saveForest(); toast('📜 接下任務：點亮霧燈 0/3'); return ['你……你是星落鎮來的勇者嗎？', '我是住在<b>星眠旅店</b>的旅人。深淵惡魔醒來那晚，我在森林裡迷路了，一直走不出去……', ...FM.LAMPTALK, '可以幫我把燈點亮嗎？有了燈光，我就能自己走回去了。']; }
+    if (q.s === 'none') { q.s = 'on'; saveForest(); toast('📜 接下任務：點亮霧燈 0/3'); return ['你……你是星落鎮來的勇者嗎？', '我是住在<b>星眠旅店</b>的旅人。前幾天晚上，我在森林裡迷路了，一直走不出去……', ...FM.LAMPTALK, '可以幫我把燈點亮嗎？有了燈光，我就能自己走回去了。']; }
     if (q.s === 'on') return [`霧燈點亮 ${q.lit.length} / 3 盞了……剩下的在林道的霧裡。`, '用紅、黃、藍 3 種顏料，調出燈要的顏色吧！'];
     if (q.s === 'ready') { q.s = 'done'; FQ_REWARD(60); saveForest(); toast('🎉 任務完成：點亮霧燈'); return ['看！燈光把霧照開了，我看到路了！', '這是我身上僅剩的 <b>💰 60</b>，請收下。', '回到星落鎮的話，幫我跟<b>星眠</b>說一聲：「霧生平安，馬上回去。」']; }
     const p = FQ.path, lb = FM.lampBack(); if (lb) return lb;
@@ -1516,13 +1516,14 @@ function slashHit() {
 const actBtn = document.getElementById('act'), dlg = document.getElementById('dlg'), toastEl = document.getElementById('toast');
 let near = null, talk = null;   // talk = { name, lines, i }
 actBtn.onclick = () => doAct();
+const fragTotal = () => ['stardust3d-meadow','stardust3d-valley','stardust3d-ruins','stardust3d-thunder','stardust3d-shore'].filter(k => { try { return (JSON.parse(localStorage.getItem(k)) || {}).frag; } catch { return false; } }).length + (HERO.frag ? 1 : 0);   // v351：數全部 6 張地圖（自己這張看記憶體），不照順序玩也正確
 function showLine() { dlg.innerHTML = `<span class="x">${talk.i + 1}/${talk.lines.length}　（按 E／按鈕 繼續）</span><b>${talk.name}</b><br>${talk.lines[talk.i]}`; dlg.style.display = 'block'; }
 function doAct() {
   if (talk) { talk.i++; if (talk.i >= talk.lines.length) { const af = talk.lines.after; talk = null; dlg.style.display = 'none'; af?.(); } else showLine(); return; }
   if (!near) return;
   const n = near; near = null;   // 用過就清掉，避免同一幀連按重複計算
   if (n.kind === 'boss') { startBattle(BOSS, false); return; }   // 打倒後可以再次挑戰（2026-12-23）
-  if (n.kind === 'npc') { talk = { name: n.o.name, lines: n.o.talk(), i: 0 }; showLine(); return; }
+  if (n.kind === 'npc') { if (window.__STORY?.arrive(() => { near = n; doAct(); })) return; talk = { name: n.o.name, lines: n.o.talk(), i: 0 }; showLine(); return; }
   if (n.kind === 'sign') { talk = { name: n.o.name, lines: n.o.lines, i: 0 }; showLine(); return; }
   if (n.kind === 'chest') {
     const C = n.o; if (C.open) return; if (C.locked) { toast('🔒 上鎖了……好像要鑰匙'); return; }
@@ -1535,7 +1536,7 @@ function doAct() {
     if (Q.chick === 3) setTimeout(() => toast('🐿️ 3 隻都找到了，回去找松鼠奶奶！'), 1700); return; }
   if (n.kind === 'extra') { n.o.act(); return; }
   if (n.kind === 'pin') { if (Q.pin) return; Q.pin = true; PIN.visible = false; toast(Q.girl === 'on' ? '⭐ 找到小葵的星星髮夾！' : '⭐ 撿到一支會發光的星星髮夾……是誰的呢？'); return; }
-  if (n.kind === 'frag') { if (HERO.frag) return; HERO.frag = 1; FRAG.visible = false; FRAG.userData.light.intensity = 0; hud(); flash('✨ 獲得星紋碎片！（1/7）', '#9af4ff'); saveForest(); return; }
+  if (n.kind === 'frag') { if (HERO.frag) return; HERO.frag = 1; FRAG.visible = false; FRAG.userData.light.intensity = 0; hud(); flash(`✨ 獲得星紋碎片！（${fragTotal()}/7）`, '#9af4ff'); saveForest(); return; }
   if (n.kind === 'gate') { import('../資料/過場.js').then(m => m.go('../星落鎮格局/?from=west', 'town')).catch(() => location.href = '../星落鎮格局/?from=west'); return; }
 }
 function toast(t) { t = String(t); toastEl.textContent = t; toastEl.style.fontSize = t.length > 26 ? '22px' : ''; toastEl.style.opacity = 1; clearTimeout(toast.h); toast.h = setTimeout(() => toastEl.style.opacity = 0, Math.min(8000, Math.max(1900, t.length * 110))); }   // 2026-12-23：長句停留久一點、有底板好讀（同星落鎮 v197）
@@ -1849,6 +1850,7 @@ setTimeout(() => import('../資料/生活小知識.js').then(m => m.mount({ k: '
 
 // 地圖切換過場：從星落鎮走過來的話，黑幕淡出＋地名；5 秒後先偷偷載入星落鎮
 import('../資料/過場.js').then(m => { m.arrive('forest'); setTimeout(() => m.prefetch('../星落鎮格局/?from=west'), 5000); }).catch(() => {});
+import('../資料/主線故事.js').then(m => m.mount({ place: 'forest', pause: v => { paused = v; }, free: () => !battle && !paused && !talk })).catch(e => console.warn('主線故事', e));   // v351 📖 星星的故事
 import('../資料/星門傳送.js').then(m => m.mount('forest')).catch(() => {});   // 2026-12-24 v283：🌀 星門傳送按鈕（小地圖下方）
 
 </script>

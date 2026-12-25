@@ -30,7 +30,7 @@ function town() {
     sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); sp.position.set(1.6, 1.75, 5.4); scene.add(sp);
     TICKS.push(t => { if (!sp) return; const k = Math.max(0, Math.sin(t * 2.4)) ** 3; sp.scale.setScalar(0.3 + k * 1.1); sp.material.opacity = 0.35 + k * 0.65; }); }
   ACTS.push({ x: FOUNT.x, z: FOUNT.z, r: 2.3, get btn() { return S.found ? '🪞 進入鏡之湖' : '💧 看看水面'; }, act: () => S.found ? askGo() : (window.__NIGHT?.target || 0) > 0.5 ? toast('🌙 天黑了，水面黑黑的，看不清楚。去星眠旅店睡一覺再來吧！') : discover() });
-  const askGo = () => ask('🪞 鏡之湖', '要走進水裡的倒影嗎？<br><span style="font-size:19px;color:#cfe9ff">那裡有錯題變成的碎片，等你把它們變回星光。</span>', [['走進去', goMirror], ['先不要', null]], pause);
+  const askGo = () => ask('🪞 鏡之湖', '要走進水裡的倒影嗎？<br><span style="font-size:19px;color:#cfe9ff">那裡有錯題變成的鏡子碎片，等你把它們變回星光。</span>', [['走進去', goMirror], ['先不要', null]], pause);
   // 第一次：水裡的自己慢半拍，還會眨眼睛
   function discover() {
     const pic = snap(), b = open('💧 勇者之泉', { pause, leave: '離開' });
@@ -115,13 +115,13 @@ async function mirror() {
     if (bu.t < 1.8) { bu.t += dt; const p = BP.geometry.attributes.position; for (let i = 0; i < BN; i++) { const an = i * 2.4, r = (0.3 + (i % 7) * 0.22) * Math.min(1, bu.t * 2); p.setXYZ(i, bu.x + Math.sin(an + bu.t * 2) * r, bu.y + bu.t * (1.4 + (i % 5) * 0.7), bu.z + Math.cos(an + bu.t * 2) * r); } p.needsUpdate = true; BP.material.opacity = Math.max(0, 1 - bu.t / 1.8); BP.visible = bu.t < 1.8; } });
   const hudUp = () => { const d = N - left(); hud.innerHTML = `🪞 鏡面淨化 ${d}/${N}<div class="b"><i style="width:${d / N * 100}%"></i></div>`; };
   hudUp(); MINIS.push((g, T) => { for (const s of SH) if (s.on) { g.save(); g.translate(T(s.x), T(s.z)); g.rotate(Math.PI / 4); g.fillStyle = '#bff0ff'; g.strokeStyle = '#1a4a8a'; g.lineWidth = 1.5; g.fillRect(-4, -4, 8, 8); g.strokeRect(-4, -4, 8, 8); g.restore(); } });
-  SH.forEach(s => ACTS.push({ mir: 1, x: s.x, z: s.z, r: 2.8, get off() { return !s.on; }, btn: '🔮 碰碰碎片', act: () => shard(s) }));
+  SH.forEach(s => ACTS.push({ mir: 1, x: s.x, z: s.z, r: 2.8, get off() { return !s.on; }, btn: '🔮 碰碰鏡子碎片', act: () => shard(s) }));
 
   // ── 一片碎片＝一題 ──
   const SUBJ = { chinese: '國語', math: '數學', english: '英文', poetry: '古詩' }, saw = {};   // saw：這次進來已經看過答案的題
   const rec = (q, ok, ms) => { if (saw[q.id]) return; const { w, ...qq } = q; if (!ok) saw[q.id] = 1; QE.record(qq, ok, ms, '鏡之湖'); };   // 只記第一次作答：看過答案再答對，不算會了
   async function shard(s) {
-    const q = s.q, b = open('🔮 錯題碎片', { pause, page: SUBJ[q.subj] || '', leave: '離開' }), esc = x => String(x).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+    const q = s.q, b = open('🔮 鏡子碎片', { pause, page: SUBJ[q.subj] || '', leave: '離開' }), esc = x => String(x).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
     let pass = ''; if (q.passage) try { pass = (await import('./題庫/閱讀文章.js')).default[q.passage] || ''; } catch { /* 沒文章照樣出題 */ }
     const draw = () => { const t0 = performance.now();
       b.innerHTML = `<div style="text-align:center"><span class="mrT ${q.w ? 'w' : ''}">${q.w ? '⭐ 以前答錯過，現在再挑戰一次' : '🌟 加強練習'}</span></div>${pass ? `<div class="mrP">${esc(pass)}</div>` : ''}<div class="q">${esc(q.q)}${picHTML(q)}</div><div class="in"></div>`; const I = b.querySelector('.in');
@@ -133,14 +133,14 @@ async function mirror() {
       const ops = mix(q.options); I.innerHTML = `<div class="ops mr">${ops.map((o, i) => `<button data-o="${i}">${esc(o)}</button>`).join('')}</div>`; const B = [...I.querySelectorAll('[data-o]')];
       B.forEach((e, i) => e.onclick = () => { B.forEach((x, j) => { x.disabled = true; if (ops[j] === q.answer) x.classList.add('ok'); else x.classList.add('no'); }); end(ops[i] === q.answer); }); };
     const clear = () => { good(); s.on = false; if (!C.done.includes(q.id)) C.done.push(q.id); log(); save(); hudUp(); tone0 = 1 - left() / N; const l = left();
-      later(() => { shut(); Object.assign(bu, { t: 0, x: s.x, y: s.y, z: s.z }); toast(l ? `✨ 碎片變回星光了！小鎮的顏色回來一點了（${N - l}/${N}）` : '🌈 全部淨化！倒影裡的小鎮，跟真的一樣漂亮！'); changed(); }, 900); };
+      later(() => { shut(); Object.assign(bu, { t: 0, x: s.x, y: s.y, z: s.z }); toast(l ? `✨ 鏡子碎片變回星光了！小鎮的顏色回來一點了（${N - l}/${N}）` : '🌈 全部淨化！倒影裡的小鎮，跟真的一樣漂亮！'); changed(); }, 900); };
     draw();
   }
   // 每週紀錄（家長頁「鏡之紀錄」用）
   function log() { let h = S.hist.find(x => x.wk === C.wk); if (!h) { h = { wk: C.wk }; S.hist.push(h); if (S.hist.length > 26) S.hist.shift(); } h.n = C.list.filter(q => q.w).length; h.total = N; h.done = C.done.length; h.subj = {}; C.list.forEach(q => { if (q.w) h.subj[q.subj] = (h.subj[q.subj] || 0) + 1; }); h.boss = C.boss | 0; }
   log(); save();
   const changed = () => window.dispatchEvent(new CustomEvent('mirror-change', { detail: { done: N - left(), need, all: !left() } }));
-  if (!C.hi) { C.hi = 1; save(); setTimeout(() => ask('🪞 鏡之湖', `這裡是星落鎮的倒影，左右都相反，顏色也不見了。<br>找到 <b>${N}</b> 片碎片，答對題目，就能把顏色找回來！`, [['開始找', null]], pause), 1800); }
+  if (!C.hi) { C.hi = 1; save(); setTimeout(() => ask('🪞 鏡之湖', `這裡是星落鎮的倒影，左右都相反，顏色也不見了。<br>找到 <b>${N}</b> 片鏡子碎片，答對題目，就能把顏色找回來！`, [['開始找', null]], pause), 1800); }
   const boss = await duel({ S, C, N, need, left, save, log, hudUp, hud }).catch(e => { console.warn('鏡像勇者', e); return null; });
   window.__MIRQ = { S, C, SH, N, need, left, hudUp, shard, setTone, goTown, changed, boss };
 }
@@ -171,7 +171,7 @@ async function duel({ S, C, N, need, left, save, log, hudUp, hud }) {
   const show = first => { if (on || !ready()) return; let bone = 0; G.hero.traverse(o => { if (o.isBone) bone++; }); if (!bone) return void setTimeout(() => show(first), 700);   /* 勇者模型還沒載好 */ try { build(); } catch (e) { console.warn('倒影造型', e); } on = true; g.visible = true; g.scale.x = -1; if (first) { tone(700, 1400, 0.8, 'sine', 0.05); setTimeout(() => toast('🪞 噴泉前面出現了另一個你！去找他吧'), 2600); } };
   ACTS.push({ mir: 1, x: BX, z: BZ, r: 3.2, get off() { return !on; }, btn: '⚔️ 和自己對決', act: () => talk() }); MINIS.push((c, T) => { if (!on) return; c.fillStyle = '#ffe27a'; c.strokeStyle = '#1a2a6a'; c.lineWidth = 2; c.beginPath(); c.arc(T(BX), T(BZ), 6, 0, 7); c.fill(); c.stroke(); });
   addEventListener('mirror-change', e => { show(1); if (!e.detail.all || C.clr) return; C.clr = 1; S.clear = (S.clear | 0) + 1; save();   // 🏆 成就：錯題清零（一週一次）
-    setTimeout(() => { if (!isOpen() && window.__MIRP !== 2) { good(); ask('🏆 錯題清零', `這個星期的碎片<b>全部變回星光</b>了！<br>你把 ${N} 個不會，變成了 ${N} 個會。${S.clear > 1 ? `<br><br>這是第 <b>${S.clear}</b> 次清零，太厲害了！` : ''}${C.boss ? '' : '<br><br>噴泉前面，水裡的你在等你喔。'}`, [['太棒了！', null]], pause); } }, 2600); }); show(0);
+    setTimeout(() => { if (!isOpen() && window.__MIRP !== 2) { good(); ask('🏆 錯題清零', `這個星期的鏡子碎片<b>全部變回星光</b>了！<br>你把 ${N} 個不會，變成了 ${N} 個會。${S.clear > 1 ? `<br><br>這是第 <b>${S.clear}</b> 次清零，太厲害了！` : ''}${C.boss ? '' : '<br><br>噴泉前面，水裡的你在等你喔。'}`, [['太棒了！', null]], pause); } }, 2600); }); show(0);
   const talk = () => ask('🪞 水裡的自己', C.boss ? '「又來找我啦？我今天也變強了喔！」' : '「你好，我就是你！你會的招式，我全部都會。<br>想不想看看，今天的你能不能<b>超越昨天的自己</b>？」', [['來吧！', fight], ['等一下', null]], pause);
   // ── 戰鬥畫面：第一次才載入 ──
   let loaded = null; const load = () => loaded ||= (async () => { const st = document.createElement('style'); st.textContent = `#battle{position:fixed;inset:0;z-index:70;display:none;flex-direction:column;background:#0a1438}#battle .stage{flex:1;display:flex;align-items:flex-end;justify-content:space-between;padding:0 6vw 4vh}#battle canvas{width:34vw;height:52vh}#battle .top{text-align:center;color:#fff;padding-top:4vh;text-shadow:0 2px 8px #000}#btitle{font-size:32px;font-weight:bold;letter-spacing:3px}#bfirst{font-size:19px;margin-top:6px;font-weight:bold;color:#cfe9ff}
@@ -187,6 +187,6 @@ async function duel({ S, C, N, need, left, save, log, hudUp, hud }) {
     catch (e) { console.warn('決戰沒載入好', e); toast('📡 網路不穩，等一下再試試看'); }
     au.f?.pause(); au.w?.pause(); if (B()) B().style.display = 'none'; document.body.classList.remove('mirB'); window.__MIRP = 0; if (r === 'win') won(); }
   function won() { const first = !S.win; S.win = (S.win | 0) + 1; C.boss = 1; if (first) S.shield = S.ghost = 1; log(); save(); hudUp(); good();
-    const gone = left(); ask('🌟 戰勝自己的人', `水裡的你笑著碎成一片星光：<br><b>「你已經超越昨天的自己了！」</b>${first ? '<br><br>🏅 稱號「<b>戰勝自己的人</b>」<br>🛡️ <b>鏡面盾</b>：和首領戰鬥時，每場幫你反彈一次攻擊<br>👥 <b>鏡之倒影</b>：揮劍時，會有銀藍色的分身跟著你' : ''}${gone ? `<br><br>還有 ${gone} 片碎片，全部找到就是「錯題清零」喔！` : ''}`, [['太棒了！', null]], pause); }
+    const gone = left(); ask('🌟 戰勝自己的人', `水裡的你笑著碎成一片星光：<br><b>「你已經超越昨天的自己了！」</b>${first ? '<br><br>🏅 稱號「<b>戰勝自己的人</b>」<br>🛡️ <b>鏡面盾</b>：和首領戰鬥時，每場幫你反彈一次攻擊<br>👥 <b>鏡之倒影</b>：揮劍時，會有銀藍色的分身跟著你' : ''}${gone ? `<br><br>還有 ${gone} 片鏡子碎片，全部找到就是「錯題清零」喔！` : ''}`, [['太棒了！', null]], pause); }
   return { show, fight, won, g, build };
 }

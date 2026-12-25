@@ -481,7 +481,7 @@ const RUNE = new THREE.Mesh(new THREE.RingGeometry(3.2, 4.2, 48), new THREE.Mesh
   label('古代石環', x, y + 9, z, '#bfefff', 0.9);
 }
 
-// ════════ 晨星祭壇（守護者）＋往風語森境的出口 ════════
+// ════════ 晨星祭壇（守護者）＋遠山觀景門 ════════
 const BARRIER = new THREE.Mesh(new THREE.PlaneGeometry(10, 9), new THREE.MeshBasicMaterial({ color: 0x7ce8ff, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
 { const { x, z } = ALTAR, y = ALTAR_Y;
   const disc = new THREE.Mesh(new THREE.CircleGeometry(10, 96), worldMat(TEX.plaza, 10, 0xffffff, { mode: 'disc', size: [10, 10] })); disc.rotation.x = -Math.PI / 2; disc.position.set(x, y + 0.03, z); disc.receiveShadow = true; scene.add(disc);
@@ -492,8 +492,8 @@ const BARRIER = new THREE.Mesh(new THREE.PlaneGeometry(10, 9), new THREE.MeshBas
   const ey = H(0, -101);
   LM.arch = { x: 0, y: ey, z: -101, old: [] }; for (const s of [-1, 1]) { LM.arch.old.push(cyl(1.4, 1.6, 10, MAT.wall, s * 6, ey + 5, -101, 12)); solidCirc(s * 6, -101, 1.6); }
   LM.arch.old.push(box(14.6, 1.6, 2.4, MAT.wall, 0, ey + 10.4, -101));
-  BARRIER.position.set(0, ey + 4.6, -101); scene.add(BARRIER);
-  EXIT_LABEL = label('往風語森境（打倒守護者後開啟）', 0, ey + 13, -101, '#bfefff', 0.8);
+  BARRIER.position.set(0, ey + 4.6, -101); scene.add(BARRIER); BARRIER.visible = false;   /* v351：這裡只是看風景的門，不是關卡，結界拿掉 */
+  EXIT_LABEL = label('🌄 遠山觀景門', 0, ey + 13, -101, '#bfefff', 0.8);
 }
 
 // ════════ 路標 ════════
@@ -908,7 +908,7 @@ let lastMeadowSave = '';
 const saveMeadow = () => { try { const j = JSON.stringify(meadowState()); if (j !== lastMeadowSave) { localStorage.setItem(MEADOW_KEY, j); lastMeadowSave = j; } } catch {} };
 addEventListener('pagehide', saveMeadow); setInterval(saveMeadow, 1500);
 try { const d = JSON.parse(localStorage.getItem(MEADOW_KEY)) || {}; HERO.beaten = Math.max(0, d.beaten | 0);
-  if (d.boss) { BOSS.beaten = true; setTimeout(() => { BARRIER.visible = false; if (EXIT_LABEL) EXIT_LABEL.visible = false; label('往風語森境（之後開放）', 0, H(0, -101) + 13, -101, '#ffe27a', 0.8); }, 0); } } catch {}
+  if (d.boss) { BOSS.beaten = true; setTimeout(() => { BARRIER.visible = false; }, 0); } } catch {}
 function addPot(id, n) { try { const b = JSON.parse(localStorage.getItem('stardust3d-bag-v1')) || {}; b.pot ||= {}; b.pot[id] = (b.pot[id] || 0) + n; localStorage.setItem('stardust3d-bag-v1', JSON.stringify(b)); } catch {} }
 (function loadMeadow() {
   let d; try { d = JSON.parse(localStorage.getItem(MEADOW_KEY)); } catch {} if (!d) return;
@@ -948,7 +948,6 @@ function blockedAt(x, z, fromY) {
   const g = ground(x, z);
   if (g < WATER - 0.35) return true;                 // 不能游泳（淺水可以涉水）
   if (g - fromY > 0.55) return true;                 // 太陡的山壁爬不上去
-  if (!BOSS.beaten && Math.abs(x) < 5 && z < -99.5 && z > -103) return true;   // 結界
   for (const b of BOXES) if (x > b.x0 - P.R && x < b.x1 + P.R && z > b.z0 - P.R && z < b.z1 + P.R && fromY < b.y0 + 9) return true;
   for (const c of CIRCS) if ((x - c.x) ** 2 + (z - c.z) ** 2 < (c.r + P.R) ** 2) return true;
   for (const c of TRUNKS) if ((x - c.x) ** 2 + (z - c.z) ** 2 < (c.r + P.R) ** 2) return true;
@@ -1105,6 +1104,7 @@ function slashHit() {
 const actBtn = document.getElementById('act'), dlg = document.getElementById('dlg'), toastEl = document.getElementById('toast');
 let near = null, talk = null;   // talk = { name, lines, i }
 actBtn.onclick = () => doAct();
+const fragTotal = () => ['stardust3d-forest-v1','stardust3d-valley','stardust3d-ruins','stardust3d-thunder','stardust3d-shore'].filter(k => { try { return (JSON.parse(localStorage.getItem(k)) || {}).frag; } catch { return false; } }).length + (HERO.frag ? 1 : 0);   // v351：數全部 6 張地圖（自己這張看記憶體），不照順序玩也正確
 function showLine() { dlg.innerHTML = `<span class="x">${talk.i + 1}/${talk.lines.length}　（按 E／按鈕 繼續）</span><b>${talk.name}</b><br>${talk.lines[talk.i]}`; dlg.style.display = 'block'; }
 function doAct() {
   if (talk) { talk.i++; if (talk.i >= talk.lines.length) { const af = talk.lines.after; talk = null; dlg.style.display = 'none'; af?.(); } else showLine(); return; }
@@ -1112,7 +1112,7 @@ function doAct() {
   const n = near; near = null;   // 用過就清掉，避免同一幀連按重複計算
   if (n.kind === 'boss') { startBattle(BOSS, false); return; }
   if (n.kind === 'extra') { n.o.act(); return; }   // 打倒後可以再次挑戰（2026-12-23）
-  if (n.kind === 'npc') { talk = { name: n.o.name, lines: n.o.talk(), i: 0 }; showLine(); return; }
+  if (n.kind === 'npc') { if (window.__STORY?.arrive(() => { near = n; doAct(); })) return; talk = { name: n.o.name, lines: n.o.talk(), i: 0 }; showLine(); return; }
   if (n.kind === 'sign') { talk = { name: n.o.name, lines: n.o.lines, i: 0 }; showLine(); return; }
   if (n.kind === 'chest') {
     const C = n.o; if (C.open) return; if (C.locked) { toast('🔒 上鎖了……好像要鑰匙'); return; }
@@ -1124,7 +1124,7 @@ function doAct() {
   if (n.kind === 'chick') { const C = n.o; if (C.got) return; C.got = true; C.g.visible = false; Q.chick++; toast(`🐔 抓到了！（${Q.chick}/3）`);
     if (Q.chick === 3) setTimeout(() => toast('🐔 3 隻都抓到了，回去找農夫阿穗！'), 1700); return; }
   if (n.kind === 'pin') { if (Q.pin) return; Q.pin = true; PIN.visible = false; toast(Q.girl === 'on' ? '⭐ 找到小葵的星星髮夾！' : '⭐ 撿到一支會發光的星星髮夾……是誰的呢？'); return; }
-  if (n.kind === 'frag') { if (HERO.frag) return; HERO.frag = 1; FRAG.visible = false; FRAG.userData.light.intensity = 0; hud(); flash('✨ 獲得星紋碎片！（1/7）', '#9af4ff'); return; }
+  if (n.kind === 'frag') { if (HERO.frag) return; HERO.frag = 1; FRAG.visible = false; FRAG.userData.light.intensity = 0; hud(); flash(`✨ 獲得星紋碎片！（${fragTotal()}/7）`, '#9af4ff'); return; }
   if (n.kind === 'gate') { import('../資料/過場.js').then(m => m.go('../星落鎮格局/?from=north', 'town')).catch(() => location.href = '../星落鎮格局/?from=north'); return; }
 }
 function toast(t) { t = String(t); toastEl.textContent = t; toastEl.style.fontSize = t.length > 26 ? '22px' : ''; toastEl.style.opacity = 1; clearTimeout(toast.h); toast.h = setTimeout(() => toastEl.style.opacity = 0, Math.min(8000, Math.max(1900, t.length * 110))); }   // 2026-12-23：長句停留久一點、有底板好讀（同星落鎮 v197）
@@ -1798,9 +1798,9 @@ MQ = window.__MQ = meadowQuests({ THREE, scene, loader, Q, P, H, EXTRA, FX2, toa
 }
 
 // 打倒守護者後走進出口拱門：下一張地圖還沒做，給一句話、輕輕推回來（2026-12-23，原本會走進拱門後面的空地）
-{ let cd = 0; FX2.push((t, dt) => { cd -= dt; if (!BOSS.beaten || P.z > -103.2 || Math.abs(P.x) > 7) return;
+{ let cd = 0; FX2.push((t, dt) => { cd -= dt; if (P.z > -103.2 || Math.abs(P.x) > 7) return;
     P.z = -103.2; if (cd > 0) return; cd = 6;
-    toast('🌬 拱門後面吹來一陣風……「風語森境」還在準備中，下次再來探險吧！'); } ); }
+    toast('🌄 從這裡看得到好遠的山！風吹過來，好舒服。'); } ); }
 // ════════ 戰鬥：碰到魔物 → 星光碎裂轉場 → 側面戰鬥畫面（答題之後接舊版） ════════
 const BTL = document.getElementById('battle'), SHT = document.getElementById('shatter'), sg = SHT.getContext('2d');
 const BCV = document.getElementById('bmon'), bg2 = BCV.getContext('2d'), HCV = document.getElementById('bhero'), hg2 = HCV.getContext('2d');
@@ -1891,7 +1891,7 @@ function endBattle(res) {
   const win = res === true || res === 'win';
   const { m } = battle; BTL.style.display = 'none'; window.__BGM_BATTLE?.(false); window.__BGM_FIELD?.(true);
   if (win) {
-    if (m === BOSS) { const again = BOSS.rematch; BOSS.beaten = true; saveMeadow(); BARRIER.visible = false; EXIT_LABEL.visible = false; if (!again) label('往風語森境（之後開放）', 0, H(0, -101) + 13, -101, '#ffe27a', 0.8);
+    if (m === BOSS) { const again = BOSS.rematch; BOSS.beaten = true; saveMeadow(); BARRIER.visible = false;
       const R = again ? [40, 60] : [80, 200], up = gainExp(R[0]); HERO.gold += R[1]; hud(); flash(`🏆 打倒守護者！EXP +${R[0]}、💰 +${R[1]}${up ? `　⭐ 升到 Lv${HERO.lv}！` : ''}`, '#ffe27a'); lootDrop('古樹守衛', true, BOSS); }
     else { m.dead = true; m.respawn = performance.now() + 45000; monVisible(m, false); HERO.beaten++; saveMeadow();
       const { e, gld } = monReward(m), up = gainExp(e); HERO.gold += gld; hud();
@@ -2136,6 +2136,7 @@ setTimeout(() => import('../資料/生活小知識.js').then(m => m.mount({ k: '
 
 // 地圖切換過場：從星落鎮走過來的話，黑幕淡出＋地名；5 秒後先偷偷載入星落鎮
 import('../資料/過場.js').then(m => { m.arrive('meadow'); setTimeout(() => m.prefetch('../星落鎮格局/?from=north'), 5000); }).catch(() => {});
+import('../資料/主線故事.js').then(m => m.mount({ place: 'meadow', pause: v => { paused = v; }, free: () => !battle && !paused && !talk })).catch(e => console.warn('主線故事', e));   // v351 📖 星星的故事
 import('../資料/星門傳送.js').then(m => m.mount('meadow')).catch(() => {});   // 2026-12-24 v283：🌀 星門傳送按鈕（小地圖下方）
 
 </script>
