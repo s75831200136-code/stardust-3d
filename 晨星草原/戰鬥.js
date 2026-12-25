@@ -592,7 +592,7 @@ async function run({ type, lv, lv0, boss = false, first = false, why = '', rewar
     if (!counter) B.wrongStreak++;
     const rage = counter ? 1 : [1, 1.2, 1.4, 1.6][Math.min(3, B.wrongStreak - 1)];
     const strongHit = !counter && isStrong(B.curQ);   // 強項科目答錯：受傷 ×1.5（反擊不算）
-    let { dmg, blocked } = BAL.hit({ counter, rage, phase: boss ? [1, 1, 1.15, 1.3][B.phase] : 1, mult: stIn() * (strongHit ? STRONG_MUL : 1) }), again = 0;   // 傷害公式：資料/戰鬥平衡.js
+    let { dmg, blocked } = BAL.hit({ counter, rage, combo: B.combo, phase: boss ? [1, 1, 1.15, 1.3][B.phase] : 1, mult: stIn() * (strongHit ? STRONG_MUL : 1) }), again = 0;   // 傷害公式：資料/戰鬥平衡.js
     if (!counter && miss && WRONG_HURT) { const d = Math.ceil(H.hp) - Math.max(1, Math.ceil(H.hp / (miss > 1 ? 3 : 2))); if (d >= dmg) { dmg = d; again = miss > 1 ? 3 : 2; } }   // 同一題又錯：剩一半／三分之一（至少留 1）；平常的傷害更重就照平常
     if (counter) pop('mon', '⚔️ 反擊！', '#ffb07a'); else if (rage > 1) pop('mon', `怒氣 ×${rage}`, '#ff9a6a');
     if (strongHit) pop('mon', `🛡 強項科目 ×${STRONG_MUL}`, '#8ab8ff');
@@ -606,7 +606,7 @@ async function run({ type, lv, lv0, boss = false, first = false, why = '', rewar
     await atk(() => { SFX.hit(); H.hp = Math.max(0, H.hp - dmg); pop('hero', '-' + dmg + (again ? `（血量剩${again > 2 ? '三分之一' : '一半'}）` : blocked > 0 ? `（🛡 擋下 ${blocked}）` : ''), '#ff6a6a'); drawBars(); hurtFlash(dmg / maxHp()); });
     if ((kind === 'root' || kind === 'cage') && !counter && B.hp > 0) { const hl = Math.round(B.max * 0.05); B.hp = Math.min(B.max, B.hp + hl); pop('mon', '🌿 +' + hl, '#8aff6a'); drawBars(); await wait(300); }   // 根鬚纏繞：吸回生命（答錯時才吸）
     delete B.st.m.freeze;   // 魔物的凍僵用掉
-    { const ail = boss ? BOSS_AIL[kind] : MON_AIL[type]; if (ail && H.hp > 0 && Math.random() < (boss ? AIL_RATE.boss : AIL_RATE.mon) * (counter ? 0.5 : 1)) { await wait(250); addSt('h', ail[0], ail[1]); } }   // 魔物的招式附帶狀態
+    { const ail = boss ? BOSS_AIL[kind] : MON_AIL[type]; if (ail && H.hp > 0 && Math.random() < (boss ? AIL_RATE.boss : AIL_RATE.mon) * (counter ? 0.5 * (DF?.ail ?? 1) : 1)) { await wait(250); addSt('h', ail[0], ail[1]); } }   // 魔物的招式附帶狀態
     await wait(350);
   }
   // 灼燒（龍息破）

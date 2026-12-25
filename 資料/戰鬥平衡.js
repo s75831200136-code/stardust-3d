@@ -30,11 +30,12 @@ export function balance({ boss, lv0 = 0, lvGap, heroLv, baseAtk, baseHp, maxHp, 
     healMax: t > 0 ? HEAL[boss ? 'boss' : 'mon'] : Infinity,
     saved: 1 - (MD.taken / (1 + DEF / 100) * (1 - t) + save * t),
     extra: dmg => { const ex = Math.max(1, Math.round(dmg * 0.3)); return t > 0 ? Math.max(0, Math.min(ex, Math.round(maxHp * CAP) - dmg)) : ex; },   // 首領的「餘波」：加起來也不超過一次的上限
+    // combo（v404）：英雄、傳說連續答對越多，反擊越小（數值在 三段難度.js）
     // counter：答對後的反擊；rage：連錯加成；phase：首領階段加成；mult：狀態、蓄力、強項、挑戰題
-    hit({ counter, rage, phase, mult }) {
+    hit({ counter, rage, phase, mult, combo = 0 }) {
       const pct = boss ? 0.19 : 0.09, back = boss ? 0.35 : 0.5;
       const rawOld = Math.min(baseHp * 0.25, baseHp * pct * (counter ? back : rage) * phase * (1 + Math.max(0, lvGap) * 0.05)) * mult * BN.hit;
-      const rawNew = body * (counter ? c.back : at(c.hit) * BN.hit * hard.hit * (up ? up.hit : 1) * rage) * phase * (1 + Math.max(0, gap) * 0.05) * mult;
+      const rawNew = body * (counter ? c.back * (up ? Math.max(up.backMin ?? 1, 1 - (up.backCut || 0) * combo) : 1) : at(c.hit) * BN.hit * hard.hit * (up ? up.hit : 1) * rage) * phase * (1 + Math.max(0, gap) * 0.05) * mult;
       const raw = rawOld + (rawNew - rawOld) * t, d = rawOld * MD.taken / (1 + DEF / 100) * (1 - t) + Math.min(maxHp * CAP, rawNew * save) * t;
       const dmg = Math.max(1, Math.round(d)); return { dmg, blocked: Math.max(0, Math.round(raw) - dmg) };
     },

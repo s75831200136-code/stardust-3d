@@ -1,12 +1,13 @@
 // ════════ 首領三段難度（v400）：普通／英雄／傳說 ════════
 // 打贏普通 → 開英雄；打贏英雄 → 開傳說。普通打贏沒有，看各地圖原本的存檔（boss.beaten），這裡只記英雄、傳說
 // 英雄、傳說固定用「標準」強度、最多 28 題，不受家長設定的「魔物攻擊力」「首領題數」影響；科目比例照家長設定
-// hp、hit：血量、攻擊倍率，用 工具/平衡模擬/nem2.py 算過（傳說：滿裝、答對 75%，剋星勇者約 56%、其他約 40% 打贏）
+// hp、hit：血量、攻擊倍率，用 工具/平衡模擬/合併.mjs 算過（傳說：滿裝、答對 75%，剋星勇者約 56%、其他約 41% 打贏）
+// backCut、backMin（v404）：答對後的反擊，每多連對 1 題少 backCut，最低剩 backMin；ail：反擊附帶壞狀態的機率再打折。題目全對，普通裝備不喝藥水也會贏
 import { REMATCH_CORE } from './材料掉落.js';
 export const DIFF = [null,
   { id: 1, name: '普通', icon: '🌱', hp: 1, hit: 1 },
-  { id: 2, name: '英雄', icon: '⚔️', hp: 1.2, hpG: 1.15, hit: 1.12, n: 28, color: '#ffb02a' },
-  { id: 3, name: '傳說', icon: '🌟', hp: 1.1, hpG: 1, hit: 0.87, n: 28, noItems: true, color: '#d78bff' }];
+  { id: 2, name: '英雄', icon: '⚔️', hp: 1.2, hpG: 1.15, hit: 1.12, backCut: 0.25, backMin: 0.15, ail: 0.5, n: 28, color: '#ffb02a' },
+  { id: 3, name: '傳說', icon: '🌟', hp: 1.1, hpG: 1, hit: 0.87, backCut: 0.2, backMin: 0.2, ail: 0.5, n: 28, noItems: true, color: '#d78bff' }];
 const KEY = 'stardust3d-diff-v1', rd = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
 export const wins = name => { const w = rd().won?.[name] || []; return [0, 0, w[0] | 0, w[1] | 0]; };   // [ , , 英雄次數, 傳說次數]
 export const opened = (name, beaten, d) => d <= 1 || (d === 2 ? !!beaten : wins(name)[2] > 0);
