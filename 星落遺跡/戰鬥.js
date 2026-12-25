@@ -14,7 +14,7 @@ import { install as installFinal } from '../資料/首領最終形態.js';   // 
 import { wornBody, wornGear, effText } from '../資料/合成裝備.js'; import { hasShield, REFLECT } from '../資料/鏡之獎勵.js';
 import { battleMods, curHero } from '../資料/勇者能力.js';
 import { itemIcon } from '../資料/道具圖示.js';   // 道具圖示（藥水選單用）
-import { battlePots } from '../資料/戰鬥道具.js'; import { nemMul, NEM_MUL } from '../資料/首領挑戰.js'; import { diffOf, diffWin, winNote } from '../資料/三段難度.js'; import { mech } from '../資料/首領機制.js'; import { hpFrac, setHpFrac, applyBooks, relicAtk, relicHp } from '../資料/背包.js';   // 藥水、跨地圖血量   // 勇者 10 項能力
+import { battlePots } from '../資料/戰鬥道具.js'; import { nemMul, NEM_MUL } from '../資料/首領挑戰.js'; import { diffOf, diffWin, winNote } from '../資料/三段難度.js'; import { mech, guess } from '../資料/首領機制.js'; import { hpFrac, setHpFrac, applyBooks, relicAtk, relicHp } from '../資料/背包.js';   // 藥水、跨地圖血量   // 勇者 10 項能力
 window.QE = QE;
 
 const VID = '../模型/星落遺跡/戰鬥/';
@@ -474,6 +474,7 @@ async function run({ type, lv, lv0, boss = false, first = false, why = '', rewar
   const { potBtns, onPot } = battlePots({ boss, noItems: !!DF?.noItems, healMax: BAL.healMax, B, HERO, maxHp, PANEL, pop, SFX, drawBars: () => drawBars(), aura: (...a) => STAGE.aura?.(...a) });   // v383：自己做的藥水也能用
   PANEL.addEventListener('click', onPot);
   const MX = mech({ name: type, DF, B, qs, QE, N, PANEL, STAGE, wait, pop: (...a) => pop(...a), drawBars: () => drawBars(), addSt: (...a) => addSt(...a) });   // v401：英雄、傳說的動腦機制（普通＝null）
+  const GS = guess({ name: type, DF, PANEL, wait });   // v403：變身時的大招，看招應對（普通、沒有這個機制的首領＝null）
   const PHASE_NAME = ['', '第一階段', '第二階段・裂岩', '最終階段・星核爆發'];
   if (boss && FN) PHASE_NAME[3] = '最終形態';
   window.__BB = B;   // 除錯用
@@ -693,7 +694,7 @@ async function run({ type, lv, lv0, boss = false, first = false, why = '', rewar
     B.phase = 3; B.st.m = {}; B.burn = 0; B.charge = false; PANEL.innerHTML = `<div class="bt-q" style="text-align:center;color:#ffe27a">✨ ${name} 發出耀眼的光芒……</div>`;
     STAGE.evolveLoad(FN); await playVideo(FN.evo, '', true, 8000); B.evo = true; B.atkN = 0; drawBars();
     PANEL.innerHTML = `<div class="bt-q" style="text-align:center;color:#ffe27a">✨ ${name} 進化成 ${FN.name} 了！</div>`; await STAGE.evolve(FN);
-    addSt('h', 'shield', 3); drawBars(); pop('hero', '🛡️ 星光守護：擋下一次攻擊！', '#7cc8ff'); await wait(700);
+    await bigMove(2); addSt('h', 'shield', 3); drawBars(); pop('hero', '🛡️ 星光守護：擋下一次攻擊！', '#7cc8ff'); await wait(700);
   }
   // 首領一定先變身再倒下（2026-12-25 yi）：還沒變身前，血量最低停在 1/3（傷害數字照實顯示）；變身後照常可以打倒。必殺、連擊、反彈、灼燒都會經過這裡
   function holdHp() {
@@ -704,6 +705,14 @@ async function run({ type, lv, lv0, boss = false, first = false, why = '', rewar
   async function moreQs() {
     qs.push(...await QE.more(3, { diff: QE.diffFor(lv, lv0 ?? lv, true), used: qs, gen: GEN }));
   }
+  // v403 看招應對：變身後的大招。大招＝答錯一題傷害的 55%、最多 25% 血（全部答對的人不會只因為猜錯就輸），選對再減半；有守護就整招擋掉；至少留 1 滴血，不會被這招打倒
+  async function bigMove(k) {
+    if (!GS || H.hp <= 0) return; const { kind, ok } = await GS(k);
+    const { dmg } = BAL.hit({ counter: false, rage: 1, phase: [1, 1, 1.15, 1.3][B.phase], mult: stIn() }), d = Math.min(Math.ceil(H.hp) - 1, Math.max(1, Math.round(Math.min(dmg * 0.55, maxHp() * 0.25) * (ok ? 0.5 : 1))));
+    await STAGE.bossAttack(kind, () => { if (B.st.h.shield) { delete B.st.h.shield; pop('hero', '🛡️ 守護擋下！', '#7cc8ff'); STAGE.aura?.('hero', 0x7cc8ff); return drawBars(); }
+      SFX.hit(); H.hp = Math.max(1, H.hp - d); pop('hero', '-' + d + (ok ? '（看穿！減半）' : ''), ok ? '#ffe27a' : '#ff6a6a'); drawBars(); hurtFlash(d / maxHp()); });
+    await wait(400);
+  }
   async function checkPhase() {
     if (!boss || B.hp <= 0) return;
     const want = B.hp <= B.max / 3 ? 3 : B.hp <= B.max * 2 / 3 ? 2 : 1;
@@ -712,7 +721,7 @@ async function run({ type, lv, lv0, boss = false, first = false, why = '', rewar
       if (FN && B.phase === 2) { await evolve(); continue; }
       B.phase++; drawBars(); PANEL.innerHTML = `<div class="bt-q" style="text-align:center;color:#ffb06a">⚠ ${name} 進入${PHASE_NAME[B.phase]}！</div>`;
       { const v = B.phase === 2 ? 'rain' : 'nova'; if (BOSS_VID[v]) await playVideo(BOSS_VID[v], B.phase === 2 ? '星核巨像・裂岩！' : '星核爆發・古城覺醒！', true); }
-      await STAGE.phase(B.phase); pop('mon', B.phase === 2 ? '🪨 攻擊力上升！' : '💥 星核爆發！', '#ffd27a'); await wait(400);
+      await STAGE.phase(B.phase); pop('mon', B.phase === 2 ? '🪨 攻擊力上升！' : '💥 星核爆發！', '#ffd27a'); await wait(400); if (B.phase === 2) await bigMove(1);
     }
   }
   if (boss) { PANEL.innerHTML = ''; bars.style.visibility = 'hidden';

@@ -10,7 +10,10 @@ const CSS = `.mx-card{text-align:center;font-size:19px;line-height:1.6;color:#ff
 .mx-tag.fl{background:#7a2a12dd;border-color:#ffb02a}
 .mx-fl{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:14px;margin-top:8px}.mx-fl button{padding:8px 6px 12px;border:3px solid #ffb02a;border-radius:20px;background:radial-gradient(circle at 50% 25%,#ffcf5a,#e0521a 45%,#5a1408);color:#fff;font:bold 20px/1.35 inherit;font-family:inherit;text-shadow:0 2px 4px #000a;cursor:pointer;touch-action:manipulation}
 .mx-fl button>*{display:block}.mx-fl i{font-style:normal;font-size:44px;line-height:1.15}.mx-fl .s2 i{font-size:54px;line-height:.94}.mx-fl .s3 i{font-size:64px;line-height:.8}.mx-fl b{font-size:21px;color:#fff}.mx-fl span{font-size:24px;color:#ffe27a;letter-spacing:2px}.mx-fl em{font-style:normal;font-size:18px}.mx-fl .s3{box-shadow:0 0 22px #ffb02a}
-@media (max-width:600px),(max-height:520px){.mx-fl{gap:6px}.mx-fl b,.mx-fl em{font-size:16px}#battle .bt-pass.mx-open{font-size:16px}.mx-card,.mx-tag{font-size:16px}.mx-card h3{font-size:19px}.mx-card svg{max-height:90px}}`;
+.mx-tip{font-size:22px;margin:6px 0 10px;color:#fff}.mx-tip b{color:#ffe27a}
+.mx-way{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.mx-way>*{padding:8px 6px 12px;border:3px solid #7cc8ff;border-radius:20px;background:linear-gradient(#2c5aa8,#1a2f66);color:#fff;font-family:inherit;touch-action:manipulation}.mx-way>*>*{display:block}
+.mx-way i{font-style:normal;font-size:46px;line-height:1.2}.mx-way b{font-size:24px;color:#fff}.mx-way span{font-size:18px;color:#cfe4ff}.mx-way.show>*{background:#0e1c44;border-color:#7cc8ff66}.mx-way.show{margin-bottom:8px}
+@media (max-width:600px),(max-height:520px){.mx-way{gap:6px}.mx-way i{font-size:32px}.mx-way b{font-size:18px}.mx-way span,.mx-tip{font-size:16px}.mx-fl{gap:6px}.mx-fl b,.mx-fl em{font-size:16px}#battle .bt-pass.mx-open{font-size:16px}.mx-card,.mx-tag{font-size:16px}.mx-card h3{font-size:19px}.mx-card svg{max-height:90px}}`;
 
 // 第一次遇到：用一張圖說明規則，按了才開始
 function card(PANEL, k, title, svg, html) {
@@ -102,8 +105,30 @@ function flames({ DF, B, qs, QE, PANEL, pop, STAGE, wait, addSt }) {
 const strongOf = QE => QE.subjOn('math') ? 'math' : null;   // 星焰獅王的強項＝數學（資料/戰鬥狀態.js 的 STRONG）
 
 const MECH = { 古樹守衛: ring, 星焰獅王: flames };
+// ── 👀 看招應對：第一次、第二次變身時的大招 ──
+// 先看提示，再選防禦／閃避／反擊；選對傷害減半，選錯照一般傷害。規則全部首領一樣（三個圖），每隻首領的兩招固定，記住就會贏
+const WAYS = [['guard', '🛡️', '防禦', '滿天都是，躲不掉'], ['dodge', '💨', '閃避', '看得出會打在哪裡'], ['hit', '⚔️', '反擊', '集氣很久，露出弱點']];
+const GUESS = {   // [招式代號, 名稱, 提示, 正確應對]
+  古樹守衛: [['leaf', '🍂 落葉迷蹤', '樹葉從四面八方飛過來，整片天空都是葉子！', 'guard'], ['skyfall', '🌳 森羅天墜', '一棵大樹從天上掉下來，影子就在你的腳下！', 'dodge']],
+  星焰獅王: [['roar', '📢 咆哮衝擊波', '牠一直吸氣、一直吸氣，肚子完全沒有保護！', 'hit'], ['sunfall', '☀️ 皇焰滅世', '整片天空都燒起來了，到處都是火！', 'guard']],
+  嵐羽鷹王: [['gale', '🌪️ 旋風羽刃', '大風和羽毛從四面八方吹過來，到處都是！', 'guard'], ['rend', '🦅 蒼穹裂天擊', '牠舉高翅膀，慢慢集氣，胸口完全沒有保護！', 'hit']],
+  星核巨像: [['rain', '☄️ 落星雨', '地上先亮起一個圓圈，石頭會掉在圓圈裡！', 'dodge'], ['fall', '🌟 古神星墜滅', '牠胸口的星核打開了，正在慢慢集氣！', 'hit']],
+};
+const GUESS_SVG = `<div class="mx-way show">${WAYS.map(([, i, n, d]) => `<div><i>${i}</i><b>${n}</b><span>${d}</span></div>`).join('')}</div>`;
+const css = () => { if (!document.getElementById('mxCss')) { const s = document.createElement('style'); s.id = 'mxCss'; s.textContent = CSS; document.head.appendChild(s); } };
+export function guess({ name, DF, PANEL, wait }) {   // 回傳 k（1、2）→ { kind, ok }；普通難度、沒有這個機制的首領＝null
+  const G = DF?.id > 1 && GUESS[name]; if (!G) return null; css();
+  return async k => {
+    const [kind, nm, tip, right] = G[k - 1], W = WAYS.find(w => w[0] === right);
+    await card(PANEL, 'guess', '👀 看招應對', GUESS_SVG, '首領變身時會放大招。<b>先看提示，再選怎麼應對</b>，選對傷害減半。<br>每隻首領的招式都固定，記住就會贏！');
+    const got = await new Promise(r => { PANEL.innerHTML = `<div class="mx-card"><h3>⚠️ 大招要來了！${nm}</h3><p class="mx-tip">👀 ${tip}</p><div class="mx-way">${WAYS.map(([id, i, n]) => `<button data-way="${id}"><i>${i}</i><b>${n}</b></button>`).join('')}</div></div>`;
+      PANEL.querySelectorAll('[data-way]').forEach(b => b.onclick = () => r(b.dataset.way)); });
+    const ok = got === right; PANEL.innerHTML = `<div class="mx-card"><h3>${ok ? '✅ 看穿了！傷害減半' : '❌ 這招要用' + W[1] + W[2]}</h3><p class="mx-tip">${tip}<br>${W[3]} → <b>${W[1]} ${W[2]}</b></p></div>`; await wait(ok ? 1100 : 2400);
+    return { kind, ok };
+  };
+}
+
 export function mech(o) {
   const f = o.DF?.id > 1 && MECH[o.name]; if (!f) return null;
-  if (!document.getElementById('mxCss')) { const s = document.createElement('style'); s.id = 'mxCss'; s.textContent = CSS; document.head.appendChild(s); }
-  return f(o);
+  css(); return f(o);
 }
