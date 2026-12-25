@@ -18,11 +18,11 @@ export const GLYPH = {
 // 6 塊石碑，每塊教 2 個字
 export const TABLETS = [['日', '月'], ['星', '山'], ['水', '火'], ['樹', '人'], ['鳥', '魚'], ['門', '眼']];
 const MODS = { 大: '<path d="M20 97H80M20 106H80"/>', 多: '<g fill="currentColor"><circle cx="30" cy="2" r="5"/><circle cx="50" cy="2" r="5"/><circle cx="70" cy="2" r="5"/></g>', 無: '<path d="M14 92L86 8" stroke="#ff8a7a"/>' };
-export const svg = (k, mod = '', px = 72) => `<svg viewBox="0 -8 100 120" width="${px}" height="${px * 1.2}" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><path d="${GLYPH[k].d}"/>${mod ? MODS[mod] : ''}</svg>`;
+export const svg = (k, mod = '', px = 72) => `<svg data-t="古字：${phrase(k, mod)}" viewBox="0 -8 100 120" width="${px}" height="${px * 1.2}" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><path d="${GLYPH[k].d}"/>${mod ? MODS[mod] : ''}</svg>`;
 export const numSvg = (n, px = 72) => { const bars = Math.floor(n / 5), dots = n % 5; let s = '';
   for (let i = 0; i < dots; i++) s += `<circle cx="${50 + (i - (dots - 1) / 2) * 20}" cy="${72 - bars * 18}" r="7"/>`;
   for (let i = 0; i < bars; i++) s += `<rect x="12" y="${82 - i * 18}" width="76" height="11" rx="5"/>`;
-  return `<svg viewBox="0 0 100 100" width="${px}" height="${px}" fill="currentColor">${s}</svg>`; };
+  return `<svg data-t="古代數字 ${n}" viewBox="0 0 100 100" width="${px}" height="${px}" fill="currentColor">${s}</svg>`; };
 
 const ri = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
 export const mix = o => { o = o.slice(); for (let i = o.length - 1; i > 0; i--) { const j = ri(0, i); [o[i], o[j]] = [o[j], o[i]]; } return o; };

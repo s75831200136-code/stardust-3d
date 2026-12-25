@@ -1161,7 +1161,7 @@ FX2.push(t => { for (const S of SLABS) if (S.g.visible && MF.dist(S.x, S.z) < 40
   R8.ask = () => { cur = makeQ(Q.obsR | 0); show(); return [`第 ${(Q.obsR | 0) + 1} 題：${cur.q}`, '答案寫在地上的星盤磚上，走到對的那一塊按「選這塊」！']; };
   R8.cur = () => cur;
   TILES.forEach(T => EXTRA.push({ x: T.x, z: T.z, r: 1.35, txt: '⭐ 選這塊', ok: () => Q.obs === 'on' && !!cur, act: () => {
-    if (cur.opts[T.i] === cur.ans) { Q.obsR = (Q.obsR | 0) + 1; MF.tone(523, 784, 0.3, 'triangle', 0.06);
+    globalThis.LREC?.({ src: '星落遺跡・星瑤的觀星題', s: 'math', u: '應用題', q: cur.q, a: cur.ans, p: cur.opts[T.i], ok: cur.opts[T.i] === cur.ans }); if (cur.opts[T.i] === cur.ans) { Q.obsR = (Q.obsR | 0) + 1; MF.tone(523, 784, 0.3, 'triangle', 0.06);
       if (Q.obsR >= 3) { cur = null; show(); toast('⭐ 3 題全對！回去找星瑤吧！'); } else toast(`⭕ 答對了！${R8.ask()[0]}`); }
     else { MF.tone(300, 200, 0.3, 'sine', 0.05); toast(`🤔 不對喔，再想一次：${cur.q}`); }
     saveValley(); } }));

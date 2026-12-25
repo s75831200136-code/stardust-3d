@@ -678,7 +678,7 @@ async function run({ type, lv, lv0, boss = false, first = false, why = '', rewar
           PANEL.querySelector('[data-go]').onclick = () => {
             const ans = picked.map(i => q.words[i]).join(' ').replace(/\s+/g, ' ').trim();
             const ok = ans === String(q.answer).replace(/\s+/g, ' ').trim();
-            QE.record(q, ok, performance.now() - t0, `星落遺跡・${name}`); PANEL.insertAdjacentHTML('beforeend', ok ? '<div class="bt-judge ok">⭕ 答對了！</div>' : '<div class="bt-judge no">❌ 再想想</div>'); PANEL.querySelectorAll('button').forEach(b => b.disabled = true); res({ ok, dec: B.decOn, shown: q.answer, ms: performance.now() - t0 });
+            QE.record(q, ok, performance.now() - t0, `星落遺跡・${name}`, ans); PANEL.insertAdjacentHTML('beforeend', ok ? '<div class="bt-judge ok">⭕ 答對了！</div>' : '<div class="bt-judge no">❌ 再想想</div>'); PANEL.querySelectorAll('button').forEach(b => b.disabled = true); res({ ok, dec: B.decOn, shown: q.answer, ms: performance.now() - t0 });
           };
         };
         render(); return;
@@ -699,7 +699,7 @@ async function run({ type, lv, lv0, boss = false, first = false, why = '', rewar
         PANEL.querySelectorAll('[data-o]').forEach((b, i) => { b.disabled = true; if (opts[i] === q.answer) b.classList.add('ok'); else if (i === sel) b.classList.add('no'); });
         PANEL.querySelectorAll('.bt-row button').forEach(b => b.disabled = true);
         PANEL.insertAdjacentHTML('beforeend', ok ? '<div class="bt-judge ok">⭕ 答對了！</div>' : '<div class="bt-judge no">❌ 再想想</div>');
-        QE.record(q, ok, performance.now() - t0, `星落遺跡・${name}`); res({ ok, shown: q.answer, ms: performance.now() - t0, dec: B.decOn });
+        QE.record(q, ok, performance.now() - t0, `星落遺跡・${name}`, opts[sel]); res({ ok, shown: q.answer, ms: performance.now() - t0, dec: B.decOn });
       };
     });
   }

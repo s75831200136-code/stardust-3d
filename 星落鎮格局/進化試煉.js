@@ -124,7 +124,7 @@ export function openTrial(o) {
       const pickIt = async i => {
         if (over) return; over = true; el.querySelector('.cf')?.remove(); const ok = i >= 0 && opts[i] === q.answer;
         el.querySelectorAll('.opts button').forEach((b, j) => { b.disabled = true; if (opts[j] === q.answer) b.classList.add('ok'); else if (j === i) b.classList.add('no'); });
-        QE.record(q, ok, performance.now() - t0, '進化試煉');
+        QE.record(q, ok, performance.now() - t0, '進化試煉', i < 0 ? '（時間到，沒有選）' : opts[i]);
         if (!ok) { el.querySelector('.box').insertAdjacentHTML('beforeend', `<div class="exp"><b>${i < 0 ? '⏱ 時間到！' : '❌ 答錯了'}</b>　正確答案：${esc(q.answer)}<br>${q.exp || q.hint || ''}</div><div class="row"><button class="nx">繼續 ▶</button></div>`);
           el.querySelector('.nx').onclick = () => res(false); }
         else { await wait(700); res(true); }

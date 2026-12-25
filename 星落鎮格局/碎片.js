@@ -297,7 +297,7 @@ MINIS.push((g, T) => {
     box.querySelector('.close').onclick = () => { box.style.display = 'none'; };
     box.querySelectorAll('.ch button').forEach(b => b.onclick = () => {
       const v = +b.textContent; box.querySelectorAll('.ch button').forEach(x => x.disabled = true);
-      window.QE?.record(Q, v === Q.ans, performance.now() - Q.t0, '古代石碑');
+      window.QE?.record(Q, v === Q.ans, performance.now() - Q.t0, '古代石碑', b.textContent);
       if (v === Q.ans) {
         b.classList.add('right'); streak++; SFX.ok();
         if (streak >= 3) { setTimeout(() => { box.style.display = 'none'; solveTablet(); }, 700); }
@@ -479,13 +479,13 @@ const NIGHT = { v: 0, target: 0 };
   const box = document.createElement('div'); box.className = 'quizM'; document.body.appendChild(box);
   let k = 0;
   function ask(msg = '') {
-    const Q = QS[k], ch = [...Q.ch].sort(() => Math.random() - .5);
+    const Q = QS[k], ch = [...Q.ch].sort(() => Math.random() - .5), t0 = performance.now();
     box.innerHTML = `<div class="box"><button class="close">✕ 先離開</button><div class="hd">🦉 稀有商人・夜鴉的暗號</div>
       <div class="pr">${QS.map((_, i) => `<i class="${i < k ? 'ok' : ''}"></i>`).join('')}</div>
       <div class="q" style="font-size:26px">「${Q.q}」</div><div class="ch">${ch.map(c => `<button>${c}</button>`).join('')}</div><div class="msg">${msg}</div></div>`;
     box.querySelector('.close').onclick = () => { box.style.display = 'none'; };
     box.querySelectorAll('.ch button').forEach(b => b.onclick = () => {
-      box.querySelectorAll('.ch button').forEach(x => x.disabled = true);
+      box.querySelectorAll('.ch button').forEach(x => x.disabled = true); globalThis.LREC?.({ src: '夜鴉的暗號', u: '記得線索', q: Q.q, a: Q.a, p: b.textContent, ok: b.textContent === Q.a, ms: performance.now() - t0 });
       if (b.textContent === Q.a) { b.classList.add('right'); SFX.ok(); k++;
         if (k >= QS.length) setTimeout(() => { box.style.display = 'none'; reveal(S7); burst(S7.obj.position, 0xb8a8ff, 40); SFX.fanfare(); toast('🦉 嘿嘿……你真的認識我呢。寶物送你！'); }, 700);
         else setTimeout(() => ask('嘿嘿，答對了……下一題。'), 700);
@@ -613,7 +613,7 @@ window.__NIGHT = NIGHT;   // 測試用
     box.querySelectorAll('.ch button').forEach(b => b.onclick = () => {
       box.querySelectorAll('.ch button').forEach(x => x.disabled = true);
       const ok = b.textContent === Q.a;
-      if (Q.src) window.QE?.record(Q.src, ok, performance.now() - Q.t0, '星門');
+      if (Q.src) window.QE?.record(Q.src, ok, performance.now() - Q.t0, '星門', b.textContent); else globalThis.LREC?.({ src: '星門', s: 'math', u: '算術', q: Q.q, a: Q.a, p: b.textContent, ok, ms: performance.now() - Q.t0, n: 1 });
       if (ok) {
         b.classList.add('right'); streak++; SFX.chime(streak); 
         if (streak >= 10) setTimeout(() => { close(); openGate(); }, 700);

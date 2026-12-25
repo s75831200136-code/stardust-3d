@@ -47,10 +47,10 @@ export function openTip(k, c) {
   shell(); audio(); ctx = c; ctx.pause?.(true); el.style.display = 'flex'; let r = 0;
   const round = () => { stopAll(); keyFn = null; const L = make(r);
     el.innerHTML = `<div class="bx"><div class="hd"><h2>${tip.ic} ${tip.n}</h2><span class="pg">${r + 1} / 3</span><button class="x">離開</button></div><div class="q">${L.lead}</div><div class="sc"></div><div class="ops"></div><div class="msg"></div><div class="ft"></div></div>`; $('.x').onclick = close;
-    let asked = false; const ask = () => { if (asked) return; asked = true; const tried = new Set(); let over = false; $('.q').innerHTML = L.q;
+    let asked = false; const ask = () => { if (asked) return; asked = true; const tried = new Set(), t0 = performance.now(), nm = o => L.name ? L.name(o) : o + (L.unit || ''); let over = false; $('.q').innerHTML = L.q;
       $('.ops').innerHTML = L.opts.map((o, i) => `<button data-k="${i}">${L.name ? L.name(o) : o + (L.unit || '')}</button>`).join('');
       const next = () => { r++; r < 3 ? round() : end(); };
-      const pick = i => { const b = $(`[data-k="${i}"]`); if (!b || over || tried.has(i)) return; tried.add(i);
+      const pick = i => { const b = $(`[data-k="${i}"]`); if (!b || over || tried.has(i)) return; tried.add(i); globalThis.LREC?.({ src: '生活小知識・' + tip.n, s: typeof L.ans === 'number' && !L.name ? 'math' : 'other', u: '生活小知識', q: L.q, a: nm(L.ans), p: nm(L.opts[i]), ok: L.opts[i] === L.ans, ms: performance.now() - t0, n: tried.size });
         if (L.opts[i] !== L.ans) { b.classList.add('no'); oops(); $('.msg').innerHTML = `🤔 沒關係，再算一次：${L.hint}`; L.help?.(); return; }
         over = true; b.classList.add('ok'); good(); $('.msg').innerHTML = `⭕ 答對了！${L.yes}`; L.won?.(); $('.ft').innerHTML = `<button class="go">${r < 2 ? '下一題 ▶' : '真實生活怎麼用？ ▶'}</button>`; $('.ft .go').onclick = next; $('.ft').scrollIntoView({ block: 'nearest' }); };
       el.querySelectorAll('[data-k]').forEach((b, i) => b.onclick = () => pick(i)); keyFn = key => { const i = '123456'.indexOf(key); if (key && i >= 0) pick(i); else if (key === 'Enter' && over) next(); };

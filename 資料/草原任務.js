@@ -89,12 +89,12 @@ export function meadowQuests(C) {
     const S = henS(), h = S.a[o.i], bad = badClue(S, o.i), b = open('🐔 看看這隻雞', { pause, page: `找到 ${count(S)}/3` });
     b.innerHTML = `<div style="display:flex;gap:16px;align-items:center;justify-content:center">${henSvg(h)}<div class="q" style="text-align:left;flex:1;max-width:400px">阿穗的雞，3 個特徵都要符合：<br>${S.cl.map(([k, v]) => `・${SAY[k](v)}`).join('<br>')}</div></div><div class="msg">仔細看，是阿穗的雞嗎？</div><div class="ft"><button class="go">🐔 是！帶牠回家</button><button class="go b">不是牠</button></div>`;
     const [yes, no] = b.querySelectorAll('.go'), msg = b.querySelector('.msg'), has = k => SAY[k](h[k]);
-    yes.onclick = () => {
+    yes.onclick = () => { globalThis.LREC?.({ src: '晨星草原・找母雞', u: '觀察特徵', q: `阿穗的雞：${S.cl.map(([k, v]) => SAY[k](v)).join('；')}。這隻（${S.cl.map(([k]) => has(k)).join('；')}）是嗎？`, a: bad ? '不是牠' : '是', p: '是', ok: !bad });
       if (bad) { oops(); SEEN.add(o.i); yes.disabled = true; msg.innerHTML = `再看一次：阿穗的雞${SAY[bad[0]](bad[1])}，可是這隻的${has(bad[0])}。`; return; }
       S.g |= 1 << o.i; good(); o.n = HENS.filter(q => q.st === 'follow').length + 1; o.st = 'follow'; if (!RP.hen) Q.chick = count(S); save();
       const n = count(S); shut(); toast(n < 3 ? `🐔 找對了！牠跟著你走了（${n}/3）` : '🐔 3 隻都找到了！帶牠們回去找農夫阿穗！');
     };
-    no.onclick = () => {
+    no.onclick = () => { globalThis.LREC?.({ src: '晨星草原・找母雞', u: '觀察特徵', q: `阿穗的雞：${S.cl.map(([k, v]) => SAY[k](v)).join('；')}。這隻（${S.cl.map(([k]) => has(k)).join('；')}）是嗎？`, a: bad ? '不是牠' : '是', p: '不是牠', ok: !!bad });
       if (!bad) { oops(); no.disabled = true; msg.innerHTML = '嗯……再把 3 個特徵一個一個對對看！'; return; }
       SEEN.add(o.i); pip(); shut(); toast(`👀 沒錯，不是牠！這隻的${has(bad[0]).replace(/<[^>]*>/g, '')}`);
     };
@@ -235,7 +235,7 @@ export function meadowQuests(C) {
       const ops = [...set].sort((x, y) => x - y); rootGame.k = k;
       b.innerHTML = `<div class="q">最後一堆有 <b>${N}</b> 點光，好多！先算算看：<br>平均分給 3 條樹根，<b>每條會分到幾點</b>？</div><div class="pl" style="margin:10px auto;padding:8px;border-radius:14px;background:#0004;text-align:center">${dots(N, '#9aff6a')}</div><div class="ops">${ops.map(o => `<button>${o} 點</button>`).join('')}</div><div class="msg"></div><div class="ft"></div>`;
       const all = b.querySelectorAll('.ops button');
-      all.forEach((e, i) => { e.onclick = () => {
+      all.forEach((e, i) => { e.onclick = () => { globalThis.LREC?.({ src: '晨星草原・樹根分光', s: 'math', u: '平均分', q: `${N} 點光平均分給 3 條樹根，每條幾點？`, a: k, p: ops[i], ok: ops[i] === k });
         if (ops[i] !== k) { e.classList.add('no'); e.disabled = true; oops(); $('.msg').innerHTML = ops[i] > k ? `每條 ${ops[i]} 點，3 條就要 ${ops[i] * 3} 點，光不夠分。再少一點！` : `每條 ${ops[i]} 點，3 條只用掉 ${ops[i] * 3} 點，還有剩。再多一點！`; return; }
         e.classList.add('ok'); good(); all.forEach(q => { q.disabled = true; }); $('.pl').innerHTML = `<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px">${`<div style="background:#4a3018;border-radius:12px;padding:6px">${dots(k, '#9aff6a', 18)}</div>`.repeat(3)}</div>`;
         $('.msg').innerHTML = `⭕ ${k} ＋ ${k} ＋ ${k} ＝ ${N}，也就是 ${k} × 3 ＝ ${N}！`; end(); }; });
@@ -250,7 +250,7 @@ export function meadowQuests(C) {
       $('.ck').disabled = pile > 0; }; show();
     b.querySelectorAll('[data-a]').forEach((e, i) => { e.onclick = () => { if (!pile) return; pile--; v[i]++; tone(500 + v[i] * 40, 700 + v[i] * 40, 0.12, 'sine', 0.05); show(); if (!pile) msg.innerHTML = '光都放完了！3 條一樣多嗎？'; }; });
     b.querySelectorAll('[data-m]').forEach((e, i) => { e.onclick = () => { if (v[i] <= st[i]) return; v[i]--; pile++; tone(500, 400, 0.12, 'sine', 0.04); show(); }; });
-    $('.ck').onclick = () => {
+    $('.ck').onclick = () => { globalThis.LREC?.({ src: '晨星草原・樹根分光', s: 'math', u: '平均分', q: r ? `3 條樹根已經有 ${st.join('、')} 點光，再放 ${pile0} 點，讓每條一樣多` : `${pile0} 點光平均分給 3 條樹根`, a: [k, k, k].join('、'), p: v.join('、'), ok: v.every(x => x === k) });
       if (v.every(x => x === k)) { good(); msg.innerHTML = r ? `⭕ 每條都是 <b>${k}</b> 點，一樣多！` : `⭕ ${pile0} 點平均分成 3 份，每份 <b>${k}</b> 點！`; b.querySelectorAll('[data-a],[data-m]').forEach(e => { e.disabled = true; }); end(); return; }
       oops(); const mx = v.indexOf(Math.max(...v)), mn = v.indexOf(Math.min(...v)); msg.innerHTML = `還沒一樣多：${NM[mx]}有 ${v[mx]} 點，${NM[mn]}只有 ${v[mn]} 點。把光挪一挪，再試試看！`; };
   }

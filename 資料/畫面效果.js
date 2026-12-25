@@ -6,6 +6,8 @@
 // - 網址加 ?fx 強制開（測試）、?fx=keep 開而且不自動調整（拍照用）、?fx=off 強制關；window.__FX 可以看狀態
 import * as THREE from '../模型/three/build/three.module.js';
 import { PRESET, BASE } from './畫面設定.js';
+import { playClock } from './學習紀錄.js';
+playClock();   /* 遊玩時間：每張地圖都會載入這個檔 */
 
 const Q = location.search, TOUCH = navigator.maxTouchPoints > 1 || matchMedia('(pointer: coarse)').matches;
 const LITE = /[?&]lite/.test(Q) || (!/[?&]hq/.test(Q) && TOUCH);

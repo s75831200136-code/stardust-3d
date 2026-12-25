@@ -382,7 +382,7 @@ function ask(q, { meta, hint, ult }) {
       PN.querySelectorAll('button').forEach(x => x.disabled = true);
       PN.querySelectorAll('[data-i]').forEach(x => { if (opts[+x.dataset.i] === ans) x.classList.add('right'); });
       if (!ok) b.classList.add('wrong');
-      window.QE?.record(q, ok, performance.now() - t0, '星階試煉塔');
+      window.QE?.record(q, ok, performance.now() - t0, '星階試煉塔', opts[+b.dataset.i]);
       res({ ok });
     });
   });

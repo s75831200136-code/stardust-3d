@@ -1092,6 +1092,7 @@ const STONE8 = new THREE.MeshLambertMaterial({ color: 0x8a86a8 }), BRONZE8 = new
   R8.mineNew = () => { const v = gen(); S5.forEach((s, i) => { s.v = v[i]; s.on = false; }); show(); }; R8.mine = S5;
   S5.forEach(s => EXTRA.push({ x: s.x, z: s.z, r: 2.3, txt: '✨ 點亮這顆雷晶', ok: () => Q.mine === 'on' && !s.on, act: () => {
     const rest = S5.filter(q => !q.on).map(q => q.v), up = !(Q.mineN | 0), want = up ? Math.min(...rest) : Math.max(...rest);
+    { const L = S5.map(q => q.v).sort((a, b) => up ? a - b : b - a); if (s.v !== want || S5.filter(q => q.on).length === 4) globalThis.LREC?.({ src: '雷光高原・雷晶排排站', s: 'math', u: '比大小', q: `${S5.map(q => q.v).join('、')}，從最${up ? '小排到最大' : '大排到最小'}`, a: L.join('、'), p: [...L.slice(0, S5.filter(q => q.on).length), s.v].join('、'), ok: s.v === want }); }
     if (s.v !== want) { S5.forEach(q => q.on = false); MF.tone(400, 150, 0.5, 'sawtooth', 0.03); toast(`🌑 ${s.v} 還不是剩下的裡面最${up ? '小' : '大'}的，雷晶都暗掉了。先比百位，再比十位、個位！`); show(); return; }
     s.on = true; const k = S5.filter(q => q.on).length; MF.tone(400 + k * 110, 440 + k * 110, 0.3, 'triangle', 0.06);
     if (k === 5) { Q.mineN = (Q.mineN | 0) + 1; chord([523, 659, 784]); if (Q.mineN >= 2) { Q.mine = 'ready'; toast('✨ 兩回合都完成了！去找老銅爺爺吧！'); } else { toast('⭕ 第一回合完成！第二回合反過來：從最大點到最小！'); R8.mineNew(); } saveValley(); }
@@ -1111,7 +1112,7 @@ const STONE8 = new THREE.MeshLambertMaterial({ color: 0x8a86a8 }), BRONZE8 = new
         q = { km, s, o: mix8([km, s, km + 1, s - 3 === km ? km + 4 : s - 3, km - 1, s + 3].filter((v, i, a) => v > 0 && a.indexOf(v) === i)) }; for (let v = 5; q.o.length < 6; v++) if (!q.o.includes(v)) q.o.push(v); show(); busy = false;
         toast(`🥁 轟隆！數到 ${s} 秒才聽到雷聲。每 3 秒是 1 公里，雷離我們幾公里？走到對的雲朵磚上！`); }, 1000); }, 1400); } });
   TL.forEach(T => EXTRA.push({ x: T.x, z: T.z, r: 1.35, txt: '☁️ 選這塊', ok: () => Q.cloud === 'on' && !!q, act: () => {
-    if (q.o[T.i] === q.km) { const t = `${q.km} × 3 = ${q.s}`; q = null; Q.cloudN = (Q.cloudN | 0) + 1; MF.tone(523, 784, 0.3, 'triangle', 0.06); if (Q.cloudN >= 3) { Q.cloud = 'ready'; toast(`⭕ ${t}，三次都量好了！去找雲晴吧！`); } else toast(`⭕ 答對了！${t}。再到大鼓旁邊量下一次！`); saveValley(); show(); }
+    globalThis.LREC?.({ src: '雷光高原・數雷聲', s: 'math', u: '除法應用', q: `數到 ${q.s} 秒才聽到雷聲。每 3 秒是 1 公里，雷離我們幾公里？`, a: q.km + ' 公里', p: q.o[T.i] + ' 公里', ok: q.o[T.i] === q.km }); if (q.o[T.i] === q.km) { const t = `${q.km} × 3 = ${q.s}`; q = null; Q.cloudN = (Q.cloudN | 0) + 1; MF.tone(523, 784, 0.3, 'triangle', 0.06); if (Q.cloudN >= 3) { Q.cloud = 'ready'; toast(`⭕ ${t}，三次都量好了！去找雲晴吧！`); } else toast(`⭕ 答對了！${t}。再到大鼓旁邊量下一次！`); saveValley(); show(); }
     else { MF.tone(300, 200, 0.3, 'sine', 0.05); toast(`🤔 再想一想：${q.s} 秒裡面，有幾個 3 秒？`); } } })); }
 
 // ── 主謎題：5 根避雷針，轉動一根，它和左右兩根都會變；全部亮起就打開寶箱 ──

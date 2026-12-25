@@ -46,11 +46,11 @@ export function close() { if (!el || el.style.display !== 'flex') return; el.sty
 export function run(title, list, done, extra = '') {
   let i = 0, first = 0;
   const step = () => {
-    const L = list[i](), tried = new Set(); let over = false;
+    const L = list[i](), tried = new Set(), t0 = performance.now(); let over = false;
     box(`<div class="hd"><h2>${title}</h2><span class="pg">${i + 1} / ${list.length}${L.name ? '・' + L.name : ''}</span>${extra ? '<button class="sm" data-note>📖 筆記</button>' : ''}<button class="sm" data-x>離開</button></div>
       <div class="q">${L.q}</div><div class="ops">${L.opts.map((o, k) => `<button data-k="${k}">${o}</button>`).join('')}</div><div class="msg"></div>`);
     const msg = el.querySelector('.msg'), bs = [...el.querySelectorAll('[data-k]')];
-    const pick = k => { const b = bs[k]; if (!b || over || tried.has(k)) return; tried.add(k);
+    const pick = k => { const b = bs[k]; if (!b || over || tried.has(k)) return; tried.add(k); globalThis.LREC?.({ src: `潮汐港・${title}`, s: L.s, u: L.name || title, q: L.q, a: L.ans, p: L.opts[k], ok: L.opts[k] === L.ans, ms: performance.now() - t0, n: tried.size });
       if (L.opts[k] !== L.ans) { b.classList.add('no'); C.tone(300, 200, 0.3, 'sine', 0.05); msg.textContent = '🤔 再想一想：' + L.hint; return; }
       over = true; b.classList.add('ok'); if (tried.size === 1) first++; C.tone(523, 784, 0.3, 'triangle', 0.06); msg.textContent = tried.size === 1 ? '⭐ 一次就答對了！' : '⭕ 答對了！';
       msg.insertAdjacentHTML('afterend', `<button class="next">${i + 1 < list.length ? '下一題 ▶' : '看結果 ▶'}</button>`); el.querySelector('.next').onclick = next; el.querySelector('.next').scrollIntoView({ block: 'nearest' }); };

@@ -12,9 +12,9 @@ function shipSvg(L, R, tilt) {
 }
 export function openCargo(ctx, done) {
   open(ctx); let r = 0;
-  const round = () => { const c = makeCargo(r), opts = near6(c.need), tried = new Set(); let over = false, tk = 0; const tilt = d => Math.max(-14, Math.min(14, -d / 2.5));
+  const round = () => { const c = makeCargo(r), opts = near6(c.need), tried = new Set(), t0 = performance.now(); let over = false, tk = 0; const tilt = d => Math.max(-14, Math.min(14, -d / 2.5));
     box(`<div class="hd"><h2>📦 貨物剛剛好</h2><span class="pg">${r + 1} / 3</span><button class="sm" data-x>離開</button></div><div class="q"><span id="shp">${shipSvg(c.L, c.R, tilt(c.need))}</span><br>右邊再放一個幾公斤的箱子，兩邊就<b>一樣重</b>？</div><div class="ops">${opts.map((o, k) => `<button data-k="${k}">📦 ${o} 公斤</button>`).join('')}</div><div class="msg"></div>`); $('[data-x]').onclick = close;
-    const pick = k => { const b = $(`[data-k="${k}"]`); if (!b || over || tried.has(k)) return; tried.add(k); const d = c.need - opts[k], me = ++tk; $('#shp').innerHTML = shipSvg(c.L, [...c.R, opts[k]], tilt(d));
+    const pick = k => { const b = $(`[data-k="${k}"]`); if (!b || over || tried.has(k)) return; tried.add(k); globalThis.LREC?.({ src: '潮汐港・📦 貨物剛剛好', s: 'math', u: '加減應用', q: `左邊有 ${c.L.join(' ＋ ')} 公斤，右邊有 ${c.R.join(' ＋ ')} 公斤。右邊再放幾公斤，兩邊就一樣重？`, a: c.need + ' 公斤', p: opts[k] + ' 公斤', ok: opts[k] === c.need, ms: performance.now() - t0, n: tried.size }); const d = c.need - opts[k], me = ++tk; $('#shp').innerHTML = shipSvg(c.L, [...c.R, opts[k]], tilt(d));
       if (d) { b.classList.add('no'); ctx.tone(300, 200, 0.3, 'sine', 0.05); $('.msg').textContent = `${d > 0 ? '左邊還是比較重！' : '哎呀，換右邊太重了！'}　左邊是 ${c.L.join(' + ')}，右邊已經有 ${c.R.join(' + ')}。`; setTimeout(() => { if (!over && me === tk && $('#shp')) $('#shp').innerHTML = shipSvg(c.L, c.R, tilt(c.need)); }, 1400); return; }
       over = true; b.classList.add('ok'); ctx.tone(523, 784, 0.3, 'triangle', 0.06); $('.msg').textContent = `⭐ 平平穩穩！兩邊都是 ${c.a} 公斤。`; $('.msg').insertAdjacentHTML('afterend', `<button class="next">${r < 2 ? '下一艘 ▶' : '出港 ▶'}</button>`);
       const nx = () => { r++; if (r < 3) round(); else end('📦 貨物剛剛好', `三艘船都裝好了，可以安心出海！<br>${done()}`); }; $('.next').onclick = nx; $('.next').scrollIntoView({ block: 'nearest' }); setKey(key => { if (key === 'Enter') nx(); }); };
@@ -33,7 +33,7 @@ export function openLight(ctx, done) {
   const round = () => { seq = SEQ[r]; at = 0; hint = false; box(`<div class="hd"><h2>💡 燈塔的暗號</h2><span class="pg">${r + 1} / 3</span><button class="sm" data-re>👀 再看一次</button><button class="sm" data-x>離開</button></div><div class="q">${r === 2 ? '這一次有 9 個！別怕，<b>三個三個</b>一起記。' : '燈會短短地亮，或長長地亮。記住順序！'}<div class="lamp"></div><span id="ans" style="font-size:26px;letter-spacing:4px"></span></div><div class="msg"></div><div class="two"><button class="big" data-s="0">● 短</button><button class="big" data-s="1">▬ 長</button></div>`);
     $('[data-x]').onclick = close; $('[data-re]').onclick = play; root().querySelectorAll('[data-s]').forEach(b => b.onclick = () => press(+b.dataset.s)); setKey(k => { if (k === '1') press(0); if (k === '2') press(1); }); play(); };
   const press = s => { if (playing || at >= seq.length) return; ctx.tone(s ? 440 : 660, s ? 440 : 660, s ? 0.4 : 0.15, 'sine', 0.05); lamp(true); T.push(setTimeout(() => lamp(false), s ? 380 : 160));
-    if (s !== seq[at]) { playing = true; hint = true; $('.msg').textContent = '🤔 這裡不太一樣，我們再看一次。這次會把記號寫下來。'; T.push(setTimeout(play, 1500)); return; }
+    if (s !== seq[at] || at === seq.length - 1) globalThis.LREC?.({ src: '潮汐港・💡 燈塔的暗號', u: '記憶順序', q: `記住燈光的長短，照順序打出來（第 ${r + 1} 關）`, a: seq.map(dot).join(' '), p: [...seq.slice(0, at), s].map(dot).join(' '), ok: s === seq[at] }); if (s !== seq[at]) { playing = true; hint = true; $('.msg').textContent = '🤔 這裡不太一樣，我們再看一次。這次會把記號寫下來。'; T.push(setTimeout(play, 1500)); return; }
     at++; show(); if (at < seq.length) return; ctx.tone(523, 784, 0.35, 'triangle', 0.06); setKey(null); r++; if (r < 3) { $('.msg').textContent = '⭐ 對了！下一個暗號……'; T.push(setTimeout(round, 1300)); }
     else T.push(setTimeout(() => end('💡 燈塔的暗號', `<b>● ● ●　▬ ▬ ▬　● ● ●</b><br>這是全世界都看得懂的求救信號「<b>SOS</b>」！<br>船遇到危險的時候，就用燈光打這個暗號，看到的人會趕快來幫忙。<br>${done()}`), 900)); };
   round();
@@ -45,7 +45,7 @@ export const CLUES = ['❄️ 雪國：「它掉在燈塔的一邊，早上的�
 export function openChart(ctx, bits, done) {
   open(ctx); const list = mix(PLACES6), n = [0, 1, 2].filter(i => bits & (1 << i)).length;
   box(`<div class="hd"><h2>🗺️ 三國的海圖</h2><button class="sm" data-x>離開</button></div><div class="q" style="font-size:18px;text-align:left">${CLUES.map((c, i) => bits & (1 << i) ? c : '❔ 還有一條線索沒問到……').join('<br>')}</div><div class="cards">${list.map((p, k) => `<button data-k="${k}"><b>${p[0]}</b><br>在燈塔的${p[1]}<br>${p[2]}・海水${p[3]}</button>`).join('')}</div><div class="msg">${n < 3 ? '線索還不夠，先去問問雪國使者、交易商巴魯和港務長海晴。' : '星核掉在哪裡？三條線索都要符合喔！'}</div>`); $('[data-x]').onclick = close; if (n < 3) return;
-  root().querySelectorAll('[data-k]').forEach((b, k) => b.onclick = () => { const p = list[k]; if (b.classList.contains('no')) return; const bad = p[1] !== '東邊' ? '太陽是從哪一邊升起來的呢？再看看雪國的線索。' : p[2] !== '沒有島' ? '這裡有島，跟沙漠國說的不一樣。' : p[3] !== '很深' ? '這裡的水很淺，繩子一下子就碰到海底了。' : '';
+  root().querySelectorAll('[data-k]').forEach((b, k) => b.onclick = () => { const p = list[k]; if (b.classList.contains('no')) return; const bad = p[1] !== '東邊' ? '太陽是從哪一邊升起來的呢？再看看雪國的線索。' : p[2] !== '沒有島' ? '這裡有島，跟沙漠國說的不一樣。' : p[3] !== '很深' ? '這裡的水很淺，繩子一下子就碰到海底了。' : ''; globalThis.LREC?.({ src: '潮汐港・🗺️ 三國的海圖', u: '線索推理', q: '星核掉在哪裡？' + CLUES.join(' '), a: '深藍海溝', p: p[0], ok: !bad });
     if (bad) { b.classList.add('no'); ctx.tone(300, 200, 0.3, 'sine', 0.05); $('.msg').textContent = '🤔 ' + bad; return; } ctx.tone(523, 1047, 0.5, 'triangle', 0.06); end('🗺️ 三國的海圖', `找到了！就是<b>深藍海溝</b>！<br>三個王國各有一條線索，要合在一起，才看得到答案。<br>${done()}`); });
 }
 
@@ -55,7 +55,7 @@ export function openBell(ctx, opened, done) {
   open(ctx); let r = 0, n = 0; const dong = () => { ctx.tone(880, 860, 0.9, 'sine', 0.07); ctx.tone(1760, 1740, 0.5, 'sine', 0.02); };
   const draw = (m = '') => { box(`<div class="hd"><h2>🔔 老船鐘</h2>${opened ? '' : `<span class="pg">${r + 1} / 3</span>`}<button class="sm" data-x>離開</button></div><div class="q" style="font-size:18px;text-align:left">鐘上刻著：「早上 <b>8 點半</b>敲 <b>1</b> 下，<b>9 點</b>敲 <b>2</b> 下，<b>9 點半</b>敲 <b>3</b> 下……每過半小時，就多敲一下。」</div><div class="q" style="margin-top:8px">${opened ? '想敲就敲吧！噹～' : `現在是<b>${BELLS[r][0]}</b>，要敲幾下？`}<br><span style="font-size:30px">${'🔔'.repeat(n) || '　'}</span></div><div class="msg">${m}</div><div class="two"><button class="big" data-d>噹！敲一下</button>${opened ? '' : '<button class="big" data-ok>敲完了</button>'}</div>`);
     $('[data-x]').onclick = close; $('[data-d]').onclick = hit; const o = $('[data-ok]'); if (o) o.onclick = ok; };
-  const hit = () => { if (n >= 12) n = 0; n++; dong(); draw(); }, ok = () => { if (n !== BELLS[r][1]) { ctx.tone(300, 200, 0.3, 'sine', 0.05); n = 0; return draw('🤔 好像不對。從 8 點半開始，半小時、半小時慢慢數。'); } ctx.tone(523, 784, 0.3, 'triangle', 0.06); r++; n = 0; if (r >= 3) { close(); done(); } else draw('⭐ 對了！'); };
+  const hit = () => { if (n >= 12) n = 0; n++; dong(); draw(); }, ok = () => { globalThis.LREC?.({ src: '潮汐港・🔔 老船鐘', s: 'math', u: '時間', q: `早上 8 點半敲 1 下，每過半小時多敲一下。${BELLS[r][0]}要敲幾下？`, a: BELLS[r][1] + ' 下', p: n + ' 下', ok: n === BELLS[r][1] }); if (n !== BELLS[r][1]) { ctx.tone(300, 200, 0.3, 'sine', 0.05); n = 0; return draw('🤔 好像不對。從 8 點半開始，半小時、半小時慢慢數。'); } ctx.tone(523, 784, 0.3, 'triangle', 0.06); r++; n = 0; if (r >= 3) { close(); done(); } else draw('⭐ 對了！'); };
   draw(); setKey(k => { if (k === ' ') hit(); if (k === 'Enter' && !opened) ok(); });
 }
 
@@ -77,9 +77,9 @@ export function sailUI(ctx, quit) {
       <path d="M${tx * 24} ${ty * 24} L${tx * 56} ${ty * 56}" stroke="#c03a2a" stroke-width="5" stroke-dasharray="7 6"/><text x="${tx * 72 + (to ? 0 : 26)}" y="${ty * 72 + 11}" font-size="32" text-anchor="middle" fill="#c03a2a">★</text><g transform="rotate(${from * 45})"><path d="M0 -20 L11 8 L0 16 L-11 8Z" fill="#1a4a7a" stroke="#fff" stroke-width="2"/></g></svg>`; };
   return {
     say: t => { SK = null; put(`<div class="t">🧔 老鬍子：「${t}」</div>`); },
-    ask: (from, to, line) => new Promise(res => { const o = [to], rest = mix([0, 1, 2, 3, 4, 5, 6, 7].filter(k => k !== to)); while (o.length < 6) o.push(rest.pop()); o.sort((a, b) => a - b); const tried = new Set();
+    ask: (from, to, line) => new Promise(res => { const o = [to], rest = mix([0, 1, 2, 3, 4, 5, 6, 7].filter(k => k !== to)); while (o.length < 6) o.push(rest.pop()); o.sort((a, b) => a - b); const tried = new Set(), t0 = performance.now();
       put(`<div class="t">🧔 老鬍子：「${line}」<br>紅色星星在小船的<b>哪一個方向</b>？</div><div class="o">${o.map((k, i) => `<button data-k="${i}">${DIR[k]}</button>`).join('')}</div>`, map(from, to));
-      const pick = i => { const b = S.querySelector(`[data-k="${i}"]`); if (!b || tried.has(i)) return; tried.add(i); if (o[i] !== to) { b.classList.add('no'); ctx.tone(300, 200, 0.3, 'sine', 0.05); S.querySelector('.t').innerHTML = '🧔 老鬍子：「再看一次！金色尖角是<b>北</b>，北的對面是南。面對北邊，右手邊是東，左手邊是西。兩個方向的中間，就合起來唸。」'; return; } SK = null; ctx.tone(523, 784, 0.3, 'triangle', 0.06); res(tried.size === 1); };
+      const pick = i => { const b = S.querySelector(`[data-k="${i}"]`); if (!b || tried.has(i)) return; tried.add(i); globalThis.LREC?.({ src: '潮汐港・⛵ 航海', u: '方向', q: '海圖上，紅色星星在小船的哪一個方向？', a: DIR[to], p: DIR[o[i]], ok: o[i] === to, ms: performance.now() - t0, n: tried.size }); if (o[i] !== to) { b.classList.add('no'); ctx.tone(300, 200, 0.3, 'sine', 0.05); S.querySelector('.t').innerHTML = '🧔 老鬍子：「再看一次！金色尖角是<b>北</b>，北的對面是南。面對北邊，右手邊是東，左手邊是西。兩個方向的中間，就合起來唸。」'; return; } SK = null; ctx.tone(523, 784, 0.3, 'triangle', 0.06); res(tried.size === 1); };
       S.querySelectorAll('[data-k]').forEach((b, i) => b.onclick = () => pick(i)); SK = k => { const i = '123456'.indexOf(k); if (k && i >= 0) pick(i); }; }),
     close: () => { SK = null; S.style.display = 'none'; S.innerHTML = ''; } };
 }

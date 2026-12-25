@@ -8,6 +8,7 @@
 //   QE.report()                           → 家長頁用的統計
 //   QE.weight(題)                          → 這題目前的出現權重（除錯用）
 
+import LREC from './學習紀錄.js';
 const KEY = 'stardust3d-learn-v1';
 const SKEY = 'stardust3d-qsettings-v1';                // 家長／玩家的出題設定
 const LOG_MAX = 5000;                                  // 作答明細最多留 5000 筆（約 1~2 個月的量）
@@ -163,7 +164,10 @@ function pick(pool, n = 1, opt = {}) {
 }
 // 記錄一次作答
 // ok：是否答對；ms：作答時間；src：來源（石碑、戰鬥、鏡之湖…）
-function record(q, ok, ms = 0, src = '') {
+// pick：孩子選的答案；n：這一題第幾次作答（1＝第一次）。題目、選的答案、正確答案另外存在 學習紀錄.js
+const detail = (q, ok, ms, src, pick, n = 1) => LREC({ src, s: q.subj, u: q.unit, q: q.q || q.text, a: q.answer ?? q.ans, p: pick, ok, ms, n, qid: q.id });
+function record(q, ok, ms = 0, src = '', pick = null, n = 1) {
+  detail(q, ok, ms, src, pick, n);
   const now = Date.now();
   const s = D.q[q.id] ||= { n: 0, c: 0, w: 0, box: 0, last: 0, unit: q.unit, subj: q.subj, text: q.text || '' };
   s.n++; s.last = now;
@@ -253,6 +257,6 @@ function diffFor(lv = 1, lv0 = lv, boss = false) {
 function settings() { return JSON.parse(JSON.stringify(S)); }
 function setSettings(patch) { S = Object.assign({}, S, patch); applyS(); try { store.setItem(SKEY, JSON.stringify(S)); } catch (e) { } }
 function resetSettings() { S = { ...DEFAULTS }; applyS(); try { store.setItem(SKEY, JSON.stringify(S)); } catch (e) { } }
-const QE = { pick, draw, diffFor, retryTake, mathCat, mathOK, MATH_CATS, zhCat, zhOK, ZH_CATS, retryList: () => (D.rq || []).slice(), battleNo: () => D.bn || 0, loadBank, GRADE_FILE, record, report, weight, unitMult, settings, setSettings, resetSettings, DEFAULTS, KEY, SKEY, data: () => D, reset: () => { D = { v: 1, q: {}, u: {}, log: [] }; save(); }, reload: () => { D = load(); } };
+const QE = { pick, draw, diffFor, retryTake, mathCat, mathOK, MATH_CATS, zhCat, zhOK, ZH_CATS, retryList: () => (D.rq || []).slice(), battleNo: () => D.bn || 0, loadBank, GRADE_FILE, record, detail, report, weight, unitMult, settings, setSettings, resetSettings, DEFAULTS, KEY, SKEY, data: () => D, reset: () => { D = { v: 1, q: {}, u: {}, log: [] }; save(); }, reload: () => { D = load(); } };
 if (typeof window !== 'undefined') window.QE = QE;
 export default QE;

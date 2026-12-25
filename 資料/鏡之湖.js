@@ -119,19 +119,19 @@ async function mirror() {
 
   // ── 一片碎片＝一題 ──
   const SUBJ = { chinese: '國語', math: '數學', english: '英文', poetry: '古詩' }, saw = {};   // saw：這次進來已經看過答案的題
-  const rec = (q, ok, ms) => { if (saw[q.id]) return; const { w, ...qq } = q; if (!ok) saw[q.id] = 1; QE.record(qq, ok, ms, '鏡之湖'); };   // 只記第一次作答：看過答案再答對，不算會了
+  const rec = (q, ok, ms, p) => { if (saw[q.id]) return QE.detail(q, ok, ms, '鏡之湖', p, ++saw[q.id]); const { w, ...qq } = q; if (!ok) saw[q.id] = 1; QE.record(qq, ok, ms, '鏡之湖', p); };   // 只記第一次作答：看過答案再答對，不算會了
   async function shard(s) {
     const q = s.q, b = open('🔮 鏡子碎片', { pause, page: SUBJ[q.subj] || '', leave: '離開' }), esc = x => String(x).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
     let pass = ''; if (q.passage) try { pass = (await import('./題庫/閱讀文章.js')).default[q.passage] || ''; } catch { /* 沒文章照樣出題 */ }
     const draw = () => { const t0 = performance.now();
       b.innerHTML = `<div style="text-align:center"><span class="mrT ${q.w ? 'w' : ''}">${q.w ? '⭐ 以前答錯過，現在再挑戰一次' : '🌟 加強練習'}</span></div>${pass ? `<div class="mrP">${esc(pass)}</div>` : ''}<div class="q">${esc(q.q)}${picHTML(q)}</div><div class="in"></div>`; const I = b.querySelector('.in');
-      const end = ok => { rec(q, ok, performance.now() - t0); if (ok) return clear(); oops();
+      const end = (ok, p) => { rec(q, ok, performance.now() - t0, p); if (ok) return clear(); oops();
         I.insertAdjacentHTML('beforeend', `<div class="mrE">沒關係，看看怎麼想：<br><b style="color:#ffe27a">正確答案：${esc(q.answer)}</b><br>${q.exp || q.hint || ''}${workOut(q.q)}</div><div class="ft"><button class="go">我懂了，再試一次</button></div>`); const g = I.querySelector('.go'); g.onclick = draw; g.scrollIntoView({ block: 'nearest' }); };
       if (q.words) { const pk = []; const dr = () => { I.innerHTML = `<div class="mrA">${pk.map(i => esc(q.words[i])).join(' ') || '　'}</div><div class="mrW2">${q.words.map((w, i) => `<button data-i="${i}" ${pk.includes(i) ? 'disabled' : ''}>${esc(w)}</button>`).join('')}</div><div class="ft"><button class="go" ${pk.length === q.words.length ? '' : 'disabled'}>確定</button><button class="go b">重排</button></div>`;
           I.querySelectorAll('[data-i]').forEach(e => e.onclick = () => { pip(); pk.push(+e.dataset.i); dr(); }); const [go, cl] = I.querySelectorAll('.go'); cl.onclick = () => { pk.length = 0; dr(); };
-          go.onclick = () => { const f = x => String(x).replace(/\s+/g, ' ').trim(); I.querySelectorAll('button').forEach(e => { e.disabled = true; }); end(f(pk.map(i => q.words[i]).join(' ')) === f(q.answer)); }; }; dr(); return; }
+          go.onclick = () => { const f = x => String(x).replace(/\s+/g, ' ').trim(); I.querySelectorAll('button').forEach(e => { e.disabled = true; }); const w = f(pk.map(i => q.words[i]).join(' ')); end(w === f(q.answer), w); }; }; dr(); return; }
       const ops = mix(q.options); I.innerHTML = `<div class="ops mr">${ops.map((o, i) => `<button data-o="${i}">${esc(o)}</button>`).join('')}</div>`; const B = [...I.querySelectorAll('[data-o]')];
-      B.forEach((e, i) => e.onclick = () => { B.forEach((x, j) => { x.disabled = true; if (ops[j] === q.answer) x.classList.add('ok'); else x.classList.add('no'); }); end(ops[i] === q.answer); }); };
+      B.forEach((e, i) => e.onclick = () => { B.forEach((x, j) => { x.disabled = true; if (ops[j] === q.answer) x.classList.add('ok'); else x.classList.add('no'); }); end(ops[i] === q.answer, ops[i]); }); };
     const clear = () => { good(); s.on = false; if (!C.done.includes(q.id)) C.done.push(q.id); log(); save(); hudUp(); tone0 = 1 - left() / N; const l = left();
       later(() => { shut(); Object.assign(bu, { t: 0, x: s.x, y: s.y, z: s.z }); toast(l ? `✨ 鏡子碎片變回星光了！小鎮的顏色回來一點了（${N - l}/${N}）` : '🌈 全部淨化！倒影裡的小鎮，跟真的一樣漂亮！'); changed(); }, 900); };
     draw();

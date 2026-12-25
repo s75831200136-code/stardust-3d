@@ -919,7 +919,7 @@ function inkPick(line, ans, next) {
   const row = el.querySelector('.ch'), msg = el.querySelector('.msg');
   [...INK_Q.have].sort(() => Math.random() - 0.5).forEach(ch => { const b = document.createElement('button'); b.textContent = ch;
     b.style.cssText = 'font:bold 30px "Microsoft JhengHei",serif;width:64px;height:64px;border-radius:14px;border:2px solid #ffb070;background:#3a2a1a;color:#ffe0b8;cursor:pointer';
-    b.onclick = () => { if (ch === ans) { el.remove(); next(); } else { msg.textContent = `「${ch}」放上去，詩碑沒有反應……念念看整句，再想一想！`; b.disabled = true; b.style.opacity = 0.35; } };
+    b.onclick = () => { globalThis.LREC?.({ src: '迷霧森林・大詩碑', s: 'poetry', u: '靜夜思', q: line, a: ans, p: ch, ok: ch === ans }); if (ch === ans) { el.remove(); next(); } else { msg.textContent = `「${ch}」放上去，詩碑沒有反應……念念看整句，再想一想！`; b.disabled = true; b.style.opacity = 0.35; } };
     row.appendChild(b); });
   const x = document.createElement('button'); x.textContent = '先不要'; x.style.cssText = 'margin-top:8px;font:14px inherit;border:none;border-radius:10px;padding:5px 14px;background:#555;color:#fff;cursor:pointer';
   x.onclick = () => el.remove(); el.firstElementChild.appendChild(x);

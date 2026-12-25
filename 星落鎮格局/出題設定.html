@@ -58,7 +58,7 @@
 { const bk = new URLSearchParams(location.search).get('back'); if (bk && bk.startsWith('/')) { const a = document.getElementById('back'); a.href = bk; a.textContent = (n => n ? '← 回' + n[0] : '← 返回')(decodeURIComponent(bk).match(/晨星草原|迷霧森林|風鳴山谷|星落遺跡|雷光高原|星砂海岸|石語城|潮汐港/)); } }
 import QE from '../資料/出題引擎.js';
 const $ = s => document.querySelector(s), main = $('#main');
-const GAME = k => /^(stardust3d|starfall3d)-/.test(k) && k !== 'stardust3d-pin-v1';   // 遊戲進度的存檔（安裝狀態、家長 PIN 不算）
+const GAME = k => /^(stardust3d|starfall3d)-/.test(k) && k !== 'stardust3d-pin-v1', LOGK = k => /^stardust3d-(ans-|play-)/.test(k);   // 遊戲進度的存檔（安裝狀態、家長 PIN 不算）；LOGK＝學習紀錄：匯入沒有學習紀錄的舊備份時，保留這台原本的
 // 🪞 鏡之紀錄：每週錯題數、淨化數、哪一科錯最多（資料由 資料/鏡之湖.js 寫入）
 function mirHTML() {
   let m = {}; try { m = JSON.parse(localStorage.getItem('stardust3d-mirror-v1')) || {}; } catch { }
@@ -275,7 +275,7 @@ async function renderParent() {
       if (!g.length) { $('#dm').textContent = '作答紀錄匯入完成'; return; }
       $('#dm').innerHTML = `作答紀錄匯入完成。這個備份（${String(j.at || '').slice(0, 10).replace(/[^0-9-]/g, '')}）還有遊戲進度，要一起換成備份裡的嗎？這台現在的等級、裝備、任務會被蓋掉。<br><br><button class="btn" id="gy">換成備份的進度</button> <button class="btn" id="gn">不用，保留現在的</button>`;
       $('#gn').onclick = () => { $('#dm').textContent = '好的，遊戲進度沒有動'; };
-      $('#gy').onclick = async () => { for (const k of Object.keys(localStorage).filter(GAME)) localStorage.removeItem(k); g.forEach(([k, v]) => localStorage.setItem(k, v)); QE.reload(); await render(); $('#dm').textContent = '遊戲進度也換好了，回遊戲就會看到'; }; }
+      $('#gy').onclick = async () => { for (const k of Object.keys(localStorage).filter(GAME)) if (!LOGK(k) || g.some(([x]) => LOGK(x))) localStorage.removeItem(k); g.forEach(([k, v]) => localStorage.setItem(k, v)); QE.reload(); await render(); $('#dm').textContent = '遊戲進度也換好了，回遊戲就會看到'; }; }
     catch (err) { $('#dm').textContent = '檔案格式不對，沒有匯入'; } };
   $('#rd').onclick = () => { QE.resetSettings(); render(); };
 }

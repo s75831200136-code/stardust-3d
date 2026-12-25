@@ -93,7 +93,7 @@ export function forestQuests(C) {
     const s = st()[i], L = fork(s ? KIND2[i] : 'who'), b = open('🔍 小松鼠往哪邊走？', { pause, page: `岔路 ${s + 1}/2` });
     b.innerHTML = `<div class="q">${L.q}</div><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:10px 0 2px">${['左邊', '中間', '右邊'].map((n, k) => `<button data-k="${k}" style="padding:7px;border:3px solid #c9a227;border-radius:16px;background:#ffffff18;color:#ffe27a;font-size:21px">${road(L.r[k])}<div style="margin-top:6px">走${n}</div></button>`).join('')}</div><div class="msg">💡 ${L.h}</div>`;
     forkPanel.ok = L.r.findIndex(r => r.ok);
-    b.querySelectorAll('[data-k]').forEach((e, k) => { e.onclick = () => { const r = L.r[k];
+    b.querySelectorAll('[data-k]').forEach((e, k) => { e.onclick = () => { const r = L.r[k], nm = x => x.item || `${x.who}的腳印${x.back ? '（走回來的）' : x.old ? '（以前的）' : ''}`; globalThis.LREC?.({ src: '迷霧森林・找小松鼠', u: '觀察推理', q: L.q, a: nm(L.r.find(x => x.ok)), p: nm(r), ok: !!r.ok });
       if (!r.ok) { oops(); e.disabled = true; e.style.opacity = 0.4; b.querySelector('.msg').innerHTML = `${r.w}<br>💡 ${L.h}`; return; }
       st()[i] = s + 1; good(); save(); shut(); sync(); toast(s ? '🐾 判斷對了！跟著腳印走，小松鼠就躲在前面！' : '🐾 判斷對了！跟著腳印走到下一個岔路'); }; });
   }
@@ -158,7 +158,7 @@ export function forestQuests(C) {
     b.querySelectorAll('[data-c]').forEach((e, k) => { e.onclick = () => { if (seq.length >= 4) return; seq.push(k); v[k]++; tone(420 + k * 120, 300 + k * 90, 0.16, 'sine', 0.06); show(); }; });
     const wash = () => { seq = []; v.fill(0); show(); }; $('.wash').onclick = () => { wash(); pip(); $('.msg').innerHTML = '碗洗乾淨了，再調一次！'; };
     $('.ck').onclick = () => {
-      const [n] = paint(...v);
+      const [n] = paint(...v); globalThis.LREC?.({ src: '迷霧森林・調燈的顏色', u: '顏色混合', q: `用紅、黃、藍顏料調出${name}`, a: INK.flatMap(([c], k) => Array(w[k]).fill(c)).join('＋') + `（變成${name}）`, p: `${seq.map(k => INK[k][0]).join('＋')}（變成${n}）`, ok: n === name });
       if (n !== name) { oops(); const need = INK.filter((_, k) => w[k]).map(x => x[0]), extra = INK.findIndex((_, k) => v[k] && !w[k]), lack = INK.findIndex((_, k) => !v[k] && w[k]);
         $('.msg').innerHTML = `你調出的是<b>${n}</b>，還不是${name}。` + (extra >= 0 ? `這盞燈不需要${INK[extra][0]}色喔，洗掉再試試！` : lack >= 0 ? '再加另一種顏料看看！' : `${need.join('和')}的份量不一樣，哪一種要多一點呢？`); return; }
       good(); lit().push(L.i); const n3 = lit().length, two = INK.filter((_, k) => w[k]).map(x => x[0]); if (!RP.lamp && n3 >= 3) FQ.lamp.s = 'ready'; save(); lightUp(L);

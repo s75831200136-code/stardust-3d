@@ -53,10 +53,10 @@ export function openFish(ctx, O) {
   }
   function measure(f) {   // 量長度：魚嘴巴有時候不是對準 0
     const len = makeLen(f), n = Object.keys(O.log()).length, step = f[6] === 1 ? 1 : 5, from = n >= 2 && Math.random() < 0.55 ? (step === 1 ? ri(1, 4) : ri(1, 4) * 5) : 0, end = from + len;
-    let opts = step === 1 ? near6(len, from ? [from, 1, 2, 3] : [1, 2, 3, 4]) : near6(len / 5, from ? [from / 5, 1, 2] : [1, 2, 3]).map(v => v * 5); const tried = new Set(); let over = false;
+    let opts = step === 1 ? near6(len, from ? [from, 1, 2, 3] : [1, 2, 3, 4]) : near6(len / 5, from ? [from / 5, 1, 2] : [1, 2, 3]).map(v => v * 5); const tried = new Set(), T0 = performance.now(); let over = false;
     if (from && !opts.includes(end)) { const k = opts.findIndex(v => v !== len); opts[k] = end; opts.sort((a, b) => a - b); }
     box(`${head()}<div class="q">釣到<b>${f[0]}</b>了！看看尺，牠有幾公分長？${ruler(f, len, from)}</div><div class="ops">${opts.map((o, k) => `<button data-k="${k}">${o} 公分</button>`).join('')}</div><div class="msg">${from ? '小心，魚的嘴巴不是對準 0 喔！' : ''}</div>`); bind(); $('[data-log]').remove();
-    const pick = k => { const b = root().querySelector(`[data-k="${k}"]`); if (!b || over || tried.has(k)) return; tried.add(k);
+    const pick = k => { const b = root().querySelector(`[data-k="${k}"]`); if (!b || over || tried.has(k)) return; tried.add(k); globalThis.LREC?.({ src: '潮汐港・🎣 釣魚', s: 'math', u: '量長度', q: `魚的嘴巴對準尺上的 ${from}，尾巴對到 ${end}，這條${f[0]}有幾公分長？`, a: len + ' 公分', p: opts[k] + ' 公分', ok: opts[k] === len, ms: performance.now() - T0, n: tried.size });
       if (opts[k] !== len) { b.classList.add('no'); ctx.tone(300, 200, 0.3, 'sine', 0.05); $('.msg').textContent = '🤔 再看一次：' + (from ? `嘴巴在 ${from}，尾巴在 ${end}。從 ${from} 到 ${end}，一共是多長？` : `嘴巴對準 0，尾巴對到哪一個數字？${step === 5 ? '兩個大數字的中間，是 5 公分的地方。' : ''}`); return; }
       over = true; b.classList.add('ok'); ctx.tone(523, 784, 0.3, 'triangle', 0.06); const first = tried.size === 1, isNew = !O.log()[f[0]], price = Math.round(f[7] * (0.7 + 0.6 * (len - f[4]) / Math.max(1, f[5] - f[4])) * (first ? 1.5 : 1)), r = O.onCatch(f[0], len, price);
       $('.msg').innerHTML = `${first ? '⭐ 一次就量對！' : '⭕ 量對了！'}${isNew ? '　📒 新的魚！' : ''}<br>${r}<br><span style="color:#bff0ff">💡 ${f[9]}</span>`; $('.msg').insertAdjacentHTML('afterend', '<button class="next">再釣一次 ▶</button>'); $('.next').onclick = () => home(); $('.next').scrollIntoView({ block: 'nearest' }); setKey(key => { if (key === 'Enter') home(); }); };

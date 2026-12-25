@@ -113,7 +113,7 @@ L.el.addEventListener('click', e => {
   }
   if (quiz && b.dataset.k != null) {
     const q = quiz.qs[quiz.i], k = +b.dataset.k, ok = quiz.opts[k] === q.answer;
-    QE.record(q, ok, performance.now() - quiz.t0, '秘笈書庫');
+    QE.record(q, ok, performance.now() - quiz.t0, '秘笈書庫', quiz.opts[k]);
     let got = 0; if (ok) { quiz.right++; got = libEarn(PER); if (got) { G.addGold(got); quiz.earned += got; } }
     return renderQ({ k, ok, got });
   }

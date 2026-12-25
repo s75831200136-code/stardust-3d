@@ -38,11 +38,11 @@ export function close() { if (!el || el.style.display !== 'flex') return; el.sty
 function run(title, list, done, extra = '') {
   let i = 0, first = 0;
   const step = () => {
-    const L = list[i](), tried = new Set(); let over = false;
+    const L = list[i](), tried = new Set(), t0 = performance.now(); let over = false;
     box(`<div class="hd"><h2>${title}</h2><span class="pg">${i + 1} / ${list.length}${L.name ? '・' + L.name : ''}</span>${extra ? '<button class="sm" data-note>📖 筆記</button>' : ''}<button class="sm" data-x>離開</button></div>
       <div class="q">${L.q}</div><div class="ops">${L.opts.map((o, k) => `<button data-k="${k}">${o}</button>`).join('')}</div><div class="msg"></div>`);
     const msg = el.querySelector('.msg'), bs = [...el.querySelectorAll('[data-k]')];
-    const pick = k => { const b = bs[k]; if (!b || over || tried.has(k)) return; tried.add(k);
+    const pick = k => { const b = bs[k]; if (!b || over || tried.has(k)) return; tried.add(k); globalThis.LREC?.({ src: `石語城・${title}`, s: L.s, u: L.name || title, q: L.q, a: L.ans, p: L.opts[k], ok: L.opts[k] === L.ans, ms: performance.now() - t0, n: tried.size });
       if (L.opts[k] !== L.ans) { b.classList.add('no'); C.tone(300, 200, 0.3, 'sine', 0.05); msg.textContent = '🤔 再想一想：' + L.hint; return; }
       over = true; b.classList.add('ok'); if (tried.size === 1) first++; C.tone(523, 784, 0.3, 'triangle', 0.06); msg.textContent = tried.size === 1 ? '⭐ 一次就答對了！' : '⭕ 答對了！';
       msg.insertAdjacentHTML('afterend', `<button class="next">${i + 1 < list.length ? '下一題 ▶' : '看結果 ▶'}</button>`); el.querySelector('.next').onclick = next; el.querySelector('.next').scrollIntoView({ block: 'nearest' }); };
@@ -59,7 +59,7 @@ function run(title, list, done, extra = '') {
 export function openDecode(ctx, bits, done) {
   open(ctx); const known = TABLETS.flatMap((t, i) => bits & (1 << i) ? t : []);
   const note = `<div class="note">${known.length ? known.map(k => `<div>${svg(k, '', 40)}<span>${GLYPH[k].w}</span></div>`).join('') : '<div style="grid-column:1/-1">筆記還是空的。先去看看旁邊的石碑吧！</div>'}</div>`;
-  run('📜 古代文字解讀', LEVEL_NAME.map((name, i) => () => ({ ...makeLevel(i), name })), done, note);
+  run('📜 古代文字解讀', LEVEL_NAME.map((name, i) => () => ({ ...makeLevel(i), name, s: i === 3 || i === 4 ? 'math' : 'other' })), done, note);
 }
 // ── 魔物觀察報告：只考遇過的魔物（太少就用晨星草原的）──
 const MAPS = ['晨星草原', '迷霧森林', '風鳴山谷', '星落遺跡', '星落鎮', '石語城'];
@@ -68,7 +68,7 @@ export function makeReport() {
   const ok = m => !m.boss && !m.icon, seen = seenMons().filter(ok), base = DEX.filter(m => ok(m) && /晨星草原/.test(m.where));
   const pool = seen.length >= 4 ? seen : [...seen, ...base.filter(m => !seen.includes(m))];
   const names = a => [...mix(pool), ...mix(base)].filter(m => m !== a).map(m => m.n).filter((n, i, L) => L.indexOf(n) === i).slice(0, 5);
-  const pic = (m, dark) => `<img class="pic" src="${IMG(m.n)}" alt="" style="${dark ? 'filter:brightness(0) drop-shadow(0 0 3px #7ce8ff)' : ''}">`;
+  const pic = (m, dark) => `<img class="pic" data-t="${m.n}的${dark ? '影子' : '圖'}" src="${IMG(m.n)}" alt="" style="${dark ? 'filter:brightness(0) drop-shadow(0 0 3px #7ce8ff)' : ''}">`;
   const shape = m => ({ name: '看影子', q: `這是誰的影子？${pic(m, true)}`, ans: m.n, opts: mix([m.n, ...names(m)]), hint: '看看牠的耳朵、尾巴，還有身體的形狀。' });
   const lore = m => ({ name: '讀筆記', q: `拓拓的筆記寫的是哪一隻魔物？<div class="lore">「${m.lore.split(m.n).join('牠')}」</div>`, ans: m.n, opts: mix([m.n, ...names(m)]), hint: '把筆記再讀一次，找找重要的詞。' });
   const mapsOf = m => MAPS.filter(p => m.where.includes(p));
@@ -84,6 +84,6 @@ export function openLock(ctx, code, heard, done) {
     ${rows.map((r, i) => `<div class="dig"><b>${heard & (1 << i) ? '🦉' : '❔'} 第 ${i + 1} 隻</b>${r.map(n => `<button data-d="${i},${n}" class="${pick[i] === n ? 'on' : ''}">${n}</button>`).join('')}</div>`).join('')}
     <div class="msg">${m || (heard === 15 ? '四隻貓頭鷹說的數字，你都聽過了！' : '❔ 的貓頭鷹還沒說話。城裡找找看，去跟牠們說說話吧！')}</div><button class="next">打開</button>`);
     el.querySelector('[data-x]').onclick = close; el.querySelectorAll('[data-d]').forEach(b => b.onclick = () => { const [i, n] = b.dataset.d.split(',').map(Number); pick[i] = n; C.tone(400 + n * 40, 500, 0.12, 'square', 0.03); draw(); });
-    el.querySelector('.next').onclick = () => { if (pick.every((v, i) => v === code[i])) { close(); done(); } else { C.tone(300, 180, 0.3, 'sine', 0.05); draw(pick.includes(0) ? '每一排都要選一個數字喔。' : '🤔 沒有打開。再去聽聽貓頭鷹說的話吧！'); } }; };
+    el.querySelector('.next').onclick = () => { if (!pick.includes(0)) globalThis.LREC?.({ src: '石語城・🔒 貓頭鷹的密碼', u: '記得線索', q: '四隻貓頭鷹說的四個數字是什麼？', a: code.join('、'), p: pick.join('、'), ok: pick.every((v, i) => v === code[i]) }); if (pick.every((v, i) => v === code[i])) { close(); done(); } else { C.tone(300, 180, 0.3, 'sine', 0.05); draw(pick.includes(0) ? '每一排都要選一個數字喔。' : '🤔 沒有打開。再去聽聽貓頭鷹說的話吧！'); } }; };
   draw();
 }

@@ -1761,7 +1761,7 @@ MQ = window.__MQ = meadowQuests({ THREE, scene, loader, Q, P, H, EXTRA, FX2, toa
   let cur = null; const showOpts = () => BAGS.forEach((B, i) => relabel(B.lb, cur ? `🌾 ${cur.opts[i]}` : '🌾', '#ffe27a', 0.7));
   const ask = () => { cur = makeQ(Q.millR | 0); showOpts(); return [`第 ${(Q.millR | 0) + 1} 題：${cur.q}`, '答案寫在麥袋上，走到正確的那一袋旁邊按「選這袋」！']; };
   BAGS.forEach(B => EXTRA.push({ x: B.x, z: B.z, r: 1.7, txt: '🌾 選這袋', ok: () => Q.mill === 'on' && !!cur, act: () => {
-    if (cur.opts[B.i] === cur.ans) { Q.millR = (Q.millR | 0) + 1; tone(523, 784, 0.3, 'triangle', 0.06); B.g.position.y += 0.4; setTimeout(() => B.g.position.y -= 0.4, 300);
+    globalThis.LREC?.({ src: '晨星草原・麥袋算一算', s: 'math', u: '乘除應用', q: cur.q, a: cur.ans, p: cur.opts[B.i], ok: cur.opts[B.i] === cur.ans }); if (cur.opts[B.i] === cur.ans) { Q.millR = (Q.millR | 0) + 1; tone(523, 784, 0.3, 'triangle', 0.06); B.g.position.y += 0.4; setTimeout(() => B.g.position.y -= 0.4, 300);
       if (Q.millR >= 3) { cur = null; showOpts(); toast('🌾 3 題全對！回去找磨坊主吧！'); }
       else { const lines = ask(); toast(`⭕ 答對了！${lines[0]}`); } }
     else { tone(300, 200, 0.3, 'sine', 0.05); const q = cur.q; cur = { ...cur }; toast(`🤔 不對喔，再算一次：${q}`); }

@@ -435,7 +435,7 @@ async function passage(id) { PASSAGES ||= (await import('../資料/題庫/閱讀
 // 出題：① 難度跟著魔物等級（Lv1~2→2、Lv3~4→3…首領 4）② 魔物主題科目占一半 ③ 題庫不夠用產生器補 ④ 每場埋 ⭐ 挑戰題（難度 +1）
 async function drawQuestions() { const L = (window.__MIRLIST?.() || []).slice().sort(() => Math.random() - 0.5); return L.length ? L : QE.draw(8); }   // 題目全部來自這一週的錯題碎片
 // 同一題 12 小時內答過，再答對就不算「會了」（剛看過答案）；答錯一定記
-function recM(q, ok, ms) { const last = QE.data().q[q.id]?.last || 0; if (ok && Date.now() - last < 432e5) return; const { w, ...x } = q; QE.record(x, ok, ms, '鏡之湖・鏡像勇者'); }
+function recM(q, ok, ms, p) { const last = QE.data().q[q.id]?.last || 0, W = '鏡之湖・鏡像勇者'; if (ok && Date.now() - last < 432e5) return QE.detail(q, ok, ms, W, p); const { w, ...x } = q; QE.record(x, ok, ms, W, p); }
 const SAY_OK = ['好厲害！', '就是這樣！', '你真的學會了！', '哇，比昨天的我還快！'], SAY_NO = ['沒關係，我也想過這題。', '慢慢來，再想一次。', '答錯也是在練習喔！'];
 let sayT = 0; function say(s) { const r = STAGE.screen('mon'), e = document.createElement('div'); e.className = 'bt-say'; e.textContent = s; e.style.left = Math.min(innerWidth - 150, r.x) + 'px'; e.style.top = Math.max(90, r.y - 40) + 'px'; document.querySelectorAll('.bt-say').forEach(x => x.remove()); document.body.appendChild(e); clearTimeout(sayT); sayT = setTimeout(() => e.remove(), 1900); }
 
@@ -666,7 +666,7 @@ async function run({ type, lv, lv0, boss = false, first = false, why = '', rewar
           PANEL.querySelector('[data-go]').onclick = () => {
             const ans = picked.map(i => q.words[i]).join(' ').replace(/\s+/g, ' ').trim();
             const ok = ans === String(q.answer).replace(/\s+/g, ' ').trim();
-            recM(q, ok, performance.now() - t0); PANEL.insertAdjacentHTML('beforeend', ok ? '<div class="bt-judge ok">⭕ 答對了！</div>' : '<div class="bt-judge no">❌ 再想想</div>'); PANEL.querySelectorAll('button').forEach(b => b.disabled = true); res({ ok, dec: B.decOn, shown: q.answer, ms: performance.now() - t0 });
+            recM(q, ok, performance.now() - t0, ans); PANEL.insertAdjacentHTML('beforeend', ok ? '<div class="bt-judge ok">⭕ 答對了！</div>' : '<div class="bt-judge no">❌ 再想想</div>'); PANEL.querySelectorAll('button').forEach(b => b.disabled = true); res({ ok, dec: B.decOn, shown: q.answer, ms: performance.now() - t0 });
           };
         };
         render(); return;
@@ -687,7 +687,7 @@ async function run({ type, lv, lv0, boss = false, first = false, why = '', rewar
         PANEL.querySelectorAll('[data-o]').forEach((b, i) => { b.disabled = true; if (opts[i] === q.answer) b.classList.add('ok'); else if (i === sel) b.classList.add('no'); });
         PANEL.querySelectorAll('.bt-row button').forEach(b => b.disabled = true);
         PANEL.insertAdjacentHTML('beforeend', ok ? '<div class="bt-judge ok">⭕ 答對了！</div>' : '<div class="bt-judge no">❌ 再想想</div>');
-        recM(q, ok, performance.now() - t0); res({ ok, shown: q.answer, ms: performance.now() - t0, dec: B.decOn });
+        recM(q, ok, performance.now() - t0, opts[sel]); res({ ok, shown: q.answer, ms: performance.now() - t0, dec: B.decOn });
       };
     });
   }
