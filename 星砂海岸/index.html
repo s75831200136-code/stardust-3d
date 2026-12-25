@@ -578,7 +578,7 @@ const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
 const fileCache = {};
 const FIELD_LOW = ['大樹', '灌木', '花叢', '岩石'];   // 野外用低面數版（模型/晨星草原/野外）
 function loadGLB(f, fine = false) { const low = !fine && FIELD_LOW.includes(f), k = f + (low ? '_low' : '');
-  return fileCache[k] ||= new Promise((ok, no) => loader.load(low ? `../模型/晨星草原/野外/${encodeURIComponent(f)}.glb` : `../模型/星落鎮/${LITE ? '輕量' : '遊戲用'}/${encodeURIComponent(f)}.glb`, ok, undefined, no)); }
+  return fileCache[k] ||= new Promise((ok, no) => loader.load(low ? `../模型/精緻/${encodeURI({ 大樹: '共用/闊葉樹', 岩石: '星砂海岸/海灘圓石' }[f] || '共用/' + f)}.glb` : `../模型/星落鎮/${LITE ? '輕量' : '遊戲用'}/${encodeURIComponent(f)}.glb`, ok, undefined, no)); }
 const YAW = { S: 0, E: Math.PI / 2, N: Math.PI, W: -Math.PI / 2 }, PROP_FRONT = 'E';
 function instancesFor(kind, gl) {
   const root = gl.scene; root.updateMatrixWorld(true);
@@ -662,7 +662,7 @@ setTimeout(async () => {
   many(L['椰子樹'], 0, 8.4, 0, 0, RL.palm); many(L['珊瑚叢'], 0, 2.6, 0, 0, RL.coral, false); many(L['星星海燈'], 0, 4, 0, 0, RL.lamp);
   many(L['貝殼小屋'], 0, 7.6, 0, -Q90, RL.house); many(L['小船'], 0, 1.9, 0, longX(L['小船']), RL.boat); many(L['陽傘'], 0, 3.8, 0, 0, RL.shade); many(L['浪紋石碑'], 0, 2.9, 0, -Q90, RL.stele);
   LTM.load('../模型/風鳴山谷/木牌.glb').then(src => src && SIGNS.forEach(sg => { const f = LTM.fit(src, 0, 2.4, 0, -Q90); LTM.fade(f, nearFade); sg.g.add(f); }));
-  import('../資料/野外山壁.js').then(m => m.default({ scene, H, W, nearFade, SKYC, excl: [], minFoot: -1.5, seed: 11, tint: new THREE.Color(1.7, 1.5, 1.2), far: { R: 270, h: 95, y: -4, fog: false, mix: 0.55, at: [[2.0, 0], [0.9, 1]] } })).catch(e => console.warn('野外山壁', e));
+  setTimeout(() => import('../資料/精緻擺設.js').then(m => m.default('星砂海岸', { scene, H, P: window.__P, nearFade, solidCirc, freeSpot, PATHS })).catch(e => console.warn('精緻擺設', e)), 1500); import('../資料/野外山壁.js').then(m => m.default({ scene, H, W, nearFade, SKYC, excl: [], minFoot: -1.5, seed: 11, tint: new THREE.Color(1.7, 1.5, 1.2), far: { R: 270, h: 95, y: -4, fog: false, mix: 0.55, at: [[2.0, 0], [0.9, 1]] } })).catch(e => console.warn('野外山壁', e));
   { // 潮汐鐘的鐘面：石雕鐘面前面貼一片畫好刻度和數字的鐘面，長針、短針會動（CLK.set(時, 分)）
     const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d'), R0 = 250;
     g.fillStyle = '#fff6dc'; g.beginPath(); g.arc(256, 256, R0, 0, 7); g.fill(); g.lineWidth = 12; g.strokeStyle = '#2a7a80'; g.beginPath(); g.arc(256, 256, R0 - 7, 0, 7); g.stroke();
@@ -690,7 +690,7 @@ for (let t = 0; t < 5000 && PROPS.岩石.length < 60; t++) { const x = (rnd() * 
 for (let t = 0; t < 3000 && PROPS.花叢.length < 80; t++) { const g = PROPS.花叢.length < 40, a = rnd() * 6.28, r = 6 + Math.sqrt(rnd()) * 18;
   const x = g ? VILLAGE.x + Math.cos(a) * r : (rnd() * 2 - 1) * (W - 13), z = g ? VILLAGE.z + Math.sin(a) * r : 14 + rnd() * (W - 27);
   if (!freeSpot(x, z, 0.4)) continue; PROPS.花叢.push({ x, z, y: H(x, z), s: 0.6 + rnd() * 0.5, rot: rnd() * 6.28 }); }
-for (const k of ['灌木', '岩石', '花叢']) loadGLB(k).then(gl => { if (k === '岩石') gl.scene.traverse(o => o.isMesh && o.material.color.set(2.6, 2.2, 1.7)); return placeInstanced(k, gl, PROPS[k]); }).catch(() => {});
+for (const k of ['灌木', '岩石', '花叢']) loadGLB(k).then(gl => { return placeInstanced(k, gl, PROPS[k]); }).catch(() => {});
 loadGLB('寶箱').then(gl => CHESTS.forEach(C => { const { norm } = instancesFor('寶箱', gl), m = gl.scene.clone(true);
   m.applyMatrix4(norm); m.rotation.y = -YAW[PROP_FRONT]; m.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; if (C.kind === 'hidden') { o.material = o.material.clone(); o.material.color.setHex(0xd8c0ff); } } });
   C.g.children.forEach(o => o.visible = false); C.g.add(m); C.model = m; })).catch(() => {});
