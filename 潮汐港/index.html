@@ -778,6 +778,7 @@ const wearHero = f => loadChar(f, f === LOOK.f ? LOOK.tint : '').then(gl => {
 });
 import('../資料/防具資料.js').then(m => { if (LOOK.id && LOOK.id !== 'sword' && LOOK.f) return LOOK.f; const a = m.curHeroId() === 'sword' && m.wornArmor(); return a ? a.f : (LOOK.id === 'sword' && LOOK.f) || HERO_OUTFITS[outfitIdx]; }, () => LOOK.f || HERO_OUTFITS[outfitIdx])   // 穿著防具 → 換成那一套外觀
   .then(wearHero).catch(() => wearHero('勇者_動作')).catch(e => console.warn('勇者模型載入失敗，維持方塊人', e));
+window.__WEAR = () => { let L = {}; try { L = JSON.parse(localStorage.getItem('stardust3d-look')) || {}; } catch {} for (const k in LOOK) delete LOOK[k]; Object.assign(LOOK, L); const old = [...hero.children]; return wearHero(LOOK.f || '勇者_動作').then(() => old.forEach(o => { let sk = false; o.traverse(q => { if (q.isSkinnedMesh) sk = true; }); if (sk) hero.remove(o); })).catch(e => console.warn('換裝', e)); };   // v381：在背包換防具，馬上換外觀
 
 
 // ════════ 輸入：鍵盤／滑鼠／觸控 ════════

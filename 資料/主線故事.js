@@ -177,6 +177,7 @@ export function play(cid, s, done) {
 
 // ── 地圖掛載：pause(v) 暫停地圖、free() 現在能不能播（沒有戰鬥、對話、其他視窗） ──
 export function mount({ place, pause, free }) {
+  window.__PAUSE = pause;   // v381：背包打開時也用同一個暫停
   const c = CH.find(x => x.id === place); if (!c || !READY.has(place)) return;
   const flags = d => ({ b: !!d.boss, f: !!d.frag, d: !!DONE_Q[place]?.(d.q) }), seen = id => rd(K).seen?.[place + id];
   let last = raw(c.key), had = flags(rd(c.key)), queue = [], calm = 0;

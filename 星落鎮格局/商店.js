@@ -155,4 +155,4 @@ let tie = null;
 })();
 renderBag();
 if (equipped) setTimeout(() => equip(equipped), 3000);   // 等勇者模型載完再掛上
-window.__SHOP = { nameOf, owned, GOODS, equip, openShop, get equipped() { return equipped; }, get held() { return held; } };
+window.__SHOP = { use: id => { if (id && !owned.has(id)) return; equip(id); persist(); renderBag(); }, nameOf, owned, GOODS, equip, openShop, get equipped() { return equipped; }, get held() { return held; } };

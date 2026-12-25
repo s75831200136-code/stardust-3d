@@ -22,7 +22,7 @@ const DEST = [
   { id: 'harbor', icon: '⚓', name: '潮汐港', dir: '潮汐港', sub: '大船和燈塔的城鎮・星砂海岸東邊', ok: () => true },   // v320
 ];
 // 這些畫面打開時不能傳送（戰鬥、對話、過場、手冊、冒險地圖、商店、合成、試煉塔、進化、殿堂、片頭……）
-const BUSY = ['battle', 'dlg', 'book', 'wmap', 'craft', 'craftFx', 'shop', 'sdIns', 'opening', 'fadeK', 'tw', 'evoT', 'evoFx', 'evoCine', 'intro', 'hall', 'scopeOv', 'outfitFlash', 'sgPanel', 'syShop', 'syGame', 'hbSail', 'stBox'];
+const BUSY = ['battle', 'dlg', 'book', 'wmap', 'craft', 'craftFx', 'shop', 'sdIns', 'opening', 'fadeK', 'tw', 'evoT', 'evoFx', 'evoCine', 'intro', 'hall', 'scopeOv', 'outfitFlash', 'sgPanel', 'syShop', 'syGame', 'hbSail', 'stBox', 'bagPanel'];
 const shown = el => { if (!el) return false; const s = getComputedStyle(el); return s.display !== 'none' && s.visibility !== 'hidden' && +s.opacity > 0.05 && el.offsetWidth > 0; };
 export const busy = () => BUSY.some(id => shown(document.getElementById(id))) || !!document.querySelector('#fade.on');
 
@@ -53,6 +53,7 @@ const CSS = `
 
 export function mount(here) {
   import('./效能顯示.js').then(m => m.start()).catch(() => {});   // v287：網址加 ?fps=1，或 v297 星門面板開關打開 → 顯示每秒畫面數與繪製次數
+  import('./背包畫面.js').then(m => m.mount(here)).catch(e => console.warn('背包', e));   // v381：🎒 背包按鈕，每張地圖都有
   if (document.getElementById('sgBtn')) return;
   const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
   const btn = document.createElement('button'); btn.id = 'sgBtn'; btn.innerHTML = '<i>🌀</i> 星門傳送'; btn.title = '星門傳送：一鍵回星落鎮或到別張地圖';

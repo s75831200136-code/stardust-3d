@@ -313,7 +313,7 @@ const FINDS_RUINS = [   // 星落遺跡（2026-12-24）：key 加 r_ 前綴
   ['r_prism', '🌈', '星晶裡的彩虹', '星晶碎片坡的北邊，有一塊特別透明的星晶。', '白光是很多顏色混成的，穿過透明的東西就分開了。']
 ];
 // 野外寶物（帶在身上就有效；效果寫在 背包.js applyBooks／relicAtk／relicHp，改這裡也要對）
-const RELICS = [
+export const RELICS = [
   ['霧行斗篷', '🌫️', '戰鬥閃避 +5%', '迷霧森林・霧散了才看得到的寶箱'],
   ['裂晶護符', '💎', '攻擊 +5%', '迷霧森林・照 2→4→6→8→10 敲亮數字水晶'],
   ['晨露短劍', '⚔', '攻擊 +5%', '晨星草原・湖中小島'],
@@ -387,7 +387,7 @@ const EXTRA_SRC = {   // 不是打怪掉的來源（寫死在各地圖的程式�
   遺跡星紋片: ['📦 晨星草原・幫考古學家找回符文石後，石環的寶箱（1 次）', '📦 星落遺跡・落星島背面的隱藏寶箱（1 次）', '📦 星落遺跡・幫石硯拼回石板後的寶箱（1 次）'], 遺跡星核: ['📦 星落遺跡・打開 3 個水閘後的寶箱（1 次）', '📦 星落遺跡・解開星門謎題後的寶箱（1 次）'], 嵐心晶片: ['📦 晨星草原・幫護林人點亮古樹樹根後的寶箱（1 次）', '📦 風鳴山谷・幫鈴婆婆找回風鈴後的寶箱（1 次）', '📦 風鳴山谷・幫遠帆做完地圖記號後的寶箱（1 次）', '📦 雷光高原・點亮 5 根避雷針後的寶箱（1 次）', '📦 雷光高原・礦坑東北邊的隱藏寶箱（1 次）', '📦 星砂海岸・沉船灣東邊的隱藏寶箱（1 次）', '📦 星砂海岸・解開潮汐鐘後的寶箱（1 次）'],
   星塵幻粉: ['📦 晨星草原・解開花海謎語木牌的寶箱（1 次）'], 霧海珍珠: ['📦 晨星草原・晨曦瀑布水潭旁的寶箱（1 次）'], 草藥: ['🔨 第一次到鍛造坊，岩爺送的'], 晨露珠: ['🔨 第一次到鍛造坊，岩爺送的'],
 };
-function matSources(n) {
+export function matSources(n) {
   const src = [];
   for (const [mon, list] of Object.entries(DROP_TABLE)) for (const [m, t] of list) if (m === n) {
     const d = DEX.find(x => x.n === mon); src.push(`🐾 ${mon}（${RATE_TXT(TIER_RATE[t])}）${d ? '・' + d.where : ''}`); }
@@ -534,7 +534,7 @@ export function mountTracker(live) {
     add(fq.mush?.s, `🍄 採 3 的倍數星光菇 ${(fq.mush?.got || []).length}/3`, '🍄 回去找採菇少女小苔');
     if (!rows.length) { box.style.display = 'none'; return; }
     box.innerHTML = '<b>📜 任務</b><br>' + rows.slice(0, 4).join('<br>');
-    if (btn) { const r = btn.getBoundingClientRect(); if (r.height) { box.style.top = (r.bottom + 6) + 'px'; box.style.left = r.left + 'px'; } }
+    if (btn) { const r = btn.getBoundingClientRect(), bp = document.getElementById('bpBtn')?.getBoundingClientRect(); if (r.height) { box.style.top = (Math.max(r.bottom, bp?.height ? bp.bottom : 0) + 6) + 'px'; box.style.left = r.left + 'px'; } }
     box.style.display = 'block';
   };
   setInterval(draw, 700); draw();
