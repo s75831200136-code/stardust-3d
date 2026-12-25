@@ -14,7 +14,7 @@ import { install as installFinal } from '../資料/首領最終形態.js';   // 
 import { wornBody, wornGear, effText } from '../資料/合成裝備.js'; import { hasShield, REFLECT } from '../資料/鏡之獎勵.js';
 import { battleMods, curHero } from '../資料/勇者能力.js';
 import { itemIcon } from '../資料/道具圖示.js';   // 道具圖示（藥水選單用）
-import { battlePots } from '../資料/戰鬥道具.js'; import { nemMul, NEM_MUL } from '../資料/首領挑戰.js'; import { diffOf, diffWin, winNote } from '../資料/三段難度.js'; import { hpFrac, setHpFrac, applyBooks, relicAtk, relicHp } from '../資料/背包.js';   // 藥水、跨地圖血量   // 勇者 10 項能力
+import { battlePots } from '../資料/戰鬥道具.js'; import { nemMul, NEM_MUL } from '../資料/首領挑戰.js'; import { diffOf, diffWin, winNote } from '../資料/三段難度.js'; import { mech } from '../資料/首領機制.js'; import { hpFrac, setHpFrac, applyBooks, relicAtk, relicHp } from '../資料/背包.js';   // 藥水、跨地圖血量   // 勇者 10 項能力
 window.QE = QE;
 
 const VID = '../模型/晨星草原/戰鬥/';
@@ -471,6 +471,7 @@ async function run({ type, lv, lv0, boss = false, first = false, why = '', rewar
   // 🧪 戰鬥中喝藥水：每題最多喝一瓶，不用回答、魔物也不會趁機攻擊
   const { potBtns, onPot } = battlePots({ boss, noItems: !!DF?.noItems, healMax: BAL.healMax, B, HERO, maxHp, PANEL, pop, SFX, drawBars: () => drawBars(), aura: (...a) => STAGE.aura?.(...a) });   // v383：自己做的藥水也能用
   PANEL.addEventListener('click', onPot);
+  const MX = mech({ name: type, DF, B, qs, QE, N, PANEL, STAGE, wait, pop: (...a) => pop(...a), drawBars: () => drawBars() });   // v401：英雄、傳說的動腦機制（普通＝null）
   const PHASE_NAME = ['', '第一階段', '第二階段・怒吼', '最終階段・星焰覺醒'];
   if (boss && FN) PHASE_NAME[3] = '最終形態';
   window.__BB = B;   // 除錯用
@@ -501,7 +502,7 @@ async function run({ type, lv, lv0, boss = false, first = false, why = '', rewar
   // ── 神速倒數條：在這段時間內答對 ×1.2（時間和 bonus() 的 lim 一樣）；面板重畫也接著倒數，不會重來 ──
   function spdBar(q) {
     if (B.qI !== B.i) { B.qI = B.i; B.qT0 = performance.now(); }
-    const lim = Math.min(15000, 5000 + 90 * String(q.q || '').length), gone = performance.now() - B.qT0;
+    const lim = MX?.open(q) ? 40000 : Math.min(15000, 5000 + 90 * String(q.q || '').length), gone = performance.now() - B.qT0;
     return `<span class="bt-spd${gone >= lim ? ' over' : ''}"><b>⚡ 神速</b><i><u style="animation-duration:${lim}ms;animation-delay:${-gone}ms" onanimationend="this.closest('.bt-spd').classList.add('over')"></u></i></span>`;
   }
   // ── 連擊計數器（BTL 上，不跟著血條重畫） ──
@@ -537,7 +538,7 @@ async function run({ type, lv, lv0, boss = false, first = false, why = '', rewar
     let m = 1; const tags = [];
     if (q.challenge) { m *= 2; B.energy = Math.min(100, B.energy + 25); B.chal = (B.chal || 0) + 1; tags.push(['⭐ 挑戰成功', '×2', 'c']); }
     if (weakS().includes(grpS(q.subj))) { m *= 1.4; tags.push(['🎯 弱點', '×1.4', 'w']); }
-    const lim = Math.min(15000, 5000 + 90 * String(q.q || '').length);   // 題目越長給越多時間
+    const lim = MX?.open(q) ? 40000 : Math.min(15000, 5000 + 90 * String(q.q || '').length);   // 題目越長給越多時間
     if (r.ms && r.ms < lim) { m *= 1.2; B.energy = Math.min(100, B.energy + 5); B.fast = (B.fast || 0) + 1; tags.push(['⚡ 神速', '×1.2', 's']); }
     if (B.charge) { B.charge = false; m *= 1.3; tags.push(['💥 打斷蓄力', '×1.3', 'b']); STAGE.aura?.('mon', 0xffd04a); }
     if (tags.length) bonusRibbon(tags, m);
@@ -630,8 +631,8 @@ async function run({ type, lv, lv0, boss = false, first = false, why = '', rewar
     B.decOn = false; PANEL.classList.remove('dec');
     return new Promise(async res => {
       const meta = `<div class="bt-meta"><span class="bt-mi"><span class="bt-prog" title="第 ${B.i + 1} / ${qs.length} 題">${qs.map((_, k) => `<i class="${k < B.i ? ((B.hist || [])[k] ? 'ok' : 'no') : k === B.i ? 'cur' : ''}"></i>`).join('')}</span><span class="bt-subj s-${q.subj}">${SUBJ[q.subj] || q.subj}</span><span class="bt-unit">${esc((q.tag || "").split("・")[1] || q.unit)}・第 ${B.i + 1}/${qs.length} 題</span></span>${spdBar(q)}</div>`;
-      const tags = qTags(q);
-      const pass = q.passage ? `<details class="bt-pass"><summary>📖 閱讀文章（點開）</summary>${esc(await passage(q.passage))}</details>` : '';
+      const tags = (MX?.tag(q) || '') + qTags(q);
+      const pass = q.passage ? `<details class="bt-pass${MX?.open(q) ? ' mx-open" open' : '"'}><summary>📖 閱讀文章（點開）</summary>${esc(await passage(q.passage))}</details>` : '';
       const t0 = performance.now(); window.__BQ = q;   // 除錯／錄影用
       if (q.words) {   // 排句題：依序點單字
         const picked = [];
@@ -652,7 +653,7 @@ async function run({ type, lv, lv0, boss = false, first = false, why = '', rewar
       }
       const opts = B.optQ === B.i ? B.curOpts : [...q.options].sort(() => Math.random() - 0.5); if (B.optQ !== B.i) B.cut = []; B.optQ = B.i;   // 選完必殺回來：題目、選項順序、刪掉的選項都不變
       let sel = -1; B.curOpts = opts; B.curAns = q.answer; B.ultRes = () => res({ ult: true });
-      PANEL.innerHTML = meta + tags + pass + ultNote(B) + `<div class="bt-q">${esc(q.q)}${picHTML(q)}</div>
+      PANEL.innerHTML = meta + tags + pass + ultNote(B) + `<div class="bt-q">${esc(MX?.text(q) || q.q)}${picHTML(q)}</div>
         <div class="bt-opts${B.st.h.fog ? ' fog' : ''}">${opts.map((o, i) => `<button data-o="${i}"${B.cut.includes(i) ? ' disabled style="opacity:.25;text-decoration:line-through"' : ''}><i class="on">${i + 1}</i>${esc(o)}</button>`).join('')}</div>
         <div class="bt-row">${potBtns()}${ultReady(B) ? '<button class="bt-ult" data-ult>✨ 必殺技</button>' : ''}${decBtn()}<button class="bt-run" data-run>🏃 逃跑</button><button class="bt-go" data-go disabled style="display:none">✔ 確定</button></div>`;
       decWire();
@@ -725,7 +726,7 @@ async function run({ type, lv, lv0, boss = false, first = false, why = '', rewar
     if (H.hp <= 0) { result = 'lose'; break; }
     if (B.i >= qs.length && boss && B.evo && !HI) await moreQs();
     if (B.i >= qs.length) { result = 'flee'; break; }
-    const q = qs[B.i]; B.curQ = q;
+    if (MX) await MX.before(); const q = qs[B.i]; B.curQ = q;
     if (!B.charge && B.i % 4 === 3) { B.charge = true; pop('mon', '💢 蓄力中！', '#ff7a3a'); STAGE.aura?.('mon', 0xff5a2a); drawBars(); await wait(450); }   // 魔物蓄力：答對打斷、答錯重擊
     const miss = QE.missed(q);   // 作答前先記下：同一題連續錯過幾次
     const r = await ask(q);
@@ -738,7 +739,7 @@ async function run({ type, lv, lv0, boss = false, first = false, why = '', rewar
       const comeback = B.wrongStreak > 0; B.right++; (B.hist ||= []).push(true); if (B.st.h.para) pop('hero', '⚡ 麻痺：連擊停住', '#ffe24a'); else B.combo++; B.wrongStreak = 0; B.energy = Math.min(100, B.energy + MD.energy); SFX.ok();   // 智慧能力
       if (miss) { const h0 = H.hp; H.hp = Math.min(maxHp(), H.hp + maxHp() * 0.1); const up = Math.round(H.hp - h0); pop('hero', '✨ 克服錯題！' + (up > 0 ? ` ❤️ +${up}` : ''), '#7cff9a'); STAGE.aura?.('hero', 0x7cff9a); drawBars(); await wait(500); }
       let mult = 1 + Math.min(MD.comboCap, (B.combo - 1) * 0.08);   // 連擊能力：加成上限
-      mult *= bonus(q, r);   // 挑戰題、弱點、神速、打斷蓄力
+      mult *= bonus(q, r) * (MX ? MX.ok(q) : 1);   // 挑戰題、弱點、神速、打斷蓄力
       if (first && B.i === 1) { mult *= 1.5; pop('hero', '先攻！', '#ffe27a'); }
       if (r.dec) { B.decUsed = true; decSpend(); pop('hero', '⚡ 決勝一擊！', '#ffd75a'); STAGE.aura?.('hero', 0xffd75a); await wait(350); await STAGE.slash(() => { const d = Math.max(1, Math.ceil(B.hp)); B.hp = 0; SFX.hit(); pop('mon', '⚡ -' + d, '#ffd75a'); drawBars(); }, 3); continue; }
       await wait(350); if (spell) await castUlt(spell, mult); else await heroHit(mult); gainBuffs(comeback); await checkPhase();
@@ -750,6 +751,7 @@ async function run({ type, lv, lv0, boss = false, first = false, why = '', rewar
       if (r.dec) { B.decUsed = true; decSpend(); await showExp(q); pop('hero', '⚡ 決勝失敗…', '#ff7a6a'); H.hp = DEC_LOSE === 'ko' ? 0 : Math.min(H.hp, 1); drawBars(); await wait(500); }
       else await showExp(q);   // 答錯一定看解說（就算倒下了也要看）
     }
+    if (MX) await MX.after(q, r.ok);
     await tickBurn(); await tickSt();
   }
 

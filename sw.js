@@ -3,7 +3,7 @@
 //   VER   ＝ 程式（網頁、.js）：每次發布換新版號，舊的刪掉
 //   ASSET ＝ 模型、貼圖、音樂、音效：發布新版也「不刪」（yi：保留模型存檔，iPad 不用每次重抓）
 //            檔案真的換了（大小不同）才重新下載那一個
-const VER = 'starfall-202612252346';
+const VER = 'starfall-202612252357';
 const ASSET = 'stardust-assets-v1';
 const CORE = ['./星落鎮格局/', './星落鎮格局/index.html', './星落鎮格局/manifest.webmanifest', './星落鎮格局/icons/icon-192.png', './星落鎮格局/icons/icon-512.png',
   './模型/three/build/three.module.js'];
