@@ -445,7 +445,7 @@ const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
 const fileCache = {};
 const FIELD_LOW = ['大樹', '灌木', '花叢', '岩石'];   // 野外用低面數版（模型/晨星草原/野外）
 function loadGLB(f, fine = false) { const low = !fine && FIELD_LOW.includes(f), k = f + (low ? '_low' : '');
-  return fileCache[k] ||= new Promise((ok, no) => loader.load(low ? `../模型/晨星草原/野外/${encodeURIComponent(f)}.glb` : `../模型/星落鎮/${LITE ? '輕量' : '遊戲用'}/${encodeURIComponent(f)}.glb`, ok, undefined, no)); }
+  return fileCache[k] ||= new Promise((ok, no) => loader.load(low ? `../模型/精緻/共用/${encodeURIComponent({ 大樹: '闊葉樹', 岩石: '圓石' }[f] || f)}.glb` : `../模型/星落鎮/${LITE ? '輕量' : '遊戲用'}/${encodeURIComponent(f)}.glb`, ok, undefined, no)); }
 const YAW = { S: 0, E: Math.PI / 2, N: Math.PI, W: -Math.PI / 2 }, PROP_FRONT = 'E';
 function instancesFor(kind, gl) {
   const root = gl.scene; root.updateMatrixWorld(true);
@@ -518,7 +518,7 @@ NETS.push({ x: -36.5, z: -24.8, face: 0 }, { x: -54, z: -25, face: 0 }, { x: -48
 for (let u = -WALL + 4; u < WALL; u += 8) { WALLS.push({ x: u, z: WALL, face: 0 }); if (u > -26) WALLS.push({ x: WALL, z: u, face: Q90 }); if (u > -26 && Math.abs(u) > 9) WALLS.push({ x: -WALL, z: u, face: Q90 }); }
 for (const s of [-1, 1]) solidCirc(-WALL, s * 7, 2.2);
 label('🏖️ 往星砂海岸', -72, H(-72, 0) + 12, 0, '#ffe27a', 1.05);
-[['航海公會', GUILD.x - 7, GUILD.z, 16.5], ['造船廠', YARD.x, YARD.z + 5, 12.5], ['材料交易所', EXCH.x, EXCH.z - 5, 14], ['海貓旅店', INN.x, INN.z - 5, 14], ['潮汐燈塔', CAPE.x, CAPE.z, 27], ['大船碼頭', 0, -33, 6.5], ['釣魚碼頭', -30, -33, 6.5], ['小船碼頭', 27, -33, 6.5]].forEach(([t, x, z, h]) => label(t, x, ground(x, z) + h, z, '#ffe0a8', 0.95));
+[['航海公會', GUILD.x - 7, GUILD.z, 16.5], ['造船廠', YARD.x, YARD.z + 5, 12.5], ['材料交易所', EXCH.x, EXCH.z - 5, 14], ['海貓旅店', INN.x, INN.z - 5, 14], ['潮汐燈塔', CAPE.x, CAPE.z, 27], ['大船碼頭', 0, -33, 3.9], ['釣魚碼頭', -30, -33, 6.5], ['小船碼頭', 27, -33, 6.5]].forEach(([t, x, z, h]) => label(t, x, ground(x, z) + h, z, '#ffe0a8', 0.95));
 // ════════ 三座木頭碼頭：木板貼圖一塊長板＋一整批木樁（2 次繪製） ════════
 { const c = document.createElement('canvas'); c.width = 128; c.height = 512; const g = c.getContext('2d');
   for (let i = 0; i < 16; i++) { const v = 118 + Math.random() * 40 | 0; g.fillStyle = `rgb(${v + 40},${v + 4},${v - 40})`; g.fillRect(0, i * 32, 128, 30); g.fillStyle = '#3a2412'; g.fillRect(0, i * 32 + 30, 128, 2);
@@ -586,7 +586,7 @@ setTimeout(async () => {
   LTM.load('../模型/風鳴山谷/木牌.glb').then(src => src && SIGNS.forEach(sg => { const f = LTM.fit(src, 0, 2.4, 0, -Q90); LTM.fade(f, nearFade); sg.g.add(f); }));
   LTM.load('../模型/星砂海岸/椰子樹.glb').then(src => many(src, 0, 8, 0, 0, CYP));
   LTM.load('../模型/星砂海岸/海蝕拱門.glb').then(src => { if (!src) return; const m = LTM.fit(src, 0, 7, 0, 0); m.position.set(50, -0.9, -70.4); m.rotation.y = 0.24; LTM.fade(m, nearFade); scene.add(m); });   // 海蝕洞口
-  window.__TOWN_OK = true;
+  window.__TOWN_OK = true; import('../資料/精緻擺設.js').then(m => m.default('潮汐港', { scene, H, P: window.__P, nearFade, solidCirc, freeSpot, PATHS: PATHS.map(p => p[1]) })).catch(e => console.warn('精緻擺設', e));
 }, 300);
 // 海平線上的小島（低面數，跟野外地圖共用）
 setTimeout(() => LTP.then(async LT => { const L = await LT.loadAll('../模型/野外共用', ['遠山_連峰', '遠山_尖峰']);
@@ -601,8 +601,8 @@ for (let t = 0; t < 3000 && CYP.length < 26; t++) {   // 椰子樹：路邊和�
   if (near1 || !freeSpot(x, z, 2.2) || CYP.some(p => Math.hypot(p.x - x, p.z - z) < 7)) continue; CYP.push({ x, z, s: 0.8 + rnd() * 0.4, face: rnd() * 6.28 }); solidCirc(x, z, 0.6); }
 for (let t = 0; t < 3000 && PROPS.大樹.length < 12; t++) { const x = (rnd() * 2 - 1) * (WALL - 6), z = (rnd() * 2 - 1) * (WALL - 6);
   if (!freeSpot(x, z, 3.2) || PROPS.大樹.some(p => Math.hypot(p.x - x, p.z - z) < 8)) continue; PROPS.大樹.push({ x, z, y: H(x, z), s: 0.7 + rnd() * 0.4, rot: rnd() * 6.28 }); }
-PROPS.大樹.forEach(p => { const a = p.rot - Math.PI / 2, ox = 0.335 * p.s, oz = 0.045 * p.s;
-  TRUNKS.push({ x: p.x + ox * Math.cos(a) + oz * Math.sin(a), z: p.z - ox * Math.sin(a) + oz * Math.cos(a), r: 1.09 * p.s }); });
+PROPS.大樹.forEach(p => { const a = p.rot - Math.PI / 2, ox = -0.05 * p.s, oz = 0.05 * p.s;
+  TRUNKS.push({ x: p.x + ox * Math.cos(a) + oz * Math.sin(a), z: p.z - ox * Math.sin(a) + oz * Math.cos(a), r: 0.9 * p.s }); });
 for (let t = 0; t < 3000 && PROPS.灌木.length < 46; t++) { const x = (rnd() * 2 - 1) * (WALL - 4), z = (rnd() * 2 - 1) * (WALL - 4); if (!freeSpot(x, z, 0.8)) continue; PROPS.灌木.push({ x, z, y: H(x, z), s: 0.6 + rnd() * 0.5, rot: rnd() * 6.28 }); }
 for (let t = 0; t < 3000 && PROPS.花叢.length < 70; t++) { const g = PROPS.花叢.length < 30, a = rnd() * 6.28, r = 11 + rnd() * 8, x = g ? CAPE.x + Math.cos(a) * r : (rnd() * 2 - 1) * (WALL - 4), z = g ? CAPE.z + Math.sin(a) * r : (rnd() * 2 - 1) * (WALL - 4);
   if (!freeSpot(x, z, 0.4)) continue; PROPS.花叢.push({ x, z, y: H(x, z), s: 0.6 + rnd() * 0.5, rot: rnd() * 6.28 }); }
