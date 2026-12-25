@@ -33,6 +33,7 @@ const DEFAULTS = {
   rgUp: 1,              // 舊存檔的預設 3 已經升級過（只升一次；之後家長自己選 3 就照 3）
   turnQ: 3,             // 村莊交任務要答幾題：0（關閉）／2／3／5
   wrongHurt: true,      // 同一題又答錯：第 2 次血量剩一半、第 3 次起剩三分之一
+  bossN: 20,            // 首領每場題數（2026-12-25 yi：14 → 20）：14／20／26，血量跟著換算（資料/戰鬥平衡.js）
   monPow: 'std',        // 魔物攻擊力（2026-12-25 yi）：soft 溫和（舊的強度、藥水不限）／std 標準／hard 強
   // ⚡ 決勝（2026-12-23 yi：細節放進設定）：開關、要連對幾題才解鎖、每天幾次（0 = 不限）、答錯的後果（ko 倒下 / one 剩 1 滴血）
   decOn: true, decNeed: 5, decDay: 5, decLose: 'ko'
@@ -323,7 +324,7 @@ async function battle({ n = 8, theme, diff = 3, boss = false, lv = 1, gen }) {
   for (let i = 0; i < n; i++) { const k = th && i < Math.ceil(n / 2) && subjOn(th) && sub.has(th) ? th : sub(); cnt[k] = (cnt[k] || 0) + 1; }
   for (const k in cnt) qs.push(...await takeSub(k, cnt[k], { diff, seen, gen }));
   for (let i = qs.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [qs[i], qs[j]] = [qs[j], qs[i]]; }
-  const nc = boss ? 3 : lv >= 4 ? 2 : 1, cd = Math.min(5, diff + 1), slots = [...Array(n).keys()].slice(2).sort(() => Math.random() - 0.5).slice(0, nc);   // 前兩題不放挑戰題
+  const nc = boss ? (n >= 20 ? 4 : 3) : lv >= 4 ? 2 : 1, cd = Math.min(5, diff + 1), slots = [...Array(n).keys()].slice(2).sort(() => Math.random() - 0.5).slice(0, nc);   // 前兩題不放挑戰題
   for (const i of slots) { const k = sub(), q = k === 'math' && gen && Math.random() < 0.6 ? gen.make(cd) : (await takeSub(k, 1, { diff: 5, min: cd, nw: true, seen, gen }))[0]; if (q) qs[i] = { ...q, challenge: true }; }
   return retryWeave(qs);
 }
@@ -340,6 +341,7 @@ function diffFor(lv = 1, lv0 = lv, boss = false) {
 function settings() { return JSON.parse(JSON.stringify(S)); }
 function setSettings(patch) { S = Object.assign({}, S, patch); applyS(); try { store.setItem(SKEY, JSON.stringify(S)); } catch (e) { } }
 function resetSettings() { S = { ...DEFAULTS }; applyS(); try { store.setItem(SKEY, JSON.stringify(S)); } catch (e) { } }
-const QE = { pick, draw, battle, more, subjOn, diffFor, retryTake, retryWeave, retryClear, missed, mathCat, mathOK, MATH_CATS, zhCat, zhOK, ZH_CATS, retryList: () => (D.rq || []).slice(), battleNo: () => D.bn || 0, loadBank, GRADE_FILE, record, detail, report, weight, unitMult, settings, setSettings, resetSettings, DEFAULTS, KEY, SKEY, data: () => D, reset: () => { D = { v: 1, q: {}, u: {}, log: [] }; save(); }, reload: () => { D = load(); } };
+const bossN = () => [14, 20, 26].includes(+S.bossN) ? +S.bossN : 20;
+const QE = { pick, draw, bossN, battle, more, subjOn, diffFor, retryTake, retryWeave, retryClear, missed, mathCat, mathOK, MATH_CATS, zhCat, zhOK, ZH_CATS, retryList: () => (D.rq || []).slice(), battleNo: () => D.bn || 0, loadBank, GRADE_FILE, record, detail, report, weight, unitMult, settings, setSettings, resetSettings, DEFAULTS, KEY, SKEY, data: () => D, reset: () => { D = { v: 1, q: {}, u: {}, log: [] }; save(); }, reload: () => { D = load(); } };
 if (typeof window !== 'undefined') window.QE = QE;
 export default QE;

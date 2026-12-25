@@ -105,6 +105,7 @@ export function rollDrops(type, { boss = false, rematch = false, rnd = Math.rand
   if (boss) {
     const L = BOSS_DROPS[type] || []; if (!L.length) return [];
     L.forEach(([n, q], i) => { if (!rematch) add(n, q); else if (i < L.length - 1) add(n, Math.max(1, q >> 1)); else if (lucky(type + n, 0.25, rnd)) add(n); });   // 再戰：一般材料減半、首領之心 25%
+    if (rnd() < 0.3) add('星落星核');   // v393：首領題數變多（14 → 20），30% 機會多一顆
     if (rematch) { if (REMATCH_CORE[type] && lucky(REMATCH_CORE[type], 0.25, rnd)) add(REMATCH_CORE[type]); if (lucky(VOID_CORE, VOID_RATE, rnd, 9)) add(VOID_CORE); }
   } else {
     const table = DROP_TABLE[type]; if (!table) return [];

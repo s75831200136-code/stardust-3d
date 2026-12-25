@@ -453,7 +453,7 @@ async function run({ type, lv, lv0, boss = false, first = false, why = '', rewar
   import('../資料/冒險手冊.js').then(m => m.dexSeen(type)).catch(() => {});   // 圖鑑：見過
   inBattle = true;
   const H = HERO(); if (H.hp == null) H.hp = maxHp() * hpFrac(); H.hp = Math.max(H.hp, maxHp() * 0.3);   // 至少帶 30% 血開打
-  const N = boss ? 14 : 8;
+  const N = boss ? QE.bossN() : 8;   /* v393：首領題數由家長設定（14／20／26） */
   const encP = boss ? null : encounter(type, lv);
   const [qs] = await Promise.all([drawQuestions(type, N, lv, boss, lv0 ?? lv), STAGE.open(boss ? '星焰獅王' : type, { boss })]);
   if (encP) { await encP.done(); STAGE.introCam?.(); }
@@ -461,7 +461,7 @@ async function run({ type, lv, lv0, boss = false, first = false, why = '', rewar
   const lvGap = Math.max(-3, Math.min(6, lv - H.lv));
   const MD = applyBooks({ ...M() });   // 開打時讀一次勇者能力（加上墨老的秘笈）
   const GR = wornGear(), ARM = wornBody(), DEF = ARM ? ARM.def : 0;   // 開打時讀一次穿著的防具
-  const BAL = balance({ boss, lvGap, heroLv: H.lv, baseAtk: baseAtk(), baseHp: baseHp(), maxHp: maxHp(), MD, DEF, mode: QE.settings().monPow }), monMax = BAL.monMax;
+  const BAL = balance({ boss, lvGap, heroLv: H.lv, baseAtk: baseAtk(), baseHp: baseHp(), maxHp: maxHp(), MD, DEF, mode: QE.settings().monPow, n: N }), monMax = BAL.monMax;
   if (!first && Math.random() < MD.first) { first = true; setTimeout(() => pop('hero', '💨 速度先攻！', '#ffe27a'), 600); }
   const B = { hp: monMax, max: monMax, combo: 0, wrongStreak: 0, ultUsed: false, burn: 0, i: 0, right: 0, wrong: 0, phase: 1, atkN: 0, st: { h: {}, m: {} } }; window.__BT = B;   /* 獵人三課（森林任務.js）讀這場的答題和必殺紀錄 */
   // 必殺能量跨場累積（2026-12-23 yi：這場打到一半，下一場接著存，不再每場歸零）：存在 stardust3d-energy，草原、森林共用

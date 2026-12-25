@@ -1609,7 +1609,7 @@ function startBattle(m, first, why = '') {
   document.getElementById('bfirst').style.color = first ? '#ffe27a' : '#ffb0a0';
   BTL.style.display = 'flex'; for (const c of [BCV, HCV]) { c.width = c.clientWidth; c.height = c.clientHeight; } window.__BGM_BATTLE?.(true);
   // 答題戰鬥（戰鬥.js）：結果 win／lose／run／flee
-  loadBattle().then(() => window.BATTLE.run({ type: boss ? '星焰獅王' : m.type, lv: boss ? BOSS.lv : m.lv, lv0: boss ? 12 : m.lv0, boss, first, why, reward: boss ? (BOSS.rematch ? '⭐ EXP +40　💰 +60　🎒 首領材料（再戰）' : '⭐ EXP +80　💰 +200　🎒 首領材料') : `⭐ EXP +${monReward(m).e}　💰 +${monReward(m).gld}` }), () => { toast('📡 網路不穩，戰鬥沒載入好，先退開，等一下再試！'); return 'run'; }).then(r => endBattle(r));
+  loadBattle().then(() => window.BATTLE.run({ type: boss ? '星焰獅王' : m.type, lv: boss ? BOSS.lv : m.lv, lv0: boss ? 12 : m.lv0, boss, first, why, reward: boss ? (BOSS.rematch ? '⭐ EXP +50　💰 +80　🎒 首領材料（再戰）' : '⭐ EXP +105　💰 +260　🎒 首領材料') : `⭐ EXP +${monReward(m).e}　💰 +${monReward(m).gld}` }), () => { toast('📡 網路不穩，戰鬥沒載入好，先退開，等一下再試！'); return 'run'; }).then(r => endBattle(r));
 }
 // ── 打倒魔物掉落合成材料（資料／材料掉落.js；放進鍛造坊共用的背包）──
 const FAM_COLOR = { 草藥類: '#7be06a', 水露類: '#5ab8ff', 礦石類: '#ff8a4a', 晶石類: '#c08bff', 星砂類: '#ffd84a', 獸羽類: '#f2f4ff', 地圖核心: '#9ff0ff', 首領之心: '#ff5a6a' };
@@ -1633,7 +1633,7 @@ function endBattle(res) {
   const { m } = battle; FM?.battleEnd(battle, res); BTL.style.display = 'none'; window.__BGM_BATTLE?.(false); window.__BGM_FIELD?.(true);
   if (win) {
     if (m === BOSS) { const again = BOSS.rematch; BOSS.beaten = true; BARRIER.visible = false;
-      const R = again ? [40, 60] : [80, 200], up = gainExp(R[0]); HERO.gold += R[1]; hud(); flash(`🏆 打倒星焰獅王！EXP +${R[0]}、💰 +${R[1]}${up ? `　⭐ 升到 Lv${HERO.lv}！` : ''}`, '#ffe27a'); lootDrop('星焰獅王', true); saveForest(); }
+      const R = again ? [50, 80] : [105, 260], up = gainExp(R[0]); HERO.gold += R[1]; hud(); flash(`🏆 打倒星焰獅王！EXP +${R[0]}、💰 +${R[1]}${up ? `　⭐ 升到 Lv${HERO.lv}！` : ''}`, '#ffe27a'); lootDrop('星焰獅王', true); saveForest(); }
     else { m.dead = true; m.respawn = performance.now() + 45000; monVisible(m, false); HERO.beaten++;
       const { e, gld } = monReward(m), up = gainExp(e); HERO.gold += gld; hud();
       toast(`勝利！EXP +${e}、💰 +${gld}${up ? `　⭐ 升到 Lv${HERO.lv}！` : ''}`);

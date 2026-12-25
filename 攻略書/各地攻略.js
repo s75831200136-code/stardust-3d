@@ -40,7 +40,7 @@
   $('#bosses').innerHTML = A.wild.map(w => { const b = A.boss[w], x = MORE[w]; return `<h3>${ICON[w]} ${b.n} → ${b.fin}</h3><div class="boss">
     <div class="evo2"><figure><img src="${img(b.n)}" alt="${b.n}" loading="lazy"><figcaption>${b.n}</figcaption></figure><em>➜</em><figure class="fin"><img src="img/final_${b.fin}.webp" alt="${b.fin}" loading="lazy"><figcaption>👑 最終形態・${b.fin}</figcaption></figure></div>
     <div class="info"><p style="color:#ffe8c0;margin:2px 0 8px">${b.lore}<br>變身之後：「${b.sub}」</p>
-      <p><span class="chip">👑 Lv${b.lv0} 起</span><span class="chip">📝 14 題</span><span class="chip">🎯 弱點：${SUBJ[b.weak]}</span><span class="chip">🛡 強項：${SUBJ[b.strong]}</span></p>
+      <p><span class="chip">👑 Lv${b.lv0} 起</span><span class="chip">📝 20 題</span><span class="chip">🎯 弱點：${SUBJ[b.weak]}</span><span class="chip">🛡 強項：${SUBJ[b.strong]}</span></p>
       <p style="font-size:16px">📍 ${w}・${x.at}</p><p style="font-size:16px">🏆 第一次打贏：經驗 +${b.exp}、金幣 +${b.gold}、${b.drop.map(d => d[0] + ' ×' + d[1]).join('、')}<br>🔁 再戰：經驗 +${b.again[0]}、金幣 +${b.again[1]}</p></div>
     <div class="phases"><div class="ph"><b>第一階段</b><div class="hpbar"><i style="left:66%;right:0"></i></div>血量 100% → 66%<br>${mv(b.p1)}</div>
       <div class="ph"><b>${b.p2n}</b><div class="hpbar"><i style="left:33%;right:34%"></i></div>血量 66% → 33%，攻擊力 ×1.15<br>${mv(b.p2)}</div>
