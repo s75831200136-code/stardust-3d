@@ -1130,7 +1130,8 @@ function drawMini() {
   mgx.fillStyle = '#ffffffcc'; mgx.font = 'bold 15px sans-serif'; mgx.textAlign = 'right'; mgx.textBaseline = 'alphabetic'; mgx.fillText(miniFull ? '全圖' : '附近', MS - 10, MS - 10);
 }
 // ════════ 主迴圈 ════════
-function resize() { renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+let redraw = false;   // v355：小遊戲開著（暫停）時轉動 iPad，背景補畫一次，不然會變灰
+function resize() { redraw = true; renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
 }
 addEventListener('resize', resize); resize();
 const clock = new THREE.Clock(); let bob = 0, camBoost = 0; const VEL = { x: 0, z: 0 };
@@ -1156,7 +1157,7 @@ function tick() {
   const raw = clock.getDelta(), dt = Math.min(raw, 0.05), t = clock.elapsedTime, now = performance.now(); autoQuality(raw);
   FALL_T.value = t; GRASS_T.value = t;
   lightPool(t);
-  if (paused) { requestAnimationFrame(tick); return; }   // 戰鬥畫面開著時，草原不必再畫（3D 戰鬥舞台自己畫）
+  if (paused) { if (redraw) { redraw = false; renderer.render(scene, camera); } requestAnimationFrame(tick); return; }   // 戰鬥畫面開著時，草原不必再畫（3D 戰鬥舞台自己畫）
   let ix = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) + joy.x;
   let iz = (keys.KeyS || keys.ArrowDown ? 1 : 0) - (keys.KeyW || keys.ArrowUp ? 1 : 0) + joy.y;
   const L = Math.hypot(ix, iz), running = keys.ShiftLeft || keys.ShiftRight || Math.hypot(joy.x, joy.y) > 0.92;

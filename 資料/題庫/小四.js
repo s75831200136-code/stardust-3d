@@ -124,7 +124,7 @@ export default [
 "unit": "排句子（小四）",
 "unitId": "en-g4-order",
 "tag": "英文文法・排句子",
-"q": "把單字排成正確的句子：（她每晚讀一本書）",
+"q": "把單字排成正確的句子：（她每晚讀一本書）（有一個詞用不到喔）",
 "answer": "She reads a book every night",
 "words": [
 "reads",
@@ -142,7 +142,7 @@ export default [
 "hint": "先放主詞 She，再放動詞。",
 "exp": "She reads a book every night. 主詞 She 後面動詞加 -s，用 reads。",
 "diff": 2,
-"text": "把單字排成正確的句子：（她每晚讀一本書）"
+"text": "把單字排成正確的句子：（她每晚讀一本書）（有一個詞用不到喔）"
 },
 {
 "id": "g4m2",
@@ -382,7 +382,7 @@ export default [
 "unit": "排句子（小四）",
 "unitId": "en-g4-order",
 "tag": "英文文法・排句子",
-"q": "把單字排成正確的句子：（他們放學後打籃球）",
+"q": "把單字排成正確的句子：（他們放學後打籃球）（有一個詞用不到喔）",
 "answer": "They play basketball after school",
 "words": [
 "basketball",
@@ -400,7 +400,7 @@ export default [
 "hint": "先放主詞 They，再放動詞 play。",
 "exp": "They play basketball after school. 主詞 They 後面動詞用原形 play。",
 "diff": 2,
-"text": "把單字排成正確的句子：（他們放學後打籃球）"
+"text": "把單字排成正確的句子：（他們放學後打籃球）（有一個詞用不到喔）"
 },
 {
 "id": "g4ec1",
@@ -433,7 +433,7 @@ export default [
 "unit": "排句子（小四）",
 "unitId": "en-g4-order",
 "tag": "英文・挑戰（排句子）",
-"q": "把單字排成正確的句子：（我哥哥每晚讀一個故事）",
+"q": "把單字排成正確的句子：（我哥哥每晚讀一個故事）（有一個詞用不到喔）",
 "answer": "My brother reads a story every night",
 "words": [
 "every night",
@@ -451,7 +451,7 @@ export default [
 "hint": "主詞是 My brother（一個人）。",
 "exp": "My brother reads a story every night. 主詞是一個人，動詞加 -s 用 reads。",
 "diff": 4,
-"text": "把單字排成正確的句子：（我哥哥每晚讀一個故事）"
+"text": "把單字排成正確的句子：（我哥哥每晚讀一個故事）（有一個詞用不到喔）"
 },
 {
 "id": "g4m5",
@@ -520,6 +520,7 @@ export default [
 "hint": "面積＝長×寬，不要和周長搞混喔。",
 "exp": "答案：40 平方公分。8×5＝40。",
 "diff": 2,
+"active": false,
 "text": "長方形長 8 公分、寬 5 公分，面積是幾平方公分？"
 },
 {
@@ -566,6 +567,7 @@ export default [
 "hint": "抬頭看月亮，低頭想念哪裡？",
 "exp": "下句是「低頭思故鄉」，想念自己的家鄉。",
 "diff": 2,
+"active": false,
 "text": "「舉頭望明月」的下句是哪一句？"
 },
 {
@@ -645,7 +647,7 @@ export default [
 "unit": "排句子（小四）",
 "unitId": "en-g4-order",
 "tag": "英文文法・排句子",
-"q": "把單字排成正確的句子：（我們一起踢足球）",
+"q": "把單字排成正確的句子：（我們一起踢足球）（有一個詞用不到喔）",
 "answer": "We play soccer together",
 "words": [
 "soccer",
@@ -663,7 +665,7 @@ export default [
 "hint": "先放主詞 We，再放動詞 play。",
 "exp": "We play soccer together. 先說誰（We），再說做什麼（play soccer）。",
 "diff": 2,
-"text": "把單字排成正確的句子：（我們一起踢足球）"
+"text": "把單字排成正確的句子：（我們一起踢足球）（有一個詞用不到喔）"
 },
 {
 "id": "g4cm01",
@@ -1238,6 +1240,7 @@ export default [
 "hint": "太陽靠著山落下，黃河向大海流去。",
 "exp": "答案：「黃河入海流」，出自王之渙《登鸛雀樓》。",
 "diff": 4,
+"active": false,
 "text": "「白日依山盡」的下句是哪一句？"
 },
 {
@@ -1547,7 +1550,7 @@ export default [
 "unit": "排句子（小四）",
 "unitId": "en-g4-order",
 "tag": "英文・挑戰（排句子）",
-"q": "把單字排成正確的句子：（貓在桌子底下）",
+"q": "把單字排成正確的句子：（貓在桌子底下）（有一個詞用不到喔）",
 "answer": "The cat is under the table",
 "words": [
 "under",
@@ -1565,7 +1568,7 @@ export default [
 "hint": "先放主詞 The cat，再放 is。",
 "exp": "The cat is under the table. under 是「在……底下」。",
 "diff": 4,
-"text": "把單字排成正確的句子：（貓在桌子底下）"
+"text": "把單字排成正確的句子：（貓在桌子底下）（有一個詞用不到喔）"
 },
 {
 "id": "g4ce10",
@@ -1575,7 +1578,7 @@ export default [
 "unit": "排句子（小四）",
 "unitId": "en-g4-order",
 "tag": "英文・挑戰（排問句）",
-"q": "把單字排成正確的問句：（你住在哪裡？）",
+"q": "把單字排成正確的問句：（你住在哪裡？）（有一個詞用不到喔）",
 "answer": "Where do you live",
 "words": [
 "live",
@@ -1593,7 +1596,7 @@ export default [
 "hint": "問句用 Where 開頭。",
 "exp": "Where do you live? 疑問詞 Where＋do＋主詞＋原形動詞。",
 "diff": 4,
-"text": "把單字排成正確的問句：（你住在哪裡？）"
+"text": "把單字排成正確的問句：（你住在哪裡？）（有一個詞用不到喔）"
 },
 {
 "id": "g4ce11",
@@ -1800,6 +1803,7 @@ export default [
 "hint": "月光照在地上，白白的像什麼？",
 "exp": "下句是「疑是地上霜」，出自李白《靜夜思》。",
 "diff": 2,
+"active": false,
 "text": "「床前明月光」的下句是哪一句？"
 },
 {
@@ -1925,7 +1929,7 @@ export default [
 "unit": "排句子（小四）",
 "unitId": "en-g4-order",
 "tag": "英文・排句子",
-"q": "把單字排成正確的句子：（我喜歡蘋果）",
+"q": "把單字排成正確的句子：（我喜歡蘋果）（有兩個詞用不到喔）",
 "answer": "I like apples",
 "words": [
 "apples",
@@ -1942,7 +1946,7 @@ export default [
 "hint": "先放主詞 I，再放動詞 like。",
 "exp": "I like apples. 主詞 I 後面動詞用原形 like。",
 "diff": 2,
-"text": "把單字排成正確的句子：（我喜歡蘋果）"
+"text": "把單字排成正確的句子：（我喜歡蘋果）（有兩個詞用不到喔）"
 },
 {
 "id": "g4be04",
@@ -5998,6 +6002,7 @@ export default [
 "hint": "乘除互查，順序先想。",
 "exp": "答案：12。列出公因數，最大的是 12。",
 "diff": 2,
+"active": false,
 "text": "36 和 48 的最大公因數是多少？"
 },
 {
