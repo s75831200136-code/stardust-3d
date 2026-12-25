@@ -538,7 +538,7 @@ function hallPose(s, dt) {   // 待機時把劍舉起來；揮劍時淡出
 function play(s, n, fade = 0.25) {
   const a = s.act[n]; if (!a || s.cur === n) return;
   a.reset().fadeIn(fade).play(); if (s.cur && s.act[s.cur]) s.act[s.cur].fadeOut(fade); s.cur = n;
-  if (n === s.h.act.clip && s.h.act.from) a.time = s.h.act.from;
+  if (n === s.h.act.clip && s.h.act.from && !s.fine) a.time = s.h.act.from;
 }
 // ── 變身動畫（2026-12-23 yi 問卷）：光柱＋法陣＋鏡頭繞一圈＋大字卡；第 2～5 階 2／3／3／5 秒；可略過
 // 每位勇者顏色、粒子不同；第 2 階霧白＋自己的顏色、第 3 階自己的代表色、第 4 階全金、第 5 階七彩

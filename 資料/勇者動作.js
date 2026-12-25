@@ -6,12 +6,14 @@ import * as THREE from 'three';
 const SET = { '勇者_動作|': '晨1', '勇者_霧嶺皮甲_動作|': '晨2', '勇者_晨星騎士鎧_動作|': '晨3', '勇者_星君星冠鎧_動作|': '晨4', '勇者_天璇星神鎧_動作|': '晨5',
   '星辰法師_動作|': '法師1', '星辰法師_動作|leather': '法師2', '星辰法師_進階_動作|': '法師3', '星辰法師_進階_動作|gold': '法師4', '勇者_星辰法師_天璇星神鎧_動作|': '法師5',
   '鋼盾騎士_動作|': '騎士1', '鋼盾騎士_動作|leather': '騎士2', '鋼盾騎士_進階_動作|': '騎士3', '鋼盾騎士_進階_動作|gold': '騎士4', '勇者_鋼盾騎士_天璇星神鎧_動作|': '騎士5',
-  '月影刺客_動作|': '刺客1', '月影刺客_動作|leather': '刺客2', '月影刺客_進階_動作|': '刺客3', '月影刺客_進階_動作|gold': '刺客4', '勇者_月影刺客_天璇星神鎧_動作|': '刺客5' };
+  '月影刺客_動作|': '刺客1', '月影刺客_動作|leather': '刺客2', '月影刺客_進階_動作|': '刺客3', '月影刺客_進階_動作|gold': '刺客4', '勇者_月影刺客_天璇星神鎧_動作|': '刺客5',
+  '疾風弓手_動作|': '弓手1', '疾風弓手_動作|leather': '弓手2', '疾風弓手_進階_動作|': '弓手3', '疾風弓手_進階_動作|gold': '弓手4', '勇者_疾風弓手_天璇星神鎧_動作|': '弓手5' };
 // feet：各動作在 2.6 高的模型上、播放速度 1 倍時的腳步速度（單位／秒）；peak：攻擊動作真正打到的那一刻；busy：揮完多久可以再動（毫秒）
 const HERO = { 晨: { feet: { walk: 1.68, jog: 6.5, run: 8.1 }, peak: 0.6, atk: ['slash', 'slash2'], busy: [1000, 1300], sword: 3 },
   法師: { feet: { walk: 2.2, jog: 6.5, run: 8.1 }, peak: 0.9, atk: ['cast_a_spell', 'cast2'], busy: [950, 1050], sword: 0 },
   騎士: { feet: { walk: 1.7, jog: 6.5, run: 8.1 }, peak: 0.9, atk: ['chop', 'chop2'], busy: [1000, 1000], sword: 0 },
-  刺客: { feet: { walk: 1.12, jog: 6.5, run: 8.1 }, peak: 0.4, atk: ['box_02', 'box2'], busy: [1530, 1530], sword: 0 } };   // sword：第幾階以前要另外掛劍（4、5 階的劍做在模型裡）
+  刺客: { feet: { walk: 1.12, jog: 6.5, run: 8.1 }, peak: 0.4, atk: ['box_02', 'box2'], busy: [1530, 1530], sword: 0 },
+  弓手: { feet: { walk: 2.08, jog: 6.5, run: 8.1 }, peak: 0.72, atk: ['shoot', 'shoot2'], busy: [980, 980], sword: 0 } };   // sword：第幾階以前要另外掛劍（4、5 階的劍做在模型裡）
 const AIR = { from: 0.2, land: 0.93 };
 // 低畫質（網址 ?lite，或 iPad 畫質設成「標準」）→ 小貼圖版
 const LOW = (() => { try { return /[?&]lite/.test(location.search) || ((navigator.maxTouchPoints > 1 || matchMedia('(pointer: coarse)').matches) && localStorage.getItem('stardust3d-gfx') === 'std'); } catch { return false; } })();
@@ -58,7 +60,7 @@ export function heroMotion(root, mixer, act, C) {
     root.parent.rotation.z = M.lean; root.parent.rotation.x = M.pitch; };
   M.play('idle', 0); return M; }
 // 戰鬥舞台、殿堂：哪些動作要把身體釘在原地（跑步、舊的必殺動作自帶位移）；站立、揮劍、勝利不釘，腳才不會滑
-const FREE = /^(idle|idle2|slash|slash2|cast_a_spell|cast2|chop|chop2|box_02|box2|victory|jump)$/;
+const FREE = /^(idle|idle2|slash|slash2|cast_a_spell|cast2|chop|chop2|box_02|box2|shoot|shoot2|victory|jump)$/;
 export const pin = (A, w, at) => { const goal = A.fine && FREE.test(A.cur) ? 0 : 1; A.pinK = A.pinK == null ? goal : A.pinK + (goal - A.pinK) * 0.18; w.x += (at.x - w.x) * A.pinK; w.z += (at.z - w.z) * A.pinK; return w; };
 // 手上的劍（跟戰鬥舞台同一套掛法）：有裝備的劍就拿裝備的，沒有就拿星落之劍
 export function equipSword(loader, root, ok = () => true) {
