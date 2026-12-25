@@ -18,7 +18,7 @@ const MON = {   // h＝高度、col＝招式顏色、melee＝近身撲擊（否�
   草露史萊姆: { h: 1.9, col: 0x2ee6a8, melee: true, glb: '../怪物3D/草露史萊姆', rot: FL },
   裂影狼: { h: 2.3, col: 0xb07cff, melee: true, glb: '../怪物3D/裂影狼_動作', rot: FL },
   岩甲龜: { h: 1.9, col: 0xffb45a, melee: true, glb: '../怪物3D/岩甲龜_動作', rot: FL },
-  疾風翼獸: { h: 2.4, col: 0x7ce8ff, fly: 1.0, glb: '../怪物3D/疾風翼獸', rot: FR },
+  疾風翼獸: { h: 2.4, col: 0x7ce8ff, fly: 1.0, glb: '../怪物3D/疾風翼獸', rot: -Math.PI + 0.55 },
   裂晶算獸: { h: 2.3, col: 0xc08cff, glb: '../怪物3D/裂晶算獸_動作', rot: FL },
   墨焰詩魄: { h: 2.4, col: 0xff7a3a, fly: 0.6, glb: '../怪物3D/墨焰詩魄', rot: FL },
   幻音翼龍: { h: 2.6, col: 0xff8ad8, fly: 1.1, glb: '../怪物3D/幻音翼龍', rot: -Math.PI + 0.45, cutX: 0.29 },   // cutX：原圖音波圈被做成實心圓盤（模型 +X 側的薄板），載入時把那些三角形刪掉
@@ -29,17 +29,17 @@ const MON = {   // h＝高度、col＝招式顏色、melee＝近身撲擊（否�
   湖光泡泡魚: { h: 2.0, col: 0x8af0ff, fly: 0.7, glb: '../怪物3D/湖光泡泡魚', rot: FR },
   符紋石偶: { h: 2.6, col: 0x5affd8, melee: true, glb: '../怪物3D/符紋石偶_動作', rot: FL },
   風鈴雀: { h: 2.1, col: 0x9ad8ff, fly: 1.0, glb: '../怪物3D/風鈴雀', rot: FL },
-  古樹守衛: { h: 3.8, col: 0x8aff6a, melee: true, glb: '../怪物3D/古樹守衛_動作', rot: FL },   // 晨星草原首領（2026-12-23）
+  古樹守衛: { h: 3.8, col: 0x8aff6a, melee: true, glb: '../怪物3D/古樹守衛_動作', rot: -Math.PI + 0.65, lum: 1.5 },   // 晨星草原首領（2026-12-23）
   // 2026-12-24 風鳴山谷的魔物（Kling 原圖都是頭朝左 → FL）
-  風鈴蛾: { h: 2.1, col: 0xbfe8ff, fly: 0.8, glb: '../怪物3D/風鈴蛾', rot: FL },
+  風鈴蛾: { h: 2.1, col: 0xbfe8ff, fly: 0.8, glb: '../怪物3D/風鈴蛾', rot: -1.6 },
   峭壁山羊: { h: 2.4, col: 0xe8d8b0, melee: true, glb: '../怪物3D/峭壁山羊_動作', rot: FL },
-  旋風蝠: { h: 2.1, col: 0x8ad0ff, fly: 1.1, glb: '../怪物3D/旋風蝠', rot: FL },
-  嵐石獸: { h: 2.9, col: 0x7ab8ff, melee: true, glb: '../怪物3D/嵐石獸', rot: FL },
+  旋風蝠: { h: 2.1, col: 0x8ad0ff, fly: 1.1, glb: '../怪物3D/旋風蝠', rot: -Math.PI + 0.85 },
+  嵐石獸: { h: 2.9, col: 0x7ab8ff, melee: true, glb: '../怪物3D/嵐石獸', rot: -Math.PI + 0.45 },
   石斑山貓: { h: 2.2, col: 0xe8b070, melee: true, glb: '../怪物3D/石斑山貓_動作', rot: FR },   // v308
   風車猴: { h: 2.3, col: 0x7cc8ff, melee: true, glb: '../怪物3D/風車猴_動作', rot: -Math.PI + 0.45 },
   風箏魟: { h: 2.2, col: 0x5ae0c8, fly: 1.1, glb: '../怪物3D/風箏魟', rot: -Math.PI + 0.45 },
   嵐雲麒麟: { h: 3.1, col: 0xa8f0e0, melee: true, glb: '../怪物3D/嵐雲麒麟_動作', rot: FR },
-  嵐羽鷹王: { h: 4.2, col: 0x7ce8ff, fly: 0.9, glb: '../怪物3D/嵐羽鷹王', rot: FL }   // 風鳴山谷首領
+  嵐羽鷹王: { h: 4.2, col: 0x7ce8ff, fly: 0.9, glb: '../怪物3D/嵐羽鷹王', rot: -Math.PI + 0.45 }   // 風鳴山谷首領
 };
 const ATK_STYLE = { 草露史萊姆: 'bounce', 裂影狼: 'claw', 岩甲龜: 'quake', 疾風翼獸: 'gust', 裂晶算獸: 'shard', 墨焰詩魄: 'lob', 幻音翼龍: 'sonic', 星粉蛾: 'gust', 麥田影貓: 'claw', 湖光泡泡魚: 'lob', 符紋石偶: 'quake', 風鈴雀: 'sonic', 風鈴蛾: 'sonic', 峭壁山羊: 'claw', 旋風蝠: 'gust', 嵐石獸: 'quake', 石斑山貓: 'claw', 風車猴: 'gust', 風箏魟: 'gust', 嵐雲麒麟: 'quake' };   // 各魔物招式
 const HX = -3.1, MX = 3.1;
@@ -450,10 +450,11 @@ function barsBottom() { const R0 = box.getBoundingClientRect(); let b = 0;
 function size() { if (!R) return; const w = box.clientWidth, h = box.clientHeight, pn = box.querySelector('.panel'), P = Math.min(h * 0.6, pn ? pn.offsetHeight : 0); lastPh = pn ? pn.offsetHeight : 0;
   const tb = Math.min(h * 0.35, barsBottom()); lastTb = tb;
   const port = w / h < 1; cam.fov = port ? 56 : 42;   // 手機直拿畫面很窄 → 視角放寬
-  const c = (tb + h - P) / 2;   // 可用區中心（離畫面頂端幾 px）
+  const T0 = isBoss ? mon?.userData.T : null, big = T0 ? Math.max(0, Math.min(1, ((T0.h || 4) + (T0.fly || 0) - 3.9) / 1.2)) : 0, band = Math.max(80, h - P - tb);   /* v392：首領很高時鏡頭退一點、畫面往下移，臉才不會被血條和招式預告蓋住 */
+  const c = (tb + h - P) / 2 + band * 0.11 * big;   // 可用區中心（離畫面頂端幾 px）
   let F, y; if (c < h / 2) { F = 2 * h - 2 * c; y = F - h; } else { F = 2 * c; y = 0; }
   R.setSize(w, h, false); cam.aspect = w / F; cam.setViewOffset(w, F, 0, y, w, h); cam.updateProjectionMatrix();
-  const band = Math.max(80, h - P - tb), tn = Math.tan(cam.fov * Math.PI / 360), needV = 4.2 * F / (band * 2 * tn);
+  const tn = Math.tan(cam.fov * Math.PI / 360), needV = (4.2 + 1.3 * big) * F / (band * 2 * tn);
   const needH = port ? 5.2 / (tn * cam.aspect) : 0, near = h < 520 ? 13.5 : 12.4;
   cam.userData.base = new THREE.Vector3(0, 2.6, Math.min(30, Math.max(port ? 19.6 : near, needH, needV))); }
 
@@ -586,13 +587,15 @@ function play(n, fade = 0.15, lead = 0) { const A = heroAnim; if (!A || !A.act[n
   const a = A.act[n].reset(); if (n === 'slash' && A.peak != null) { a.time = Math.max(0, A.peak - (lead ? lead * SWING_TS : WIND)); a.timeScale = SWING_TS; }
   a.fadeIn(fade).play(); if (A.cur && A.cur !== n && A.act[A.cur]) A.act[A.cur].fadeOut(fade); A.cur = n; }
 
+/* 太暗的魔物補光（v392）：本身顏色提亮＋淡淡的輪廓光，只改自己的材質，不多開燈 */
+function monLift(mt, k) { mt.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', '{ float fr = pow(1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0), 3.0);\n outgoingLight = outgoingLight * ' + k.toFixed(2) + ' + diffuseColor.rgb * 0.18 + (diffuseColor.rgb * 1.6 + vec3(0.10, 0.20, 0.06)) * 0.5 * fr; }\n#include <opaque_fragment>'); }; mt.customProgramCacheKey = () => 'monLift' + k; }
 async function makeMon(type) {
   const T = MON[type] || { h: 2.6, col: 0xffffff }, g = new THREE.Group(); g.userData.T = T;
   if (T.glb) {
     const gl = await clone(await loadChar(T.glb)); if (T.cutX != null && !gl.userData.cut) cutPlate(gl, T.cutX); const m = fit(gl, T.h, T.rot ?? 0); g.add(m); g.userData.body = m;
     const mx = new THREE.AnimationMixer(gl.scene), K = monClips(gl.animations); if (K.walk) { inPlace(K.walk); const a = mx.clipAction(K.walk); a.timeScale = 0; a.play(); g.userData.walk = a; } if (K.idle) { const a = mx.clipAction(K.idle); a.play(); g.userData.idle = a; } g.userData.mixer = mx;
     g.userData.acts = {}; g.userData.oneT = 0; for (const k of ['attack', 'hit', 'die']) if (K[k]) { const a = mx.clipAction(K[k]); a.setLoop(THREE.LoopOnce); a.clampWhenFinished = true; g.userData.acts[k] = a; }
-    g.userData.mats = []; m.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); g.userData.mats.push(o.material); } });   // 每場重新 clone 材質沒關係（很少）
+    g.userData.mats = []; m.traverse(o => { if (o.isMesh) { o.material = (o.userData.m0 ||= o.material).clone(); if (T.lum) monLift(o.material, T.lum); g.userData.mats.push(o.material); } });   // 每場重新 clone 材質沒關係（很少）
   } else {
     const tex = await new Promise(ok => texL.load(`../模型/晨星草原/怪物/${encodeURIComponent(type)}_待機.webp`, ok, undefined, () => ok(null)));
     if (tex) { tex.colorSpace = THREE.SRGBColorSpace; tex.repeat.set(1 / 6, 1 / 3); }
@@ -775,7 +778,7 @@ const STAGE = {
     if (hero) scene.remove(hero); if (mon) scene.remove(mon);
     const [h, m] = await Promise.all([makeHero().catch(e => { console.warn('3D 勇者載入失敗', e); return new THREE.Group(); }), makeMon(type).catch(() => new THREE.Group())]);
     hero = h; mon = m; hero.position.set(HX, 0, 0); mon.position.set(MX + 4, 0, 0); scene.add(hero, mon); WTR.bind(hero);
-    hero.userData.home = HX; mon.userData.home = MX; mon.scale.setScalar(1); mon.userData.busy = false; hero.userData.busy = false;
+    size(); hero.userData.home = HX; mon.userData.home = MX; mon.scale.setScalar(1); mon.userData.busy = false; hero.userData.busy = false;
     running = true; clock.getDelta(); loop();
     if (!isBoss) moveX(mon, MX, 0.6);   // 魔物登場（首領由 intro 演出登場）
     await wait(300);
@@ -928,7 +931,7 @@ const STAGE = {
   evolveLoad(F) { MON[F.name] ||= F; evoJob ||= makeMon(F.name).catch(e => { console.warn('最終形態載入失敗，沿用原本的模型', e); return null; }); },
   async evolve(F) {
     this.evolveLoad(F); const m = await evoJob; evoJob = null; if (!running) return; evoName = F.name; MSK.preload(F.name, THREE, R);
-    if (m) { const o = mon; m.position.set(o.position.x, 0, 0); m.userData.home = o.userData.home; m.userData.busy = true; scene.remove(o); scene.add(m); mon = m; }
+    if (m) { const o = mon; m.position.set(o.position.x, 0, 0); m.userData.home = o.userData.home; m.userData.busy = true; scene.remove(o); scene.add(m); mon = m; size(); }
     screenFlash('rgba(255,250,225,.25)', 600);
     const card = document.createElement('div'); card.className = 'boss-card'; card.innerHTML = `<small>進化了！</small><b>${F.name}</b><span>${F.sub}</span>`; document.body.appendChild(card);
     const M = mon.userData.mats; mon.userData.mats = []; const p = this.phase(3); mon.userData.mats = M; await p; card.classList.add('out'); setTimeout(() => card.remove(), 600);
