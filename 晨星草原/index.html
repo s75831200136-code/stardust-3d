@@ -507,7 +507,7 @@ function sign(x, z, name, lines, face = 0) {
 sign(5, 6, '📜 路標', ['↑ 北：古代石環、晨曦瀑布', '← 西：古樹之丘、晨光花海', '→ 東：晨星湖', '↓ 南：回星落鎮']);
 sign(-9, -48, '📜 石環的刻字', ['「星光在石環中央歇息。」', '「能偷偷靠近魔物的人，就能先出手。」']);
 sign(18, -60, '📜 瀑布邊的木牌', ['「瀑布的水聲後面，', '好像有星星在唱歌……」']);
-sign(-88, -50, '📜 風之坡道', ['往上走就是星辰高原。', '守護者在晨星祭壇等著勇者。']); setTimeout(() => import('../資料/草原地標.js').then(m => m.default({ THREE, scene, H, LM, SIGNS, STONE_MESH, MILL, nearFade })).catch(e => console.warn('草原地標', e)), 1500); setTimeout(() => import('../資料/野外山壁.js').then(m => m.default({ scene, H, W, nearFade, SKYC, seed: 1, tint: 0xfff0e0, excl: [[0, -101, 9], [ALTAR.x, ALTAR.z, 14]], far: { R: 245, h: 150, y: -4, fog: false, mix: 0.4, at: [[-1.9, 0], [-1.25, 1], [-0.4, 0]] } })).catch(e => console.warn('野外山壁', e)), 2500);
+sign(-88, -50, '📜 風之坡道', ['往上走就是星辰高原。', '守護者在晨星祭壇等著勇者。']); setTimeout(() => import('../資料/草原地標.js').then(m => m.default({ THREE, scene, H, LM, SIGNS, STONE_MESH, MILL, nearFade })).catch(e => console.warn('草原地標', e)), 1500); setTimeout(() => import('../資料/精緻擺設.js').then(m => m.default('晨星草原', { scene, H, P, nearFade, solidCirc, freeSpot, PATHS, APPLE_TREES })).catch(e => console.warn('精緻擺設', e)), 3000); setTimeout(() => import('../資料/野外山壁.js').then(m => m.default({ scene, H, W, nearFade, SKYC, seed: 1, tint: 0xfff0e0, excl: [[0, -101, 9], [ALTAR.x, ALTAR.z, 14]], far: { R: 245, h: 150, y: -4, fog: false, mix: 0.4, at: [[-1.9, 0], [-1.25, 1], [-0.4, 0]] } })).catch(e => console.warn('野外山壁', e)), 2500);
 
 // ════════ 會說話的 NPC＋小任務 ════════
 const NPCS = [];
@@ -570,7 +570,7 @@ const APPLE_TREES = [];
 const APPLE_BARK = M(0x6a4428), APPLE_LEAF = [M(0x4c9a36), M(0x3d8a30), M(0x5cae42)], APPLE_RED = new THREE.MeshStandardMaterial({ color: 0xe0242a, roughness: 0.35, emissive: 0x400808 });
 nearFade([APPLE_BARK, APPLE_RED, ...APPLE_LEAF]);   // 蘋果樹擋到勇者／貼近鏡頭時溶掉
 for (const [x, z] of [[40, 40], [32, 46], [44, 50]]) {
-  const y = H(x, z); cyl(0.4, 0.55, 3, APPLE_BARK, x, y + 1.5, z, 8);
+  const y = H(x, z), trunk = cyl(0.4, 0.55, 3, APPLE_BARK, x, y + 1.5, z, 8);
   // 樹冠：一團一團的葉球（深淺三種綠）＋往外長的枝幹；整個 group 一起搖
   const c = new THREE.Group(); c.position.set(x, y + 4.4, z); scene.add(c);
   for (let k = 0; k < 3; k++) { const a = k * 2.1 + x; const b = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.22, 1.9, 6), APPLE_BARK);
@@ -584,7 +584,7 @@ for (const [x, z] of [[40, 40], [32, 46], [44, 50]]) {
     const lf = new THREE.Mesh(new THREE.SphereGeometry(0.09, 6, 4), APPLE_LEAF[0]); lf.scale.set(1.6, 0.3, 0.8); lf.position.set(0.08, 0.27, 0); a.add(lf);
     const ang = i / 7 * Math.PI * 2 + x, hy = -0.7 + (i % 3) * 0.6, rr = 2.85 - Math.abs(hy) * 0.4;   // 平均繞樹冠外圈一圈，高低錯開
     a.position.set(x + Math.cos(ang) * rr, y + 4.4 + hy, z + Math.sin(ang) * rr); scene.add(a); apples.push(a); }
-  solidCirc(x, z, 0.8); APPLE_TREES.push({ x, z, crown: c, apples, shake: 0, cd: 0 });
+  solidCirc(x, z, 0.8); APPLE_TREES.push({ x, z, crown: c, trunk, apples, shake: 0, cd: 0 });
 }
 label('🍎 蘋果樹', 38, H(38, 45) + 7.5, 45, '#ffd0d0', 0.8);
 const FALLING = [];
@@ -698,8 +698,8 @@ for (let t = 0; t < 4000 && PROPS.大樹.length < 150; t++) {
   const s = 0.75 + rnd() * 0.55; PROPS.大樹.push({ x, z, y: H(x, z), s, rot: rnd() * 6.28 }); solidCirc(x, z, 0.8 * s);
 }
 // 2026-12-23：樹幹實測半徑約 1.2（模型高 8.4 時），這裡模型高 7.6 → ×0.905；樹幹偏離模型中心 0.37 → 0.335。原本 0.8 的碰撞圈會讓勇者半個身子卡進樹幹
-PROPS.大樹.forEach(p => { const a = p.rot - Math.PI / 2, ox = 0.335 * p.s, oz = 0.045 * p.s;
-  TRUNKS.push({ x: p.x + ox * Math.cos(a) + oz * Math.sin(a), z: p.z - ox * Math.sin(a) + oz * Math.cos(a), r: 1.09 * p.s }); });
+PROPS.大樹.forEach(p => { const a = p.rot - Math.PI / 2, ox = -0.05 * p.s, oz = 0.05 * p.s;
+  TRUNKS.push({ x: p.x + ox * Math.cos(a) + oz * Math.sin(a), z: p.z - ox * Math.sin(a) + oz * Math.cos(a), r: 0.9 * p.s }); });
 PROPS.大樹.push({ x: ISLAND.x - 2.5, z: ISLAND.z + 2, y: H(ISLAND.x - 2.5, ISLAND.z + 2), s: 0.8, rot: 1 }); solidCirc(ISLAND.x - 2.5, ISLAND.z + 2, 0.6);
 for (let t = 0; t < 3000 && PROPS.灌木.length < 110; t++) { const x = (rnd() * 2 - 1) * (W - 13), z = (rnd() * 2 - 1) * (W - 13);
   if (!freeSpot(x, z, 0.6)) continue; PROPS.灌木.push({ x, z, y: H(x, z), s: 0.7 + rnd() * 0.6, rot: rnd() * 6.28 }); }
@@ -722,7 +722,7 @@ const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
 const fileCache = {};
 const FIELD_LOW = ['大樹', '灌木', '花叢', '岩石'];   // 野外用低面數版（模型/晨星草原/野外）
 function loadGLB(f, fine = false) { const low = !fine && FIELD_LOW.includes(f), k = f + (low ? '_low' : '');
-  return fileCache[k] ||= new Promise((ok, no) => loader.load(low ? `../模型/晨星草原/野外/${encodeURIComponent(f)}.glb` : `../模型/星落鎮/${LITE ? '輕量' : '遊戲用'}/${encodeURIComponent(f)}.glb`, ok, undefined, no)); }
+  return fileCache[k] ||= new Promise((ok, no) => loader.load(low ? (f !== '岩石' ? `../模型/精緻/共用/${encodeURIComponent(f === '大樹' ? '闊葉樹' : f)}.glb` : `../模型/晨星草原/野外/${encodeURIComponent(f)}.glb`) : `../模型/星落鎮/${LITE ? '輕量' : '遊戲用'}/${encodeURIComponent(f)}.glb`, ok, undefined, no)); }
 const YAW = { S: 0, E: Math.PI / 2, N: Math.PI, W: -Math.PI / 2 }, PROP_FRONT = 'E';
 function instancesFor(kind, gl) {
   const root = gl.scene; root.updateMatrixWorld(true);
