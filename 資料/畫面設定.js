@@ -59,4 +59,18 @@ export const PRESET = {
     ground: { cool: [0.76, 0.92, 0.86], dry: [1.3, 1.1, 0.72], ao: 0.5 }, water: { shallow: 0x5cb8cc, deep: 0x1c4a80, skyLow: 0xe0a88c, skyHigh: 0x6c80cc, wave: 0.8, dens: 1.6, refl: 0.8 },
     grass: { n: 5000, h: 0.4, min: -1, root: 0x2c5a2a, tipCool: 0x5c983e, tipDry: 0xb0b252 }, glow: { color: 0xffb878, k: 0.4 },
   },
+  // 晴朗的早晨：米白石牆照得暖暖的、影子偏藍；墨池保持深色
+  石語城: {
+    sun: { color: 0xffe2b0, k: 3.5, off: [66, 54, 62] }, hemi: { sky: 0xbcd6ff, ground: 0x7a7058, k: 0.9 }, env: 0.8, fill: { color: 0xa4c0ff, k: 0.35 },
+    air: { k: 0.45, start: 30, len: 120, low: 0.35, scatter: 0.5, sun: 0xffecc8 }, rim: { color: 0xfff0d0, k: 0.7 }, grade: { exp: 1.06, sat: 1.05, con: 1.08, shadow: [0.92, 0.98, 1.1], light: [1.03, 1.01, 0.95] },
+    ground: { cool: [0.78, 0.93, 0.88], dry: [1.24, 1.08, 0.76], edge: [0.86, 0.78, 0.62], jit: 0.8, cloud: 0.18 }, water: { shallow: 0x34587c, deep: 0x101f3c, skyLow: 0x9cc0dc, skyHigh: 0x4a78b8, wave: 0.45, dens: 2.0, refl: 0.8, glint: 0.7 },
+    grass: { n: 4600, h: 0.38, root: 0x305c28, tipCool: 0x64a044, tipDry: 0xb0ba56 }, motes: { color: 0xfff4d0, n: 60, size: 0.08, a: 0.5 }, glow: { color: 0xfff0c8, k: 0.35 },
+  },
+  // 海邊的上午：乾淨明亮、海風吹；海面用原本的（有深淺、浪花）
+  潮汐港: {
+    sun: { color: 0xffe8c0, k: 3.5, off: [-56, 58, 48] }, hemi: { sky: 0xbcdcff, ground: 0x9a8c70, k: 0.95 }, env: 0.95, fill: { color: 0xa0d0ff, k: 0.4 },
+    air: { k: 0.4, start: 34, len: 130, low: 0.35, scatter: 0.4, sun: 0xfff0d0 }, rim: { color: 0xfff4dc, k: 0.7 }, grade: { exp: 1.05, sat: 1.05, con: 1.08, shadow: [0.92, 0.99, 1.09], light: [1.03, 1.01, 0.96] },
+    ground: { cool: [0.78, 0.94, 0.9], dry: [1.24, 1.1, 0.78], edge: [0.88, 0.82, 0.68], jit: 0.8, cloud: 0.16 },
+    grass: { n: 4200, h: 0.38, root: 0x2f5c30, tipCool: 0x62a050, tipDry: 0xb4be62 }, motes: { color: 0xffffff, n: 50, size: 0.07, a: 0.45, vx: 1.6 }, glow: { color: 0xfff2d4, k: 0.35 },
+  },
 };
