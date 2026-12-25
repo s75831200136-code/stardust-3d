@@ -15,7 +15,7 @@ export const opened = (name, beaten, d) => d <= 1 || (d === 2 ? !!beaten : wins(
 const sel = {};   // 這次選的難度（重新整理就回到普通）
 export const choose = (name, d) => { sel[name] = d; };
 // 每隻首領的機制不同，血量分開校正，讓六隻的勝率差不多（工具/平衡模擬/合併.mjs）
-export const BOSS_HP = { 古樹守衛: [1.2, 1.1], 星焰獅王: [1.15, 0.92], 嵐羽鷹王: [1.35, 1.12], 星核巨像: [1.12, 0.95], 雷霆龍王: [1.2, 1.3] }, BOSS_HIT = { 雷霆龍王: [1.12, 1.1] };   // [英雄, 傳說]；沒列的用上面的 hp、hit
+export const BOSS_HP = { 古樹守衛: [1.2, 1.1], 星焰獅王: [1.15, 0.92], 嵐羽鷹王: [1.35, 1.12], 星核巨像: [1.12, 0.95], 雷霆龍王: [1.2, 1.3], 星潮鯨皇: [1.1, 1.1] }, BOSS_HIT = { 雷霆龍王: [1.12, 1.1], 星潮鯨皇: [1.12, 1.3] };   // [英雄, 傳說]；沒列的用上面的 hp、hit
 export const diffOf = name => { const D = DIFF[sel[name] || 1]; const h = BOSS_HP[name]?.[D.id - 2]; return h ? { ...D, hp: h, hit: BOSS_HIT[name]?.[D.id - 2] ?? D.hit } : D; };
 
 let last = null;   // 剛打贏的那一場，給掉落用

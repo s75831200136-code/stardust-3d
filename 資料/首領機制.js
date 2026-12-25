@@ -214,7 +214,7 @@ export function tideSet(hard) { const L = hard ? TIDE5 : TIDE3, p = L[rnd(0, L.l
 const tideCell = (c, on = '') => `<span class="mx-c ${c === '漲' ? 'up' : 'dn'} ${on}"><i>${c === '漲' ? '🌊' : '🏖️'}</i><small>${c}潮</small></span>`;
 const TIDE_SVG = `<div class="mx-way show"><div><i>🌊</i><b>漲潮 → 🛡️ 守護</b><span>完全擋下一次攻擊</span></div><div><i>🏖️</i><b>退潮 → ⚔️ 攻擊</b><span>傷害 ×1.5</span></div></div>`;
 function tide({ DF, B, PANEL, pop, STAGE, wait }) {
-  const hard = DF.id > 2, at = [1, 6, 11, 16, 21]; let cur = null, start = 0, hitAt = -1;
+  const hard = DF.id > 2, at = [1, 8, 15, 22]; let cur = null, start = 0, hitAt = -1;
   const now = () => { const j = cur ? B.i - start : -1; return j >= 0 && j < 2 ? j : -1; };
   return {
     async before() {
@@ -235,7 +235,7 @@ function tide({ DF, B, PANEL, pop, STAGE, wait }) {
   };
 }
 
-const MECH = { 古樹守衛: ring, 星焰獅王: flames, 嵐羽鷹王: wind, 星核巨像: rune, 雷霆龍王: cloud };
+const MECH = { 古樹守衛: ring, 星焰獅王: flames, 嵐羽鷹王: wind, 星核巨像: rune, 雷霆龍王: cloud, 星潮鯨皇: tide };
 // ── 👀 看招應對：第一次、第二次變身時的大招 ──
 // 先看提示，再選防禦／閃避／反擊；選對傷害減半，選錯照一般傷害。規則全部首領一樣（三個圖），每隻首領的兩招固定，記住就會贏
 const WAYS = [['guard', '🛡️', '防禦', '滿天都是，躲不掉'], ['dodge', '💨', '閃避', '看得出會打在哪裡'], ['hit', '⚔️', '反擊', '集氣很久，露出弱點']];
