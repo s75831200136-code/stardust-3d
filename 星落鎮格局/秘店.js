@@ -85,7 +85,7 @@ function renderL(msg) {
 async function startQuiz() {
   const bank = await QE.loadBank(), byId = new Map(bank.map(q => [q.id, q]));
   const mc = q => q && Array.isArray(q.options) && q.options.length >= 2 && q.answer != null;
-  let qs = QE.report().wrongBook.map(w => byId.get(w.id)).filter(q => mc(q) && QE.subjOn(q.subj)).slice(0, ROUND);
+  let qs = QE.report().wrongBook.map(w => byId.get(w.id)).filter(q => mc(q) && QE.subjOn(q.subj) && !QE.doneToday(q)).slice(0, ROUND);
   if (qs.length < ROUND) { const more = (await QE.draw(ROUND, { ok: q => mc(q) && !qs.includes(q) })); qs = qs.concat(more).slice(0, ROUND); }
   if (!qs.length) return renderL('題庫還沒準備好，等一下再來吧。');
   quiz = { qs, i: 0, right: 0, earned: 0, t0: performance.now() }; renderQ();
