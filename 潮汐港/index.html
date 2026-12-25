@@ -65,6 +65,7 @@
 <script type="importmap">{ "imports": { "three": "../模型/three/build/three.module.js" } }</script>
 <script type="module">
 import * as THREE from 'three';
+import { mountFX } from '../資料/畫面效果.js';
 import { GLTFLoader } from '../模型/three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from '../模型/three/examples/jsm/libs/meshopt_decoder.module.js';
 import { villager, villagerTick, lazyNpcModel } from '../資料/村民.js';
@@ -1211,6 +1212,7 @@ function tick() {
   renderer.render(scene, camera);
   requestAnimationFrame(tick);
 }
+mountFX('潮汐港', { scene, renderer, camera, sun, SUN_OFF, P, W, H, maskAt, terrMat, CIRCS, TRUNKS, BOXES, waters: [] });   // v372：光影、地面、水面、遠近層次
 P.y = ground(P.x, P.z); camYaw = -Math.PI / 2; camera.position.set(P.x - 11, 8, P.z); hud();
 tick();
 window.__HA = () => heroAnim && { cur: heroAnim.cur, busy: heroAnim.busy, slash: !!heroAnim.act.slash, t: heroAnim.act.slash?.time, dur: heroAnim.act.slash?.getClip().duration, run: heroAnim.act.slash?.isRunning(), en: heroAnim.act.slash?.enabled, w: heroAnim.act.slash?.getEffectiveWeight() }; window.__near = () => findNear()?.txt; window.__TRUNKS = TRUNKS; window.__blk = blockedAt; window.__steep = steepUp; window.__ITEMS = interactables; window.__act = doAct; window.__R = renderer; window.__S = scene; window.__C = camera; window.__P = P; window.__MONS = MONS; window.__Q = Q; window.__H = H; window.__HERO = HERO; window.__CHESTS = CHESTS; window.__ground = ground; window.__saveValley = saveValley; import('../資料/卡住救援.js').then(m => m.mount({ P, blk: blockedAt, steep: steepUp, ground, busy: () => paused || talk })).catch(e => console.warn('卡住救援', e));
