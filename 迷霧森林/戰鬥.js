@@ -591,7 +591,8 @@ async function run({ type, lv, lv0, boss = false, first = false, why = '', rewar
     if (!counter) B.wrongStreak++;
     const rage = counter ? 1 : [1, 1.2, 1.4, 1.6][Math.min(3, B.wrongStreak - 1)];
     const strongHit = !counter && isStrong(B.curQ);   // 強項科目答錯：受傷 ×1.5（反擊不算）
-    let { dmg, blocked } = BAL.hit({ counter, rage, combo: B.combo, phase: boss ? [1, 1, 1.15, 1.3][B.phase] : 1, mult: stIn() * (strongHit ? STRONG_MUL : 1) }), again = 0;   // 傷害公式：資料/戰鬥平衡.js
+    const mxm = MX?.hitMul ? MX.hitMul() : 1;   // v407：避雷針、守潮（0＝整下擋掉）
+    let { dmg, blocked } = BAL.hit({ counter, rage, combo: B.combo, phase: boss ? [1, 1, 1.15, 1.3][B.phase] : 1, mult: stIn() * (strongHit ? STRONG_MUL : 1) * (mxm || 1) }), again = 0;   // 傷害公式：資料/戰鬥平衡.js
     if (!counter && miss && WRONG_HURT) { const d = Math.ceil(H.hp) - Math.max(1, Math.ceil(H.hp / (miss > 1 ? 3 : 2))); if (d >= dmg) { dmg = d; again = miss > 1 ? 3 : 2; } }   // 同一題又錯：剩一半／三分之一（至少留 1）；平常的傷害更重就照平常
     if (counter) pop('mon', '⚔️ 反擊！', '#ffb07a'); else if (rage > 1) pop('mon', `怒氣 ×${rage}`, '#ff9a6a');
     if (strongHit) pop('mon', `🛡 強項科目 ×${STRONG_MUL}`, '#8ab8ff');
@@ -599,6 +600,7 @@ async function run({ type, lv, lv0, boss = false, first = false, why = '', rewar
     if (kind) { const mv = document.createElement('div'); mv.className = 'bt-move'; mv.textContent = { pounce: '🦁 烈焰飛撲！', roar: '📢 咆哮衝擊波！', meteor: '☄️ 星焰流星雨！' }[kind] || FN?.kinds[kind]?.n || ''; document.body.appendChild(mv); setTimeout(() => mv.remove(), 1600); }
     if (kind && !counter && LION_KIND_VID[kind]) await playVideo(...LION_KIND_VID[kind], true);   // 全畫面招式影片（答錯時的正式出招才播；答對後的小反擊不播，免得每題都卡 6 秒）
     const atk = boss ? (fn => STAGE.bossAttack(kind, fn)) : (fn => STAGE.monAttack(fn, nm => { const mv = document.createElement('div'); mv.className = 'bt-move'; mv.textContent = nm + '！'; document.body.appendChild(mv); setTimeout(() => mv.remove(), 1300); }));   // v324：魔物招式名稱
+    if (!mxm) { await atk(() => { pop('hero', MX.block, '#ffe27a'); STAGE.aura?.('hero', 0xffe27a); drawBars(); }); delete B.st.m.freeze; await wait(350); return; }
     if (B.st.h.shield) { delete B.st.h.shield; await atk(() => { pop('hero', '🛡️ 守護擋下！', '#7cc8ff'); STAGE.aura?.('hero', 0x7cc8ff); drawBars(); }); delete B.st.m.freeze; await wait(350); return; }   // 守護：整下擋掉
     if (boss && !counter && !B.mirS && hasShield()) { B.mirS = 1; await atk(() => { const d = Math.round(B.max * REFLECT); B.hp = Math.max(1, B.hp - d); holdHp(); pop('hero', '🪞 鏡面盾反彈！', '#bfe8ff'); pop('mon', '🪞 -' + d, '#bfe8ff'); STAGE.aura?.('hero', 0xbfe8ff); drawBars(); }); delete B.st.m.freeze; await wait(350); return; }   // 鏡之湖獎勵：每場首領戰一次
     if (!again && Math.random() < MD.dodge) { await atk(() => { pop('hero', '🌀 閃避！', '#7ce8ff'); }); await wait(350); return; }   // 閃避能力

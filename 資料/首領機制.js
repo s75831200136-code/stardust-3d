@@ -10,6 +10,11 @@ const CSS = `.mx-card{text-align:center;font-size:19px;line-height:1.6;color:#ff
 .mx-tag.fl{background:#7a2a12dd;border-color:#ffb02a}
 .mx-fl{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:14px;margin-top:8px}.mx-fl button{padding:8px 6px 12px;border:3px solid #ffb02a;border-radius:20px;background:radial-gradient(circle at 50% 25%,#ffcf5a,#e0521a 45%,#5a1408);color:#fff;font:bold 20px/1.35 inherit;font-family:inherit;text-shadow:0 2px 4px #000a;cursor:pointer;touch-action:manipulation}
 .mx-fl button>*{display:block}.mx-fl i{font-style:normal;font-size:44px;line-height:1.15}.mx-fl .s2 i{font-size:54px;line-height:.94}.mx-fl .s3 i{font-size:64px;line-height:.8}.mx-fl b{font-size:21px;color:#fff}.mx-fl span{font-size:24px;color:#ffe27a;letter-spacing:2px}.mx-fl em{font-style:normal;font-size:18px}.mx-fl .s3{box-shadow:0 0 22px #ffb02a}
+.mx-tag.bo{background:#5a4a10dd;border-color:#ffe27a}.mx-tag.td{background:#14508add;border-color:#7ce8ff}
+.mx-seq{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:7px;margin:4px 0 12px}.mx-seq>b{font-size:28px;color:#ffe27a}
+.mx-c{display:grid;justify-items:center;width:66px;padding:4px 0 6px;border:3px solid #ffffff44;border-radius:14px;background:#0e1c44;line-height:1.15}.mx-c i{font-style:normal;font-size:30px}.mx-c small{font-size:16px;color:#fff}.mx-c.big{background:#6a5208;border-color:#ffd34a}.mx-c.up{background:#1450a0;border-color:#7ce8ff}.mx-c.dn{background:#6a5426;border-color:#e8c98a}.mx-c.on{box-shadow:0 0 0 3px #7cff9a}
+.mx-way .on{border-color:#7cff9a}.mx-way.two,.mx-way.show:has(>:nth-child(2):last-child){grid-template-columns:1fr 1fr}
+@media (max-width:600px),(max-height:520px){.mx-c{width:46px}.mx-c i{font-size:21px}.mx-seq{gap:4px}}
 .mx-tag.rn{background:#4a2f86dd;border-color:#c9a6ff}
 .mx-tag.wd{background:#1d5a7add;border-color:#9ae8ff}
 .mx-wind{display:grid;gap:8px}.mx-wind>*{padding:9px 16px;border:2px solid #9ae8ff;border-radius:14px;background:#173a66;color:#fff;font:600 21px/1.4 inherit;font-family:inherit;text-align:left;touch-action:manipulation}.mx-wind .on,.mx-wind .out{background:#5a4a1a;border-color:#ffd75a}.mx-wind .out{text-decoration:line-through;color:#ffe9a8}.mx-wind.show{margin:6px 0 8px}
@@ -170,7 +175,67 @@ function rune({ DF, B, qs, QE, PANEL, pop, STAGE, wait, addSt }) {
   };
 }
 
-const MECH = { 古樹守衛: ring, 星焰獅王: flames, 嵐羽鷹王: wind, 星核巨像: rune };
+// ── 🐉 雷雲預告 ──
+// 雷一直照規律打。先看打過的 8 次（傳說有 1 格看不清，要自己補），推出接下來 3 次哪兩次是重擊，放 2 支避雷針。不算題目，不進學習紀錄
+// 接下來 3 題照這 3 次打：重擊有避雷針＝整下擋掉；重擊沒擋到＝傷害 ×1.5；輕雷＝一般傷害
+const BOLT = ['重輕', '重重輕', '重輕重', '輕重重', '重重輕輕', '重重重輕'], cyc = (p, i) => p[i % p.length];
+export function boltSet(hard) {
+  for (;;) { const p = BOLT[rnd(0, BOLT.length - 1)], o = rnd(0, p.length - 1), seen = Array.from({ length: 8 }, (_, i) => cyc(p, o + i)), next = [8, 9, 10].map(i => cyc(p, o + i)); if (next.filter(c => c === '重').length === 2) return { seen, next, hide: hard ? rnd(1, 6) : -1 }; }
+}
+const boltCell = (c, on = '') => `<span class="mx-c ${c === '重' ? 'big' : c === '輕' ? 'low' : 'q'} ${on}"><i>${c === '重' ? '⚡' : c === '輕' ? '💨' : '❓'}</i><small>${c === '重' ? '重擊' : c === '輕' ? '輕雷' : '？'}</small></span>`;
+const BOLT_SVG = `<div class="mx-seq">${['重', '重', '輕', '重', '重', '輕'].map(c => boltCell(c)).join('')}<b>➜</b>${boltCell('重', 'on')}${boltCell('重', 'on')}${boltCell('輕')}</div>`;
+function cloud({ DF, B, PANEL, pop, STAGE, wait }) {
+  const hard = DF.id > 2, at = [2, 9, 16, 23]; let cur = null, start = 0;
+  const now = () => { const j = cur ? B.i - start : -1; return j >= 0 && j < 3 ? j : -1; };
+  let hitAt = -1;   // 這一下打的是第幾次雷（作答前記下，因為作答後 B.i 會 +1）
+  return {
+    async before() {
+      if (cur && B.i >= start + 3) cur = null; hitAt = now(); if (cur || !at.length || B.i < at[0]) return; at.shift();
+      const S = boltSet(hard), rod = new Set();
+      await card(PANEL, 'cloud', '🐉 雷雲預告', BOLT_SVG, `龍王的雷<b>照規律</b>打。先找出規律，在<b>兩次重擊</b>的位置放避雷針 📍。<br>放對：重擊<b>完全擋下</b>！沒擋到：傷害變大。`);
+      pop('mon', '⛈️ 雷雲預告！', '#ffe27a'); STAGE.aura?.('mon', 0xffe27a); await wait(300);
+      await new Promise(done => { const draw = () => { PANEL.innerHTML = `<div class="mx-card"><h3>⛈️ 接下來 3 次，哪兩次是重擊？放 2 支避雷針（${rod.size}／2）</h3><div class="mx-seq">${S.seen.map((c, i) => boltCell(i === S.hide ? '?' : c)).join('')}</div><div class="mx-way">${[0, 1, 2].map(i => `<button data-mx="${i}" class="${rod.has(i) ? 'on' : ''}"><i>${rod.has(i) ? '📍' : '❓'}</i><b>第 ${i + 1} 次</b></button>`).join('')}</div></div>`;
+        PANEL.querySelectorAll('[data-mx]').forEach(b => b.onclick = () => { const i = +b.dataset.mx; rod.has(i) ? rod.delete(i) : rod.add(i); if (rod.size > 1) done(); else draw(); }); }; draw(); });
+      const good = S.next.every((c, i) => (c === '重') === rod.has(i));
+      PANEL.innerHTML = `<div class="mx-card"><h3>${good ? '✅ 規律看穿了！重擊全部擋下' : '⚡ 規律是這樣：'}</h3><div class="mx-seq">${S.seen.map(c => boltCell(c)).join('')}<b>➜</b>${S.next.map((c, i) => boltCell(c, rod.has(i) ? 'on' : '')).join('')}</div></div>`; await wait(good ? 1300 : 2800); PANEL.innerHTML = '';
+      cur = { next: S.next, rod }; start = B.i; hitAt = 0;
+    },
+    text: () => null, open: () => false, ok: () => 1, async after() {},
+    tag() { const j = now(); if (j < 0) return ''; const big = cur.next[j] === '重'; return `<span class="mx-tag bo">⛈️ <b>第 ${j + 1}／3 次雷</b>　${big ? (cur.rod.has(j) ? '⚡ 重擊・📍 避雷針會擋下' : '⚡ 重擊・沒有避雷針，小心！') : '💨 輕雷・一般傷害'}</span>`; },
+    hitMul() { if (!cur || hitAt < 0) return 1; const big = cur.next[hitAt] === '重'; return big ? (cur.rod.has(hitAt) ? 0 : 1.5) : 1; }, block: '📍 避雷針擋下！',
+  };
+}
+
+// ── 🐋 潮汐規律 ──
+// 潮水照規律漲退（英雄 3 個一組、傳說 5 個一組）。推出接下來 2 次，每次選攻擊或守護。不算題目
+// 退潮＋攻擊＝傷害 ×1.5；漲潮＋攻擊＝傷害減半；漲潮＋守護＝整下擋掉；退潮＋守護＝沒有好處
+const TIDE3 = ['漲退退', '漲漲退'], TIDE5 = ['漲退退漲退', '漲漲退漲退', '漲漲退退退', '漲漲漲退退'];
+export function tideSet(hard) { const L = hard ? TIDE5 : TIDE3, p = L[rnd(0, L.length - 1)], o = rnd(0, p.length - 1), n = p.length * 2; return { seen: Array.from({ length: n }, (_, i) => cyc(p, o + i)), next: [n, n + 1].map(i => cyc(p, o + i)) }; }
+const tideCell = (c, on = '') => `<span class="mx-c ${c === '漲' ? 'up' : 'dn'} ${on}"><i>${c === '漲' ? '🌊' : '🏖️'}</i><small>${c}潮</small></span>`;
+const TIDE_SVG = `<div class="mx-way show"><div><i>🌊</i><b>漲潮 → 🛡️ 守護</b><span>完全擋下一次攻擊</span></div><div><i>🏖️</i><b>退潮 → ⚔️ 攻擊</b><span>傷害 ×1.5</span></div></div>`;
+function tide({ DF, B, PANEL, pop, STAGE, wait }) {
+  const hard = DF.id > 2, at = [1, 6, 11, 16, 21]; let cur = null, start = 0, hitAt = -1;
+  const now = () => { const j = cur ? B.i - start : -1; return j >= 0 && j < 2 ? j : -1; };
+  return {
+    async before() {
+      if (cur && B.i >= start + 2) cur = null; hitAt = now(); if (cur || !at.length || B.i < at[0]) return; at.shift();
+      const S = tideSet(hard), pick = [];
+      await card(PANEL, 'tide', '🐋 潮汐規律', TIDE_SVG, `潮水<b>照規律</b>漲退。先找出規律，想一想接下來是漲潮還是退潮，再選攻擊或守護。<br>漲潮時攻擊，傷害會<b>減半</b>！`);
+      pop('mon', '🌊 潮汐規律！', '#7ce8ff'); STAGE.aura?.('mon', 0x7ce8ff); await wait(300);
+      for (const k of [0, 1]) await new Promise(done => { PANEL.innerHTML = `<div class="mx-card"><h3>🐋 接下來第 ${k + 1} 次，要攻擊還是守護？</h3><div class="mx-seq">${S.seen.map(c => tideCell(c)).join('')}<b>➜</b>${[0, 1].map(i => `<span class="mx-c q ${i === k ? 'on' : ''}"><i>${pick[i] === 'a' ? '⚔️' : pick[i] === 'g' ? '🛡️' : '❓'}</i><small>第 ${i + 1} 次</small></span>`).join('')}</div><div class="mx-way two"><button data-mx="a"><i>⚔️</i><b>攻擊</b></button><button data-mx="g"><i>🛡️</i><b>守護</b></button></div></div>`;
+        PANEL.querySelectorAll('[data-mx]').forEach(b => b.onclick = () => { pick[k] = b.dataset.mx; done(); }); });
+      const good = S.next.every((c, i) => (c === '漲') === (pick[i] === 'g'));
+      PANEL.innerHTML = `<div class="mx-card"><h3>${good ? '✅ 潮汐看穿了！' : '🌊 潮水是這樣：'}</h3><div class="mx-seq">${S.seen.map(c => tideCell(c)).join('')}<b>➜</b>${S.next.map((c, i) => tideCell(c, (c === '漲') === (pick[i] === 'g') ? 'on' : '')).join('')}</div></div>`; await wait(good ? 1300 : 2800); PANEL.innerHTML = '';
+      cur = { next: S.next, pick }; start = B.i; hitAt = 0;
+    },
+    text: () => null, open: () => false, async after() {},
+    tag() { const j = now(); if (j < 0) return ''; const up = cur.next[j] === '漲', a = cur.pick[j] === 'a'; return `<span class="mx-tag td">${up ? '🌊 <b>漲潮</b>' : '🏖️ <b>退潮</b>'}　${a ? (up ? '⚔️ 攻擊：傷害減半' : '⚔️ 攻擊：傷害 ×1.5') : up ? '🛡️ 守護：擋下鯨皇的攻擊' : '🛡️ 守護：這次用不到'}</span>`; },
+    ok() { if (!cur || hitAt < 0 || cur.pick[hitAt] !== 'a') return 1; return cur.next[hitAt] === '退' ? 1.5 : 0.5; },
+    hitMul: () => cur && hitAt >= 0 && cur.next[hitAt] === '漲' && cur.pick[hitAt] === 'g' ? 0 : 1, block: '🌊 守護擋下浪頭！',
+  };
+}
+
+const MECH = { 古樹守衛: ring, 星焰獅王: flames, 嵐羽鷹王: wind, 星核巨像: rune, 雷霆龍王: cloud };
 // ── 👀 看招應對：第一次、第二次變身時的大招 ──
 // 先看提示，再選防禦／閃避／反擊；選對傷害減半，選錯照一般傷害。規則全部首領一樣（三個圖），每隻首領的兩招固定，記住就會贏
 const WAYS = [['guard', '🛡️', '防禦', '滿天都是，躲不掉'], ['dodge', '💨', '閃避', '看得出會打在哪裡'], ['hit', '⚔️', '反擊', '集氣很久，露出弱點']];
