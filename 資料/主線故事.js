@@ -129,7 +129,7 @@ export const CH = [
       '🧭 那裡好像有誰，一直在等人來。'] } } },
 ];
 const LAST = { ic: '❔', n: '最後一片碎片', line: '海溝底下，有人一直在等。他會是誰呢？' };
-const READY = new Set(['start']);   // 已經放進遊戲的章節（一批一批打開）
+const READY = new Set(['start', 'meadow', 'forest', 'valley']);   // 已經放進遊戲的章節（一批一批打開）
 
 // ── 哪些段落可以看：讀各地圖存檔 ──
 const DONE_Q = { shiyu: q => q?.dec === 'done', harbor: q => q?.chart === 'done' };

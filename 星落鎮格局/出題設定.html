@@ -64,7 +64,7 @@ function mirHTML() {
   let m = {}; try { m = JSON.parse(localStorage.getItem('stardust3d-mirror-v1')) || {}; } catch { }
   const H = (m.hist || []).slice().reverse(), N = { math: '數學', chinese: '國語', english: '英文', poetry: '古詩' };
   if (!H.length) return '<div class="empty">還沒有紀錄。孩子在星落鎮的勇者之泉發現「鏡之湖」，淨化第一片碎片後，這裡會列出每週的情況。</div>';
-  return `<p class="hint">每週一，當時還沒學會的錯題會變成 8～12 片碎片；答對就算淨化。看過解說才答對的題目，之後還會再出。</p>
+  return `<p class="hint">每週一，當時還沒學會的錯題會變成 8～12 片鏡子碎片；答對就算淨化。看過解說才答對的題目，之後還會再出。</p>
     <table><tr><th>週次（週一）</th><th>錯題數</th><th>淨化／碎片</th><th>完成</th><th>錯最多的科目</th><th>打贏自己</th></tr>${H.slice(0, 12).map(h => { const s = Object.entries(h.subj || {}).sort((a, b) => b[1] - a[1]), p = h.total ? Math.round(h.done / h.total * 100) : 0;
       return `<tr><td>${h.wk}</td><td>${h.n}</td><td>${h.done}／${h.total}</td><td><div class="bar"><i style="width:${p}%"></i></div>${p}%</td><td>${s.length ? s.filter(x => x[1] === s[0][1]).map(([k, n]) => `${N[k] || k} ${n} 題`).join('、') : '—'}</td><td>${h.boss ? '✔' : '—'}</td></tr>`; }).join('')}</table>
     <p class="hint" style="margin-top:8px">錯題數比碎片少，是因為錯題不夠時會補上最弱單元的題目。只顯示最近 12 週。</p>`;
