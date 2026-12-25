@@ -70,6 +70,7 @@
 <script type="importmap">{ "imports": { "three": "../模型/three/build/three.module.js" } }</script>
 <script type="module">
 import * as THREE from 'three';
+import { mountFX } from '../資料/畫面效果.js';
 import { GLTFLoader } from '../模型/three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from '../模型/three/examples/jsm/libs/meshopt_decoder.module.js';
 import { villager, villagerTick, lazyNpcModel } from '../資料/村民.js'; import { forestQuests } from '../資料/森林任務.js';
@@ -397,10 +398,11 @@ label('→ 星落鎮西門', 104, 13, ENT.z, '#ffe27a', 1.1);
 const PUFF = (() => { const c = document.createElement('canvas'); c.width = 256; c.height = 128; const g = c.getContext('2d');
   for (let i = 0; i < 16; i++) { const x = 40 + Math.random() * 176, y = 48 + Math.random() * 36, r = 22 + Math.random() * 30;
     const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, 'rgba(240,248,245,.85)'); gr.addColorStop(1, 'rgba(230,240,238,0)'); g.fillStyle = gr; g.fillRect(0, 0, 256, 128); }
+  { const d = g.getImageData(0, 0, 256, 128), q = d.data; for (let j = 0; j < 128; j++) for (let i = 0; i < 256; i++) { const r = Math.hypot((i - 127.5) / 126, (j - 63.5) / 62), k = Math.max(0, Math.min(1, (1 - r) / 0.7)), v = Math.min(1, (127 - j) / 52); q[(j * 256 + i) * 4 + 3] *= k * k * (3 - 2 * k) * v; } g.putImageData(d, 0, 0); }   // v366：四周和底部慢慢變淡，不會看到方形的邊
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
 const FOGS = [];
 function fogPuff(x, z, s, op) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: PUFF, transparent: true, opacity: op, depthWrite: false }));
-  sp.scale.set(s, s * 0.42, 1); sp.position.set(x, H(x, z) + 1.6 + rnd() * 1.4, z); scene.add(sp); FOGS.push({ sp, bx: x, bz: z, ph: rnd() * 6.28, op }); }
+  sp.scale.set(s, s * 0.42, 1); sp.position.set(x, H(x, z) + s * 0.15 + rnd() * 1.4, z); scene.add(sp); FOGS.push({ sp, bx: x, bz: z, ph: rnd() * 6.28, op }); }
 for (let i = 0; i < 26; i++) { const u = rnd(), p = PATHS[0], k = Math.min(p.length - 2, Math.floor(u * (p.length - 1))), f = u * (p.length - 1) - k;
   const x = p[k][0] + (p[k + 1][0] - p[k][0]) * f + (rnd() - 0.5) * 16, z = p[k][1] + (p[k + 1][1] - p[k][1]) * f + (rnd() - 0.5) * 16; if (x < 60) fogPuff(x, z, 14 + rnd() * 10, 0.55); }
 for (let i = 0; i < 18; i++) fogPuff(-50 + rnd() * 56, 30 + rnd() * 30, 16 + rnd() * 10, 0.45);
@@ -480,7 +482,8 @@ label('墨色詩碑林', INK.x, H(INK.x, INK.z) + 11, INK.z, '#ffc8a0', 1.0);
   const arch = new THREE.Mesh(new THREE.BoxGeometry(40, 5, 5), far); arch.position.set(RX, 30, RZ); arch.rotation.z = 0.12; scene.add(arch); }
 
 // ════════ 林間泉水＋存檔石 ════════
-const SPRING = new THREE.Mesh(new THREE.CircleGeometry(2.6, 32), new THREE.MeshPhongMaterial({ color: 0x6ad0e8, transparent: true, opacity: 0.8, shininess: 100 }));
+const SPRING = new THREE.Mesh(new THREE.CircleGeometry(2.6, 32), new THREE.MeshPhongMaterial({ map: (() => { const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'), q = g.createRadialGradient(120, 132, 8, 128, 128, 128); q.addColorStop(0, '#0f5a78'); q.addColorStop(0.45, '#2a93ac'); q.addColorStop(0.82, '#74d3d2'); q.addColorStop(1, '#d6f6ee'); g.fillStyle = q; g.fillRect(0, 0, 256, 256);
+  g.lineWidth = 1.6; for (let i = 0; i < 46; i++) { const a = Math.random() * 6.28, r = 20 + Math.random() * 98; g.strokeStyle = `rgba(235,255,250,${0.12 + Math.random() * 0.22})`; g.beginPath(); g.arc(128, 128, r, a, a + 0.25 + Math.random() * 0.5); g.stroke(); } const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })(), transparent: true, opacity: 0.8, shininess: 100 }));   // v366：中間深、岸邊淺、有水紋
 SPRING.rotation.x = -Math.PI / 2; SPRING.position.set(REST.x, H(REST.x, REST.z) + 0.25, REST.z); scene.add(SPRING);
 for (let i = 0; i < 10; i++) { const a = i / 10 * 6.28, x = REST.x + Math.cos(a) * 3.1, z = REST.z + Math.sin(a) * 3.1, b = box(0.9, 0.5, 0.7, MAT.stone, x, H(x, z) + 0.2, z); b.rotation.y = -a; (SPRING.old ||= []).push(b); }
 const SAVE = { x: REST.x + 6, z: REST.z - 3 };
@@ -491,7 +494,13 @@ label('林間泉水', REST.x, H(REST.x, REST.z) + 5, REST.z, '#bfefff', 0.8);
 
 // ════════ 獅王巢穴：焦黑岩環＋出口拱門（結界） ════════
 { const { x, z } = ALTAR, y = ALTAR_Y;
-  const disc = new THREE.Mesh(new THREE.CircleGeometry(11, 64), new THREE.MeshLambertMaterial({ color: 0x5a4438 })); disc.rotation.x = -Math.PI / 2; disc.position.set(x, y + 0.04, z); disc.receiveShadow = true; scene.add(disc);
+  const disc = new THREE.Mesh(new THREE.CircleGeometry(11, 64), new THREE.MeshLambertMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, map: (() => { const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d'), R = Math.random; g.fillStyle = '#5a4438'; g.fillRect(0, 0, 512, 512);
+    for (let i = 0; i < 420; i++) { const x = R() * 512, y = R() * 512, r = 8 + R() * 46, q = g.createRadialGradient(x, y, 0, x, y, r), a = 0.05 + R() * 0.13; q.addColorStop(0, R() < 0.55 ? `rgba(28,20,18,${a})` : `rgba(150,112,80,${a})`); q.addColorStop(1, 'rgba(60,44,36,0)'); g.fillStyle = q; g.fillRect(x - r, y - r, r * 2, r * 2); }
+    { const q = g.createRadialGradient(256, 256, 10, 256, 256, 170); q.addColorStop(0, 'rgba(18,12,12,.72)'); q.addColorStop(0.6, 'rgba(24,16,14,.35)'); q.addColorStop(1, 'rgba(24,16,14,0)'); g.fillStyle = q; g.fillRect(0, 0, 512, 512); }
+    for (let i = 0; i < 26; i++) { let x = 256 + (R() - 0.5) * 90, y = 256 + (R() - 0.5) * 90, a = R() * 6.28; g.strokeStyle = i % 4 ? 'rgba(20,14,12,.6)' : 'rgba(214,112,52,.45)'; g.lineWidth = 1 + R() * 1.8; g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 9; k++) { a += (R() - 0.5) * 0.9; x += Math.cos(a) * 20; y += Math.sin(a) * 20; g.lineTo(x, y); } g.stroke(); }
+    for (let i = 0; i < 260; i++) { const s = 60 + R() * 70 | 0; g.fillStyle = `rgba(${s + 20},${s},${s - 14},.8)`; g.beginPath(); g.ellipse(R() * 512, R() * 512, 1.5 + R() * 4, 1 + R() * 3, R() * 3, 0, 7); g.fill(); }
+    const d = g.getImageData(0, 0, 512, 512), p = d.data, w = R() * 6; for (let j = 0; j < 512; j++) for (let i = 0; i < 512; i++) { const u = i - 256, v = j - 256, a = Math.atan2(v, u), r = Math.hypot(u, v) / 256 + 0.05 * Math.sin(a * 5 + w) + 0.03 * Math.sin(a * 11 + w * 2) + 0.03 * Math.sin(a * 23); const k = Math.max(0, Math.min(1, (0.93 - r) / 0.2)); p[(j * 512 + i) * 4 + 3] = 255 * k * k * (3 - 2 * k); } g.putImageData(d, 0, 0);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; })() })); /* v366：燒焦的泥土、裂縫，邊緣慢慢融進草地 */ disc.rotation.x = -Math.PI / 2; disc.position.set(x, y + 0.04, z); disc.receiveShadow = true; scene.add(disc);
   for (let i = 0; i < 13; i++) { const a = i / 13 * Math.PI * 2, px = x + Math.cos(a) * 11.5, pz = z + Math.sin(a) * 11.5; if (Math.abs(Math.atan2(Math.sin(a + 2.2), Math.cos(a + 2.2))) < 0.45) continue;   // 東北邊留入口
     const h = 3 + (i % 3) * 2, m = new THREE.Mesh(new THREE.ConeGeometry(1.4, h, 5), M(0x4a3a34)); m.position.set(px, y + h / 2 - 0.3, pz); m.rotation.z = (rnd() - 0.5) * 0.3; m.castShadow = true; scene.add(m); solidCirc(px, pz, 1.2); (LM.den ||= []).push([m, h]); }
   const ey = H(EXIT.x, EXIT.z);
@@ -1841,6 +1850,7 @@ FM = window.__FM = forestQuests({ THREE, scene, Q, FQ, P, H, EXTRA, FX2, LAMPS, 
 })();
 setInterval(saveForest, 5000);   // 每 5 秒自動存一次（存檔石是「手動存＋回血」）
 addEventListener('pagehide', saveForest);
+mountFX('迷霧森林', { scene, renderer, camera, sun, SUN_OFF, P, W, H, maskAt, terrMat, CIRCS, TRUNKS, BOXES, grassOK: (x, z) => Math.hypot(x - ALTAR.x, z - ALTAR.z) > 12.5 && Math.hypot(x - REST.x, z - REST.z) > 4.4, waters: [{ mesh: SPRING, level: 0, W: 3, cx: REST.x, cz: REST.z, H: (x, z) => -1.7 * (1 - Math.min(1, Math.hypot(x, z) / 2.62) ** 2) }] });   // v366：光影、地面、水面、遠近層次
 P.y = ground(P.x, P.z); camYaw = Math.PI / 2; camera.position.set(P.x + 11, 8, P.z); hud();
 tick();
 window.__near = () => findNear()?.txt; window.__TRUNKS = TRUNKS; window.__TREES = PROPS.大樹; window.__move = move; window.__ITEMS = interactables; window.__blk = blockedAt; window.__act = doAct; window.__R = renderer; window.__S = scene; window.__C = camera; window.__P = P; window.__MONS = MONS; window.__Q = Q; window.__H = H; window.__HERO = HERO; window.__battle = () => battle; window.__end = endBattle; window.__CHESTS = CHESTS; import('../資料/卡住救援.js').then(m => m.mount({ P, blk: blockedAt, steep: steepUp, ground, busy: () => battle || paused || talk })).catch(e => console.warn('卡住救援', e));

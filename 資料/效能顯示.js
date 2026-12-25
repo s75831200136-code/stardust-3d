@@ -14,7 +14,7 @@ export function setOn(v) {
 export function start() {
   if (!isOn() || document.getElementById('fpsMeter')) return;
   const el = document.createElement('div'); el.id = 'fpsMeter';
-  el.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:9999;padding:6px 10px;border-radius:10px;background:#000b;color:#7cff9a;font:bold 14px/1.35 Menlo,Consolas,monospace;pointer-events:none;white-space:pre';
+  el.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:9999;padding:6px 10px;border-radius:10px;background:#000b;color:#7cff9a;font:bold 14px/1.35 Menlo,Consolas,monospace;pointer-events:none;white-space:pre-wrap;max-width:270px';
   document.body.appendChild(el);
   let calls = 0, tris = 0, hooked = false;
   const hook = () => {
@@ -33,7 +33,7 @@ export function start() {
     else if (now - t0 >= 1000) {
       const fps = frames * 1000 / (now - t0), pr = window.__R ? window.__R.getPixelRatio() : devicePixelRatio;
       el.style.color = fps >= 50 ? '#7cff9a' : fps >= 30 ? '#ffe27a' : '#ff7a7a';
-      el.textContent = `${fps >= 50 ? '🟢 順暢' : fps >= 30 ? '🟡 還可以' : '🔴 偏卡'}\n每秒畫面 ${fps.toFixed(0)}\n繪製次數 ${Math.round(sumC / frames)}\n三角面 ${(sumT / frames / 1000).toFixed(0)}k\n解析度 ×${pr.toFixed(2)}`;
+      el.textContent = `${fps >= 50 ? '🟢 順暢' : fps >= 30 ? '🟡 還可以' : '🔴 偏卡'}\n每秒畫面 ${fps.toFixed(0)}\n繪製次數 ${Math.round(sumC / frames)}\n三角面 ${(sumT / frames / 1000).toFixed(0)}k\n解析度 ×${pr.toFixed(2)}${window.__FX ? `\n畫面效果 ${window.__FX.names()}` : ''}`;
       frames = 0; sumC = 0; sumT = 0; t0 = now;
     }
     requestAnimationFrame(tick);
