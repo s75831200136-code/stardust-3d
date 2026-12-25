@@ -7,7 +7,10 @@ const CSS = `.mx-card{text-align:center;font-size:19px;line-height:1.6;color:#ff
 .mx-tag{display:block;margin:0 0 6px;padding:5px 12px;border-radius:12px;background:#2f6b3acc;border:2px solid #9be07a;color:#fff;font-size:17px;line-height:1.45;text-align:left}.mx-tag b{color:#ffe27a}
 #battle .bt-pass.mx-open{font-size:18px;line-height:1.5;padding:6px 14px}
 .bt-pass.mx-open summary{display:none}
-@media (max-width:600px),(max-height:520px){#battle .bt-pass.mx-open{font-size:16px}.mx-card,.mx-tag{font-size:16px}.mx-card h3{font-size:19px}.mx-card svg{max-height:90px}}`;
+.mx-tag.fl{background:#7a2a12dd;border-color:#ffb02a}
+.mx-fl{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:14px;margin-top:8px}.mx-fl button{padding:8px 6px 12px;border:3px solid #ffb02a;border-radius:20px;background:radial-gradient(circle at 50% 25%,#ffcf5a,#e0521a 45%,#5a1408);color:#fff;font:bold 20px/1.35 inherit;font-family:inherit;text-shadow:0 2px 4px #000a;cursor:pointer;touch-action:manipulation}
+.mx-fl button>*{display:block}.mx-fl i{font-style:normal;font-size:44px;line-height:1.15}.mx-fl .s2 i{font-size:54px;line-height:.94}.mx-fl .s3 i{font-size:64px;line-height:.8}.mx-fl b{font-size:21px;color:#fff}.mx-fl span{font-size:24px;color:#ffe27a;letter-spacing:2px}.mx-fl em{font-style:normal;font-size:18px}.mx-fl .s3{box-shadow:0 0 22px #ffb02a}
+@media (max-width:600px),(max-height:520px){.mx-fl{gap:6px}.mx-fl b,.mx-fl em{font-size:16px}#battle .bt-pass.mx-open{font-size:16px}.mx-card,.mx-tag{font-size:16px}.mx-card h3{font-size:19px}.mx-card svg{max-height:90px}}`;
 
 // 第一次遇到：用一張圖說明規則，按了才開始
 function card(PANEL, k, title, svg, html) {
@@ -58,7 +61,47 @@ function ring({ DF, B, qs, QE, N, PANEL, pop, STAGE, drawBars, wait }) {
   };
 }
 
-const MECH = { 古樹守衛: ring };
+// ── 🔥 三道火焰（傳說兩道）──
+// 先看科目範圍和星數，自己選一題；星越多傷害越高，答錯灼傷 2 回合；不會連續出現同一種。全英文時：單字、文法、發音、短文閱讀各算一種
+const enKind = q => q.words || /排句/.test(q.unit) ? '排句子' : /閱讀理解|短文/.test(q.unit) ? '短文閱讀' : /自然發音/.test(q.unit) ? '自然發音' : /單字/.test(q.unit) ? '單字' : '文法';
+const SN = { english: '英文', chinese: '國語', math: '數學' }, sj = q => q.subj === 'poetry' ? 'chinese' : q.subj;
+export const FLAME_MUL = [0, 1.2, 1.5, 2];
+const starOf = q => { const d = q.diff ?? 3; return sj(q) === 'english' ? (/短文/.test(q.unit) || d >= 5 ? 3 : d >= 4 ? 2 : 1) : d >= 4 ? 3 : d >= 3 ? 2 : 1; };
+const FLAME_SVG = `<svg viewBox="0 0 420 130"><defs><radialGradient id="mxf" cx=".5" cy=".75" r=".7"><stop offset="0" stop-color="#fff6b0"/><stop offset=".45" stop-color="#ffb02a"/><stop offset="1" stop-color="#d8301a"/></radialGradient></defs>${[[70, .7, '★', '×1.2'], [205, .85, '★★', '×1.5'], [345, 1, '★★★', '×2']].map(([x, k, t, m]) => `<path transform="translate(${x} 92) scale(${k})" d="M0-88C8-58 40-44 34-8 31 12 16 18 0 18S-31 12-34-8C-37-30-18-36-16-60-6-52-2-46 0-88Z" fill="url(#mxf)"/><text x="${x}" y="90" text-anchor="middle" font-size="20" font-weight="bold" fill="#5a1200">${m}</text><text x="${x}" y="126" text-anchor="middle" font-size="18" fill="#ffe27a">${t}</text>`).join('')}</svg>`;
+function flames({ DF, B, qs, QE, PANEL, pop, STAGE, wait, addSt }) {
+  const n = DF.id > 2 ? 2 : 3, at = n < 3 ? [2, 6, 10, 14, 18, 22] : [2, 8, 12, 17, 22]; let cur = null, last = '', kinds = null;
+  const catName = (C, id) => { const c = Array.isArray(C) ? C.find(c => (Array.isArray(c) ? c[0] : c.id) === id) : C?.[id]; return typeof c === 'string' ? c : Array.isArray(c) ? c[1] : c?.name; };
+  const kindOf = q => { const s = sj(q); return SN[s] + '・' + (s === 'english' ? enKind(q) : s === 'math' ? catName(QE.MATH_CATS, QE.mathCat(q)) || '應用題' : catName(QE.ZH_CATS, QE.zhCat(q)) || '語文'); };
+  async function deal() {
+    if (!kinds) { const L = (await QE.loadBank()).filter(q => SN[sj(q)] && QE.subjOn(q.subj) && !q.words && q.options?.length >= 6 && (q.subj !== 'math' || QE.mathOK(QE.mathCat(q))) && (sj(q) !== 'chinese' || QE.zhOK(QE.zhCat(q))));
+      if (QE.subjOn('english')) L.push(...(await import('./題庫/連環短文.js')).RING_EN.flat()); kinds = L.map(q => ({ q, k: kindOf(q), s: sj(q), star: starOf(q) })); }
+    const W = QE.settings().subj || {}, had = new Set(qs.map(q => q.id)), use = new Set([last]), out = [], pool = kinds.filter(c => !had.has(c.q.id) && !QE.doneToday(c.q));
+    const get = (star, subj) => { const f = pool.filter(c => !use.has(c.k) && (!star || c.star === star) && (!subj || c.s === subj)); if (!f.length) return false;
+      const ks = [...new Set(f.map(c => c.k))], k = ks[Math.floor(Math.random() * ks.length)], q = QE.pick(f.filter(c => c.k === k).map(c => c.q), 1)[0]; if (!q) return false; use.add(k); out.push(f.find(c => c.q === q || c.q.id === q.id)); return true; };
+    const subj = () => { const on = Object.keys(SN).filter(s => QE.subjOn(s)), T = on.reduce((t, s) => t + (+W[s] || 0), 0); let r = Math.random() * T; for (const s of on) if ((r -= +W[s] || 0) < 0) return s; return on[Math.floor(Math.random() * on.length)]; };
+    const hard = n < 3 && strongOf(QE);   // 傳說：其中一道是首領的強項（家長沒開這科就換成星數最多的）
+    for (const star of n < 3 ? [3, 1 + Math.floor(Math.random() * 2)] : [1, 2, 3]) { const s = star === 3 && hard ? hard : subj(); get(star, s) || get(star) || get(0, s) || get(0); }
+    return out;
+  }
+  return {
+    async before() {
+      if (!at.length || B.i < at[0] || cur) return; at.shift(); const L = await deal().catch(() => []); if (L.length < 2) return;
+      await card(PANEL, 'flame', '🔥 ' + (n < 3 ? '兩' : '三') + '道火焰', FLAME_SVG, `獅王吐出火焰，<b>由你選一題</b>！星越多越難，答對傷害也越高。<br>答錯會<b>灼傷 2 回合</b>。同一種題目不會連續出現。`);
+      pop('mon', '🔥 選一道火焰！', '#ffb02a'); STAGE.aura?.('mon', 0xff7a2a);
+      const c = await new Promise(r => { PANEL.innerHTML = `<div class="mx-card"><h3>🔥 選一道火焰</h3><div class="mx-fl">${L.sort((a, b) => a.star - b.star).map((c, i) => `<button data-fl="${i}" class="s${c.star}"><i>🔥</i><b>${esc(c.k)}</b><span>${'★'.repeat(c.star)}${'☆'.repeat(3 - c.star)}</span><em>答對傷害 ×${FLAME_MUL[c.star]}</em></button>`).join('')}</div></div>`;
+        PANEL.querySelectorAll('[data-fl]').forEach(b => b.onclick = () => { PANEL.innerHTML = ''; r(L[+b.dataset.fl]); }); });
+      cur = { ...c, q: { ...c.q } }; last = c.k; qs.splice(B.i, 0, cur.q);
+      let i = qs.length - 1; while (i > B.i && (qs[i].retry || qs[i].challenge)) i--; qs.splice(i > B.i ? i : qs.length - 1, 1); await wait(150);
+    },
+    text: () => null, open: q => q === cur?.q && !!q.passage,
+    tag: q => q === cur?.q ? `<span class="mx-tag fl">🔥 <b>${'★'.repeat(cur.star)} 火焰</b>　答對傷害 ×${FLAME_MUL[cur.star]}，答錯灼傷 2 回合</span>` : '',
+    ok(q) { if (q !== cur?.q) return 1; pop('hero', `🔥 火焰反彈！×${FLAME_MUL[cur.star]}`, '#ffe27a'); STAGE.aura?.('hero', 0xffb02a); return FLAME_MUL[cur.star]; },
+    async after(q, ok) { if (q !== cur?.q) return; cur = null; if (!ok && B.hp > 0) { addSt('h', 'burn', 2); await wait(400); } },
+  };
+}
+const strongOf = QE => QE.subjOn('math') ? 'math' : null;   // 星焰獅王的強項＝數學（資料/戰鬥狀態.js 的 STRONG）
+
+const MECH = { 古樹守衛: ring, 星焰獅王: flames };
 export function mech(o) {
   const f = o.DF?.id > 1 && MECH[o.name]; if (!f) return null;
   if (!document.getElementById('mxCss')) { const s = document.createElement('style'); s.id = 'mxCss'; s.textContent = CSS; document.head.appendChild(s); }

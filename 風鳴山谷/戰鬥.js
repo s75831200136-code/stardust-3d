@@ -472,7 +472,7 @@ async function run({ type, lv, lv0, boss = false, first = false, why = '', rewar
   // 🧪 戰鬥中喝藥水：每題最多喝一瓶，不用回答、魔物也不會趁機攻擊
   const { potBtns, onPot } = battlePots({ boss, noItems: !!DF?.noItems, healMax: BAL.healMax, B, HERO, maxHp, PANEL, pop, SFX, drawBars: () => drawBars(), aura: (...a) => STAGE.aura?.(...a) });   // v383：自己做的藥水也能用
   PANEL.addEventListener('click', onPot);
-  const MX = mech({ name: type, DF, B, qs, QE, N, PANEL, STAGE, wait, pop: (...a) => pop(...a), drawBars: () => drawBars() });   // v401：英雄、傳說的動腦機制（普通＝null）
+  const MX = mech({ name: type, DF, B, qs, QE, N, PANEL, STAGE, wait, pop: (...a) => pop(...a), drawBars: () => drawBars(), addSt: (...a) => addSt(...a) });   // v401：英雄、傳說的動腦機制（普通＝null）
   const PHASE_NAME = ['', '第一階段', '第二階段・狂風', '最終階段・天穹之怒'];
   if (boss && FN) PHASE_NAME[3] = '最終形態';
   window.__BB = B;   // 除錯用
