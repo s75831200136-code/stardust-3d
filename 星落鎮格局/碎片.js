@@ -279,7 +279,7 @@ MINIS.push((g, T) => {
     for (const [u, f] of Object.entries(GEN)) for (let i = 0; i < 4; i++) { const t = f(); if (!cands.some(c => c.text === t)) cands.push(mk(u, t)); }
     // 以前做過的石碑題（含錯題）也放進候選，錯過的就有機會再出現
     if (QE) for (const [id, st] of Object.entries(QE.data().q)) if (id.startsWith('tab:') && GEN[st.unit] && !cands.some(c => c.id === id)) cands.push(mk(st.unit, id.slice(4)));
-    const Q = (QE ? QE.pick(cands, 1)[0] : null) || cands[0], ans = ansOf(Q.text);
+    const Q = (QE ? QE.pick(cands, 1, { any: true })[0] : null) || cands[0], ans = ansOf(Q.text);
     return { ...Q, q: Q.text, ans, ch: choices(Q.text, ans), t0: performance.now() };
   }
   window.__TABLET = { GENS, ansOf, choices, makeQ };   // 測試用
@@ -589,7 +589,7 @@ window.__NIGHT = NIGHT;   // 測試用
     const gr = gradeNow();
     if (window.QE) {
       try {
-        const pool = (await window.QE.draw(6, { grade: gr })).filter(q => Array.isArray(q.options) && q.options.includes(q.answer) && !q.words);
+        const pool = await window.QE.draw(1, { grade: gr, ok: q => Array.isArray(q.options) && q.options.includes(q.answer) && !q.words });
         if (pool.length) { const q = pool[0]; return { src: q, q: q.q, a: String(q.answer), ch: [...q.options].map(String).sort(() => Math.random() - .5) }; }
       } catch (e) { }
     }

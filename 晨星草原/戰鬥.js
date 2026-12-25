@@ -430,20 +430,10 @@ setInterval(() => { const H = HERO(); if (H.hp == null) H.hp = maxHp() * hpFrac(
 let PASSAGES = null;
 async function passage(id) { PASSAGES ||= (await import('../資料/題庫/閱讀文章.js')).default; return PASSAGES[id] || ''; }
 
-// 出題：① 難度跟著魔物等級（Lv1~2→2、Lv3~4→3…首領 4）② 魔物主題科目占一半 ③ 題庫不夠用產生器補 ④ 每場埋 ⭐ 挑戰題（難度 +1）
+// 出題：難度跟著魔物等級；主題科目占一半、挑戰題、補題都照家長設定的科目比例
 async function drawQuestions(type, n, lv = 1, boss = false, lv0 = lv) {
-  const theme = THEME[type], diff = QE.diffFor(lv, lv0, boss);   // 難度由家長設定決定（出題設定頁：跟魔物等級／看地圖／固定）
-  let qs = [];
-  if (theme) qs = await QE.draw(Math.ceil(n / 2), { subj: theme, diff });
-  const rest = await QE.draw(n * 2, { diff });
-  for (const q of rest) { if (qs.length >= n) break; if (!qs.some(x => x.id === q.id)) qs.push(q); }
-  while (qs.length < n) qs.push(GEN.make(diff));
-  qs.sort(() => Math.random() - 0.5);
-  const nc = boss ? 3 : lv >= 4 ? 2 : 1, cd = Math.min(5, diff + 1);
-  const hard = (await QE.draw(6, { diff: 5 })).filter(q => (q.diff ?? 3) >= cd && !q.words && !qs.some(x => x.id === q.id));
-  const slots = [...Array(n).keys()].slice(2).sort(() => Math.random() - 0.5).slice(0, nc);   // 前兩題不放挑戰題
-  for (const k of slots) qs[k] = { ...(Math.random() < 0.6 || !hard.length ? GEN.make(cd) : hard.shift()), challenge: true };
-  return QE.retryWeave(qs);   // 錯題必回：穿插在這場的題目中間（資料/出題引擎.js）
+  const diff = QE.diffFor(lv, lv0, boss);   // 難度由家長設定決定（出題設定頁：跟魔物等級／看地圖／固定）
+  return QE.battle({ n, theme: THEME[type], diff, boss, lv, gen: GEN });   // 科目照家長比例（共用：資料/出題引擎.js）
 }
 
 const KIND_TXT = { root: '🌿 根鬚纏繞（打中會吸回生命）', leaf: '🍂 落葉迷蹤', smash: '🪵 巨木重擊' };   // 首領下一招預告
@@ -529,8 +519,8 @@ async function run({ type, lv, lv0, boss = false, first = false, why = '', rewar
     cmbLast = c;
   }
   // ── 戰鬥要素：⭐挑戰題、🎯弱點科目、⚡神速作答、💢魔物蓄力 ──
-  function weakS() { return WEAK[name] || WEAK[type] || []; }
-  function strongS() { return STRONG[name] || STRONG[type] || []; }
+  function weakS() { return (WEAK[name] || WEAK[type] || []).filter(k => QE.subjOn(k)); }
+  function strongS() { return (STRONG[name] || STRONG[type] || []).filter(k => QE.subjOn(k)); }
   const isStrong = q => !!q && strongS().includes(grpS(q.subj));
   function grpS(s) { return s === 'poetry' ? 'chinese' : s; }
   function qTags(q) {
@@ -717,9 +707,7 @@ async function run({ type, lv, lv0, boss = false, first = false, why = '', rewar
   }
   // 變身後題目用完還沒打倒：補題讓他能打完（一次補 3 題，不會變成首領逃走）
   async function moreQs() {
-    const diff = QE.diffFor(lv, lv0 ?? lv, true), used = new Set(qs.map(q => q.id)); let add = [];
-    try { add = (await QE.draw(12, { diff })).filter(q => !used.has(q.id)).slice(0, 3); } catch (e) { console.warn('補題失敗，改用自動出題', e); }
-    while (add.length < 3) add.push(GEN.make(diff)); qs.push(...add);
+    qs.push(...await QE.more(3, { diff: QE.diffFor(lv, lv0 ?? lv, true), used: qs, gen: GEN }));
   }
   async function checkPhase() {
     if (!boss || B.hp <= 0) return;

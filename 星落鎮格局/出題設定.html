@@ -198,7 +198,7 @@ async function renderParent() {
   </section>
 
   <section><h2>科目比例</h2>
-    <p class="hint"><label><input type="checkbox" id="us" ${useSubj ? 'checked' : ''}> 自訂科目比例</label>（不勾＝照題庫裡各科的自然比例）</p>
+    <p class="hint"><label><input type="checkbox" id="us" ${useSubj ? 'checked' : ''}> 自訂科目比例</label>（不勾＝照題庫裡各科的自然比例）。調成 0% 的科目完全不出，以前的錯題會先留著，調回來再考</p>
     <div id="sj" style="${useSubj ? '' : 'opacity:.35;pointer-events:none'}">${subjs.map(k =>
       `<div class="row"><b>${SUBJ[k] || k}</b><input type="range" data-sj="${k}" min="0" max="100" step="5" value="${s.subj[k] ?? 33}"><output data-sjo="${k}"></output></div>`).join('')}</div>
   </section>

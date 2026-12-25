@@ -34,8 +34,8 @@ export async function turnIn(id, { name = '', pause } = {}) {
   if (busy) return { ok: false }; busy = true;
   try {
     const all = load(); let R = all[id];
-    if (!R || !R.qs?.length || !R.qs.every(mc)) {
-      const n = quizN(), qs = (await QE.draw(n * 4)).filter(mc).slice(0, n);
+    if (!R || !R.qs?.length || !R.qs.every(mc) || R.qs.slice(R.i).some(q => !QE.subjOn(q.subj))) {   // 家長把那科調成 0%：重新抽題
+      const n = quizN(), qs = (await QE.draw(n, { ok: mc }));
       if (!qs.length) return { ok: true, perfect: false };   // 題庫載不到：不要卡住任務
       R = { qs, i: 0, bad: 0, n: 1 };
     }

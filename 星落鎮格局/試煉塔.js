@@ -358,8 +358,8 @@ const usable = q => Array.isArray(q.options) && q.options.length >= 2 && q.optio
 async function bankOf(n) { return window.QE ? (await window.QE.loadBank(n)).filter(usable) : []; }
 const used = new Set();
 async function drawQ(n, k) {
-  let qs = (await window.QE.draw(k * 3, { grade: n })).filter(q => usable(q) && !used.has(q.id));
-  if (qs.length < k) qs = qs.concat((await bankOf(n)).filter(q => !used.has(q.id) && !qs.includes(q)).sort(() => Math.random() - .5));
+  let qs = await window.QE.draw(k, { grade: n, ok: q => usable(q) && !used.has(q.id) });
+  if (qs.length < k) qs = qs.concat((await bankOf(n)).filter(q => window.QE.subjOn(q.subj) && !qs.includes(q)).sort(() => Math.random() - .5));
   qs = qs.slice(0, k); qs.forEach(q => used.add(q.id)); return qs;
 }
 

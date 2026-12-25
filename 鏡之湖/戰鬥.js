@@ -433,7 +433,7 @@ let PASSAGES = null;
 async function passage(id) { PASSAGES ||= (await import('../資料/題庫/閱讀文章.js')).default; return PASSAGES[id] || ''; }
 
 // 出題：① 難度跟著魔物等級（Lv1~2→2、Lv3~4→3…首領 4）② 魔物主題科目占一半 ③ 題庫不夠用產生器補 ④ 每場埋 ⭐ 挑戰題（難度 +1）
-async function drawQuestions() { const L = (window.__MIRLIST?.() || []).slice().sort(() => Math.random() - 0.5); return QE.retryWeave(L.length ? L : await QE.draw(8)); }   // 題目全部來自這一週的錯題碎片
+async function drawQuestions() { const L = (window.__MIRLIST?.() || []).filter(q => QE.subjOn(q.subj)).sort(() => Math.random() - 0.5); if (L.length < 8) L.push(...(await QE.draw(24)).filter(q => !L.some(x => x.id === q.id)).slice(0, 8 - L.length)); return QE.retryWeave(L); }   // 題目全部來自這一週的錯題碎片
 // 同一題 12 小時內答過，再答對就不算「會了」（剛看過答案）；答錯一定記
 function recM(q, ok, ms, p) { const last = QE.data().q[q.id]?.last || 0, W = '鏡之湖・鏡像勇者'; if (ok && Date.now() - last < 432e5) { QE.retryClear(q); return QE.detail(q, ok, ms, W, p); } const { w, ...x } = q; QE.record(x, ok, ms, W, p); }
 const SAY_OK = ['好厲害！', '就是這樣！', '你真的學會了！', '哇，比昨天的我還快！'], SAY_NO = ['沒關係，我也想過這題。', '慢慢來，再想一次。', '答錯也是在練習喔！'];
@@ -521,8 +521,8 @@ async function run({ type, lv, lv0, boss = false, first = false, why = '', rewar
     cmbLast = c;
   }
   // ── 戰鬥要素：⭐挑戰題、🎯弱點科目、⚡神速作答、💢魔物蓄力 ──
-  function weakS() { return WEAK[name] || WEAK[type] || []; }
-  function strongS() { return STRONG[name] || STRONG[type] || []; }
+  function weakS() { return (WEAK[name] || WEAK[type] || []).filter(k => QE.subjOn(k)); }
+  function strongS() { return (STRONG[name] || STRONG[type] || []).filter(k => QE.subjOn(k)); }
   const isStrong = q => !!q && strongS().includes(grpS(q.subj));
   function grpS(s) { return s === 'poetry' ? 'chinese' : s; }
   function qTags(q) {

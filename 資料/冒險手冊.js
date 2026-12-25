@@ -437,7 +437,7 @@ function draw(detail) {
     const m = DEX.find(x => x.n === detail), k = kill[m.n] | 0, drops = (DROP_TABLE[m.n] || BOSS_DROPS[m.n] || []).map(x => x[0]).join('、') + (DROP_TABLE[m.n] ? '、蒼穹星砂（稀有）' : '');
     body = `<button class="back">◀ 回圖鑑</button><div class="det">${m.icon ? `<div class="pic ico">${m.icon}</div>` : `<div class="pic" style="background-image:url('${IMG(m.n)}')${RUIN.has(m.n) ? ';background-size:contain;background-position:center bottom' : ''}"></div>`}
       <div><h3>${m.n} <span class="st">${stars(k)}</span></h3>
-      <p>📍 出沒：${m.where}</p><p>📝 題目：${m.subj}</p><p>⚔️ 打倒：${k} 次${k < 10 ? `（再 ${k < 1 ? 1 : k < 5 ? 5 - k : 10 - k} 次升一顆星）` : '（全星達成！）'}</p>
+      <p>📍 出沒：${m.where}</p><p>📝 題目：${/^(數學|國語|英文)/.test(m.subj) && window.QE?.subjOn?.({ 數: 'math', 國: 'chinese', 英: 'english' }[m.subj[0]]) === false ? '什麼題目都有' : m.subj}</p><p>⚔️ 打倒：${k} 次${k < 10 ? `（再 ${k < 1 ? 1 : k < 5 ? 5 - k : 10 - k} 次升一顆星）` : '（全星達成！）'}</p>
       <p>🎒 掉落：${drops}</p><p>📖 ${m.lore}</p><p>💡 ${m.tip}</p></div></div>`;
   } else if (tab === 'dex') {
     const got = DEX.filter(m => seen[m.n]).length;

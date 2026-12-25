@@ -45,6 +45,7 @@ function load() {
   let s; try { s = JSON.parse(localStorage.getItem(KEY)); } catch {}
   const d = today();
   if (!s || s.d !== d) s = { d, ids: seedPick(d), p: {}, c: {}, b: 0, run: s?.run || 0 };
+  s.ids = s.ids.map(id => { const q = POOL.find(p => p.id === id); if (!q?.subj || s.c[id] || (s.p[id] | 0) >= q.n || globalThis.QE?.subjOn?.(q.subj) !== false) return id; s.p.ans10 = s.p[id] | 0; return 'ans10'; });   // 家長把那科調成 0%：換成「什麼科目都可以」，不會做不完
   return s;
 }
 const save = s => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch {} };

@@ -36,6 +36,7 @@ function fresh(old) {   // 換 2 個新的，不跟上一次重複
 export function load() {
   let s; try { s = JSON.parse(localStorage.getItem(KEY)); } catch {}
   if (!s || s.d !== today() || !Array.isArray(s.ids) || !s.ids.every(byId)) { s = fresh(s); save(s); }
+  s.ids = s.ids.map(id => { const q = byId(id); if (!q.subj || s.c[id] || (s.p[id] | 0) >= q.n || globalThis.QE?.subjOn?.(q.subj) !== false) return id; s.p.a1 = s.p[id] | 0; return 'a1'; });   // 家長把那科調成 0%：換成「在野外答對 6 題」
   return s;
 }
 const bag = () => { try { return (JSON.parse(localStorage.getItem(CRAFT_SAVE_KEY)) || {}).bag || {}; } catch { return {}; } };

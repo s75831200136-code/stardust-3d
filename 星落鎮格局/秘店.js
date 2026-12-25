@@ -69,7 +69,7 @@ const L = panel('lib', '秘笈書庫・墨老', '📚 秘笈書庫');
 const PER = 5, ROUND = 5;
 let quiz = null;   // { qs, i, right, earned, picked }
 function renderL(msg) {
-  const g = G.getGold(), own = books(), wb = QE.report().wrongBook.length, left = libLeft();
+  const g = G.getGold(), own = books(), wb = QE.report().wrongBook.filter(w => QE.subjOn(QE.data().q[w.id]?.subj)).length, left = libLeft();
   L.el.innerHTML = `<div class="box"><span class="gold">💰 ${g}</span><h2>📚 秘笈書庫</h2>
     <div class="say">墨老：「${msg || '知識就是光。錯過的題目，正是讓你變強的地方。'}」</div>
     <h3 style="margin:12px 0 4px;color:#ffe27a">📖 錯題複習</h3>
@@ -85,8 +85,8 @@ function renderL(msg) {
 async function startQuiz() {
   const bank = await QE.loadBank(), byId = new Map(bank.map(q => [q.id, q]));
   const mc = q => q && Array.isArray(q.options) && q.options.length >= 2 && q.answer != null;
-  let qs = QE.report().wrongBook.map(w => byId.get(w.id)).filter(mc).slice(0, ROUND);
-  if (qs.length < ROUND) { const more = (await QE.draw(ROUND * 3)).filter(q => mc(q) && !qs.includes(q)); qs = qs.concat(more).slice(0, ROUND); }
+  let qs = QE.report().wrongBook.map(w => byId.get(w.id)).filter(q => mc(q) && QE.subjOn(q.subj)).slice(0, ROUND);
+  if (qs.length < ROUND) { const more = (await QE.draw(ROUND, { ok: q => mc(q) && !qs.includes(q) })); qs = qs.concat(more).slice(0, ROUND); }
   if (!qs.length) return renderL('題庫還沒準備好，等一下再來吧。');
   quiz = { qs, i: 0, right: 0, earned: 0, t0: performance.now() }; renderQ();
 }

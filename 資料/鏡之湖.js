@@ -147,9 +147,14 @@ async function mirror() {
 
 // ════════ 挑出這一週的題目：先放還沒學會的錯題，不夠 8 題再用最弱的單元補 ════════
 async function ready() {
-  const wk = week(); if (S.cur?.wk === wk && S.cur.list?.length) return;
+  const wk = week();
+  if (S.cur?.wk === wk && S.cur.list?.length) {   // 家長這週中途改了比例：還沒淨化的碎片，把 0% 科目換掉（原題還在錯題名單裡）
+    const C = S.cur, bad = C.list.map((q, i) => i).filter(i => !QE.subjOn(C.list[i].subj) && !C.done.includes(C.list[i].id)); if (!bad.length) return;
+    const ids = new Set(C.list.map(q => q.id)), L = (await QE.draw(bad.length * 4, { ok: q => q.words?.length || (Array.isArray(q.options) && new Set(q.options).size === 6 && q.options.includes(q.answer)) })).filter(q => !ids.has(q.id));
+    for (const i of bad) { const q = L.shift(); if (!q) break; C.list[i] = { ...q, w: 0 }; } save(); return;
+  }
   const bank = await QE.loadBank(), by = new Map(bank.map(q => [q.id, q])), D = QE.data(), rep = QE.report(), out = [], has = new Set();
-  const fit = q => q && q.q && q.answer != null && (q.words?.length || (Array.isArray(q.options) && new Set(q.options).size === 6 && q.options.includes(q.answer))) && !(QE.weight(q) <= 0);
+  const fit = q => q && QE.subjOn(q.subj) && q.q && q.answer != null && (q.words?.length || (Array.isArray(q.options) && new Set(q.options).size === 6 && q.options.includes(q.answer))) && !(QE.weight(q) <= 0);
   const add = (q, w) => { if (out.length >= 12 || !fit(q) || has.has(q.id) || has.has(q.q)) return; has.add(q.id); has.add(q.q); const { challenge, retry, ...x } = q; out.push({ ...x, w }); };
   for (const e of [...QE.retryList()].reverse()) add(e.q, 1);                     // 剛答錯、還沒補回來的
   for (const e of rep.wrongBook.sort((a, b) => a.box - b.box || b.wrong - a.wrong)) add(by.get(e.id), 1);
