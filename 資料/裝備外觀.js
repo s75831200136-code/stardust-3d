@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { wornGear } from './合成裝備.js';
 // 有模型的裝備：len＝劍長（勇者高 2.6）；盔甲：emblem 胸徽寬、pad 肩甲大小、follow 肩甲跟著手臂轉多少（勇者高 2.6 時的大小）；size＝墜子高
-// v396 起分批打開：第 1 批＝武器、遺跡星紋甲、星塵星神墜（盔甲、頭、鞋、其他飾品還沒有模型，只有數值）
+// v396 起分批打開：第 1 批＝武器、遺跡星紋甲、星塵星神墜；第 2 批（v398）＝其他盔甲（頭、鞋、其他飾品還沒有模型，只有數值）
 const MODEL = {
   星砂鍛造劍: { len: 1.35 },
   嵐心鍛造劍: { of: '星砂鍛造劍', len: 1.35, hue: [2.2, 1.1, 1] },
@@ -18,6 +18,14 @@ const MODEL = {
   月影星語弓: { of: '星語長弓', kind: 'bow', len: 1.45, glow: 1, hue: [1.0, 0.8, 1.25] },
   機關重錘: { kind: 'hammer', len: 1.3, glow: 1 },
   遺跡星紋甲: { emblem: 0.4, pad: 0.36, follow: 0.35 },
+  // 盔甲：肩甲共用同一個模型；em＝用哪個胸徽（不寫＝星紋徽）；hue 胸徽換色、padHue 肩甲換色
+  霧嶺鍛造甲: { emblem: 0.38, pad: 0.34, follow: 0.35, hue: [0.3, 0.35, 0.8], padHue: [0.3, 0.3, 0.72] },
+  星語法袍: { emblem: 0.4, pad: 0.34, follow: 0.35, hue: [-2.2, 1.0, 0.95], padHue: [-2.2, 1.4, 0.8] },
+  機關鎧甲: { em: '齒輪胸徽', emblem: 0.4, pad: 0.36, follow: 0.35, padHue: [-0.25, 1.5, 0.7] },
+  詩劍長衫: { emblem: 0.38, pad: 0.32, follow: 0.35, hue: [2.0, 0.75, 1.05], padHue: [2.0, 0.8, 1.05] },
+  齒輪機關鎧: { em: '齒輪胸徽', emblem: 0.44, pad: 0.4, follow: 0.35, hue: [-0.28, 1.15, 0.85], padHue: [-0.4, 1.6, 0.6] },
+  古樹星神鎧: { em: '羽葉胸徽', emblem: 0.56, pad: 0.38, follow: 0.35, padHue: [1.4, 1.2, 0.6] },
+  嵐羽星神甲: { em: '羽葉胸徽', emblem: 0.56, pad: 0.38, follow: 0.35, hue: [1.3, 1.1, 1.25], padHue: [3.0, 1.1, 1.05] },
   星塵星神墜: { size: 0.3 },
 };
 export const gearLook = id => MODEL[id] || null;
@@ -47,18 +55,18 @@ const look = (R, h, a) => { const H = Math.min(NH - 1, Math.max(0, h * NH - 0.5)
 const GLOW = new WeakMap(); function glow(mt, hue, on = 1) { let G = GLOW.get(mt); if (!G) GLOW.set(mt, G = {}); const key = (hue || '') + '|' + on; if (G[key]) return G[key]; const g = mt.clone(); g.onBeforeCompile = sh => { if (hue) sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
 { vec3 c = diffuseColor.rgb; float l = dot(c, vec3(0.299, 0.587, 0.114)), a = ${hue[0].toFixed(3)}; vec3 k = vec3(0.57735), d = c - l; d = d * cos(a) + cross(k, d) * sin(a) + k * dot(k, d) * (1.0 - cos(a)); diffuseColor.rgb = clamp((l + d * ${hue[1].toFixed(3)}) * ${hue[2].toFixed(3)}, 0.0, 1.0); }`); if (on) sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n{ float k = smoothstep(0.12, 0.4, min(diffuseColor.g, diffuseColor.b) - diffuseColor.r); totalEmissiveRadiance += diffuseColor.rgb * k * 1.1; }'); }; g.customProgramCacheKey = () => 'gearGlow' + key; return G[key] = g; }
 const paint = (m, C) => m.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; if (C.hue || C.glow) o.material = glow(o.material, C.hue, C.glow || 0); } });
-const piece = (src, k, mid) => { const m = src.clone(true); m.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(m), c = b.getCenter(V()); m.scale.setScalar(k); m.position.set(-c.x * k, -(mid ? c.y : b.max.y) * k, -c.z * k); m.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; o.material = glow(o.material); } }); return m; };
+const piece = (src, k, mid, C) => { const m = src.clone(true); m.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(m), c = b.getCenter(V()); m.scale.setScalar(k); m.position.set(-c.x * k, -(mid ? c.y : b.max.y) * k, -c.z * k); paint(m, { hue: C.hue, glow: 1 }); return m; };
 
 // 盔甲＝胸徽＋一對肩甲（yi 12/25 定案）：不蓋住勇者原本的造型。胸徽正面朝 +X；肩甲做左邊那片（+X 朝外、+Z 朝前），右邊用鏡像
 function wearArmor(root, [em, sp], C) { const parts = []; root.traverse(o => { if (o.isSkinnedMesh && !o.userData.gear) parts.push(o); }); const sk = parts[0]?.skeleton, F = sk && frame(sk), chest = F && bone(root, 'Spine02'); if (!chest) return null; F.names = sk.bones.map(b => b.name);
   const span = F.N.clone().sub(F.P).dot(F.up), unit = span / 0.75, v = V(), add = (g, b) => { g.userData.gear = 1; g.applyMatrix4(sk.boneInverses[sk.bones.indexOf(b)]); b.add(g); };
-  let low = null; if (em) { const sh = F.L.clone().add(F.R).multiplyScalar(0.5), o = sh.addScaledVector(F.up, -sh.dot(F.up)), h0 = F.P.dot(F.up), h1 = F.N.dot(F.up) + span * 0.1, B = smooth(bodyMap(parts, F, o, h0, h1), 1), size = C.emblem * unit, y = F.N.dot(F.up) - span * (C.at ?? 0.34); let d = 0; for (const q of [-0.35, 0, 0.35]) for (const a of [-0.06, -0.03, 0, 0.03, 0.06]) d = Math.max(d, look(B, (y + size * q - h0) / (h1 - h0), a) * Math.cos(a * Math.PI * 2));
-    const g = new THREE.Group(); g.name = '裝備_胸徽'; g.add(piece(em, size, 1)); g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(F.fwd, F.up, F.left.clone().negate())); g.position.copy(o).addScaledVector(F.up, y).addScaledVector(F.fwd, d + size * 0.15); low = { p: g.position.clone().addScaledVector(F.up, -size * 0.36), size }; add(g, chest); }
+  let low = null; if (em) { const sh = F.L.clone().add(F.R).multiplyScalar(0.5), o = sh.addScaledVector(F.up, -sh.dot(F.up)), h0 = F.P.dot(F.up), h1 = F.N.dot(F.up) + span * 0.1, B = smooth(bodyMap(parts, F, o, h0, h1), 1), size = C.emblem * unit, y = F.N.dot(F.up) - span * (C.at ?? 0.34); const row = q => { let m = 0; for (const a of [-0.03, 0, 0.03]) m = Math.max(m, look(B, (y + size * q - h0) / (h1 - h0), a) * Math.cos(a * Math.PI * 2)); return m; }, d1 = row(0.3), d0 = row(-0.3), tilt = Math.max(-0.2, Math.min(0.6, Math.atan2(d0 - d1, size * 0.6))), d = Math.max((d0 + d1) / 2, row(0) - size * 0.05);   // 照胸口的斜度往後靠，貼著衣服
+    const g = new THREE.Group(); g.name = '裝備_胸徽'; g.add(piece(em, size, 1, C)); g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(F.fwd, F.up, F.left.clone().negate())); g.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(F.left, -tilt)); g.position.copy(o).addScaledVector(F.up, y).addScaledVector(F.fwd, d + size * 0.07); low = { p: g.position.clone().addScaledVector(F.up, -size * 0.36), size }; add(g, chest); }
   if (sp) for (const s of [1, -1]) { const n = s > 0 ? 'L_' : 'R_', arm = bone(root, n + 'Upperarm'), cl = bone(root, n + 'Clavicle'), J = s > 0 ? F.L : F.R; if (!arm || !cl) continue;
     // 量肩膀有多大（原本就有肩甲的勇者要包得住）
     const ids = F.names.map(q => q.startsWith(n) && /Clavicle|Upperarm/.test(q) ? 1 : 0), up = [], fw = []; for (const m of parts) { const p = m.geometry.attributes.position, si = m.geometry.attributes.skinIndex, sw = m.geometry.attributes.skinWeight; for (let i = 0; i < p.count; i += 2) { let t = 0; for (let j = 0; j < 4; j++) if (ids[si.getComponent(i, j)]) t += sw.getComponent(i, j); if (t < 0.5) continue; v.fromBufferAttribute(p, i).sub(J); const x = v.dot(F.left) * s; if (x < -F.half * 0.35 || x > F.half * 0.6) continue; up.push(v.dot(F.up)); fw.push(v.dot(F.fwd)); } }
     const pc = (a, k) => a.sort((x, y) => x - y)[Math.floor(a.length * k)] ?? 0, top = Math.min(pc(up, 0.96), unit * 0.24), f0 = Math.max(pc(fw, 0.04), -unit * 0.26), f1 = Math.min(pc(fw, 0.96), unit * 0.26), k = Math.min(unit * C.pad * 1.35, Math.max(unit * C.pad, (f1 - f0) * 1.18));
-    const g = new THREE.Group(), t = new THREE.Group(); g.name = '裝備_肩甲'; t.add(piece(sp, k)); t.scale.x = s; g.add(t); g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(F.left, F.up, F.fwd)); g.position.copy(J).addScaledVector(F.up, top + k * 0.1).addScaledVector(F.fwd, (f0 + f1) / 2).addScaledVector(F.left, s * k * 0.12); add(g, cl);
+    const g = new THREE.Group(), t = new THREE.Group(); g.name = '裝備_肩甲'; t.add(piece(sp, k, 0, C.padHue ? { hue: C.padHue } : C)); t.scale.x = s; g.add(t); g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(F.left, F.up, F.fwd)); g.position.copy(J).addScaledVector(F.up, top + k * 0.1).addScaledVector(F.fwd, (f0 + f1) / 2).addScaledVector(F.left, s * k * 0.12); add(g, cl);
     // 手臂抬起、放下時，肩甲跟著轉一部分（以肩關節為中心）
     const ci = sk.bones.indexOf(cl), ai = sk.bones.indexOf(arm), q0 = new THREE.Quaternion().setFromRotationMatrix(sk.boneInverses[ci].clone().multiply(sk.boneInverses[ai].clone().invert())).invert(), P0 = g.position.clone(), Q0 = g.quaternion.clone(), S0 = g.scale.clone(), I = new THREE.Quaternion(), q = new THREE.Quaternion();
     g.matrixAutoUpdate = false; g.updateMatrixWorld = function (f) { q.copy(arm.quaternion).multiply(q0); if (q.w < 0) q.set(-q.x, -q.y, -q.z, -q.w); q.slerp(I, 1 - C.follow); this.position.copy(P0).sub(arm.position).applyQuaternion(q).add(arm.position); this.quaternion.copy(q).multiply(Q0); this.scale.copy(S0); this.matrix.compose(this.position, this.quaternion, this.scale); this.matrixWorldNeedsUpdate = true; THREE.Object3D.prototype.updateMatrixWorld.call(this, f); }; }
@@ -123,8 +131,8 @@ function sweep(keep) { for (const k in SRC) if (!keep.has(k)) { SRC[k].then(g =>
 const ownPads = () => { try { const L = JSON.parse(localStorage.getItem('stardust3d-look') || '{}'); return /天璇星神鎧/.test(L.f || '') && (!L.id || L.id === 'sword' || L.id === 'knight'); } catch { return false; } };
 // 穿上目前的裝備；done：外觀換好後呼叫（例如戰鬥舞台補輪廓光）
 export async function dressGear(loader, root, { w = wornGear(), done, bareSword, noPad = ownPads() } = {}) {
-  const tok = root.userData.gearTok = (root.userData.gearTok || 0) + 1, L = ['weapon', 'body', 'acc'].map(s => w[s] && MODEL[w[s].id] ? w[s].id : null), keep = new Set(), G = (id, v = '1') => { id = MODEL[id].of || id; keep.add(id + v); return get(loader, id, v); };
-  const src = await Promise.all(L.map((id, i) => !id ? null : i === 1 ? Promise.all([G(id, '徽_2'), noPad ? null : G(id, '肩_2')]) : G(id))); if (tok !== root.userData.gearTok) return;
+  const tok = root.userData.gearTok = (root.userData.gearTok || 0) + 1, L = ['weapon', 'body', 'acc'].map(s => w[s] && MODEL[w[s].id] ? w[s].id : null), keep = new Set(), G = (id, v = '1') => { id = MODEL[id]?.of || id; keep.add(id + v); return get(loader, id, v); };
+  const src = await Promise.all(L.map((id, i) => !id ? null : i === 1 ? Promise.all([G(MODEL[id].em || '遺跡星紋甲', '徽_2'), noPad ? null : G('遺跡星紋甲', '肩_2')]) : G(id))); if (tok !== root.userData.gearTok) return;
   const had = root.userData.gearHand; undress(root); const [sw, ar, ac] = src, C = MODEL[L[0]]; let hand = false;
   try { if (sw) { const own = C.kind && ownWeapon(root, OWN[C.kind]); if (own) wearSame(root, own, sw, C); else if (!C.kind && !ownWeapon(root, ANY)) { hideBuiltIn(root); wearSword(root, sw, C); hand = true; } else wearBack(root, sw, C); }
     const AM = ar ? wearArmor(root, ar, MODEL[L[1]]) : null; if (ac) wearPendant(root, ac, MODEL[L[2]], AM); } catch (e) { console.warn('裝備外觀', e); undress(root); hand = false; }
