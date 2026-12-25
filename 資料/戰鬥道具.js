@@ -15,7 +15,7 @@ const CSS = `.bt-why{display:block;font-size:14px;color:#ffb0a0}
 #btMore .ls button{display:flex;align-items:center;gap:10px;min-height:72px;padding:6px 12px;border-radius:14px;border:2px solid #c9a22788;background:#ffffff14;color:#fff;font-family:inherit;text-align:left;cursor:pointer;touch-action:manipulation}
 #btMore .ls button:disabled{opacity:.45}#btMore .ls svg{width:48px;height:48px;flex:none}#btMore .ls b{display:block;font-size:18px;color:#ffe9b0}#btMore .ls span{font-size:16px;line-height:1.35}`;
 
-export function battlePots({ boss = false, healMax = Infinity, B, HERO, maxHp, PANEL, pop, SFX, drawBars, aura }) {
+export function battlePots({ boss = false, noItems = false, healMax = Infinity, B, HERO, maxHp, PANEL, pop, SFX, drawBars, aura }) {
   if (!document.getElementById('btMoreCss')) { const s = document.createElement('style'); s.id = 'btMoreCss'; s.textContent = CSS; document.head.appendChild(s); }
   const full = () => HERO().hp >= maxHp() - 0.01, enFull = () => B.energy >= 100 || B.ultUsed;
   const healLeft = () => Math.max(0, healMax - (B.heals | 0));   // 這場還能喝幾瓶補血的（v390）
@@ -25,7 +25,7 @@ export function battlePots({ boss = false, healMax = Infinity, B, HERO, maxHp, P
     : !((p.heal && !full()) || (p.en && !enFull()) || (p.cure && Object.keys(B.st.h).some(k => ST[k]?.bad)));
   const have = () => { const n = counts(); return ITEMS.filter(p => n[p.id] > 0).map(p => ({ ...p, n: n[p.id] })); };
   const btn = p => `<button class="bt-run bt-pot" data-pot="${p.id}" title="${p.name}：${p.desc}" ${off(p) ? 'disabled' : ''}>${itemIcon(p.name, 24, 'bt-pi')}${p.short || SHORT[p.id] || p.name} ×${p.n}${why(p) ? `<small class="bt-why">🔒 ${why(p)}</small>` : ''}</button>`;
-  const potBtns = () => { if (B.potQ === B.i) return ''; const L = have(); if (!L.length) return '';
+  const potBtns = () => { if (noItems) return '<span class="bt-items"><i>🔒 傳說難度不能用道具</i></span>'; if (B.potQ === B.i) return ''; const L = have(); if (!L.length) return '';
     const few = L.length <= 5 ? L : L.slice().sort((a, b) => off(a) - off(b)).slice(0, 4);
     return '<span class="bt-items"><i>🎒 道具</i>' + (healMax < 99 && L.some(p => p.heal) ? `<i class="bt-heal">${healLeft() ? `❤️ 補血還能喝 ${healLeft()} 瓶` : '❤️ 補血這場喝完了'}</i>` : '') + few.map(btn).join('') + (few.length < L.length ? `<button class="bt-run bt-pot" data-pot="+">更多 ▸ ${L.length} 種</button>` : '') + '</span>'; };
   let box = null;

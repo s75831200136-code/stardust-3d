@@ -2,6 +2,7 @@
 // 六張野外地圖、石語城、潮汐港、星落鎮共用。勇者外觀規則跟 星落鎮格局/選角.js 的 FORMS／formIdx／wearForm 一樣，改的時候兩邊都要改
 import { open, shut } from './任務面板.js';
 import { ARMORS, ARMOR_KEY } from './防具資料.js';
+import { choose, opened, diffRow, diffTip, DIFF_CSS } from './三段難度.js';
 
 const HK = 'stardust3d-heroes-v1', rd = k => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch { return {}; } };
 const T = { mage: '星辰法師', knight: '鋼盾騎士', assassin: '月影刺客', archer: '疾風弓手', berserker: '狂焰鬥士' };
@@ -56,16 +57,17 @@ const CSS = `#qPan .bg-top{text-align:center;font-size:20px;line-height:1.5;marg
 
 // boss：地圖的 BOSS（lv0、lv）；go 開打、no 先不要；changed：換好勇者後請地圖更新等級牌
 export function bossGate({ boss, name, HERO, pause, go, no, changed }) {
-  if (!document.getElementById('bgCss')) { const s = document.createElement('style'); s.id = 'bgCss'; s.textContent = CSS; document.head.appendChild(s); }
+  if (!document.getElementById('bgCss')) { const s = document.createElement('style'); s.id = 'bgCss'; s.textContent = CSS + DIFF_CSS; document.head.appendChild(s); }
   let ok = false, busy = false; const nem = NEMESIS[name], need = Math.max(1, boss.lv0 - 2);
   const b = open(`👑 挑戰 ${name}`, { pause, leave: '先不要', shutCb: () => ok ? go() : no?.() });
   const draw = () => {
     const S = rd(HK), cur = curId(S), my = HERO.lv, mine = cur === nem;
-    const tip = (mine ? `🎯 <b>${nameOf(cur)}</b>是${name}的剋星，打牠的傷害 <b>×${NEM_MUL}</b>！` : `換成剋星勇者<b>${nameOf(nem)}</b>，傷害會變成 <b>×${NEM_MUL}</b>。`)
+    const tip = diffTip(name) + (mine ? `🎯 <b>${nameOf(cur)}</b>是${name}的剋星，打牠的傷害 <b>×${NEM_MUL}</b>！` : `換成剋星勇者<b>${nameOf(nem)}</b>，傷害會變成 <b>×${NEM_MUL}</b>。`)
       + (my < need ? `<br><span class="w">⚠ 建議 Lv${need} 以上，現在 Lv${my}，會比較辛苦。先去打魔物升級吧！</span>` : `<br>建議 Lv${need} 以上，現在 Lv${my}，可以挑戰！`)
       + (expMul(cur, S) > 1 ? '<br>🚀 追趕加成 ×2：這位勇者拿到的經驗加倍' : '');
-    b.innerHTML = `<div class="bg-top">首領 Lv${boss.lv}　選一位勇者上場</div><div class="bg-h">${HERO_LIST.map(([id, , w]) => `<button data-h="${id}" class="${id === cur ? 'on' : ''} ${id === nem ? 'nem' : ''}"><img alt="" src="../模型/角色/立像/${encodeURIComponent(w + (lookOf(id, S).i + 1))}.webp">${T[id] || '星落勇者'}<small>Lv${S.lv?.[id]?.lv || 1}${id === cur ? '・上場' : ''}</small>${id === nem ? '<em>🎯 剋星 ×1.25</em>' : ''}</button>`).join('')}</div><div class="bg-tip">${tip}</div><div class="ft"><button class="go">⚔️ 開始挑戰</button></div>`;
+    b.innerHTML = `<div class="bg-top">首領 Lv${boss.lv}　選難度，再選一位勇者上場</div>${diffRow(name, boss.beaten)}<div class="bg-h">${HERO_LIST.map(([id, , w]) => `<button data-h="${id}" class="${id === cur ? 'on' : ''} ${id === nem ? 'nem' : ''}"><img alt="" src="../模型/角色/立像/${encodeURIComponent(w + (lookOf(id, S).i + 1))}.webp">${T[id] || '星落勇者'}<small>Lv${S.lv?.[id]?.lv || 1}${id === cur ? '・上場' : ''}</small>${id === nem ? '<em>🎯 剋星 ×1.25</em>' : ''}</button>`).join('')}</div><div class="bg-tip">${tip}</div><div class="ft"><button class="go">⚔️ 開始挑戰</button></div>`;
     b.querySelector('.go').onclick = () => { if (busy) return; ok = true; shut(); };
+    b.querySelectorAll('[data-d]').forEach(e => e.onclick = () => { if (busy || !opened(name, boss.beaten, +e.dataset.d)) return; choose(name, +e.dataset.d); draw(); });
     b.querySelectorAll('[data-h]').forEach(e => e.onclick = async () => {
       if (busy || e.dataset.h === cur) return; busy = true; b.querySelector('.go').disabled = true; b.querySelector('.bg-tip').textContent = '換人中……';
       try { await Promise.race([switchHero(e.dataset.h, HERO), new Promise(r => setTimeout(r, 8000))]); changed?.(); } finally { busy = false; if (b.isConnected) draw(); }

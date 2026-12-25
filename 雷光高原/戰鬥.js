@@ -14,7 +14,7 @@ import { install as installFinal } from '../資料/首領最終形態.js';   // 
 import { wornBody, wornGear, effText } from '../資料/合成裝備.js'; import { hasShield, REFLECT } from '../資料/鏡之獎勵.js';
 import { battleMods, curHero } from '../資料/勇者能力.js';
 import { itemIcon } from '../資料/道具圖示.js';   // 道具圖示（藥水選單用）
-import { battlePots } from '../資料/戰鬥道具.js'; import { nemMul, NEM_MUL } from '../資料/首領挑戰.js'; import { hpFrac, setHpFrac, applyBooks, relicAtk, relicHp } from '../資料/背包.js';   // 藥水、跨地圖血量   // 勇者 10 項能力
+import { battlePots } from '../資料/戰鬥道具.js'; import { nemMul, NEM_MUL } from '../資料/首領挑戰.js'; import { diffOf, diffWin, winNote } from '../資料/三段難度.js'; import { hpFrac, setHpFrac, applyBooks, relicAtk, relicHp } from '../資料/背包.js';   // 藥水、跨地圖血量   // 勇者 10 項能力
 window.QE = QE;
 
 const VID = '../模型/雷光高原/戰鬥/';
@@ -455,7 +455,8 @@ async function run({ type, lv, lv0, boss = false, first = false, why = '', rewar
   import('../資料/冒險手冊.js').then(m => m.dexSeen(type)).catch(() => {});   // 圖鑑：見過
   inBattle = true; const NEM = boss ? nemMul(type) : 1;   // v395：剋星勇者打這隻首領 ×1.25
   const H = HERO(); if (H.hp == null) H.hp = maxHp() * hpFrac(); H.hp = Math.max(H.hp, maxHp() * 0.3);   // 至少帶 30% 血開打
-  const N = boss ? QE.bossN() : 8;   /* v393：首領題數由家長設定（14／20／26） */
+  const DF = boss ? diffOf(type) : null, HI = DF?.id > 1;   // v400：英雄、傳說
+  const N = boss ? DF.n || QE.bossN() : 8;   /* v393：首領題數由家長設定（14／20／26） */
   const encP = boss ? null : encounter(type, lv);
   const [qs] = await Promise.all([drawQuestions(type, N, lv, boss, lv0 ?? lv), STAGE.open(boss ? BOSS_NAME : type, { boss })]);
   if (encP) { await encP.done(); STAGE.introCam?.(); }
@@ -463,14 +464,14 @@ async function run({ type, lv, lv0, boss = false, first = false, why = '', rewar
   const lvGap = Math.max(-3, Math.min(6, lv - H.lv));
   const MD = applyBooks({ ...M() });   // 開打時讀一次勇者能力（加上墨老的秘笈）
   const GR = wornGear(), ARM = wornBody(), DEF = ARM ? ARM.def : 0;   // 開打時讀一次穿著的防具
-  const BAL = balance({ boss, lv0: lv0 ?? lv, lvGap, heroLv: H.lv, baseAtk: baseAtk(), baseHp: baseHp(), maxHp: maxHp(), MD, DEF, mode: QE.settings().monPow, n: N }), monMax = BAL.monMax;
+  const BAL = balance({ boss, lv0: lv0 ?? lv, lvGap, heroLv: H.lv, baseAtk: baseAtk(), baseHp: baseHp(), maxHp: maxHp(), MD, DEF, mode: QE.settings().monPow, n: N, df: DF }), monMax = BAL.monMax;
   if (!first && Math.random() < MD.first) { first = true; setTimeout(() => pop('hero', '💨 速度先攻！', '#ffe27a'), 600); }
   const B = { hp: monMax, max: monMax, combo: 0, wrongStreak: 0, ultUsed: false, burn: 0, i: 0, right: 0, wrong: 0, phase: 1, atkN: 0, st: { h: {}, m: {} } }; window.__BT = B;   // 除錯用
   // 必殺能量跨場累積（2026-12-23 yi：這場打到一半，下一場接著存，不再每場歸零）：存在 stardust3d-energy，草原、森林共用
   { let en = 0; try { en = Math.max(0, Math.min(100, +localStorage.getItem('stardust3d-energy') || 0)); } catch {}
     Object.defineProperty(B, 'energy', { enumerable: true, get: () => en, set: v => { en = Math.max(0, Math.min(100, +v || 0)); try { localStorage.setItem('stardust3d-energy', String(Math.round(en * 10) / 10)); } catch {} } }); }
   // 🧪 戰鬥中喝藥水：每題最多喝一瓶，不用回答、魔物也不會趁機攻擊
-  const { potBtns, onPot } = battlePots({ boss, healMax: BAL.healMax, B, HERO, maxHp, PANEL, pop, SFX, drawBars: () => drawBars(), aura: (...a) => STAGE.aura?.(...a) });   // v383：自己做的藥水也能用
+  const { potBtns, onPot } = battlePots({ boss, noItems: !!DF?.noItems, healMax: BAL.healMax, B, HERO, maxHp, PANEL, pop, SFX, drawBars: () => drawBars(), aura: (...a) => STAGE.aura?.(...a) });   // v383：自己做的藥水也能用
   PANEL.addEventListener('click', onPot);
   const PHASE_NAME = ['', '第一階段', '第二階段・雷雲', '最終階段・萬雷覺醒'];
   if (boss && FN) PHASE_NAME[3] = '最終形態';
@@ -487,7 +488,7 @@ async function run({ type, lv, lv0, boss = false, first = false, why = '', rewar
         <span>💥 爆擊率 <b>${pc(MD.crit)}</b></span><span>🌀 閃避率 <b>${pc(MD.dodge)}</b></span>
         <span>📈 連擊加成 <b>+${pc(MD.comboCap)}</b></span><span>✨ 每題能量 <b>+${Math.round(MD.energy)}</b></span>${[GR.weapon, GR.head, GR.acc].filter(Boolean).map(g => `<span style="grid-column:1/-1">🔨 ${g.id}：<b>${effText(g)}</b></span>`).join('')}</div>` : ''}</div>
       ${boss ? '' : `<div class="bt-bar bt-mon"><div class="bh-top"><b>${name}</b><span class="bh-lv">Lv${lv}</span><span class="bh-hp">❤️ ${Math.max(0, Math.ceil(B.hp))}/${B.max}</span></div><div class="bt-hp"><i style="width:${Math.max(0, B.hp) / B.max * 100}%"></i></div></div>`}`;
-    if (boss) bars.insertAdjacentHTML('beforeend', `<div class="bt-boss ${B.phase === 3 ? 'rage' : ''}"><b>👑 首領・${B.evo ? FN.name : name}</b> <span style="font-size:15px">Lv${lv}</span><span class="ph">${PHASE_NAME[B.phase]}</span>
+    if (boss) bars.insertAdjacentHTML('beforeend', `<div class="bt-boss ${B.phase === 3 ? 'rage' : ''}"><b>👑 首領・${B.evo ? FN.name : name}</b> <span style="font-size:15px">Lv${lv}</span>${HI ? ` <b style="color:${DF.color}">${DF.icon} ${DF.name}</b>` : ''}<span class="ph">${PHASE_NAME[B.phase]}</span>
       <div class="bar"><i style="width:${Math.max(0, B.hp) / B.max * 100}%"></i><u style="left:33.3%"></u><u style="left:66.6%"></u></div>
       <div class="sub">❤️ <b>${Math.max(0, Math.ceil(B.hp))} / ${B.max}</b><em>${(() => { const nx = B.phase === 1 ? B.max * 2 / 3 : B.phase === 2 ? B.max / 3 : 0, left = Math.ceil(B.hp - nx); return B.phase === 3 ? '🔥 最後一口氣！加油！' : left <= 0 ? '⚠ 首領要變身了！' : `再打 ${left} 點 → ${B.phase === 1 ? '第二階段' : '最終階段'}`; })()}</em></div></div>`);
     stRender(); animBars(bars, H.hp / maxHp(), !bars.__animed); bars.__animed = true;
@@ -725,7 +726,7 @@ async function run({ type, lv, lv0, boss = false, first = false, why = '', rewar
     if (H.hp > 0) await checkPhase();   // 反彈、灼燒也可能剛好打到變身的血量
     if (B.hp <= 0) { result = 'win'; break; }
     if (H.hp <= 0) { result = 'lose'; break; }
-    if (B.i >= qs.length && boss && B.evo) await moreQs();
+    if (B.i >= qs.length && boss && B.evo && !HI) await moreQs();
     if (B.i >= qs.length) { result = 'flee'; break; }
     const q = qs[B.i]; B.curQ = q;
     if (!B.charge && B.i % 4 === 3) { B.charge = true; pop('mon', '💢 蓄力中！', '#ff7a3a'); STAGE.aura?.('mon', 0xff5a2a); drawBars(); await wait(450); }   // 魔物蓄力：答對打斷、答錯重擊
@@ -759,13 +760,14 @@ async function run({ type, lv, lv0, boss = false, first = false, why = '', rewar
   if (result === 'win') { import('../資料/每日委託.js').then(m => m.bump('kill', { type })).catch(() => {}); import('../資料/冒險手冊.js').then(m => m.dexKill(type)).catch(() => {}); SFX.win(); koStamp(boss ? '討伐成功！' : '擊破！'); await STAGE.defeat(); }   // 每日委託：打怪進度
   if (result === 'lose') await STAGE.heroDown();
   if (result === 'run') await STAGE.heroFlee?.();
-  if (result === 'flee') await STAGE.monFlee?.();
-  const title = { win: boss ? '👑 首領擊破！' : '🏆 勝利！', lose: '💫 勇者力竭…', run: '🏃 成功逃跑', flee: `💨 ${name} 逃走了` }[result];
+  const dw = result === 'win' && boss ? diffWin(type, DF.id) : null, left = Math.max(1, Math.ceil(B.hp / B.max * 100));   // v400：記下打贏的難度
+  if (result === 'flee' && !HI) await STAGE.monFlee?.();
+  const title = { win: boss ? '👑 首領擊破！' : '🏆 勝利！', lose: '💫 勇者力竭…', run: '🏃 成功逃跑', flee: HI ? '💪 只差一點點！' : `💨 ${name} 逃走了` }[result];
   let lucky = 0; const expGain = +((reward || '').match(/EXP\s*\+(\d+)/)?.[1] || 0);   // 結算卡經驗條用（實際加經驗在地圖那邊）
   if (result === 'win') { H.hp = Math.min(maxHp(), H.hp + maxHp() * 0.1 * MD.regen);   // 回復能力：勝利後回血
     if (Math.random() < MD.luck) { lucky = 5 + lv * 6; H.gold = (H.gold || 0) + lucky; } }   // 幸運能力：多一份金幣
-  const note = { win: [lucky ? `🍀 幸運！多撿到 ${lucky} 金幣` : '', B.chal ? `⭐ 挑戰題答對 ${B.chal} 題` : '', B.fast ? `⚡ 神速作答 ${B.fast} 次` : ''].filter(Boolean).join('　'), lose: '回到附近休息一下，HP 恢復一半。不會掉金幣和經驗。', run: '', flee: '題目答完還沒打倒，魔物跑掉了（不扣東西）。' }[result];
-  rbox.innerHTML = `<div class="${result === 'win' ? (boss ? 'bosswin win' : 'win') : result}"><h2>${title}</h2>${boss && result === 'win' ? '<p class="bw-sub">「……小勇者，你的心比雷還亮。」雷霆龍王把頭放在你手邊，閉上了眼睛</p>' : ''}${result === 'win' ? winExtra(reward, B.right, B.wrong) + (expGain ? expBarHtml(HERO().lv, HERO().exp | 0) : '') : ''}<p>答對 ${B.right} 題・答錯 ${B.wrong} 題</p>${B.wrong ? '<p style="color:#9ae8ff">答錯的題目已記進錯題本，之後會更常出現喔！</p>' : ''}<p>${note}</p>
+  const note = { win: [winNote(dw), lucky ? `🍀 幸運！多撿到 ${lucky} 金幣` : '', B.chal ? `⭐ 挑戰題答對 ${B.chal} 題` : '', B.fast ? `⚡ 神速作答 ${B.fast} 次` : ''].filter(Boolean).join('　'), lose: '回到附近休息一下，HP 恢復一半。不會掉金幣和經驗。', run: '', flee: HI ? `${N} 題都答完了，首領只剩 ${left}%！不扣金幣和經驗，馬上可以再挑戰。` : '題目答完還沒打倒，魔物跑掉了（不扣東西）。' }[result];
+  rbox.innerHTML = `<div class="${result === 'win' ? (boss ? 'bosswin win' : 'win') : result}"><h2>${title}</h2>${boss && result === 'win' ? '<p class="bw-sub">「……小勇者，你的心比雷還亮。」雷霆龍王把頭放在你手邊，閉上了眼睛</p>' : ''}${result === 'win' ? winExtra(dw?.first ? reward.replace('（再戰）', '') : reward, B.right, B.wrong) + (expGain ? expBarHtml(HERO().lv, HERO().exp | 0) : '') : ''}<p>答對 ${B.right} 題・答錯 ${B.wrong} 題</p>${B.wrong ? '<p style="color:#9ae8ff">答錯的題目已記進錯題本，之後會更常出現喔！</p>' : ''}<p>${note}</p>
     <div class="bt-row"><button class="bt-go">回到高原 ▶</button></div></div>`;
   rbox.classList.toggle('side', result === 'win'); if (result === 'win') PANEL.style.visibility = 'hidden';   // 勝利時把題目面板收起來，左半邊只看勇者
   rbox.style.display = 'flex'; countUp(rbox); if (result === 'win' && expGain) expBarRun(rbox, HERO().lv, HERO().exp | 0, expGain);

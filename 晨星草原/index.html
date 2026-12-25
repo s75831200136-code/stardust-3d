@@ -1910,7 +1910,7 @@ function endBattle(res) {
     P.inv = 3; if (m !== BOSS) m.stun = 3;
     const dx = P.x - (m.x ?? BOSS.x), dz = P.z - (m.z ?? BOSS.z), d = Math.hypot(dx, dz) || 1;
     for (let i = 0; i < 12; i++) move(dx / d * 0.3, dz / d * 0.3);
-    toast(res === 'lose' ? '💫 勇者力竭，退後休息一下…' : res === 'flee' ? '💨 魔物逃走了' : '🏃 成功逃跑！');
+    toast(res === 'lose' ? '💫 勇者力竭，退後休息一下…' : res === 'flee' ? (m === BOSS ? '💪 只差一點點！再挑戰一次吧' : '💨 魔物逃走了') : '🏃 成功逃跑！');
   }
   battle = null; paused = false;
 }

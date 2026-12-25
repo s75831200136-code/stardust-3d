@@ -42,7 +42,7 @@
     <div class="evo2"><figure><img src="${img(b.n)}" alt="${b.n}" loading="lazy"><figcaption>${b.n}</figcaption></figure><em>➜</em><figure class="fin"><img src="img/final_${b.fin}.webp" alt="${b.fin}" loading="lazy"><figcaption>👑 最終形態・${b.fin}</figcaption></figure></div>
     <div class="info"><p style="color:#ffe8c0;margin:2px 0 8px">${b.lore}<br>變身之後：「${b.sub}」</p>
       <p><span class="chip">👑 Lv${b.lv0} 起</span><span class="chip">📝 20 題</span><span class="chip">⚔ 剋星：${NEM[b.n]} ×1.25</span><span class="chip">📈 建議 Lv${b.lv0 - 2} 以上</span><span class="chip">🎯 弱點：${SUBJ[b.weak]}</span><span class="chip">🛡 強項：${SUBJ[b.strong]}</span></p>
-      <p style="font-size:16px">📍 ${w}・${x.at}</p><p style="font-size:16px">🏆 第一次打贏：經驗 +${b.exp}、金幣 +${b.gold}、${b.drop.map(d => d[0] + ' ×' + d[1]).join('、')}<br>🔁 再戰：經驗 +${b.again[0]}、金幣 +${b.again[1]}</p></div>
+      <p style="font-size:16px">📍 ${w}・${x.at}</p><p style="font-size:16px">🏆 第一次打贏：經驗 +${b.exp}、金幣 +${b.gold}、${b.drop.map(d => d[0] + ' ×' + d[1]).join('、')}<br>🔁 再戰：經驗 +${b.again[0]}、金幣 +${b.again[1]}</p><p style="font-size:16px">⚔️ 打贏<b>普通</b>開<b>英雄</b>，打贏英雄開 🌟<b>傳說</b>（都是最多 28 題）。英雄第一次打贏，一定拿到這張圖的<b>稀有核心</b>；傳說<b>不能用道具</b>，出發前先補滿血！</p></div>
     <div class="phases"><div class="ph"><b>第一階段</b><div class="hpbar"><i style="left:66%;right:0"></i></div>血量 100% → 66%<br>${mv(b.p1)}</div>
       <div class="ph"><b>${b.p2n}</b><div class="hpbar"><i style="left:33%;right:34%"></i></div>血量 66% → 33%，攻擊力 ×1.15<br>${mv(b.p2)}</div>
       <div class="ph"><b>最終形態・${b.fin}</b><div class="hpbar"><i style="left:0;right:67%"></i></div>血量剩 1/3 → <b style="display:inline">變身！</b>攻擊力 ×1.3<br>${mv(b.kinds)}</div></div>
