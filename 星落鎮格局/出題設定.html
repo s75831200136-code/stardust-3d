@@ -184,6 +184,9 @@ async function renderParent() {
   <section><h2>同一題又答錯，扣更多血</h2><p class="hint">提醒孩子看完解說、把題目記起來。同一題連續答錯：第 2 次血量剩一半，第 3 次起剩三分之一；至少留 1 滴血，不會因為這樣倒下。答對一次就重新算，還會回一點血。只在戰鬥有效，城鎮活動不扣血。</p>
     <div class="presets">${[[true, '開啟'], [false, '關閉']].map(([v, n]) => `<button data-wh="${v}" class="${(s.wrongHurt ?? true) === v ? 'on' : ''}">${n}</button>`).join('')}</div></section>
 
+  <section><h2>村莊交任務答題</h2><p class="hint">把任務交給村民之前，先回答幾題。第一次就全部答對，獎勵加倍；答錯會看解說，再答對才能交。答錯的題目也會進錯題名單，之後戰鬥會再考。村莊裡不扣血；新手引導不考。</p>
+    <div class="presets">${[[0, '關閉'], [2, '2 題'], [3, '3 題（建議）'], [5, '5 題']].map(([v, n]) => `<button data-tq="${v}" class="${(s.turnQ ?? 3) === v ? 'on' : ''}">${n}</button>`).join('')}</div></section>
+
   <section><h2>快速模式</h2><p class="hint">一鍵套用；下面的細項可以再微調。</p>${presetHTML(s)}</section>
 
   <section><h2>出現機率細調</h2>
@@ -250,6 +253,7 @@ async function renderParent() {
   main.querySelectorAll('[data-zall]').forEach(b => b.onclick = () => { QE.setSettings({ zhCat: {} }); render(); });
   main.querySelectorAll('[data-mall]').forEach(b => b.onclick = () => { QE.setSettings({ mathCat: {} }); render(); });
   main.querySelectorAll('[data-rg]').forEach(b => b.onclick = () => { QE.setSettings({ retryGap: +b.dataset.rg }); render(); });
+  main.querySelectorAll('[data-tq]').forEach(b => b.onclick = () => { QE.setSettings({ turnQ: +b.dataset.tq }); render(); });
   main.querySelectorAll('[data-wh]').forEach(b => b.onclick = () => { QE.setSettings({ wrongHurt: b.dataset.wh === 'true' }); render(); });
   main.querySelectorAll('[data-gfx]').forEach(b => b.onclick = () => { localStorage.setItem('stardust3d-gfx', b.dataset.gfx); render(); });
   main.querySelectorAll('[data-dk]').forEach(b => b.onclick = () => { QE.setSettings({ decOn: b.dataset.dk === 'true' }); render(); });

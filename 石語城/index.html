@@ -63,6 +63,7 @@
 
 <script type="importmap">{ "imports": { "three": "../模型/three/build/three.module.js" } }</script>
 <script type="module">
+import { turnIn, needQuiz, askLine } from '../資料/交任務答題.js';   // v386：交任務先答題
 import * as THREE from 'three';
 import { mountFX } from '../資料/畫面效果.js';
 import { GLTFLoader } from '../模型/three/examples/jsm/loaders/GLTFLoader.js';
@@ -780,11 +781,12 @@ let paused = false;   // 商店、解讀小遊戲打開時暫停走路
 
 // ════════ 互動：NPC 多句對話、路標、寶箱、撿東西 ════════
 const actBtn = document.getElementById('act'), dlg = document.getElementById('dlg'), toastEl = document.getElementById('toast');
+let HAND = null;   // v386 交任務答題：這段話說完就出題
 let near = null, talk = null;   // talk = { name, lines, i }
 actBtn.onclick = () => doAct();
 function showLine() { dlg.innerHTML = `<span class="x">${talk.i + 1}/${talk.lines.length}　（按 E／按鈕 繼續）</span><b>${talk.name}</b><br>${talk.lines[talk.i]}`; dlg.style.display = 'block'; }
 function doAct() {
-  if (talk) { talk.i++; if (talk.i >= talk.lines.length) { talk = null; dlg.style.display = 'none'; } else showLine(); return; }
+  if (talk) { talk.i++; if (talk.i >= talk.lines.length) { const L = talk.lines; talk = null; if (HAND?.lines === L) setTimeout(HAND.go); dlg.style.display = 'none'; } else showLine(); return; }
   if (!near || paused) return;
   const n = near; near = null;
   if (n.kind === 'extra') { n.o.act(); return; }
@@ -875,6 +877,15 @@ const LTQ = import('../資料/地標工具.js'), SLOTS = [];
 const slot = (name, x, z, h, ry = 0, y = null, parent = null) => { const g = new THREE.Group(); g.position.set(x, y ?? H(x, z) - 0.05, z); g.rotation.y = ry; (parent || scene).add(g); SLOTS.push({ name, g, h }); return g; };
 const bitN = (n, m) => { let c = 0; for (let i = 0; i < m; i++) if ((n | 0) & (1 << i)) c++; return c; };
 const chord = fs => fs.forEach((f, i) => MF.tone(f, f, 0.35, 'triangle', 0.05, i * 0.15));
+// v386：交任務 → 先答題 → 領獎（第一次全對 m＝2，獎勵加倍）；fin(m) 給獎勵並回傳村民要說的話
+const handIn = (id, name, fin) => { if (!needQuiz()) return fin(1); const lines = ['太好了，你都準備好了！', askLine()];
+  HAND = { lines, go: async () => { HAND = null; const r = await turnIn(TOWN_ID + id, { name: name.split('・')[1], pause: v => { paused = v; } }); if (!r.ok) { toast('📝 還沒答完，再找村民說話就能接著答'); return; }
+    const L = fin(r.perfect ? 2 : 1); if (r.perfect) setTimeout(() => toast('✨ 第一次就全部答對！獎勵加倍'), 2600); talk = { name, lines: L, i: 0 }; showLine(); } }; return lines; };
+// v386：每日委託＋村民請求＋每日寶箱（和星落鎮同一份進度）
+setTimeout(() => import('../資料/每日委託.js').then(D => { const [x, z] = MF.spot(14, 8, 2), y = H(x, z), b = D.makeBoard(THREE); b.position.set(x, y, z); b.rotation.y = Math.atan2(-x, -z); b.children.filter(o => o.isLight).forEach(o => b.remove(o)); scene.add(b); solidCirc(x, z, 1.3); window.__BOARD = [x, z];
+  label('📋 每日委託', x, y + 4.1, z, '#ffe27a', 0.75); FX2.push(t => { b.visible = MF.dist(x, z) < 60; if (b.visible) b.userData.tick(t); });
+  EXTRA.push({ x, z, r: 3.2, txt: '📋 每日委託', ok: () => true, act: () => D.openBoard(g => { HERO.gold += g; hud(); saveValley(); }, null, v => { paused = v; }) }); }).catch(e => console.warn('告示板載入失敗', e)), 1500);
+const TOWN_ID = 'shiyu-';
 const gameCtx = { tone: MF.tone, pause: v => { paused = v; } };
 const openGame = fn => import('./小遊戲.js').then(fn).catch(e => { console.warn('小遊戲載入失敗', e); toast('現在打不開……等一下再試試'); });
 const pay = (gold, exp) => { HERO.gold += gold; const up = exp ? gainExp(exp) : false; hud(); saveValley(); return `💰 +${gold}${exp ? `　EXP +${exp}` : ''}${up ? `　⭐ 升到 Lv${HERO.lv}！` : ''}`; };
@@ -896,7 +907,7 @@ EXTRA.push({ x: DECODE.x, z: DECODE.z - 1, r: 4.2, txt: '📜 解讀古代文字
 QT.dec = () => {
   if (Q.dec === 'none') { Q.dec = 'on'; saveValley(); return ['你對古代文字有興趣嗎？太好了！', '這裡有 6 塊石碑，每一塊教你 2 個字。', '全部看完以後，到中間的解讀桌試試看。你能讀懂古代的句子嗎？']; }
   if (Q.dec === 'on' && !Q.decT) return bitN(Q.decN, 6) < 6 ? [`你看過 ${bitN(Q.decN, 6)} 塊石碑了，一共有 6 塊喔。`, '圍成半圈的石頭都是，慢慢看。'] : ['6 塊都看完了！到中間的解讀桌，把 6 關做完吧。', '忘記的話，可以打開筆記。'];
-  if (Q.dec === 'on') { Q.dec = 'done'; addPot('big', 1); chord([523, 659, 784, 1047]); toast(`📜 完成「讀懂石碑」！${pay(120, 50)}　⚗️ 星辰大藥水 ×1`); return ['你真的讀懂了！我研究了二十年，你一天就學會了。', '石碑最後一句寫著：「<b>大星星掉在很多山的地方，那裡一直有雷聲。</b>」', '這一定是星核碎片的線索！快去告訴大學士石墨。']; }
+  if (Q.dec === 'on') return handIn('dec', '解讀師・古文', m => { Q.dec = 'done'; addPot('big', 1 * m); chord([523, 659, 784, 1047]); toast(`📜 完成「讀懂石碑」！${pay(120 * m, 50 * m)}　⚗️ 星辰大藥水 ×${1 * m}`); return ['你真的讀懂了！我研究了二十年，你一天就學會了。', '石碑最後一句寫著：「<b>大星星掉在很多山的地方，那裡一直有雷聲。</b>」', '這一定是星核碎片的線索！快去告訴大學士石墨。']; });
   return null; };
 DECODER.todo = () => Q.dec === 'none' || (Q.dec === 'on' && !!Q.decT);
 let clueTold = false;
@@ -910,7 +921,7 @@ EXTRA.push({ x: INST.x - 6, z: INST.z + 9.5, r: 3.2, txt: '🐾 寫觀察報告'
 QT.inst = () => {
   if (Q.inst === 'none') { Q.inst = 'on'; Q.instN = 0; saveValley(); return ['你在外面遇過好多魔物吧？拜託幫我一個忙！', '旁邊那本大書，要寫「魔物觀察報告」。', '看影子、讀筆記，猜猜是哪一隻魔物，一共 5 題！']; }
   if (Q.inst === 'on' && !Q.instN) return ['觀察報告在我旁邊的大書上，5 題寫完就可以了！', '遇過越多魔物，題目就越多種喔。'];
-  if (Q.inst === 'on') { Q.inst = 'done'; chord([523, 659, 784]); toast(`🐾 完成「魔物觀察報告」！${pay(100, 40)}`); return ['寫得好清楚！你的眼睛跟貓頭鷹一樣厲害！', '以後你遇過 8 種、16 種、24 種、32 種魔物的時候，都來找我。', '我會送你研究所的禮物！']; }
+  if (Q.inst === 'on') return handIn('inst', '研究員・拓拓', m => { Q.inst = 'done'; chord([523, 659, 784]); toast(`🐾 完成「魔物觀察報告」！${pay(100 * m, 40 * m)}`); return ['寫得好清楚！你的眼睛跟貓頭鷹一樣厲害！', '以後你遇過 8 種、16 種、24 種、32 種魔物的時候，都來找我。', '我會送你研究所的禮物！']; });
   const i = dexReady(); if (i >= 0) { const [k, g, p, n, t] = DEXR[i]; Q.dexR |= 1 << i; addPot(p, n); chord([659, 784, 988]); toast(`🎁 圖鑑收集獎勵！${pay(g, 20)}　${t}`); return [`你遇過 ${k} 種魔物了！這是研究所送你的禮物。`]; }
   const nx = DEXR.find((_, j) => !(Q.dexR & (1 << j))); return nx && Math.random() < 0.5 ? [`你的圖鑑現在有 ${dexN()} 種魔物。`, `到 ${nx[0]} 種的時候再來找我，有禮物喔！`] : null; };
 RESEARCH.todo = () => Q.inst === 'none' || (Q.inst === 'on' && !!Q.instN) || (Q.inst === 'done' && dexReady() >= 0);
@@ -920,7 +931,7 @@ const tea = (id, bit, lines) => { const old = QT[id]; QT[id] = () => { if (Q.tea
 tea('guard', 1, ['哇，熱茶！站了一整個早上，腳都冷了。', '謝謝你，也幫我謝謝茗姨！']); tea('lib', 2, ['是茗姨的茶？太好了，我看書看到忘記喝水。', '（小聲）我會放遠一點，不會弄濕書的。']); tea('mason', 4, ['喔！石頭灰吃太多，正好口渴！', '謝啦！要買東西的話，再叫我一次。']);
 QT.tea = () => {
   if (Q.tea === 'none') { Q.tea = 'on'; Q.teaN = 0; saveValley(); return ['勇者，可以幫我送 3 杯熱茶嗎？', '一杯給東門的石岩，一杯給圖書館的書寧，一杯給石匠磐叔。', '要買茶和點心的話，再叫我一次就好！']; }
-  if (Q.tea === 'on' && bitN(Q.teaN, 3) === 3) { Q.tea = 'done'; addPot('small', 2); chord([523, 659, 784]); toast(`🍵 完成「送熱茶」！${pay(80, 30)}　🧪 星露小藥水 ×2`); return ['三杯都送到了？你跑得真快！', '這是給你的謝禮，路上喝。']; }
+  if (Q.tea === 'on' && bitN(Q.teaN, 3) === 3) return handIn('tea', '茶館・茗姨', m => { Q.tea = 'done'; addPot('small', 2 * m); chord([523, 659, 784]); toast(`🍵 完成「送熱茶」！${pay(80 * m, 30 * m)}　🧪 星露小藥水 ×${2 * m}`); return ['三杯都送到了？你跑得真快！', '這是給你的謝禮，路上喝。']; });
   return null; };
 for (const [n, id] of [[TEA_N, 'tea'], [MASON_N, 'mason']]) { const shop = n.shop; n.shop = () => { const q = QT[id]?.(); if (q) { talk = { name: n.name, lines: q, i: 0 }; showLine(); } else shop(); }; }
 const teaMark = bit => () => Q.tea === 'on' && !(Q.teaN & bit);
@@ -933,7 +944,7 @@ const BOOKS = [[-48, -30, 1, '墨池旁邊'], [10, 30, 2, '解讀廣場旁邊'],
 QT.stu = () => {
   if (Q.book === 'none') { Q.book = 'on'; Q.bookN = 0; saveValley(); return ['勇者，救命！我跟圖書館借的 3 本書不見了！', '我今天去過<b>墨池</b>、<b>解讀廣場</b>，還有<b>東南邊的房子</b>。', '一定是放在那邊忘記拿了……可以幫我找嗎？']; }
   if (Q.book === 'on' && bitN(Q.bookN, 3) < 3) return [`找到 ${bitN(Q.bookN, 3)} 本了，還差 ${3 - bitN(Q.bookN, 3)} 本……`, '我去過墨池、解讀廣場，還有東南邊的房子。'];
-  if (Q.book === 'on') { Q.book = 'done'; addPot('hint', 1); chord([523, 659, 784]); toast(`📘 完成「弄丟的書」！${pay(80, 30)}　🪶 鴉羽提示 ×1`); return ['三本都找到了！你是我的英雄！', '跟你說一個祕密：城裡的 4 隻貓頭鷹石像會說話，每一隻都有一個數字。', '聽說<b>神殿後面</b>有一個打不開的石頭，說不定就是要用那些數字！']; }
+  if (Q.book === 'on') return handIn('book', '學生・小紙', m => { Q.book = 'done'; addPot('hint', 1 * m); chord([523, 659, 784]); toast(`📘 完成「弄丟的書」！${pay(80 * m, 30 * m)}　🪶 鴉羽提示 ×${1 * m}`); return ['三本都找到了！你是我的英雄！', '跟你說一個祕密：城裡的 4 隻貓頭鷹石像會說話，每一隻都有一個數字。', '聽說<b>神殿後面</b>有一個打不開的石頭，說不定就是要用那些數字！']; });
   return null; };
 STUDENT.todo = () => Q.book === 'none' || (Q.book === 'on' && bitN(Q.bookN, 3) === 3);
 

@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import { addPotion, setForge } from '../資料/背包.js';
 import * as DAILY from '../資料/每日委託.js';
+import { turnIn, needQuiz, askLine } from '../資料/交任務答題.js';   // v386：交任務先答題
 
 const G = window.__G;
 const { scene, ground, P, NPCS, ACTS, TICKS, MINIS, toast, label } = G;
@@ -67,7 +68,7 @@ const Q = {
     offer: () => ['星鐵我已經燒紅了，可是還缺點東西。', '要打出好的劍刃，還需要 <b>強化石 ×2</b> 和 <b>霧嶺鐵砂 ×2</b>。', '迷霧森林的<b>岩甲龜</b>身上常有這兩樣，打倒牠就有機會掉下來。湊齊了就拿來給我！'],
     doing: () => ['材料湊齊了嗎？' + matTxt(), '<b>岩甲龜</b>在迷霧森林，打倒牠有機會掉強化石和霧嶺鐵砂。'],
     finish: () => ['好材料！看我的——', '……鏘！鏘！鏘！', `完成了！<b>星鐵劍刃</b>！${cur() === 'sword' ? '晨，它和你的劍柄剛好合在一起。' : '我也把它的星光，打進了你的武器裡。'}`, '從今天起，<b>所有勇者的攻擊 +5%</b>。去讓深淵惡魔見識一下吧！'],
-    check: () => hasMats(), reward: () => { useMats(); setForge(); } },
+    check: () => hasMats(), reward: () => { useMats(); setForge(); }, bonus: () => G.addGold(60) },
 };
 const bag = () => { try { return (JSON.parse(localStorage.getItem('stardust3d-craft-v1')) || {}).bag || {}; } catch { return {}; } };
 const hasMats = () => Q.iron2.mats.every(([n, k]) => (bag()[n] | 0) >= k);
@@ -110,6 +111,10 @@ function refresh() {
 
 // ── 給鎮民.js 用：這位 NPC 有沒有任務要說 ──
 function reload() { try { const f = JSON.parse(localStorage.getItem(KEY)) || {}; if (f.wheat2) S.wheat2 = f.wheat2; } catch {} }
+let ASK = null, READY = null;   // ASK：這段對話講完就出題；READY：答完了，可以領獎
+addEventListener('talkdone', async e => { const a = ASK; ASK = null; if (!a || a.name !== e.detail) return;
+  const r = await turnIn(a.id, { name: a.name.split('・')[1] }); const n = NPCS.find(o => o.name === a.name);
+  if (r.ok && n) { READY = { id: a.id, perfect: r.perfect }; window.__TALK?.talk(n); } else if (!r.ok) toast('📝 還沒答完，再找村民說話就能接著答'); });
 function pages(name) {
   reload();
   for (const [id, q] of Object.entries(Q)) {
@@ -120,7 +125,12 @@ function pages(name) {
     if (q.npc !== name) continue;
     if (s.s === 'none') { s.s = 'on'; save(); refresh(); toast(`📜 接下任務：${q.name}`); return { pages: L(q.offer), only: true }; }
     if (s.s === 'on') return { pages: L(q.doing(q.need && !q.spots ? (s.n | 0) : s.got.length)), only: false };
-    if (s.s === 'ready') { s.s = 'done'; save(); q.reward(); refresh(); toast(`🎉 任務完成：${q.name}`); return { pages: L(q.finish), only: true }; }
+    if (s.s === 'ready') {
+      const fin = perfect => { s.s = 'done'; save(); q.reward(); if (perfect) (q.bonus || q.reward)(); refresh(); toast(`🎉 任務完成：${q.name}${perfect ? '　✨ 全對！獎勵加倍' : ''}`); return L(q.finish); };
+      if (!needQuiz()) return { pages: fin(false), only: true };
+      if (READY?.id === id) { const p = READY.perfect; READY = null; return { pages: fin(p), only: true }; }   // 剛剛答完題
+      ASK = { id, name }; return { pages: ['太好了，你都準備好了！', askLine()], only: true };
+    }
   }
   return null;
 }

@@ -1,7 +1,9 @@
-// ════════ 每日委託（星落鎮廣場、迷霧森林存檔石旁的告示板；存檔 stardust3d-daily-v1） ════════
+// ════════ 每日委託（星落鎮廣場、迷霧森林存檔石旁、石語城、潮汐港的告示板；存檔 stardust3d-daily-v1） ════════
 // 每天換 3 個：一個答題、一個打魔物、一個其他（材料／連續答對）。進度自動記錄，回告示板領獎；三個都領完再多拿一份大獎。
 // 進度來源：出題引擎 record()（答題）、戰鬥.js 勝利（打怪）、材料掉落 addToBag（材料）
 import { addPotion } from './背包.js';
+import { addToBag } from './材料掉落.js';
+import * as REQ from './村民請求.js';   // v386：每天的村民請求（同一塊告示板）
 
 const KEY = 'stardust3d-daily-v1';
 export const POOL = [
@@ -19,6 +21,20 @@ export const POOL = [
 ];
 export const BONUS = { gold: 50, pot: ['ult', 1], text: '💰 50 ＋ 🌠 流星碎晶 ×1' };
 
+// v386 每日寶箱：當天在野外答對 20 題就能打開；虛空空核每開 3 次至少 1 個（連續 2 次沒有，第 3 次一定有）
+export const CHEST_N = 20;
+const CK = 'stardust3d-dchest-v1', WILD = /^(晨星草原|迷霧森林|風鳴山谷|星落遺跡|雷光高原|星砂海岸)・/;
+const CMATS = ['強化石', '琥珀碎片', '星塵幻粉', '影貓鬍鬚', '機關齒輪', '雲羽鱗片', '霧海珍珠', '星塵原石'];
+const chestS = () => { try { return JSON.parse(localStorage.getItem(CK)) || {}; } catch { return {}; } };
+export const chest = () => { const s = load(), c = chestS(); return { got: Math.min(CHEST_N, s.w | 0), open: c.d === s.d, left: Math.max(1, 3 - (c.dry | 0)) }; };
+export function openChest(addGold, rnd = Math.random) {
+  const s = load(), c = chestS(); if ((s.w | 0) < CHEST_N || c.d === s.d) return null;
+  const core = (c.dry | 0) >= 2 || rnd() < 0.15, m = CMATS[Math.floor(rnd() * CMATS.length)];
+  localStorage.setItem(CK, JSON.stringify({ d: s.d, dry: core ? 0 : (c.dry | 0) + 1, n: (c.n | 0) + 1 }));
+  addGold(60); addPotion('small', 1); addToBag([[m, 2], ...(core ? [['虛空空核', 1]] : [])]);
+  return `💰 60、🧪 星露小藥水 ×1、${m} ×2${core ? '、🌌 虛空空核 ×1' : ''}`;
+}
+
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
 function seedPick(day) {   // 同一天每次開都一樣：用日期當種子
   let h = 0; for (const c of day) h = (h * 31 + c.charCodeAt(0)) >>> 0;
@@ -33,7 +49,7 @@ function load() {
 const save = s => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch {} };
 export const state = load;
 export const tasks = () => { const s = load(); return s.ids.map(id => ({ ...POOL.find(p => p.id === id), got: Math.min(s.p[id] | 0, POOL.find(p => p.id === id).n), claimed: !!s.c[id] })); };
-export const claimable = () => { const t = tasks(); return t.some(x => !x.claimed && x.got >= x.n) || (t.every(x => x.claimed) && !load().b); };
+export const claimable = () => { const t = tasks(); return t.some(x => !x.claimed && x.got >= x.n) || (t.every(x => x.claimed) && !load().b) || REQ.ready() || (() => { const c = chest(); return !c.open && c.got >= CHEST_N; })(); };
 
 // ── 進度 ──
 function add(s, id, k) {
@@ -42,6 +58,7 @@ function add(s, id, k) {
   if (s.p[id] >= def.n) note(`📋 每日委託完成：${def.text}！回告示板領獎吧`);
 }
 export function bump(kind, info = {}) {
+  if (kind === 'kill') REQ.onKill(note);
   const s = load();
   if (kind === 'ans') {
     s.run = info.ok ? (s.run | 0) + 1 : 0;
@@ -52,7 +69,10 @@ export function bump(kind, info = {}) {
     if (d.kind === kind && (!d.type || d.type === info.type)) add(s, id, info.n || 1); }
   save(s);
 }
-export const onAnswer = (q, ok) => bump('ans', { ok, subj: q.subj === 'poetry' ? 'chinese' : q.subj });
+export const onAnswer = (q, ok, src = '') => { const subj = q.subj === 'poetry' ? 'chinese' : q.subj; bump('ans', { ok, subj });
+  if (!WILD.test(src)) return;   // 每日寶箱、村民請求只算野外的題目
+  if (ok) { const s = load(); s.w = (s.w | 0) + 1; save(s); if (s.w === CHEST_N) note('🎁 野外答對 20 題！每日寶箱可以打開了，回告示板看看'); }
+  REQ.onWild(subj, ok, note); };
 
 // ── 領獎（addGold 由各頁提供：星落鎮、森林的金幣都在記憶體裡，不能直接寫存檔） ──
 export function claim(id, addGold) {
@@ -91,31 +111,39 @@ const CSS = `
 #daily .done{background:#d8d0c0;color:#8a7a60;cursor:default}
 #daily .wait{background:#e8e0d0;color:#9a8a70;cursor:default}
 #daily .bonus{text-align:center;margin:12px 0 4px;padding:10px;border-radius:14px;border:2px dashed #c9a227;font-size:15.5px}
-#daily .close{display:block;margin:10px auto 0;background:#1a3a5c;color:#fff;padding:9px 30px}
+#daily .sec{margin:16px 0 2px;font-size:19px;color:#6a3a10}#daily .sec small{display:block;font-size:13.5px;font-weight:normal;color:#7a5a30}#daily .say{font-size:14px;color:#7a5a30;margin-top:2px}
+#daily .close{position:sticky;bottom:0;display:block;margin:10px auto 0;background:#1a3a5c;color:#fff;padding:9px 30px}
 @keyframes dlP{50%{transform:scale(1.06)}}
 @media (max-height:520px){#daily .box{padding:8px 12px}#daily h2{font-size:18px}#daily .sub{font-size:12px;margin-bottom:4px}#daily .t{padding:5px 9px;margin:5px 0}#daily .t .ic{font-size:22px}#daily .t b{font-size:14.5px}#daily .t .g{font-size:12px}#daily .bonus{margin:6px 0 2px;padding:6px;font-size:13.5px}#daily .close{margin-top:6px;padding:6px 24px;position:sticky;bottom:0}}
 `;
 let panel = null;
-export function openBoard(addGold, onChange) {
+export function openBoard(addGold, onChange, pause) {
   if (!panel) {
     const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
     panel = document.createElement('div'); panel.id = 'daily'; document.body.appendChild(panel);
     panel.addEventListener('click', e => { if (e.target === panel) panel.__close?.(); });
     addEventListener('keydown', e => { if (e.code === 'Escape' && panel.style.display === 'flex') panel.__close?.(); });   // Esc 關閉（跟其他商店一樣）
   }
-  const close = () => { panel.style.display = 'none'; onChange?.(); }; panel.__close = close;
+  const close = () => { panel.style.display = 'none'; pause?.(false); onChange?.(); }; panel.__close = close;
   const draw = () => {
-    const T = tasks(), s = load(), all = T.every(x => x.claimed);
+    const T = tasks(), s = load(), all = T.every(x => x.claimed), ch = chest();
+    const y0 = panel.querySelector('.box')?.scrollTop | 0;
     panel.innerHTML = `<div class="box"><h2>📋 每日委託</h2><div class="sub">每天都會換新的委託・完成後回到告示板領獎</div>
       ${T.map(x => `<div class="t"><span class="ic">${x.icon}</span><div class="m"><b>${x.text}</b><div class="bar"><i style="width:${x.got / x.n * 100}%"></i></div><div class="g">${x.got} / ${x.n}　・　獎勵 💰 ${x.gold}</div></div>
         ${x.claimed ? '<button class="done">✔ 已領</button>' : x.got >= x.n ? `<button class="get" data-id="${x.id}">🎁 領獎</button>` : '<button class="wait">進行中</button>'}</div>`).join('')}
       <div class="bonus">🌟 三個都完成：${BONUS.text}<br>${s.b ? '✔ 今天的大獎已經領了，明天再來！' : all ? '<button class="get" data-bonus>🎁 領大獎</button>' : `還差 ${T.filter(x => !x.claimed).length} 個`}</div>
+      <h3 class="sec">🎁 每日寶箱</h3><div class="t"><span class="ic">🎁</span><div class="m"><b>今天在野外答對 ${CHEST_N} 題就能打開</b><div class="bar"><i style="width:${ch.got / CHEST_N * 100}%"></i></div><div class="g">${ch.got} / ${CHEST_N}　・　金幣、藥水、材料；${ch.left > 1 ? `再開 ${ch.left} 次以內` : '下一次'}一定有 🌌 虛空空核</div></div>
+        ${ch.open ? '<button class="done">✔ 已打開</button>' : ch.got >= CHEST_N ? '<button class="get" data-chest>🎁 打開</button>' : '<button class="wait">進行中</button>'}</div>
+      ${REQ.html()}
       <button class="close">離開（Esc）</button></div>`;
-    panel.querySelector('.close').onclick = close;
+    panel.querySelector('.close').onclick = close; panel.querySelector('.box').scrollTop = y0;
     panel.querySelectorAll('[data-id]').forEach(b => b.onclick = () => { if (claim(b.dataset.id, addGold)) note(`🎁 領到 💰 ${POOL.find(p => p.id === b.dataset.id).gold}！`); draw(); });
+    panel.querySelector('[data-chest]')?.addEventListener('click', () => { const r = openChest(addGold); if (r) note(`🎁 每日寶箱：${r}`); draw(); });
+    panel.querySelectorAll('[data-req]').forEach(b => b.onclick = async () => { panel.style.display = 'none';   /* 答題面板打開時，告示板先收起來 */
+      const r = await REQ.give(b.dataset.req, addGold); panel.style.display = 'flex'; draw(); if (r) note(`📮 ${r.q.who.split('・')[1]}：謝謝你！💰 ${r.gold}${r.perfect ? '（全對，獎勵加倍！）' : ''}`); });
     panel.querySelector('[data-bonus]')?.addEventListener('click', () => { if (claimBonus(addGold)) note(`🌟 大獎：${BONUS.text}！`); draw(); });
   };
-  draw(); panel.style.display = 'flex';
+  draw(); pause?.(true); panel.style.display = 'flex'; panel.querySelector('.box').scrollTop = 0;
 }
 
 // ── 3D 告示板（兩張地圖共用外型） ──

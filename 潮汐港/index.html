@@ -63,6 +63,7 @@
 
 <script type="importmap">{ "imports": { "three": "../模型/three/build/three.module.js" } }</script>
 <script type="module">
+import { turnIn, needQuiz, askLine } from '../資料/交任務答題.js';   // v386：交任務先答題
 import * as THREE from 'three';
 import { mountFX } from '../資料/畫面效果.js';
 import { GLTFLoader } from '../模型/three/examples/jsm/loaders/GLTFLoader.js';
@@ -830,11 +831,12 @@ let paused = false;   // 商店、解讀小遊戲打開時暫停走路
 
 // ════════ 互動：NPC 多句對話、路標、寶箱、撿東西 ════════
 const actBtn = document.getElementById('act'), dlg = document.getElementById('dlg'), toastEl = document.getElementById('toast');
+let HAND = null;   // v386 交任務答題：這段話說完就出題
 let near = null, talk = null;   // talk = { name, lines, i }
 actBtn.onclick = () => doAct();
 function showLine() { dlg.innerHTML = `<span class="x">${talk.i + 1}/${talk.lines.length}　（按 E／按鈕 繼續）</span><b>${talk.name}</b><br>${talk.lines[talk.i]}`; dlg.style.display = 'block'; }
 function doAct() {
-  if (talk) { talk.i++; if (talk.i >= talk.lines.length) { talk = null; dlg.style.display = 'none'; } else showLine(); return; }
+  if (talk) { talk.i++; if (talk.i >= talk.lines.length) { const L = talk.lines; talk = null; if (HAND?.lines === L) setTimeout(HAND.go); dlg.style.display = 'none'; } else showLine(); return; }
   if (!near || paused) return;
   const n = near; near = null;
   if (n.kind === 'extra') { n.o.act(); return; }
@@ -924,6 +926,15 @@ for (const [n, f, h] of [[HAIQ, '港務長海晴', 2.4], [KEEP, '燈塔守阿光
 // ════════ v321 商店、釣魚；v322 支線、航海、隱藏、小發現 ════════
 const bitN = (n, m) => { let c = 0; for (let i = 0; i < m; i++) if ((n | 0) & (1 << i)) c++; return c; };
 const chord = fs => fs.forEach((f, i) => MF.tone(f, f, 0.35, 'triangle', 0.05, i * 0.15));
+// v386：交任務 → 先答題 → 領獎（第一次全對 m＝2，獎勵加倍）；fin(m) 給獎勵並回傳村民要說的話
+const handIn = (id, name, fin) => { if (!needQuiz()) return fin(1); const lines = ['太好了，你都準備好了！', askLine()];
+  HAND = { lines, go: async () => { HAND = null; const r = await turnIn(TOWN_ID + id, { name: name.split('・')[1], pause: v => { paused = v; } }); if (!r.ok) { toast('📝 還沒答完，再找村民說話就能接著答'); return; }
+    const L = fin(r.perfect ? 2 : 1); if (r.perfect) setTimeout(() => toast('✨ 第一次就全部答對！獎勵加倍'), 2600); talk = { name, lines: L, i: 0 }; showLine(); } }; return lines; };
+// v386：每日委託＋村民請求＋每日寶箱（和星落鎮同一份進度）
+setTimeout(() => import('../資料/每日委託.js').then(D => { const [x, z] = MF.spot(9, 2, 2), y = H(x, z), b = D.makeBoard(THREE); b.position.set(x, y, z); b.rotation.y = Math.atan2(-x, -z); b.children.filter(o => o.isLight).forEach(o => b.remove(o)); scene.add(b); solidCirc(x, z, 1.3); window.__BOARD = [x, z];
+  label('📋 每日委託', x, y + 4.1, z, '#ffe27a', 0.75); FX2.push(t => { b.visible = MF.dist(x, z) < 60; if (b.visible) b.userData.tick(t); });
+  EXTRA.push({ x, z, r: 3.2, txt: '📋 每日委託', ok: () => true, act: () => D.openBoard(g => { HERO.gold += g; hud(); saveValley(); }, null, v => { paused = v; }) }); }).catch(e => console.warn('告示板載入失敗', e)), 1500);
+const TOWN_ID = 'harbor-';
 const gameCtx = { tone: MF.tone, pause: v => { paused = v; } };
 const openGame = (file, fn) => import(file).then(fn).catch(e => { console.warn('小遊戲載入失敗', e); toast('現在打不開……等一下再試試'); });
 const pay = (gold, exp) => { HERO.gold += gold; const up = exp ? gainExp(exp) : false; hud(); saveValley(); return `💰 +${gold}${exp ? `　EXP +${exp}` : ''}${up ? `　⭐ 升到 Lv${HERO.lv}！` : ''}`; };
@@ -952,7 +963,7 @@ QT.master = () => {
   if (Q.chart === 'on' && !(Q.chartC & 4)) { Q.chartC |= 4; saveValley(); clueToast(); return ['三個王國的線索？嗯……我們港口的漁夫也看到了。', '那天晚上，有個漁夫想在那裡下錨。', '他把<b>繩子放了又放，怎麼樣都碰不到海底</b>！']; }
   if (Q.cargo === 'none') { Q.cargo = 'on'; Q.cargoN = 0; saveValley(); return ['勇者，你來得正好！三艘船等著出港，可是貨物還沒裝好。', '船的<b>左邊和右邊要一樣重</b>，不然一出海就會歪掉。', '到大船碼頭的入口，幫我算算看要放哪一個箱子！']; }
   if (Q.cargo === 'on' && !Q.cargoN) return ['大船碼頭的入口就在我旁邊，三艘船都要裝好喔。', '先算出左邊一共多重，再看看右邊還差多少。'];
-  if (Q.cargo === 'on') { Q.cargo = 'done'; addPot('small', 2); chord([523, 659, 784]); toast(`📦 完成「貨物剛剛好」！${pay(110, 45)}　🧪 星露小藥水 ×2`); return ['三艘船都平平穩穩地出港了！', '你算得又快又準，要不要來當我的小幫手？']; }
+  if (Q.cargo === 'on') return handIn('cargo', '港務長・海晴', m => { Q.cargo = 'done'; addPot('small', 2 * m); chord([523, 659, 784]); toast(`📦 完成「貨物剛剛好」！${pay(110 * m, 45 * m)}　🧪 星露小藥水 ×${2 * m}`); return ['三艘船都平平穩穩地出港了！', '你算得又快又準，要不要來當我的小幫手？']; });
   return null; };
 HAIQ.todo = () => Q.cargo === 'none' || (Q.cargo === 'on' && !!Q.cargoN) || (Q.chart === 'on' && !(Q.chartC & 4));
 // ── 阿光「燈塔的暗號」──
@@ -960,7 +971,7 @@ EXTRA.push({ x: CAPE.x, z: CAPE.z + 1.6, r: 2.8, txt: '💡 看燈號', ok: () =
 QT.light = () => {
   if (Q.light === 'none') { Q.light = 'on'; Q.lightN = 0; saveValley(); return ['在海上，喊得再大聲也聽不到。', '所以我們用<b>燈光</b>說話：短短地亮，長長地亮，每一種都有意思。', '站到燈塔的門口，我打暗號給你看，你照著打回來！']; }
   if (Q.light === 'on' && !Q.lightN) return ['站到燈塔的門口，就可以看燈號了。', '記不住的話，在心裡唸「短、短、長」，會比較好記喔。'];
-  if (Q.light === 'on') { Q.light = 'done'; addPot('hint', 1); chord([659, 784, 988]); toast(`💡 完成「燈塔的暗號」！${pay(110, 45)}　🪶 鴉羽提示 ×1`); return ['三短、三長、三短。你學會了最重要的一個暗號。', '希望你永遠用不到它。可是如果看到了，一定要趕快去找人幫忙！']; }
+  if (Q.light === 'on') return handIn('light', '燈塔守・阿光', m => { Q.light = 'done'; addPot('hint', 1 * m); chord([659, 784, 988]); toast(`💡 完成「燈塔的暗號」！${pay(110 * m, 45 * m)}　🪶 鴉羽提示 ×${1 * m}`); return ['三短、三長、三短。你學會了最重要的一個暗號。', '希望你永遠用不到它。可是如果看到了，一定要趕快去找人幫忙！']; });
   return null; };
 KEEP.todo = () => Q.light === 'none' || (Q.light === 'on' && !!Q.lightN);
 // ── 波波「小貓不見了」：找到的小貓會坐在波波旁邊 ──
@@ -971,7 +982,7 @@ const CATS = [[-26.6, 10.6, 1, '小花', -Q90], [49.2, -55, 2, '小黑', 0.8], [
 QT.cat = () => {
   if (Q.cat === 'none') { Q.cat = 'on'; Q.catN = 0; saveValley(); return ['怎麼辦！橘嬸請我照顧三隻小貓，我一轉頭，牠們就全部不見了！', '小花最愛<b>吃魚</b>，小黑喜歡<b>最高的地方</b>，小白一睏就會躲進<b>漁網</b>旁邊睡覺。', '走近一點，會聽到牠們「喵」的聲音。拜託你了！']; }
   if (Q.cat === 'on' && bitN(Q.catN, 3) < 3) { const L = [[1, '小花愛吃魚，會不會在賣魚的攤子後面？'], [2, '小黑喜歡最高的地方……港口最高的是什麼呢？'], [4, '小白喜歡漁網，造船廠那邊的岸邊有好多漁網。']].filter(([b]) => !(Q.catN & b)); return [`找到 ${bitN(Q.catN, 3)} 隻了！`, L[0][1]]; }
-  if (Q.cat === 'on') { Q.cat = 'done'; addPot('cookie', 2); chord([523, 659, 784]); toast(`🐱 完成「小貓不見了」！${pay(90, 35)}　🍪 餅乾 ×2`); return ['三隻都回來了！謝謝你！', '跟你說喔，那個<b>老船鐘</b>旁邊的箱子鎖著，聽說敲對鐘聲就會打開。', '老船員都會看著時間敲鐘，每過半小時就多敲一下。']; }
+  if (Q.cat === 'on') return handIn('cat', '小水手・波波', m => { Q.cat = 'done'; addPot('cookie', 2 * m); chord([523, 659, 784]); toast(`🐱 完成「小貓不見了」！${pay(90 * m, 35 * m)}　🍪 餅乾 ×${2 * m}`); return ['三隻都回來了！謝謝你！', '跟你說喔，那個<b>老船鐘</b>旁邊的箱子鎖著，聽說敲對鐘聲就會打開。', '老船員都會看著時間敲鐘，每過半小時就多敲一下。']; });
   return null; };
 BOBO.todo = () => Q.cat === 'none' || (Q.cat === 'on' && bitN(Q.catN, 3) === 3);
 // ── 霜羽「三國的海圖」：問到三條線索 → 地球儀推理 ──
@@ -979,7 +990,7 @@ const clueToast = () => { MF.tone(520, 780, 0.3, 'triangle', 0.05); const n = bi
 QT.chart = () => {
   if (Q.chart === 'none') { Q.chart = 'on'; Q.chartC = 1; saveValley(); clueToast(); return ['勇者，我相信你，所以先把雪國的線索告訴你。', '「它掉在燈塔的一邊，早上的太陽也從<b>那一邊</b>升起來。」', '另外兩條線索，在<b>沙漠國來的巴魯</b>和<b>港務長海晴</b>那裡。', '三條都問到以後，去旁邊的地球儀看海圖吧。']; }
   if (Q.chart === 'on' && !Q.chartN) return bitN(Q.chartC, 3) < 3 ? ['還有人沒問到喔。', `${Q.chartC & 2 ? '' : '巴魯在材料交易所。'}${Q.chartC & 4 ? '' : '海晴在大船碼頭旁邊。'}`] : ['三條線索都有了！地球儀就在公會前面，去看看海圖吧。'];
-  if (Q.chart === 'on') { Q.chart = 'done'; addPot('big', 1); chord([523, 659, 784, 1047]); toast(`🗺️ 完成「三國的海圖」！${pay(140, 60)}　⚗️ 星辰大藥水 ×1`); return ['深藍海溝……原來如此。', '我們三個王國，每個人都只看到一小塊，就吵了好幾個月。', '你讓我們知道，把線索<b>合在一起</b>，才看得到答案。', '老鬍子的船可以開到那附近，你要不要去看一看？']; }
+  if (Q.chart === 'on') return handIn('chart', '雪國使者・霜羽', m => { Q.chart = 'done'; addPot('big', 1 * m); chord([523, 659, 784, 1047]); toast(`🗺️ 完成「三國的海圖」！${pay(140 * m, 60 * m)}　⚗️ 星辰大藥水 ×${1 * m}`); return ['深藍海溝……原來如此。', '我們三個王國，每個人都只看到一小塊，就吵了好幾個月。', '你讓我們知道，把線索<b>合在一起</b>，才看得到答案。', '老鬍子的船可以開到那附近，你要不要去看一看？']; });
   return null; };
 QT.trader = () => { if (Q.chart !== 'on' || Q.chartC & 2) return null; Q.chartC |= 2; saveValley(); clueToast(); return ['喔？你想知道我們沙漠國的線索？', '好吧，我看你是個老實的客人。國王的占星師說：', '「它掉下去的地方，<b>一塊陸地也沒有</b>。」', '要換材料的話，再叫我一次就好！']; };
 ENVOY.todo = () => Q.chart === 'none' || (Q.chart === 'on' && !!Q.chartN); TRADER.todo = () => Q.chart === 'on' && !(Q.chartC & 2);

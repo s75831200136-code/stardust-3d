@@ -30,6 +30,7 @@ const DEFAULTS = {
   zhCat: {},            // 國語範圍（2026-12-23 yi：國語也照範圍細分）：同 mathCat
   retryGap: -1,         // 錯題必回：-1 = 下一隻就考（2026-12-25 yi 新預設，每隻最多佔一半）；1~5 = 隔幾隻魔物再考 1 題；0 = 關閉
   rgUp: 1,              // 舊存檔的預設 3 已經升級過（只升一次；之後家長自己選 3 就照 3）
+  turnQ: 3,             // 村莊交任務要答幾題：0（關閉）／2／3／5
   wrongHurt: true,      // 同一題又答錯：第 2 次血量剩一半、第 3 次起剩三分之一
   // ⚡ 決勝（2026-12-23 yi：細節放進設定）：開關、要連對幾題才解鎖、每天幾次（0 = 不限）、答錯的後果（ko 倒下 / one 剩 1 滴血）
   decOn: true, decNeed: 5, decDay: 5, decLose: 'ko'
@@ -194,7 +195,7 @@ function record(q, ok, ms = 0, src = '', pick = null, n = 1) {
   D.log.push([now, q.id, q.unit, q.subj, ok ? 1 : 0, Math.round(ms), src]);
   if (D.log.length > LOG_MAX) D.log.splice(0, D.log.length - LOG_MAX);
   save();
-  import('./每日委託.js').then(m => m.onAnswer(q, ok)).catch(() => {});   // 每日委託：答題進度
+  import('./每日委託.js').then(m => m.onAnswer(q, ok, src)).catch(() => {});   // 每日委託：答題進度
 }
 // ── 同一題連續答錯幾次（中間答對一次就歸零）──
 // D.ws = { 題目: 次數 }。心算題同一類共用一個 id，所以要連題目文字一起認
