@@ -25,7 +25,6 @@
   #act{bottom:110px;right:28px;pointer-events:auto;display:none;padding:16px 26px;font-size:20px;font-weight:bold;border:none;border-radius:40px;background:linear-gradient(#ffe27a,#f0a020);color:#4a2a00;box-shadow:0 4px 0 #a86a00,0 6px 16px #0006}
   #jump{bottom:34px;right:28px;pointer-events:auto;width:64px;height:64px;border-radius:50%;border:2px solid #fff9;background:#0005;color:#fff;font-size:15px}
   #slash{bottom:28px;right:182px;pointer-events:auto;width:76px;height:76px;border-radius:50%;border:2px solid #c9a227;background:#16204aD9;color:#ffe27a;font-size:17px;font-weight:bold}
-  #slash{display:none}
   #cam{bottom:34px;right:104px;pointer-events:auto;width:64px;height:64px;border-radius:50%;border:2px solid #fff9;background:#0005;color:#fff;font-size:13px}
   #joy{bottom:30px;left:30px;width:130px;height:130px;border-radius:50%;background:#0003;border:2px solid #fff6;display:none}
   #knob{position:absolute;left:40px;top:40px;width:50px;height:50px;border-radius:50%;background:#fffc}
@@ -783,7 +782,7 @@ import('../資料/防具資料.js').then(m => { if (LOOK.id && LOOK.id !== 'swor
 
 // ════════ 輸入：鍵盤／滑鼠／觸控 ════════
 const keys = {};
-addEventListener('keydown', e => { keys[e.code] = true; if (e.code === 'KeyE' || e.code === 'Enter') doAct(); if (e.code === 'KeyC') camReset(); if (e.code === 'Space') { e.preventDefault(); jump(); } });
+addEventListener('keydown', e => { keys[e.code] = true; if (e.code === 'KeyE' || e.code === 'Enter') doAct(); if (e.code === 'KeyC') camReset(); if (e.code === 'KeyJ') heroSlash(); if (e.code === 'Space') { e.preventDefault(); jump(); } });
 addEventListener('keyup', e => keys[e.code] = false);
 let camYaw = 0, camPitch = 0.32, camDist = 11;
 const joyEl = document.getElementById('joy'), knob = document.getElementById('knob');
@@ -819,6 +818,7 @@ cv.addEventListener('wheel', e => { camDist = Math.max(5, Math.min(22, camDist +
 let lastLook = 0;
 function camReset() { camYaw = P.yaw + Math.PI; lastLook = 0; }
 document.getElementById('jump').onclick = () => jump();
+document.getElementById('slash').onclick = () => heroSlash();
 document.getElementById('cam').onclick = () => camReset();
 function jump() { if (P.onGround) { P.vy = 7.5; P.onGround = false; } }
 
