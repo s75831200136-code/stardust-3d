@@ -14,7 +14,7 @@ import { install as installFinal } from '../資料/首領最終形態.js';   // 
 import { wornBody, wornGear, effText } from '../資料/合成裝備.js'; import { hasShield, REFLECT } from '../資料/鏡之獎勵.js';
 import { battleMods, curHero } from '../資料/勇者能力.js';
 import { itemIcon } from '../資料/道具圖示.js';   // 道具圖示（藥水選單用）
-import { battlePots } from '../資料/戰鬥道具.js'; import { hpFrac, setHpFrac, applyBooks, relicAtk, relicHp } from '../資料/背包.js';   // 藥水、跨地圖血量   // 勇者 10 項能力
+import { battlePots } from '../資料/戰鬥道具.js'; import { nemMul, NEM_MUL } from '../資料/首領挑戰.js'; import { hpFrac, setHpFrac, applyBooks, relicAtk, relicHp } from '../資料/背包.js';   // 藥水、跨地圖血量   // 勇者 10 項能力
 window.QE = QE;
 
 const VID = '../模型/雷光高原/戰鬥/';
@@ -453,7 +453,7 @@ function encounter(type, lv) {
 }
 async function run({ type, lv, lv0, boss = false, first = false, why = '', reward = '' }) {   // reward：勝利畫面上先預告這場拿到什麼
   import('../資料/冒險手冊.js').then(m => m.dexSeen(type)).catch(() => {});   // 圖鑑：見過
-  inBattle = true;
+  inBattle = true; const NEM = boss ? nemMul(type) : 1;   // v395：剋星勇者打這隻首領 ×1.25
   const H = HERO(); if (H.hp == null) H.hp = maxHp() * hpFrac(); H.hp = Math.max(H.hp, maxHp() * 0.3);   // 至少帶 30% 血開打
   const N = boss ? QE.bossN() : 8;   /* v393：首領題數由家長設定（14／20／26） */
   const encP = boss ? null : encounter(type, lv);
@@ -463,14 +463,14 @@ async function run({ type, lv, lv0, boss = false, first = false, why = '', rewar
   const lvGap = Math.max(-3, Math.min(6, lv - H.lv));
   const MD = applyBooks({ ...M() });   // 開打時讀一次勇者能力（加上墨老的秘笈）
   const GR = wornGear(), ARM = wornBody(), DEF = ARM ? ARM.def : 0;   // 開打時讀一次穿著的防具
-  const BAL = balance({ boss, lvGap, heroLv: H.lv, baseAtk: baseAtk(), baseHp: baseHp(), maxHp: maxHp(), MD, DEF, mode: QE.settings().monPow, n: N }), monMax = BAL.monMax;
+  const BAL = balance({ boss, lv0: lv0 ?? lv, lvGap, heroLv: H.lv, baseAtk: baseAtk(), baseHp: baseHp(), maxHp: maxHp(), MD, DEF, mode: QE.settings().monPow, n: N }), monMax = BAL.monMax;
   if (!first && Math.random() < MD.first) { first = true; setTimeout(() => pop('hero', '💨 速度先攻！', '#ffe27a'), 600); }
   const B = { hp: monMax, max: monMax, combo: 0, wrongStreak: 0, ultUsed: false, burn: 0, i: 0, right: 0, wrong: 0, phase: 1, atkN: 0, st: { h: {}, m: {} } }; window.__BT = B;   // 除錯用
   // 必殺能量跨場累積（2026-12-23 yi：這場打到一半，下一場接著存，不再每場歸零）：存在 stardust3d-energy，草原、森林共用
   { let en = 0; try { en = Math.max(0, Math.min(100, +localStorage.getItem('stardust3d-energy') || 0)); } catch {}
     Object.defineProperty(B, 'energy', { enumerable: true, get: () => en, set: v => { en = Math.max(0, Math.min(100, +v || 0)); try { localStorage.setItem('stardust3d-energy', String(Math.round(en * 10) / 10)); } catch {} } }); }
   // 🧪 戰鬥中喝藥水：每題最多喝一瓶，不用回答、魔物也不會趁機攻擊
-  const { potBtns, onPot } = battlePots({ healMax: BAL.healMax, B, HERO, maxHp, PANEL, pop, SFX, drawBars: () => drawBars(), aura: (...a) => STAGE.aura?.(...a) });   // v383：自己做的藥水也能用
+  const { potBtns, onPot } = battlePots({ boss, healMax: BAL.healMax, B, HERO, maxHp, PANEL, pop, SFX, drawBars: () => drawBars(), aura: (...a) => STAGE.aura?.(...a) });   // v383：自己做的藥水也能用
   PANEL.addEventListener('click', onPot);
   const PHASE_NAME = ['', '第一階段', '第二階段・雷雲', '最終階段・萬雷覺醒'];
   if (boss && FN) PHASE_NAME[3] = '最終形態';
@@ -548,7 +548,7 @@ async function run({ type, lv, lv0, boss = false, first = false, why = '', rewar
   var stNew = new Set(), stShown = new Set();   // var：drawBars 第一次畫血條時就會用到
   function addSt(side, id, turns) { const S = B.st[side], d = ST[id], had = !!S[id]; S[id] = Math.max(S[id] || 0, turns); (stNew ||= new Set()).add(side + id);
     pop(side === 'h' ? 'hero' : 'mon', `${d.i} ${d.n}${had ? '延長' : '！'}`, d.col); STAGE.aura?.(side === 'h' ? 'hero' : 'mon', parseInt(d.col.slice(1), 16)); drawBars(); }
-  function stOut() { const h = B.st.h, m = B.st.m; return (h.weak ? 0.7 : 1) * (h.power ? 1.3 : 1) * (h.freeze ? 0.5 : 1) * (h.burn ? 0.85 : 1) * (m.brk ? 1.4 : 1); }   // 勇者打出去的傷害
+  function stOut() { const h = B.st.h, m = B.st.m; return NEM * (h.weak ? 0.7 : 1) * (h.power ? 1.3 : 1) * (h.freeze ? 0.5 : 1) * (h.burn ? 0.85 : 1) * (m.brk ? 1.4 : 1); }   // 勇者打出去的傷害
   function stIn() { const h = B.st.h, m = B.st.m; return (h.brk ? 1.4 : 1) * (m.freeze ? 0.5 : 1) * (B.charge ? 1.8 : 1) * (B.curQ?.challenge ? 0.5 : 1); }   // 勇者受到的傷害
   async function tickSt() {   // 一題結束：中毒／灼傷扣血、再生回血，所有狀態回合 -1
     if (B.hp <= 0 || H.hp <= 0) return;
@@ -570,7 +570,7 @@ async function run({ type, lv, lv0, boss = false, first = false, why = '', rewar
     const chips = (S, side, burnN) => { const L = Object.entries(S).filter(([k]) => ST[k]); if (burnN > 0 && !S.burn) L.push(['burn', burnN]);
       return L.map(([k, n]) => { now.add(side + k); return `<span class="st-chip ${ST[k].bad ? 'bad' : 'good'}${stShown.has(side + k) ? '' : ' new'}" style="--c:${ST[k].col}" title="${ST[k].n}：${ST[k].d}（還剩 ${n} 回合）">${ST[k].i}<em>${n}</em></span>`; }).join(''); };
     const hb = bars.querySelector('.bt-hero'), mb = bars.querySelector('.bt-mon') || bars.querySelector('.bt-boss');
-    const hc = chips(B.st.h, 'h', 0), mc = chips(B.st.m, 'm', B.burn) + (B.charge ? '<span class="st-chip bad chg" style="--c:#ff5a2a" title="蓄力中：答錯會受到 1.8 倍傷害；答對可以打斷">💢<em>!</em></span>' : '') + (weakS().length ? `<span class="bt-weak">🎯 弱點：${weakS().map(k => SUBJ[k]).join('、')}</span>` : '') + (strongS().length ? `<span class="bt-weak strong">🛡 強項：${strongS().map(k => SUBJ[k]).join('、')}</span>` : '');
+    const hc = (NEM > 1 ? `<span class="bt-weak">🎯 剋星 ×${NEM_MUL}</span>` : '') + chips(B.st.h, 'h', 0), mc = chips(B.st.m, 'm', B.burn) + (B.charge ? '<span class="st-chip bad chg" style="--c:#ff5a2a" title="蓄力中：答錯會受到 1.8 倍傷害；答對可以打斷">💢<em>!</em></span>' : '') + (weakS().length ? `<span class="bt-weak">🎯 弱點：${weakS().map(k => SUBJ[k]).join('、')}</span>` : '') + (strongS().length ? `<span class="bt-weak strong">🛡 強項：${strongS().map(k => SUBJ[k]).join('、')}</span>` : '');
     if (hb && hc) hb.insertAdjacentHTML('beforeend', `<div class="bt-st">${hc}</div>`);
     danger(); cmbRender();
     if (boss && mb && B.hp > 0) { const k = nextKind(), a = BOSS_AIL[k], d = ST[a[0]]; mb.insertAdjacentHTML('beforeend', `<div class="bt-next${B.charge ? ' chg' : ''}">下一招：<b>${KIND_TXT[k]}</b>　答錯可能${d.i}${d.n}${B.charge ? '　<em>💢 蓄力中 ×1.8</em>' : ''}</div>`); }
@@ -610,7 +610,7 @@ async function run({ type, lv, lv0, boss = false, first = false, why = '', rewar
   // 灼燒（龍息破）
   async function tickBurn() {
     if (B.burn <= 0 || B.hp <= 0) return;
-    B.burn--; STAGE.burn(); const d = Math.round(heroAtk() * 0.55); B.hp -= d; holdHp(); pop('mon', '🔥-' + d, '#7ce8ff'); drawBars(); await wait(500); await checkPhase();
+    B.burn--; STAGE.burn(); const d = Math.round(heroAtk() * NEM * 0.55); B.hp -= d; holdHp(); pop('mon', '🔥-' + d, '#7ce8ff'); drawBars(); await wait(500); await checkPhase();
   }
 
   // 一題：回傳 true＝答對

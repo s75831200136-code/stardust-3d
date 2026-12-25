@@ -36,11 +36,12 @@
     雷光高原: { at: '雷王座（東北邊的高台，沿著長坡道走上去）', sec: ['龍皇的招式大多會<b>麻痺</b>：連續答對的次數不會增加，所以連擊加成要慢慢累積。'] },
     星砂海岸: { at: '海皇礁（沿著珊瑚堤道走到海上）', sec: ['月弧尾刃會<b>破甲</b>：下一題答錯會更痛，所以下一題要特別小心。'] },
   };
+  const NEM = { 古樹守衛: '狂焰鬥士・焰牙', 星焰獅王: '月影刺客・夜', 嵐羽鷹王: '疾風弓手・颯', 星核巨像: '星辰法師・瑠星', 雷霆龍王: '鋼盾騎士・雷恩', 星潮鯨皇: '星落勇者・晨' };   // 跟 資料/首領挑戰.js 的 NEMESIS 一樣
   const mv = L => L.map(k => `${k.t} <small>${k.ail[0]}${k.ail[1]}</small>`).join('<br>');
   $('#bosses').innerHTML = A.wild.map(w => { const b = A.boss[w], x = MORE[w]; return `<h3>${ICON[w]} ${b.n} → ${b.fin}</h3><div class="boss">
     <div class="evo2"><figure><img src="${img(b.n)}" alt="${b.n}" loading="lazy"><figcaption>${b.n}</figcaption></figure><em>➜</em><figure class="fin"><img src="img/final_${b.fin}.webp" alt="${b.fin}" loading="lazy"><figcaption>👑 最終形態・${b.fin}</figcaption></figure></div>
     <div class="info"><p style="color:#ffe8c0;margin:2px 0 8px">${b.lore}<br>變身之後：「${b.sub}」</p>
-      <p><span class="chip">👑 Lv${b.lv0} 起</span><span class="chip">📝 20 題</span><span class="chip">🎯 弱點：${SUBJ[b.weak]}</span><span class="chip">🛡 強項：${SUBJ[b.strong]}</span></p>
+      <p><span class="chip">👑 Lv${b.lv0} 起</span><span class="chip">📝 20 題</span><span class="chip">⚔ 剋星：${NEM[b.n]} ×1.25</span><span class="chip">📈 建議 Lv${b.lv0 - 2} 以上</span><span class="chip">🎯 弱點：${SUBJ[b.weak]}</span><span class="chip">🛡 強項：${SUBJ[b.strong]}</span></p>
       <p style="font-size:16px">📍 ${w}・${x.at}</p><p style="font-size:16px">🏆 第一次打贏：經驗 +${b.exp}、金幣 +${b.gold}、${b.drop.map(d => d[0] + ' ×' + d[1]).join('、')}<br>🔁 再戰：經驗 +${b.again[0]}、金幣 +${b.again[1]}</p></div>
     <div class="phases"><div class="ph"><b>第一階段</b><div class="hpbar"><i style="left:66%;right:0"></i></div>血量 100% → 66%<br>${mv(b.p1)}</div>
       <div class="ph"><b>${b.p2n}</b><div class="hpbar"><i style="left:33%;right:34%"></i></div>血量 66% → 33%，攻擊力 ×1.15<br>${mv(b.p2)}</div>

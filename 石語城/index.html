@@ -65,7 +65,7 @@
 <script type="module">
 import { turnIn, needQuiz, askLine } from '../資料/交任務答題.js';   // v386：交任務先答題
 import * as THREE from 'three';
-import { mountFX } from '../資料/畫面效果.js';
+import { mountFX } from '../資料/畫面效果.js'; import { expMul, xpTag } from '../資料/首領挑戰.js';
 import { GLTFLoader } from '../模型/three/examples/jsm/loaders/GLTFLoader.js';
 import { heroURL, setupMap } from '../資料/勇者動作.js';   // 勇者精緻版：檔案對照＋動作控制（v375）
 import { MeshoptDecoder } from '../模型/three/examples/jsm/libs/meshopt_decoder.module.js';
@@ -888,7 +888,7 @@ setTimeout(() => import('../資料/每日委託.js').then(D => { const [x, z] = 
 const TOWN_ID = 'shiyu-';
 const gameCtx = { tone: MF.tone, pause: v => { paused = v; } };
 const openGame = fn => import('./小遊戲.js').then(fn).catch(e => { console.warn('小遊戲載入失敗', e); toast('現在打不開……等一下再試試'); });
-const pay = (gold, exp) => { HERO.gold += gold; const up = exp ? gainExp(exp) : false; hud(); saveValley(); return `💰 +${gold}${exp ? `　EXP +${exp}` : ''}${up ? `　⭐ 升到 Lv${HERO.lv}！` : ''}`; };
+const pay = (gold, exp) => { HERO.gold += gold; const xt = exp ? (exp *= expMul(), xpTag()) : '', up = exp ? gainExp(exp) : false; hud(); saveValley(); return `💰 +${gold}${exp ? `　EXP +${exp}${xt}` : ''}${up ? `　⭐ 升到 Lv${HERO.lv}！` : ''}`; };
 const dayKey = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
 const daily = k => { if (Q[k] === dayKey()) return '今天的獎勵拿過了，明天再來拿吧！'; Q[k] = dayKey(); return `今天的獎勵：${pay(40, 15)}`; };
 

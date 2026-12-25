@@ -6,7 +6,8 @@ import { itemIcon } from './道具圖示.js';
 import { ST } from './戰鬥狀態.js';
 
 const SHORT = { small: '小藥水', big: '大藥水', cookie: '餅乾', hint: '鴉羽', ult: '碎晶' };
-const CSS = `@media (max-width:600px){#battle .bt-row .bt-items{flex-wrap:wrap;justify-content:center;max-width:calc(100vw - 24px);box-sizing:border-box}}
+const CSS = `.bt-why{display:block;font-size:14px;color:#ffb0a0}
+@media (max-width:600px){#battle .bt-row .bt-items{flex-wrap:wrap;justify-content:center;max-width:calc(100vw - 24px);box-sizing:border-box}}
 #btMore{position:fixed;inset:0;z-index:9000;display:flex;align-items:center;justify-content:center;background:#000a;font-family:"Microsoft JhengHei","PingFang TC",sans-serif}
 #btMore .bx{width:min(860px,95vw);max-height:92vh;max-height:92dvh;display:flex;flex-direction:column;box-sizing:border-box;padding:14px 16px;border:3px solid #c9a227;border-radius:20px;background:linear-gradient(#1f2f5c,#101a36);color:#fff}
 #btMore .hd{display:flex;align-items:center;font-size:22px;font-weight:bold;color:#ffe27a;margin-bottom:8px}#btMore .hd button{margin-left:auto;min-width:92px;min-height:46px;border-radius:14px;border:2px solid #c9a227;background:#0004;color:#ffe27a;font:bold 18px inherit;cursor:pointer}
@@ -14,14 +15,16 @@ const CSS = `@media (max-width:600px){#battle .bt-row .bt-items{flex-wrap:wrap;j
 #btMore .ls button{display:flex;align-items:center;gap:10px;min-height:72px;padding:6px 12px;border-radius:14px;border:2px solid #c9a22788;background:#ffffff14;color:#fff;font-family:inherit;text-align:left;cursor:pointer;touch-action:manipulation}
 #btMore .ls button:disabled{opacity:.45}#btMore .ls svg{width:48px;height:48px;flex:none}#btMore .ls b{display:block;font-size:18px;color:#ffe9b0}#btMore .ls span{font-size:16px;line-height:1.35}`;
 
-export function battlePots({ healMax = Infinity, B, HERO, maxHp, PANEL, pop, SFX, drawBars, aura }) {
+export function battlePots({ boss = false, healMax = Infinity, B, HERO, maxHp, PANEL, pop, SFX, drawBars, aura }) {
   if (!document.getElementById('btMoreCss')) { const s = document.createElement('style'); s.id = 'btMoreCss'; s.textContent = CSS; document.head.appendChild(s); }
   const full = () => HERO().hp >= maxHp() - 0.01, enFull = () => B.energy >= 100 || B.ultUsed;
   const healLeft = () => Math.max(0, healMax - (B.heals | 0));   // 這場還能喝幾瓶補血的（v390）
-  const off = p => p.heal && !healLeft() ? true : p.kind === 'hint' ? false : p.kind === 'ult' ? enFull() : p.lucky ? luckyOn()
+  // v395：首領戰不能用流星碎晶；其他能量藥合計 1 瓶。開場帶進來的能量不受影響
+  const why = p => !boss ? '' : p.kind === 'ult' ? '首領戰不能用' : p.en && B.ens ? '能量藥這場喝過了' : '';
+  const off = p => why(p) || (p.heal && !healLeft()) ? true : p.kind === 'hint' ? false : p.kind === 'ult' ? enFull() : p.lucky ? luckyOn()
     : !((p.heal && !full()) || (p.en && !enFull()) || (p.cure && Object.keys(B.st.h).some(k => ST[k]?.bad)));
   const have = () => { const n = counts(); return ITEMS.filter(p => n[p.id] > 0).map(p => ({ ...p, n: n[p.id] })); };
-  const btn = p => `<button class="bt-run bt-pot" data-pot="${p.id}" title="${p.name}：${p.desc}" ${off(p) ? 'disabled' : ''}>${itemIcon(p.name, 24, 'bt-pi')}${p.short || SHORT[p.id] || p.name} ×${p.n}</button>`;
+  const btn = p => `<button class="bt-run bt-pot" data-pot="${p.id}" title="${p.name}：${p.desc}" ${off(p) ? 'disabled' : ''}>${itemIcon(p.name, 24, 'bt-pi')}${p.short || SHORT[p.id] || p.name} ×${p.n}${why(p) ? `<small class="bt-why">🔒 ${why(p)}</small>` : ''}</button>`;
   const potBtns = () => { if (B.potQ === B.i) return ''; const L = have(); if (!L.length) return '';
     const few = L.length <= 5 ? L : L.slice().sort((a, b) => off(a) - off(b)).slice(0, 4);
     return '<span class="bt-items"><i>🎒 道具</i>' + (healMax < 99 && L.some(p => p.heal) ? `<i class="bt-heal">${healLeft() ? `❤️ 補血還能喝 ${healLeft()} 瓶` : '❤️ 補血這場喝完了'}</i>` : '') + few.map(btn).join('') + (few.length < L.length ? `<button class="bt-run bt-pot" data-pot="+">更多 ▸ ${L.length} 種</button>` : '') + '</span>'; };
@@ -31,7 +34,7 @@ export function battlePots({ healMax = Infinity, B, HERO, maxHp, PANEL, pop, SFX
   function more() {
     if (box) return;
     box = document.createElement('div'); box.id = 'btMore';
-    box.innerHTML = `<div class="bx"><div class="hd">🎒 選一個道具（這題只能用一個${healMax < 99 ? `，補血還能喝 ${healLeft()} 瓶` : ''}）<button data-x>✕ 關閉</button></div><div class="ls">${have().map(p => `<button data-use="${p.id}" ${off(p) ? 'disabled' : ''}>${itemIcon(p.name, 48)}<span><b>${p.name} ×${p.n}</b>${p.desc}</span></button>`).join('')}</div></div>`;
+    box.innerHTML = `<div class="bx"><div class="hd">🎒 選一個道具（這題只能用一個${healMax < 99 ? `，補血還能喝 ${healLeft()} 瓶` : ''}）<button data-x>✕ 關閉</button></div><div class="ls">${have().map(p => `<button data-use="${p.id}" ${off(p) ? 'disabled' : ''}>${itemIcon(p.name, 48)}<span><b>${p.name} ×${p.n}</b>${why(p) ? `🔒 ${why(p)}` : p.desc}</span></button>`).join('')}</div></div>`;
     box.addEventListener('click', e => { e.stopPropagation(); const b = e.target.closest('button'); if (e.target === box || (b && 'x' in b.dataset)) return shut(); if (b?.dataset.use && !b.disabled) { shut(); use(b.dataset.use); } });
     document.body.appendChild(box); addEventListener('keydown', key, true);
   }
@@ -47,6 +50,7 @@ export function battlePots({ healMax = Infinity, B, HERO, maxHp, PANEL, pop, SFX
       pop('hero', '🪶 刪掉 2 個錯的選項', '#c8b0ff'); return done();
     }
     if (!takeItem(p)) return;
+    if (p.en) B.ens = (B.ens | 0) + 1;
     if (p.kind === 'ult') { B.energy = 100; pop('hero', '🌠 能量充滿！', '#ffe27a'); }
     if (p.lucky) { pop('hero', '🍀 下次打贏多拿 1 個材料！', '#a8ff8a'); aura?.('hero', 0xa8ff8a); }
     if (p.heal) { B.heals = (B.heals | 0) + 1; const h0 = H.hp; H.hp = Math.min(maxHp(), H.hp + maxHp() * p.heal); setHpFrac(H.hp / maxHp()); pop('hero', `${p.icon} +${Math.round(H.hp - h0)}`, '#7cff9a'); if (p.craft) aura?.('hero', 0x7cff9a); }

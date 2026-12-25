@@ -1,6 +1,7 @@
 // ════════ 藥水店（薄荷）＋星眠旅店：買藥水、付金幣住宿回滿 HP ════════
 // 金幣用主程式的 window.__G（getGold／addGold，存在 stardust3d-progress-v1）；藥水、血量存在共用背包（資料/背包.js）
 import { POTIONS, INN_PRICE, potions, addPotion, hpFrac, setHpFrac } from '../資料/背包.js';
+import { openSwap, swapLeft } from './道具交換.js';   // v395
 import { itemIcon } from '../資料/道具圖示.js';   // 道具圖示（程式畫的 SVG）
 
 const G = window.__G;
@@ -59,10 +60,13 @@ function renderPot(msg) {
       <div class="d">${p.desc}・戰鬥中使用</div><div class="l">${p.lore}</div></div>
       <div class="btns"><button class="buy" data-buy="${p.id}" ${g < p.price ? 'disabled' : ''}>💰 ${p.price}</button>
       <button class="psell" data-sell="${p.id}" ${have[p.id] ? '' : 'disabled'}>賣一瓶 +${sellP(p)}</button></div></div>`).join('')}
+    <div class="row"><div class="ic">🔄</div><div class="t"><b>道具交換</b><span class="own">今天還能換 ${swapLeft()} 次</span><div class="d">用不到的流星碎晶、藥水、餅乾，可以換合成材料</div></div><button class="buy free" data-swap>打開</button></div>
     <button class="close">離開（Esc）</button></div>`;
 }
 pot.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) { if (e.target === pot) close(); return; }
+  if (pot.__swap) return pot.__swap(b);
+  if ('swap' in b.dataset) return openSwap(pot, { back: () => renderPot(), toast });
   if (b.classList.contains('close')) return close();
   if (b.dataset.sell) { const p = POTIONS.find(q => q.id === b.dataset.sell); if (!p || !potions()[p.id]) return;
     const n = addPotion(p.id, -1); G.addGold(sellP(p)); toast(`💰 賣出一瓶${p.name}，+${sellP(p)} 金幣（剩 ${n} 瓶）`); return renderPot(`收到一瓶${p.name}，謝謝你！`); }
@@ -98,7 +102,7 @@ inn.addEventListener('click', e => {
 
 // ── 開關、Esc、走遠自動關 ──
 let cur = null, who = null;
-function open(el, npc, render) { cur = el; who = npc; render(); el.style.display = 'flex'; }
+function open(el, npc, render) { el.__swap = null; cur = el; who = npc; render(); el.style.display = 'flex'; }
 function close() { if (cur) cur.style.display = 'none'; cur = who = null; }
 addEventListener('keydown', e => { if (cur && e.code === 'Escape') { close(); e.stopImmediatePropagation(); } }, true);
 TICKS.push(() => { if (cur && who && Math.hypot(who.x - P.x, who.z - P.z) > 6) close(); });

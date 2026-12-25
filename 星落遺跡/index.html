@@ -70,7 +70,7 @@
 <script type="importmap">{ "imports": { "three": "../模型/three/build/three.module.js" } }</script>
 <script type="module">
 import * as THREE from 'three';
-import { mountFX } from '../資料/畫面效果.js';
+import { mountFX } from '../資料/畫面效果.js'; import { bossGate, expMul, xpTag, bossXp } from '../資料/首領挑戰.js';
 import { GLTFLoader } from '../模型/three/examples/jsm/loaders/GLTFLoader.js';
 import { heroURL, setupMap } from '../資料/勇者動作.js';   // 勇者精緻版：檔案對照＋動作控制（v375）
 import { MeshoptDecoder } from '../模型/three/examples/jsm/libs/meshopt_decoder.module.js';
@@ -834,7 +834,7 @@ for (const [type, x, z, lv] of MON_SPAWNS) {
 // ── 野外魔物跟著勇者等級變強（2026-12-23 yi）──
 // 每隻魔物＝max(地圖原本等級, 勇者等級 −1～+1)；高等級勇者回到前面的地圖，魔物也會一起變強（血量、傷害、題目難度都跟著等級）
 // 經驗／金幣：地圖原本等級照舊算，多出來的等級只給一半（避免升級太快，進化 Lv 10／20／35／50 才有份量）
-function monReward(m) { const b = m.lv0 ?? m.lv, x = Math.max(0, m.lv - b); const k = m.T?.rare ? 2 : 1; return { e: (6 + b * 4 + x * 2) * k, gld: (5 + b * 6 + x * 3) * k }; }   /* v305：稀有魔物的經驗和金幣加倍 */
+function monReward(m) { const b = m.lv0 ?? m.lv, x = Math.max(0, m.lv - b); const k = m.T?.rare ? 2 : 1; return { e: (6 + b * 4 + x * 2) * k * expMul(), gld: (5 + b * 6 + x * 3) * k }; }   /* v305：稀有魔物的經驗和金幣加倍 */
 function relabel(s, text, color = '#ffffff', size = 0.55) {   // 換掉名牌上的字（同一個 sprite，不新增）
   const c = document.createElement('canvas'), g = c.getContext('2d'); g.font = 'bold 44px "Microsoft JhengHei","PingFang TC",sans-serif';
   const w = Math.ceil(g.measureText(text).width) + 40; c.width = w; c.height = 72; g.font = 'bold 44px "Microsoft JhengHei","PingFang TC",sans-serif';
@@ -1258,6 +1258,9 @@ let battle = null, paused = false;
 function startBattle(m, first, why = '') {
   if (m === BOSS) BOSS.rematch = BOSS.beaten;   // 再戰：獎勵減半、首領材料少量
   if (battle || paused || P.inv > 0) return;
+  if (m === BOSS && !startBattle.ok) return bossGate({ boss: BOSS, name: '星核巨像', HERO, pause: v => { paused = v; }, changed: () => { scaleMons(); hud(); }, go: () => { startBattle.ok = 1; startBattle(m, first, why); },   // v395：剋星勇者、換勇者
+    no: () => { P.inv = 2; const dx = P.x - BOSS.x, dz = P.z - BOSS.z, d = Math.hypot(dx, dz) || 1; for (let i = 0; i < 14; i++) move(dx / d * 0.3, dz / d * 0.3); } });
+  startBattle.ok = 0;
   paused = true; battle = { m, first, f: 0 }; talk = null; dlg.style.display = 'none';
   window.__BGM_FIELD?.(false);
   // 星光碎裂轉場
@@ -1281,7 +1284,7 @@ function startBattle(m, first, why = '') {
   document.getElementById('bfirst').style.color = first ? '#ffe27a' : '#ffb0a0';
   BTL.style.display = 'flex'; for (const c of [BCV, HCV]) { c.width = c.clientWidth; c.height = c.clientHeight; } window.__BGM_BATTLE?.(true, boss);
   // 答題戰鬥（戰鬥.js）：結果 win／lose／run／flee
-  loadBattle().then(() => window.BATTLE.run({ type: boss ? '星核巨像' : m.type, lv: boss ? BOSS.lv : m.lv, lv0: boss ? BOSS.lv0 : m.lv0, boss, first, why, reward: boss ? (BOSS.rematch ? '⭐ EXP +50　💰 +80　🎒 首領材料（再戰）' : '⭐ EXP +105　💰 +260　🎒 首領材料') : `⭐ EXP +${monReward(m).e}　💰 +${monReward(m).gld}` }), () => { toast('📡 網路不穩，戰鬥沒載入好，先退開，等一下再試！'); return 'run'; }).then(r => endBattle(r));
+  loadBattle().then(() => window.BATTLE.run({ type: boss ? '星核巨像' : m.type, lv: boss ? BOSS.lv : m.lv, lv0: boss ? BOSS.lv0 : m.lv0, boss, first, why, reward: boss ? bossXp(BOSS.rematch ? '⭐ EXP +50　💰 +80　🎒 首領材料（再戰）' : '⭐ EXP +105　💰 +260　🎒 首領材料') : `⭐ EXP +${monReward(m).e}${xpTag()}　💰 +${monReward(m).gld}` }), () => { toast('📡 網路不穩，戰鬥沒載入好，先退開，等一下再試！'); return 'run'; }).then(r => endBattle(r));
 }
 // ── 打倒魔物掉落合成材料（資料／材料掉落.js；放進鍛造坊共用的背包）──
 const FAM_COLOR = { 草藥類: '#7be06a', 水露類: '#5ab8ff', 礦石類: '#ff8a4a', 晶石類: '#c08bff', 星砂類: '#ffd84a', 獸羽類: '#f2f4ff', 地圖核心: '#9ff0ff', 首領之心: '#ff5a6a' };
@@ -1340,10 +1343,10 @@ function endBattle(res) {
   const { m } = battle; BTL.style.display = 'none'; window.__BGM_BATTLE?.(false); window.__BGM_FIELD?.(true);
   if (win) {
     if (m === BOSS) { const again = BOSS.rematch; BOSS.beaten = true; saveValley();
-      const R = again ? [50, 80] : [105, 260], up = gainExp(R[0]); HERO.gold += R[1]; hud(); flash(`🏆 打倒星核巨像！EXP +${R[0]}、💰 +${R[1]}${up ? `　⭐ 升到 Lv${HERO.lv}！` : ''}`, '#ffe27a'); lootDrop('星核巨像', true, BOSS); }
+      const R = again ? [50, 80] : [105, 260], xt = (R[0] *= expMul(), xpTag()), up = gainExp(R[0]); HERO.gold += R[1]; hud(); flash(`🏆 打倒星核巨像！EXP +${R[0]}${xt}、💰 +${R[1]}${up ? `　⭐ 升到 Lv${HERO.lv}！` : ''}`, '#ffe27a'); lootDrop('星核巨像', true, BOSS); }
     else { m.dead = true; m.respawn = performance.now() + 45000; monVisible(m, false); HERO.beaten++; saveValley();
-      const { e, gld } = monReward(m), up = gainExp(e); HERO.gold += gld; hud();
-      toast(`勝利！EXP +${e}、💰 +${gld}${up ? `　⭐ 升到 Lv${HERO.lv}！` : ''}`);
+      const { e, gld } = monReward(m), xt = xpTag(), up = gainExp(e); HERO.gold += gld; hud();
+      toast(`勝利！EXP +${e}${xt}、💰 +${gld}${up ? `　⭐ 升到 Lv${HERO.lv}！` : ''}`);
       lootDrop(m.type, false, m);
       if (HERO.beaten === 4) setTimeout(() => flash('🗿 星核巨像的眼睛亮了！走上北邊的神殿大階梯，到星核神殿頂端吧', '#ffb27a'), 2000); }
   } else {   // 逃跑：往後退、短暫無敵

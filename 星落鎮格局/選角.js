@@ -8,7 +8,7 @@ import { skillsOf } from '../資料/勇者必殺.js';   // 每位勇者三招必
 import * as THREE from 'three';
 import { GLTFLoader } from '../模型/three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from '../模型/three/examples/jsm/libs/meshopt_decoder.module.js';
-import { STATS, statAt } from '../資料/勇者能力.js';
+import { STATS, statAt } from '../資料/勇者能力.js'; import { expMul } from '../資料/首領挑戰.js';
 import { heroURL, fineName, isFine, loadExtra, pin as finePin } from '../資料/勇者動作.js';   // 勇者精緻版（v375）
 import { applyLook } from '../資料/形態換色.js';   // 第 2、4 階換色外觀（2026-12-23）   // 10 項能力（答題戰鬥也用同一份）
 
@@ -109,7 +109,7 @@ const needExp = lv => 12 + lv * 8;   // 和野外（草原、森林）同一條�
 const stat = (h, k) => statAt(h.id, k, prog(h.id).lv);   // 每升 1 級，10 項能力都 +6%
 const played = id => { const p = prog(id); return p.lv > 1 || p.exp > 0; };
 function gainExp(n) {
-  const p = prog(S.cur), lv0 = p.lv; p.exp += n; let up = false;
+  const p = prog(S.cur), lv0 = p.lv; p.exp += n * expMul(S.cur, S); let up = false;
   while (p.lv < 99 && p.exp >= needExp(p.lv)) { p.exp -= needExp(p.lv); p.lv++; up = true; }
   save(); chip(); if (up) evolve(byId(S.cur), lv0); return up;
 }
@@ -163,8 +163,8 @@ function evoFx(t1, t2) {
 function onHit(h) {
   const crit = h.act.crit && Math.random() < h.act.crit;
   const dmg = Math.round(stat(h, 'atk') * (0.9 + Math.random() * 0.2) * (crit ? 2 : 1));
-  const up = gainExp(10);
-  toast(up ? `🎉 ${h.name} 升到 Lv ${prog(h.id).lv}！` : `${crit ? '💥 爆擊！' : h.icon + ' 命中！'}-${dmg}　EXP +10`);
+  const xk = expMul(S.cur, S), up = gainExp(10);
+  toast(up ? `🎉 ${h.name} 升到 Lv ${prog(h.id).lv}！` : `${crit ? '💥 爆擊！' : h.icon + ' 命中！'}-${dmg}　EXP +${10 * xk}${xk > 1 ? '（🚀 追趕加成 ×2）' : ''}`);
 }
 // 近戰：距離＋角度內的稻草人
 function melee(h) {
