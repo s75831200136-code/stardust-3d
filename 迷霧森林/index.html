@@ -684,7 +684,7 @@ const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
 const fileCache = {};
 const FIELD_LOW = ['大樹', '灌木', '花叢', '岩石'];   // 野外用低面數版（模型/晨星草原/野外）
 function loadGLB(f, fine = false) { const low = !fine && FIELD_LOW.includes(f), k = f + (low ? '_low' : '');
-  return fileCache[k] ||= new Promise((ok, no) => loader.load(low ? (f !== '岩石' ? `../模型/精緻/共用/${encodeURIComponent(f === '大樹' ? '闊葉樹' : f)}.glb` : `../模型/晨星草原/野外/${encodeURIComponent(f)}.glb`) : `../模型/星落鎮/${LITE ? '輕量' : '遊戲用'}/${encodeURIComponent(f)}.glb`, ok, undefined, no)); }
+  return fileCache[k] ||= new Promise((ok, no) => loader.load(low ? `../模型/精緻/共用/${encodeURIComponent({ 大樹: '闊葉樹', 岩石: '圓石' }[f] || f)}.glb` : `../模型/星落鎮/${LITE ? '輕量' : '遊戲用'}/${encodeURIComponent(f)}.glb`, ok, undefined, no)); }
 const YAW = { S: 0, E: Math.PI / 2, N: Math.PI, W: -Math.PI / 2 }, PROP_FRONT = 'E';
 function instancesFor(kind, gl) {
   const root = gl.scene; root.updateMatrixWorld(true);
