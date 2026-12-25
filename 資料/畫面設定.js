@@ -31,4 +31,25 @@ export const PRESET = {
     ground: { cool: [0.76, 0.93, 0.9], dry: [1.3, 1.12, 0.74], cloud: 0.26 }, water: { shallow: 0x62c8d4, deep: 0x14507e, skyLow: 0xc4dcf0, skyHigh: 0x5a98e4 },
     grass: { n: 5200, h: 0.42, root: 0x305a28, tipCool: 0x64a044, tipDry: 0xb4bc58 }, motes: { color: 0xffffff, n: 60, size: 0.07, a: 0.5, vx: 2.2, vy: 0.2 }, glow: { color: 0xfff0d0, k: 0.35 },
   },
+  // 傍晚：低低的橘色夕陽、紫色的影子和遠方
+  星落遺跡: {
+    sun: { color: 0xffbe80, k: 3.8, off: [-62, 42, 66] }, hemi: { sky: 0xc4b0f4, ground: 0x6a4c44, k: 0.95 }, env: 0.95, fill: { color: 0x9a9cff, k: 0.5 },
+    air: { k: 0.5, start: 26, len: 110, low: 0.4, scatter: 0.8, sun: 0xffb27a }, rim: { color: 0xffc890, k: 1.0 }, grade: { exp: 1.06, sat: 1.04, con: 1.08, shadow: [0.96, 0.94, 1.12], light: [1.06, 1.0, 0.92] },
+    ground: { cool: [0.78, 0.86, 0.9], dry: [1.34, 1.08, 0.72], edge: [0.74, 0.74, 0.58], jit: 1.0, cloud: 0.16 }, water: { shallow: 0x5ab8c0, deep: 0x1c3a72, skyLow: 0xc88c98, skyHigh: 0x6a68c4, glint: 1.4, refl: 0.7 },
+    tuft: [0.66, 0.66, 0.5], grass: { n: 5000, h: 0.42, root: 0x34502a, tipCool: 0x6c9444, tipDry: 0xc0a854 }, motes: { color: 0xffdca0, n: 90, size: 0.1, a: 0.65 }, glow: { color: 0xffb070, k: 0.5 },
+  },
+  // 雷雨前的高原：藍紫的天光、雲縫裡一道暖光；閃電照樣看得清楚
+  雷光高原: {
+    sun: { color: 0xffe0b0, k: 3.2, off: [56, 56, 58] }, hemi: { sky: 0xc0bcff, ground: 0x565070, k: 1.15 }, env: 1.05, fill: { color: 0x8aa4ff, k: 0.55 },
+    air: { k: 0.5, start: 26, len: 110, low: 0.35, scatter: 0.4, sun: 0xffe0c0 }, rim: { color: 0xcfc8ff, k: 1.0 }, grade: { exp: 1.1, sat: 1.05, con: 1.07, shadow: [0.93, 0.95, 1.13], light: [1.04, 1.01, 0.96] },
+    ground: { cool: [0.72, 0.86, 1.0], dry: [1.2, 1.08, 0.82], edge: [0.74, 0.76, 0.7], jit: 1.0, cloud: 0.3 }, water: { shallow: 0x6a90d8, deep: 0x222a68, skyLow: 0x8f88c8, skyHigh: 0x4c4ca0, refl: 0.75, dens: 1.3 },
+    tuft: [0.6, 0.68, 0.66], grass: { n: 5000, h: 0.44, root: 0x1f4a4a, tipCool: 0x3f9486, tipDry: 0x86a878 }, motes: { color: 0xc8c0ff, n: 90, size: 0.09, a: 0.7, blink: 2.0 },
+  },
+  // 晴天海邊：最亮的一張，沙子偏暖、海風把亮點往內陸吹（海水用原本的，退潮照舊）
+  星砂海岸: {
+    sun: { color: 0xffeccc, k: 3.4, off: [-46, 60, 40] }, hemi: { sky: 0xc8e8ff, ground: 0xb09c78, k: 1.0 }, env: 0.9, fill: { color: 0x9cd4ff, k: 0.4 },
+    air: { k: 0.42, start: 34, len: 130, low: 0.35, scatter: 0.35, sun: 0xfff4dc }, rim: { color: 0xfff0d0, k: 0.7 }, grade: { exp: 1.03, sat: 1.05, con: 1.06, shadow: [0.92, 0.99, 1.09], light: [1.03, 1.01, 0.96] },
+    ground: { cool: [0.76, 0.96, 0.9], dry: [1.24, 1.1, 0.76], edge: [0.86, 0.8, 0.66], cloud: 0.16, jit: 1.5 },
+    grass: { n: 4800, h: 0.42, min: 1.2, root: 0x3a6630, tipCool: 0x70ac4c, tipDry: 0xc4c068 }, motes: { color: 0xfff6dc, n: 60, size: 0.07, a: 0.55, vx: 1.2 }, glow: { color: 0xfff0cc, k: 0.35 },
+  },
 };

@@ -78,16 +78,16 @@ function bakeAO(ctx, W, tex) { const n = 1024, c = tex.image, g = c.getContext('
 // ── 水面：依水深變色、波紋、天空反光、岸邊泡沫（不用即時反射）。depth：R＝水深 0～3 公尺 ──
 export function waterMat(S, W, level, H, U, o = {}) { const n = 256, d = new Uint8Array(n * n); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) d[j * n + i] = Math.max(0, Math.min(255, (level - H((i + .5) / n * 2 * W - W, (j + .5) / n * 2 * W - W) + .6) / 3.6 * 255));
   const t = new THREE.DataTexture(d, n, n, THREE.RedFormat); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; const w = { ...S.water, ...o };
-  return new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: true, uniforms: { ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), ...G, ...U, uD: { value: t } },
+  return new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: true, uniforms: { ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), ...G, ...U, uD: { value: t }, uFl: w.flash || { value: 0 } },
     vertexShader: '#include <common>\n#include <fog_pars_vertex>\nvarying vec3 vW;\nvoid main(){ vec4 p = modelMatrix * vec4(position, 1.0); vW = p.xyz; vec4 mvPosition = viewMatrix * p; gl_Position = projectionMatrix * mvPosition;\n#include <fog_vertex>\n}',
-    fragmentShader: `#include <common>\n#include <fog_pars_fragment>\nvarying vec3 vW; uniform sampler2D uNz, uD; uniform float uT;
+    fragmentShader: `#include <common>\n#include <fog_pars_fragment>\nvarying vec3 vW; uniform sampler2D uNz, uD; uniform float uT, uFl;
 void main(){ vec2 w = vW.xz - vec2(${f(w.cx || 0)}, ${f(w.cz || 0)}); vec3 V = normalize(cameraPosition - vW); float dist = length(cameraPosition - vW);
   vec2 n1 = texture2D(uNz, w / 9.0 + vec2(uT * 0.021, uT * 0.013)).ba - 0.5, n2 = texture2D(uNz, w / 4.1 + vec2(-uT * 0.032, uT * 0.019)).ba - 0.5; vec2 nn = (n1 * 1.3 + n2) * ${f(w.wave)} * mix(1.0, 0.35, smoothstep(20.0, 110.0, dist));
   nn *= 0.45; vec3 N = normalize(vec3(nn.x, 1.0, nn.y));
   float dep = max(texture2D(uD, clamp((w + nn * 1.4 + ${f(W)}) / ${f(2 * W)}, 0.0, 1.0)).r * 3.6 - 0.6, 0.0), k = 1.0 - exp(-dep * ${f(w.dens)});
   vec3 col = mix(${v3(hex(w.shallow))}, ${v3(hex(w.deep))}, k); col *= 0.86 + 0.28 * texture2D(uNz, w / 21.0 + uT * 0.006).r;
   float fr = 0.03 + 0.62 * pow(1.0 - max(dot(N, V), 0.0), 5.0); vec3 R = reflect(-V, N); vec3 sky = mix(${v3(hex(w.skyLow))}, ${v3(hex(w.skyHigh))}, smoothstep(0.0, 0.3, R.y)); col = mix(col, sky, clamp(fr * ${f(w.refl)}, 0.0, 0.85));
-  float sp = pow(max(dot(R, uFxS.xyz), 0.0), 140.0); col += uFxC.xyz * min(sp, 1.0) * ${f(w.glint)};
+  float sp = pow(max(dot(R, uFxS.xyz), 0.0), 140.0); col += uFxC.xyz * min(sp, 1.0) * ${f(w.glint)}; col += vec3(0.42, 0.42, 0.62) * uFl * (0.35 + fr);
   float fo = texture2D(uNz, w / 3.3 + vec2(uT * 0.03, -uT * 0.02)).g, band = sin(dep * 9.0 - uT * 1.1 + fo * 5.0) * 0.5 + 0.5, foam = (1.0 - smoothstep(0.02, 0.2, dep + (fo - 0.5) * 0.22)) * 0.85 + (1.0 - smoothstep(0.1, 0.75, dep)) * smoothstep(0.72, 0.95, band) * smoothstep(0.45, 0.65, fo) * 0.55;
   col = mix(col, ${v3(w.foam || [0.93, 0.97, 1])}, clamp(foam, 0.0, 1.0) * ${f(w.foamAmt ?? .9)});
   float a = clamp(mix(${f(w.a0 ?? .55)}, ${f(w.a1 ?? .94)}, k) + foam * 0.4 + fr * 0.3, 0.0, 1.0) * smoothstep(0.0, 0.05, dep + fo * 0.03);
@@ -151,7 +151,7 @@ export function mountFX(map, ctx) { const S = merge(BASE, PRESET[map] || {}), { 
   patchChunks(S, mir);
   // 光線：太陽為主、環境光退後，明暗才有層次
   if (sun) { sun.color.set(S.sun.color); sun.intensity = S.sun.k; ctx.SUN_OFF?.set(...S.sun.off); if (!ctx.SUN_OFF) sun.position.set(...S.sun.off); sun.shadow.radius = S.sun.soft ?? 1.6; sun.shadow.normalBias = 0.03; }
-  scene.children.forEach(o => { if (o.isHemisphereLight) { o.color.set(S.hemi.sky); o.groundColor.set(S.hemi.ground); o.intensity = S.hemi.k; } else if (o.isDirectionalLight && o !== sun) { o.color.set(S.fill.color); o.intensity = S.fill.k; } }); scene.environmentIntensity = S.env;
+  scene.children.forEach(o => { if (o.isHemisphereLight) { o.color.set(S.hemi.sky); o.groundColor.set(S.hemi.ground); o.intensity = o.base = S.hemi.k; } else if (o.isDirectionalLight && o !== sun) { o.color.set(S.fill.color); o.intensity = S.fill.k; } }); scene.environmentIntensity = S.env;
   if (scene.fog && S.fog) { scene.fog.color.set(S.fog.color); if (S.fog.near) scene.fog.near = S.fog.near; if (S.fog.far) scene.fog.far = S.fog.far; }
   if (!mir) { renderer.toneMapping = THREE.CustomToneMapping; renderer.toneMappingExposure = 1; }
   const A = S.air, sc = hex(A.sun), rim = hex(S.rim.color), onV = () => { set4(G.uFxA.value, [A.k, A.start, A.len, A.low]); set4(G.uFxS.value, [dir.x, dir.y, dir.z, A.scatter]); set4(G.uFxC.value, [...sc, 1]); set4(G.uFxR.value, [...rim, S.rim.k]); }, offV = () => { for (const k in G) if (k !== 'uFxS') set4(G[k].value, [0, 0, 0, 0]); };
@@ -160,7 +160,7 @@ export function mountFX(map, ctx) { const S = merge(BASE, PRESET[map] || {}), { 
   if (ctx.terrMat) { const c = document.createElement('canvas'); c.width = c.height = 1024; const g0 = c.getContext('2d'); g0.fillStyle = '#000'; g0.fillRect(0, 0, 1024, 1024); U.uAO.value = new THREE.CanvasTexture(c); U.uAO.value.flipY = false; patchGround(ctx.terrMat, S, W, U); bakeAO(ctx, W, U.uAO.value); setTimeout(() => bakeAO(ctx, W, U.uAO.value), 9000); }
   // 原本的草叢：背對太陽那一面會變成死黑 → 一律當成朝上受光，和草地同一個亮度
   scene.traverse(o => { const m = o.isInstancedMesh && o.material; if (!m || !/GRASS_T/.test(String(m.onBeforeCompile))) return; const p0 = m.onBeforeCompile; m.onBeforeCompile = (sh, r) => { p0.call(m, sh, r); sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = normalize( ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz );'); }; m.customProgramCacheKey = () => 'fxTuft'; if (S.tuft) m.color.setRGB(...S.tuft); m.needsUpdate = true; });
-  const waters = (ctx.waters || []).map(w => ({ m: w.mesh, a: w.mesh.material, b: waterMat(S, w.W || W, w.level, w.H || ctx.H, U, { cx: w.cx, cz: w.cz, ...w.o }), r: w.mesh.renderOrder })), falls = (ctx.falls || []).map(m => ({ m, a: m.material, b: fallsMat(U, S.water?.fall) }));
+  const waters = (ctx.waters || []).map(w => ({ m: w.mesh, a: w.mesh.material, b: waterMat(S, w.W || W, w.level, w.H || ctx.H, U, { cx: w.cx, cz: w.cz, flash: w.flash, ...w.o }), r: w.mesh.renderOrder })), falls = (ctx.falls || []).map(m => ({ m, a: m.material, b: fallsMat(U, S.water?.fall) }));
   if (waters.length + falls.length) set('精緻水面', () => [...waters, ...falls].forEach(o => o.m.material = o.b), () => [...waters, ...falls].forEach(o => o.m.material = o.a));
   const objs = []; const add = (n, o) => { objs.push(o); scene.add(o); set(n, () => { o.userData.on = true; o.visible = true; }, () => { o.userData.on = false; o.visible = false; }); };
   if (S.ridge) add('遠山', ridges(S)); if (S.grass && ctx.H && ctx.maskAt) add('近處草叢', nearGrass(ctx, S, W, U)); if (S.motes) add('微粒', motes(S, U)); if (S.glow) add('陽光光暈', sunGlow(S, dir));
