@@ -1,6 +1,6 @@
 // ════════ 任務小遊戲共用面板（2026-12-25 v343）：外框、按鈕、音效、「再玩一次」════════
 // 草原任務.js、森林任務.js 共用。字級比照 v342：內文 23、標題 26；手機自動縮小
-let AC = null, el = null, onKey = null, onShut = null, TT = [];
+let AC = null, el = null, onKey = null, onShut = null, TT = [], LOCK = false;
 export const audio = () => { try { AC ||= new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); } catch { /* 沒聲音也能玩 */ } };
 addEventListener('pointerdown', audio, { once: true }); addEventListener('keydown', audio, { once: true });
 export const tone = (f0, f1, dur, type = 'triangle', vol = 0.06, t0 = 0) => { if (!AC || AC.state !== 'running') return; const t = AC.currentTime + t0, o = AC.createOscillator(), g = AC.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0005, t + dur); o.connect(g).connect(AC.destination); o.start(t); o.stop(t + dur + 0.05); };
@@ -22,11 +22,11 @@ const CSS = `
 export const isOpen = () => !!el && el.style.display === 'flex';
 export function shut() { if (!isOpen()) return; TT.forEach(clearTimeout); TT = []; onKey = null; el.style.display = 'none'; el.innerHTML = ''; const f = onShut; onShut = null; f?.(); }
 // 打開面板；pause(true/false) 由地圖提供；回傳外框（自己往 .body 放東西）
-export function open(title, { pause, page = '', key = null, shutCb = null, leave = '離開' } = {}) {
+export function open(title, { pause, page = '', key = null, shutCb = null, leave = '離開', lock = false, low = false } = {}) {   // lock：不能直接關掉；low：放在畫面下方、背景看得清楚（v394 村民考考你）
   if (!el) { const s = document.createElement('style'); s.textContent = CSS; document.head.appendChild(s); el = document.createElement('div'); el.id = 'qPan'; document.body.appendChild(el);
-    addEventListener('keydown', e => { if (!isOpen()) return; if (e.code === 'Escape') shut(); else onKey?.(e.key); e.stopImmediatePropagation(); }, true); }
-  if (isOpen()) shut(); audio(); pause?.(true); onKey = key; onShut = () => { pause?.(false); shutCb?.(); };
-  el.innerHTML = `<div class="bx"><div class="hd"><h2>${title}</h2><span class="pg">${page}</span><button class="x">${leave}</button></div><div class="body"></div></div>`; el.style.display = 'flex'; el.querySelector('.x').onclick = shut; return el.querySelector('.body');
+    addEventListener('keydown', e => { if (!isOpen()) return; if (e.code === 'Escape') { if (!LOCK) shut(); } else onKey?.(e.key); e.stopImmediatePropagation(); }, true); }
+  if (isOpen()) shut(); audio(); pause?.(true); onKey = key; LOCK = lock; onShut = () => { pause?.(false); shutCb?.(); };
+  el.innerHTML = `<div class="bx"><div class="hd"><h2>${title}</h2><span class="pg">${page}</span>${lock ? '' : `<button class="x">${leave}</button>`}</div><div class="body"></div></div>`; el.style.display = 'flex'; el.style.alignItems = low ? 'flex-end' : ''; el.style.background = low ? '#0003' : ''; if (!lock) el.querySelector('.x').onclick = shut; return el.querySelector('.body');
 }
 // 問一個問題：按鈕清單 [[文字, 按了做什麼]]，第一個是主要按鈕
 export function ask(title, text, btns, pause) { const b = open(title, { pause, leave: '關閉' }); b.innerHTML = `<div class="q">${text}</div><div class="ft" style="margin-top:12px">${btns.map((x, i) => `<button class="go${i ? ' b' : ''}">${x[0]}</button>`).join('')}</div>`; b.querySelectorAll('.go').forEach((e, i) => e.onclick = () => { shut(); btns[i][1]?.(); }); }

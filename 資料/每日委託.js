@@ -72,6 +72,7 @@ export function bump(kind, info = {}) {
   save(s);
 }
 export const onAnswer = (q, ok, src = '') => { const subj = q.subj === 'poetry' ? 'chinese' : q.subj; bump('ans', { ok, subj });
+  if (WILD.test(src)) import('./村莊答題.js').then(m => m.onWild(ok)).catch(() => {});   // v394：野外答對也算「村民考考你」的題數
   if (!WILD.test(src)) return;   // 每日寶箱、村民請求只算野外的題目
   if (ok) { const s = load(); s.w = (s.w | 0) + 1; save(s); if (s.w === CHEST_N) note('🎁 野外答對 20 題！每日寶箱可以打開了，回告示板看看'); }
   REQ.onWild(subj, ok, note); VQ.onWild(src.split('・')[0], ok, note); };

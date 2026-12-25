@@ -3386,7 +3386,7 @@ window.__P = P; window.__TRUNKS = TRUNKS; window.__TREES = PROPS.大樹; window.
 window.__G = { bakeStatic, CLOUD_T, scene, camera, ground, P, PADS, renderer, toast, label, NPCS, hero, DUMMIES, getGold: () => gold, addGold: (v, mir) => { if (MIR && !mir) return; gold = Math.max(0, gold + v); goldHud(); saveProg(); }, MAT, CREEK, BRIDGE, PLATS, BOXES, CIRCS, ACTS, TICKS, MINIS };
 Object.assign(window.__G, { wearOutfit, setAttack: a => { ATTACK = a; }, slashHit, heroBusy: () => !!heroAnim?.busy });   // 選角.js 用
 import('../資料/省繪製.js').then(m => m.thinOut({ scene, camera, skip: [hero] })).catch(() => {});   // v365：遠處的小零件不畫
-window.__cam = () => camYaw; window.__setCam = v => { camYaw = v; lastLook = performance.now(); }; window.__blk = blockedAt; window.__ground = ground;
+window.__cam = () => camYaw; window.__setCam = v => { camYaw = v; lastLook = performance.now(); }; window.__blk = blockedAt; window.__ground = ground; window.__G.loadChar = loadChar;
 </script>
 <script type="module" src="出題.js"></script>
 <script type="module" src="碎片.js"></script>
@@ -3400,7 +3400,7 @@ window.__cam = () => camYaw; window.__setCam = v => { camYaw = v; lastLook = per
 // 地圖切換過場：城門、冒險地圖都走 __GO；從別張地圖來的話，黑幕淡出＋地名；5 秒後先偷偷載入森林、草原
 import { go, arrive, prefetch } from '../資料/過場.js';
 window.__GO = go; arrive(window.__MIR ? 'mirror' : 'town');
-if (window.__MIR) import('../資料/背包畫面.js').then(m => m.mount('mirror')).catch(() => {}); else import('../資料/星門傳送.js').then(m => m.mount('town')).catch(() => {});   // 2026-12-24 v283：🌀 星門傳送按鈕（小地圖下方）
+if (window.__MIR) import('../資料/背包畫面.js').then(m => m.mount('mirror')).catch(() => {}); else { import('../資料/星門傳送.js').then(m => m.mount('town')).catch(() => {}); { const G = window.__G; import('../資料/村莊答題.js').then(m => m.mount({ place: 'town', pause: v => { window.__MIRP = v ? 1 : 0; }, free: () => !window.__MIRP, gold: n => G.addGold(n), scene: G.scene, camera: G.camera, P: G.P, load: G.loadChar, H: G.ground, blk: window.__blk, busyHero: () => G.heroBusy() })).catch(e => console.warn('村莊答題', e)); } }   /* v394 村民考考你 */   // 2026-12-24 v283：🌀 星門傳送按鈕（小地圖下方）
 if (!window.__MIR) setTimeout(() => { prefetch('../迷霧森林/'); prefetch('../晨星草原/'); }, 5000);
 </script>
 <script type="module" src="引導.js"></script>

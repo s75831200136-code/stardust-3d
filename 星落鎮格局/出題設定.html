@@ -183,6 +183,10 @@ async function renderParent() {
     <p class="hint" style="margin-top:10px">${s.retryGap < 0 ? '例：第 1 隻答錯 → 第 2 隻就會再考這題。' : s.retryGap ? `例：第 1 隻答錯 → 第 ${s.retryGap + 2} 隻一定再考這題。` : '目前關閉：答錯的題只是比較常出現，不保證什麼時候再考。'}　等待重考：${QE.retryList().length} 題</p></section>
   <section><h2>同一題又答錯，扣更多血</h2><p class="hint">提醒孩子看完解說、把題目記起來。同一題連續答錯：第 2 次血量剩一半，第 3 次起剩三分之一；至少留 1 滴血，不會因為這樣倒下。答對一次就重新算，還會回一點血。只在戰鬥有效，城鎮活動不扣血。</p>
     <div class="presets">${[[true, '開啟'], [false, '關閉']].map(([v, n]) => `<button data-wh="${v}" class="${(s.wrongHurt ?? true) === v ? 'on' : ''}">${n}</button>`).join('')}</div></section>
+  <section><h2>村莊閒晃答題</h2><p class="hint">在村莊裡自由走動或站著沒事，滿一段時間，村民會跑來考考勇者：答題，或去野外冒險。買東西、合成、對話、做任務、玩小遊戲都不算時間。答完有 5 分鐘自由時間；去野外答對同樣題數也算完成。新手引導時不會出現。</p>
+    <div class="presets">${[[60, '60 秒'], [90, '90 秒（建議）'], [180, '180 秒'], [0, '關閉']].map(([v, n]) => `<button data-is="${v}" class="${(s.idleSec ?? 90) === v ? 'on' : ''}">${n}</button>`).join('')}</div>
+    <p class="hint" style="margin-top:10px">一次答幾題：</p>
+    <div class="presets">${[[3, '3 題'], [5, '5 題（建議）'], [10, '10 題']].map(([v, n]) => `<button data-in="${v}" class="${(s.idleN ?? 5) === v ? 'on' : ''}">${n}</button>`).join('')}</div></section>
   <section><h2>首領題數</h2><p class="hint">每場首領戰準備幾題，首領的血量會跟著換算，題數越多打越久。一般魔物固定 8 題。</p>
     <div class="presets">${[[14, '14 題（比較短）'], [20, '20 題（建議）'], [26, '26 題（比較長）']].map(([v, n]) => `<button data-bn="${v}" class="${QE.bossN() === v ? 'on' : ''}">${n}</button>`).join('')}</div></section>
   <section><h2>魔物攻擊力</h2><p class="hint">標準：答錯會明顯受傷，補血藥水每場有上限（一般魔物 1 瓶、首領 2 瓶）。溫和：以前的強度，藥水不限。勇者 Lv5 以下都是溫和的強度，Lv6～10 慢慢變強。輸了不會扣金幣和經驗。</p>
@@ -259,6 +263,8 @@ async function renderParent() {
   main.querySelectorAll('[data-rg]').forEach(b => b.onclick = () => { QE.setSettings({ retryGap: +b.dataset.rg }); render(); });
   main.querySelectorAll('[data-tq]').forEach(b => b.onclick = () => { QE.setSettings({ turnQ: +b.dataset.tq }); render(); });
   main.querySelectorAll('[data-wh]').forEach(b => b.onclick = () => { QE.setSettings({ wrongHurt: b.dataset.wh === 'true' }); render(); });
+  main.querySelectorAll('[data-is]').forEach(b => b.onclick = () => { QE.setSettings({ idleSec: +b.dataset.is }); render(); });
+  main.querySelectorAll('[data-in]').forEach(b => b.onclick = () => { QE.setSettings({ idleN: +b.dataset.in }); render(); });
   main.querySelectorAll('[data-bn]').forEach(b => b.onclick = () => { QE.setSettings({ bossN: +b.dataset.bn }); render(); });
   main.querySelectorAll('[data-mp]').forEach(b => b.onclick = () => { QE.setSettings({ monPow: b.dataset.mp }); render(); });
   main.querySelectorAll('[data-gfx]').forEach(b => b.onclick = () => { localStorage.setItem('stardust3d-gfx', b.dataset.gfx); render(); });

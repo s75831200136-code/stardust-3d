@@ -13,7 +13,7 @@ const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; }
 const save = o => { try { localStorage.setItem(KEY, JSON.stringify(o)); } catch {} };
 export const SRC = '村莊・交任務';
 export const quizN = () => Math.max(0, Math.min(5, QE.settings().turnQ ?? 3));
-const inGuide = () => { try { const s = JSON.parse(localStorage.getItem('stardust3d-guide-v1')); return s != null && s < 3; } catch { return false; } };   // 新手引導還沒走完
+export const inGuide = () => { try { const s = JSON.parse(localStorage.getItem('stardust3d-guide-v1')); return s != null && s < 3; } catch { return false; } };   // 新手引導還沒走完
 export const needQuiz = () => quizN() > 0 && !inGuide();
 export const askLine = () => `交任務之前，先回答 <b>${quizN()} 個問題</b>。第一次就全部答對，獎勵<b>加倍</b>！`;
 
@@ -31,13 +31,17 @@ const mc = q => q && q.q && Array.isArray(q.options) && q.options.length >= 2 &&
 let busy = false;
 export async function turnIn(id, { name = '', pause } = {}) {
   if (!needQuiz()) return { ok: true, perfect: false };
+  return quizRun(id, { n: quizN(), name, pause });
+}
+// 答題本體（v394 起和「村民考考你」共用）→ { ok, perfect, first: 第一次就答對幾題, total }；lock：不能中途關掉；six：只用 6 個選項的題目
+export async function quizRun(id, { n, name = '', pause, lock = false, src = SRC, sub = '', done = '交任務 ▶', six = false }) {
   if (busy) return { ok: false }; busy = true;
   try {
     const all = load(); let R = all[id];
     if (!R || !R.qs?.length || !R.qs.every(mc) || R.qs.slice(R.i).some(q => !QE.subjOn(q.subj))) {   // 家長把那科調成 0%：重新抽題
-      const n = quizN(), qs = (await QE.draw(n, { ok: mc }));
-      if (!qs.length) return { ok: true, perfect: false };   // 題庫載不到：不要卡住任務
-      R = { qs, i: 0, bad: 0, n: 1 };
+      const qs = await QE.draw(n, { ok: six ? q => mc(q) && q.options.length === 6 : mc });
+      if (!qs.length) return { ok: true, perfect: false, first: 0, total: 0 };   // 題庫載不到：不要卡住任務
+      R = { qs, i: 0, bad: 0, n: 1, c: 0 };
     }
     const put = () => { const a = load(); for (const k in a) if (k !== id && k.startsWith('req-') && k.split('-').slice(1, 4).join() !== id.split('-').slice(1, 4).join() && id.startsWith('req-')) delete a[k]; a[id] = R; save(a); };   // 順便清掉前幾天沒交的請求
     put();
@@ -45,18 +49,18 @@ export async function turnIn(id, { name = '', pause } = {}) {
     const ok = await new Promise(res => {
       const ask = () => {
         const q = R.qs[R.i], opts = mix(q.options), t0 = performance.now(); let step = false;
-        const b = open(`📝 ${esc(name || '交任務')}的問題`, { pause, page: `第 ${R.i + 1} / ${R.qs.length} 題`, leave: '先離開', shutCb: () => { if (!step) res(R.i >= R.qs.length); },
+        const b = open(`📝 ${esc(name || '交任務')}的問題`, { pause, page: `第 ${R.i + 1} / ${R.qs.length} 題`, leave: '先離開', lock, shutCb: () => { if (!step) res(R.i >= R.qs.length); },
           key: k => { const i = +k - 1; if (i >= 0 && i < opts.length) b.querySelectorAll('.tq-ops button')[i]?.click(); else if (k === 'Enter') b.querySelector('.go')?.click(); } });
-        b.innerHTML = `<div class="tq-sub">${R.n > 1 ? '剛剛看過解說了，再答一次看看！' : R.bad ? '慢慢想，答對就能交任務' : '✨ 第一次全部答對，獎勵加倍！'}</div><div class="q">${esc(q.q)}${picHTML(q)}</div>
+        b.innerHTML = `<div class="tq-sub">${R.n > 1 ? '剛剛看過解說了，再答一次看看！' : sub ? sub : R.bad ? '慢慢想，答對就能交任務' : '✨ 第一次全部答對，獎勵加倍！'}</div><div class="q">${esc(q.q)}${picHTML(q)}</div>
           <div class="tq-ops">${opts.map((o, i) => `<button data-i="${i}">${i + 1}. ${esc(o)}</button>`).join('')}</div><div class="end"></div>`;
         b.querySelectorAll('.tq-ops button').forEach(e => e.onclick = () => {
           const o = opts[+e.dataset.i], right = o === q.answer, ms = performance.now() - t0;
           b.querySelectorAll('.tq-ops button').forEach((x, i) => { x.disabled = true; if (opts[i] === q.answer) x.classList.add('ok'); else if (x === e) x.classList.add('no'); });
-          if (R.n === 1) QE.record(q, right, ms, SRC, o, 1); else QE.detail(q, right, ms, SRC, o, R.n);   // 看過解說再答對，不算學會：錯題照樣留在名單
-          if (right) { good(); R.i++; R.n = 1; } else { oops(); R.bad = 1; R.n++; }
+          if (R.n === 1) QE.record(q, right, ms, src, o, 1); else QE.detail(q, right, ms, src, o, R.n);   // 看過解說再答對，不算學會：錯題照樣留在名單
+          if (right) { if (R.n === 1) R.c = (R.c | 0) + 1; good(); R.i++; R.n = 1; } else { oops(); R.bad = 1; R.n++; }
           put();
           const end = b.querySelector('.end'), last = R.i >= R.qs.length;
-          end.innerHTML = right ? `<div class="msg"><b>⭕ 答對了！</b></div><div class="ft"><button class="go">${last ? '交任務 ▶' : '下一題 ▶'}</button></div>`
+          end.innerHTML = right ? `<div class="msg"><b>⭕ 答對了！</b></div><div class="ft"><button class="go">${last ? done : '下一題 ▶'}</button></div>`
             : `<div class="tq-exp"><b>正確答案：${esc(q.answer)}</b><br>${q.exp || q.hint || ''}${workOut(q.q)}</div><div class="ft"><button class="go">我懂了，再答一次 ▶</button></div>`;
           const go = end.querySelector('.go'); go.onclick = () => { step = true; shut(); if (last) res(true); else ask(); }; go.scrollIntoView({ block: 'nearest' });
         });
@@ -65,7 +69,7 @@ export async function turnIn(id, { name = '', pause } = {}) {
     });
     if (!ok) return { ok: false };
     const a = load(); delete a[id]; save(a);
-    return { ok: true, perfect: !R.bad };
+    return { ok: true, perfect: !R.bad, first: R.c | 0, total: R.qs.length };
   } finally { busy = false; }
 }
 if (typeof window !== 'undefined') window.__TURNIN = { turnIn, load };   // 測試用

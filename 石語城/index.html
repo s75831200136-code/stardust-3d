@@ -1139,6 +1139,7 @@ import('../資料/冒險手冊.js').then(m => m.mountButton(() => document.getEl
 // 地圖切換過場：從星落鎮走過來的話，黑幕淡出＋地名；5 秒後先偷偷載入星落鎮
 import('../資料/過場.js').then(m => { m.arrive('shiyu'); setTimeout(() => m.prefetch('../星落遺跡/?from=shiyu'), 5000); }).catch(() => {});
 import('../資料/主線故事.js').then(m => m.mount({ place: 'shiyu', pause: v => { paused = v; }, free: () => !paused && !talk })).catch(e => console.warn('主線故事', e));   // v351 📖 星星的故事
+import('../資料/村莊答題.js').then(m => m.mount({ place: 'shiyu', pause: v => { paused = v; }, free: () => !paused && !talk, gold: n => pay(n, 0), scene, camera, P, load: loadChar, H: H, blk: blockedAt, busyHero: () => !!heroAnim?.busy })).catch(e => console.warn('村莊答題', e));   // v394 村民考考你
 import('../資料/星門傳送.js').then(m => m.mount('shiyu')).catch(() => {});   // 2026-12-24 v283：🌀 星門傳送按鈕（小地圖下方）
 
 </script>
