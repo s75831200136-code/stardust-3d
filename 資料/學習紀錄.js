@@ -2,7 +2,8 @@
 // 只存在這台裝置，不連任何網路。舊的作答存檔（stardust3d-learn-v1）格式完全不動，這裡另外存：
 //   stardust3d-ans-YYYY-MM-DD ＝ 那一天的作答，一行一題（壞掉一行不影響其他行；加一題只要接在後面，不用整份重寫）
 //   stardust3d-play-v1        ＝ { v: 1, d: { 'YYYY-MM-DD': 玩了幾秒 } }
-// 用法：LREC({ src 在哪裡, s 科目, u 單元, q 題目, a 正確答案, p 選的答案, ok, ms, n 第幾次作答, qid })
+// 用法：LREC({ src 在哪裡, s 科目, u 單元, q 題目, a 正確答案, p 選的答案, ok, ms, n 第幾次作答, qid, h 用了鴉羽提示 })
+//   每行最後一格 h（v409）：1＝用了鴉羽、0＝沒用；更早的紀錄沒有這一格＝不知道
 //   LREC.rows() 讀全部作答、LREC.play() 讀每天秒數、LREC.flush() 馬上寫入
 const PRE = 'stardust3d-ans-', PKEY = 'stardust3d-play-v1';
 const DAYS = 90, DAY_CH = 150000, ALL_CH = 600000, PLAY_DAYS = 400, WAIT = 1500;   // 上限：90 天、一天約 800 題、全部約 60 萬字
@@ -23,7 +24,7 @@ export function LREC(e) {
   try {
     const t = Date.now(), q = plain(e.q), a = plain(e.a, 80), p = e.p == null ? '' : plain(e.p, 80), k = e.src + '|' + q + '|' + a; let n = e.n;
     if (!n) { n = (tries.get(k) || 0) + 1; if (e.ok || tries.size > 60) tries.delete(k); if (!e.ok) tries.set(k, n); }
-    buf.push([day(t), JSON.stringify([t.toString(36) + '-' + (seq++ % 1296).toString(36).padStart(2, '0') + Math.floor(Math.random() * 1296).toString(36).padStart(2, '0'), t, e.s || 'other', e.u || '', q, a, p, e.ok ? 1 : 0, Math.round(e.ms || 0), e.src || '', n, e.qid || ''])]);
+    buf.push([day(t), JSON.stringify([t.toString(36) + '-' + (seq++ % 1296).toString(36).padStart(2, '0') + Math.floor(Math.random() * 1296).toString(36).padStart(2, '0'), t, e.s || 'other', e.u || '', q, a, p, e.ok ? 1 : 0, Math.round(e.ms || 0), e.src || '', n, e.qid || '', e.h ? 1 : 0])]);
     if (buf.length > 300) buf.shift();   // 一直存不進去時，記憶體裡最多留 300 題
     if (!tm) tm = setTimeout(flush, WAIT);   // 晚一點再寫，不跟答題的動畫搶時間
   } catch (err) { console.warn('學習紀錄', err); }
@@ -43,7 +44,7 @@ export function flush() {
       buf = buf.filter(x => x[0] !== d); if (checked !== d) { checked = d; trim(); } }
   } catch (e) { console.warn('學習紀錄存不進去，遊戲照常進行', e?.name); }
 }
-export const rows = () => { flush(); return keys().flatMap(k => localStorage.getItem(k).split('\n').map(l => { try { const [id, t, s, u, q, a, p, ok, ms, w, n, qid] = JSON.parse(l); return { id, t, s, u, q, a, p, ok, ms, w, n, qid }; } catch { return null; } }).filter(Boolean)); };
+export const rows = () => { flush(); return keys().flatMap(k => localStorage.getItem(k).split('\n').map(l => { try { const [id, t, s, u, q, a, p, ok, ms, w, n, qid, h] = JSON.parse(l); return { id, t, s, u, q, a, p, ok, ms, w, n, qid, h }; } catch { return null; } }).filter(Boolean)); };
 const rdPlay = () => { try { const o = JSON.parse(localStorage.getItem(PKEY)); if (o?.v === 1 && o.d) return o; } catch { /* 壞掉就重新開始 */ } return { v: 1, d: {} }; };
 export const play = () => rdPlay().d;
 

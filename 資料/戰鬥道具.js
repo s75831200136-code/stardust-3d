@@ -4,9 +4,12 @@ import { ITEMS, counts, takeItem, luckyOn } from './合成道具.js';
 import { setHpFrac } from './背包.js';
 import { itemIcon } from './道具圖示.js';
 import { ST } from './戰鬥狀態.js';
+import QE from './出題引擎.js';
+
+export const HINT_MAX = 3;   // v409：首領戰每場最多用幾根鴉羽（一般魔物不限；傳說本來就不能用道具）
 
 const SHORT = { small: '小藥水', big: '大藥水', cookie: '餅乾', hint: '鴉羽', ult: '碎晶' };
-const CSS = `.bt-why{display:block;font-size:14px;color:#ffb0a0}
+const CSS = `.bt-why{display:block;font-size:14px;color:#ffb0a0}.bt-why.ok{color:#bff0dc}
 @media (max-width:600px){#battle .bt-row .bt-items{flex-wrap:wrap;justify-content:center;max-width:calc(100vw - 24px);box-sizing:border-box}}
 #btMore{position:fixed;inset:0;z-index:9000;display:flex;align-items:center;justify-content:center;background:#000a;font-family:"Microsoft JhengHei","PingFang TC",sans-serif}
 #btMore .bx{width:min(860px,95vw);max-height:92vh;max-height:92dvh;display:flex;flex-direction:column;box-sizing:border-box;padding:14px 16px;border:3px solid #c9a227;border-radius:20px;background:linear-gradient(#1f2f5c,#101a36);color:#fff}
@@ -17,14 +20,16 @@ const CSS = `.bt-why{display:block;font-size:14px;color:#ffb0a0}
 
 export function battlePots({ boss = false, noItems = false, healMax = Infinity, B, HERO, maxHp, PANEL, pop, SFX, drawBars, aura }) {
   if (!document.getElementById('btMoreCss')) { const s = document.createElement('style'); s.id = 'btMoreCss'; s.textContent = CSS; document.head.appendChild(s); }
+  QE.hint(null);   // 上一場用了提示卻沒作答就離開：不要算到這一場
   const full = () => HERO().hp >= maxHp() - 0.01, enFull = () => B.energy >= 100 || B.ultUsed;
   const healLeft = () => Math.max(0, healMax - (B.heals | 0));   // 這場還能喝幾瓶補血的（v390）
+  const hintLeft = () => Math.max(0, HINT_MAX - (B.hints | 0));
   // v395：首領戰不能用流星碎晶；其他能量藥合計 1 瓶。開場帶進來的能量不受影響
-  const why = p => !boss ? '' : p.kind === 'ult' ? '首領戰不能用' : p.en && B.ens ? '能量藥這場喝過了' : '';
+  const why = p => !boss ? '' : p.kind === 'ult' ? '首領戰不能用' : p.en && B.ens ? '能量藥這場喝過了' : p.kind === 'hint' && !hintLeft() ? `首領戰最多 ${HINT_MAX} 根，用完了` : '';
   const off = p => why(p) || (p.heal && !healLeft()) ? true : p.kind === 'hint' ? false : p.kind === 'ult' ? enFull() : p.lucky ? luckyOn()
     : !((p.heal && !full()) || (p.en && !enFull()) || (p.cure && Object.keys(B.st.h).some(k => ST[k]?.bad)));
   const have = () => { const n = counts(); return ITEMS.filter(p => n[p.id] > 0).map(p => ({ ...p, n: n[p.id] })); };
-  const btn = p => `<button class="bt-run bt-pot" data-pot="${p.id}" title="${p.name}：${p.desc}" ${off(p) ? 'disabled' : ''}>${itemIcon(p.name, 24, 'bt-pi')}${p.short || SHORT[p.id] || p.name} ×${p.n}${why(p) ? `<small class="bt-why">🔒 ${why(p)}</small>` : ''}</button>`;
+  const btn = p => `<button class="bt-run bt-pot" data-pot="${p.id}" title="${p.name}：${p.desc}" ${off(p) ? 'disabled' : ''}>${itemIcon(p.name, 24, 'bt-pi')}${p.short || SHORT[p.id] || p.name} ×${p.n}${boss && p.kind === 'hint' && hintLeft() ? `<small class="bt-why ok">還能用 ${hintLeft()} 根</small>` : ''}${why(p) ? `<small class="bt-why">🔒 ${why(p)}</small>` : ''}</button>`;
   const potBtns = () => { if (noItems) return '<span class="bt-items"><i>🔒 傳說難度不能用道具</i></span>'; if (B.potQ === B.i) return ''; const L = have(); if (!L.length) return '';
     const few = L.length <= 5 ? L : L.slice().sort((a, b) => off(a) - off(b)).slice(0, 4);
     return '<span class="bt-items"><i>🎒 道具</i>' + (healMax < 99 && L.some(p => p.heal) ? `<i class="bt-heal">${healLeft() ? `❤️ 補血還能喝 ${healLeft()} 瓶` : '❤️ 補血這場喝完了'}</i>` : '') + few.map(btn).join('') + (few.length < L.length ? `<button class="bt-run bt-pot" data-pot="+">更多 ▸ ${L.length} 種</button>` : '') + '</span>'; };
@@ -34,7 +39,7 @@ export function battlePots({ boss = false, noItems = false, healMax = Infinity, 
   function more() {
     if (box) return;
     box = document.createElement('div'); box.id = 'btMore';
-    box.innerHTML = `<div class="bx"><div class="hd">🎒 選一個道具（這題只能用一個${healMax < 99 ? `，補血還能喝 ${healLeft()} 瓶` : ''}）<button data-x>✕ 關閉</button></div><div class="ls">${have().map(p => `<button data-use="${p.id}" ${off(p) ? 'disabled' : ''}>${itemIcon(p.name, 48)}<span><b>${p.name} ×${p.n}</b>${why(p) ? `🔒 ${why(p)}` : p.desc}</span></button>`).join('')}</div></div>`;
+    box.innerHTML = `<div class="bx"><div class="hd">🎒 選一個道具（這題只能用一個${healMax < 99 ? `，補血還能喝 ${healLeft()} 瓶` : ''}）<button data-x>✕ 關閉</button></div><div class="ls">${have().map(p => `<button data-use="${p.id}" ${off(p) ? 'disabled' : ''}>${itemIcon(p.name, 48)}<span><b>${p.name} ×${p.n}</b>${why(p) ? `🔒 ${why(p)}` : p.desc + (boss && p.kind === 'hint' ? `（還能用 ${hintLeft()} 根）` : '')}</span></button>`).join('')}</div></div>`;
     box.addEventListener('click', e => { e.stopPropagation(); const b = e.target.closest('button'); if (e.target === box || (b && 'x' in b.dataset)) return shut(); if (b?.dataset.use && !b.disabled) { shut(); use(b.dataset.use); } });
     document.body.appendChild(box); addEventListener('keydown', key, true);
   }
@@ -45,6 +50,7 @@ export function battlePots({ boss = false, noItems = false, healMax = Infinity, 
     if (p.kind === 'hint') {   // 鴉羽提示：刪掉 2 個錯的選項
       const wrong = [...PANEL.querySelectorAll('[data-o]')].filter(x => B.curOpts?.[+x.dataset.o] !== B.curAns && !x.disabled).sort(() => Math.random() - 0.5).slice(0, 2);
       if (!wrong.length || !takeItem(p)) return;
+      B.hints = (B.hints | 0) + 1; QE.hint(B.curAns);   // 這題的作答紀錄要註明用了提示
       B.cut = [...(B.cut || []), ...wrong.map(x => +x.dataset.o)];   // 重畫同一題時記得刪掉哪幾個
       wrong.forEach(x => { x.disabled = true; x.classList.remove('sel'); x.style.opacity = '0.25'; x.style.textDecoration = 'line-through'; });
       pop('hero', '🪶 刪掉 2 個錯的選項', '#c8b0ff'); return done();

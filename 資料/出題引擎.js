@@ -191,9 +191,11 @@ function pick(pool, n = 1, opt = {}) {
 // 記錄一次作答
 // ok：是否答對；ms：作答時間；src：來源（石碑、戰鬥、鏡之湖…）
 // pick：孩子選的答案；n：這一題第幾次作答（1＝第一次）。題目、選的答案、正確答案另外存在 學習紀錄.js
-const detail = (q, ok, ms, src, pick, n = 1) => LREC({ src, s: q.subj, u: q.unit, q: q.q || q.text, a: q.answer ?? q.ans, p: pick, ok, ms, n, qid: q.id });
+// 鴉羽提示（v409）：戰鬥用了就先記住那題的答案，作答時一起寫進紀錄
+let HINT = null; const hint = a => { HINT = a == null ? null : String(a); }, tookHint = q => { const h = HINT != null && HINT === String(q.answer ?? q.ans) ? 1 : 0; HINT = null; return h; };
+const detail = (q, ok, ms, src, pick, n = 1, h = tookHint(q)) => LREC({ src, s: q.subj, u: q.unit, q: q.q || q.text, a: q.answer ?? q.ans, p: pick, ok, ms, n, qid: q.id, h });
 function record(q, ok, ms = 0, src = '', pick = null, n = 1) {
-  detail(q, ok, ms, src, pick, n);
+  const h = tookHint(q); detail(q, ok, ms, src, pick, n, h);
   const now = Date.now();
   const miss = missed(q);                                                // 這次作答之前，已經連續答錯幾次
   const s = D.q[q.id] ||= { n: 0, c: 0, w: 0, box: 0, last: 0, unit: q.unit, subj: q.subj, text: q.text || '' };
@@ -210,7 +212,7 @@ function record(q, ok, ms = 0, src = '', pick = null, n = 1) {
   u.n++; if (ok) u.c++;
   u.r.push(ok ? 1 : 0); if (u.r.length > UNIT_WINDOW) u.r.shift();
   if (ok && ms > 0) u.ms = u.ms ? u.ms * 0.8 + ms * 0.2 : ms;            // 平常答對速度（移動平均）
-  D.log.push([now, q.id, q.unit, q.subj, ok ? 1 : 0, Math.round(ms), src]);
+  D.log.push([now, q.id, q.unit, q.subj, ok ? 1 : 0, Math.round(ms), src, h]);   // 最後一格：1＝用了鴉羽、0＝沒用、沒有這格＝v409 以前，不知道
   if (D.log.length > LOG_MAX) D.log.splice(0, D.log.length - LOG_MAX);
   save();
   import('./每日委託.js').then(m => m.onAnswer(q, ok, src)).catch(() => {});   // 每日委託：答題進度
@@ -269,8 +271,12 @@ function report(now = Date.now()) {
     return { unit: id, subj: u.subj, total: u.n, acc: Math.round(u.c / u.n * 100), recentAcc: Math.round((u.r.reduce((a, b) => a + b, 0) / u.r.length) * 100),
       thisWeek: acc(thisW), lastWeek: acc(lastW), weak: +(unitMult(id)).toFixed(2) };
   }).sort((a, b) => b.weak - a.weak);
+  // 正確率分「全部」和「確定沒用提示」；v409 以前的紀錄不知道有沒有用，只算在全部
+  const rate = L => { const cl = L.filter(e => e[7] === 0); return { n: L.length, all: acc(L), cleanN: cl.length, clean: acc(cl), hint: L.filter(e => e[7] === 1).length, old: L.filter(e => e[7] == null).length }; };
+  for (const u of units) u.clean = acc(D.log.filter(e => e[2] === u.unit && e[7] === 0).slice(-UNIT_WINDOW));
   const qs = Object.entries(D.q);
   return {
+    rate: { week: rate(wk(7 * DAY, 0)), total: rate(D.log) },
     answered: D.log.length,
     mastered: qs.filter(([, s]) => s.box >= 4).length,
     toReview: qs.filter(([, s]) => s.box === 0 || (s.box >= 1 && now - s.last >= REVIEW[s.box])).length,
@@ -363,6 +369,6 @@ function settings() { return JSON.parse(JSON.stringify(S)); }
 function setSettings(patch) { S = Object.assign({}, S, patch); applyS(); try { store.setItem(SKEY, JSON.stringify(S)); } catch (e) { } }
 function resetSettings() { S = { ...DEFAULTS }; applyS(); try { store.setItem(SKEY, JSON.stringify(S)); } catch (e) { } }
 const bossN = () => [14, 20, 26].includes(+S.bossN) ? +S.bossN : 20;
-const QE = { pick, draw, doneToday, isNew, bossN, battle, more, subjOn, diffFor, retryTake, retryWeave, retryClear, missed, mathCat, mathOK, MATH_CATS, zhCat, zhOK, ZH_CATS, retryList: () => (D.rq || []).slice(), battleNo: () => D.bn || 0, loadBank, GRADE_FILE, record, detail, report, weight, unitMult, settings, setSettings, resetSettings, DEFAULTS, KEY, SKEY, data: () => D, reset: () => { D = { v: 1, q: {}, u: {}, log: [] }; save(); }, reload: () => { D = load(); } };
+const QE = { hint, pick, draw, doneToday, isNew, bossN, battle, more, subjOn, diffFor, retryTake, retryWeave, retryClear, missed, mathCat, mathOK, MATH_CATS, zhCat, zhOK, ZH_CATS, retryList: () => (D.rq || []).slice(), battleNo: () => D.bn || 0, loadBank, GRADE_FILE, record, detail, report, weight, unitMult, settings, setSettings, resetSettings, DEFAULTS, KEY, SKEY, data: () => D, reset: () => { D = { v: 1, q: {}, u: {}, log: [] }; save(); }, reload: () => { D = load(); } };
 if (typeof window !== 'undefined') window.QE = QE;
 export default QE;

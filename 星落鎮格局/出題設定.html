@@ -119,6 +119,10 @@ function cardsHTML(r) {
     <div class="card">待複習<div class="num">${r.toReview}</div>題</div>
     <div class="card">錯題本<div class="num">${r.wrongBook.length}</div>題</div></div>`;
 }
+function rateHTML(r) {   // v409：用了鴉羽提示的題目分開看
+  const f = v => v == null ? '—' : v + '%', row = (t, x) => `<tr><td>${t}</td><td>${f(x.all)}（${x.n} 題）</td><td>${f(x.clean)}（${x.cleanN} 題）</td><td>${x.hint} 題</td><td>${x.old} 題</td></tr>`;
+  return `<table style="margin-top:12px"><tr><th>正確率</th><th>全部</th><th>沒用提示</th><th>用了鴉羽提示</th><th>不知道</th></tr>${row('最近 7 天', r.rate.week)}${row('全部紀錄', r.rate.total)}</table><p class="hint">鴉羽提示會刪掉 2 個錯的選項，所以分開看比較準。「不知道」是 v409 以前的舊紀錄，當時沒有記有沒有用提示。</p>`;
+}
 function wrongHTML(r, n) {
   if (!r.wrongBook.length) return `<div class="empty">目前沒有錯題，太厲害了！</div>`;
   return `<table><tr><th>題目</th><th>單元</th><th>答錯次數</th></tr>${r.wrongBook.slice(0, n).map(w =>
@@ -233,16 +237,16 @@ async function renderParent() {
 
   <section><h2>各單元表現與優先</h2>
     <p class="hint">「重點」＝出現機率 ×2；「暫停」＝先不出（例如還沒教到）。弱度越高代表最近越常錯，系統已自動多出。</p>
-    ${allUnits.length ? `<table><tr><th>單元</th><th>科目</th><th>題數</th><th>作答</th><th>近期正確率</th><th>本週／上週</th><th>弱度</th><th>優先</th></tr>${allUnits.map(u => {
+    ${allUnits.length ? `<table><tr><th>單元</th><th>科目</th><th>題數</th><th>作答</th><th>近期正確率</th><th>沒用提示</th><th>本週／上週</th><th>弱度</th><th>優先</th></tr>${allUnits.map(u => {
       const p = s.unitPri[u.unit] || 'normal', trend = u.thisWeek != null && u.lastWeek != null ? (u.thisWeek >= u.lastWeek ? `<span class="down">▲</span>` : `<span class="up">▼</span>`) : '';
       return `<tr><td>${u.unit}</td><td>${SUBJ[u.subj] || u.subj}</td><td>${u.n}</td><td>${u.total}</td>
-        <td>${u.recentAcc == null ? '—' : `<div class="bar"><i style="width:${u.recentAcc}%"></i></div>${u.recentAcc}%`}</td>
+        <td>${u.recentAcc == null ? '—' : `<div class="bar"><i style="width:${u.recentAcc}%"></i></div>${u.recentAcc}%`}</td><td>${u.clean == null ? '—' : u.clean + '%'}</td>
         <td>${u.thisWeek ?? '—'}% ／ ${u.lastWeek ?? '—'}% ${trend}</td><td>×${u.weak}</td>
         <td class="pri">${['focus', 'normal', 'off'].map(k => `<button data-u="${u.unit}" data-k="${k}" class="${k} ${p === k ? 'on' : ''}">${{ focus: '重點', normal: '一般', off: '暫停' }[k]}</button>`).join('')}</td></tr>`;
     }).join('')}</table>` : `<div class="empty">還沒有作答紀錄。玩一陣子之後，這裡會列出每個單元的正確率和進步情況。</div>`}
   </section>
 
-  <section><h2>修練總覽</h2>${cardsHTML(r)}</section>
+  <section><h2>修練總覽</h2>${cardsHTML(r)}${rateHTML(r)}</section>
   <section><h2>🪞 鏡之紀錄（每週錯題複習）</h2>${mirHTML()}</section>
   <section><h2>錯題本（最常錯的前 20 題）</h2>${wrongHTML(r, 20)}</section>
 

@@ -5,8 +5,8 @@ import { DROP_TABLE, CRAFT_SAVE_KEY, familyOf } from '../資料/材料掉落.js'
 import { itemIcon } from '../資料/道具圖示.js';
 
 export const SWAP_MAX = 5;
-const KEY = 'stardust3d-swap-v1', NAMES = { ult: '流星碎晶', small: '星露小藥水', big: '星辰大藥水', cookie: '星星餅乾' };
-const WAYS = [['ult', 3, 0], ['small', 3, 0], ['big', 3, 0], ['cookie', 4, 0], ['ult', 8, 1]];   // [用什麼, 幾個, 0 普通／1 稀有]
+const KEY = 'stardust3d-swap-v1', NAMES = { ult: '流星碎晶', small: '星露小藥水', big: '星辰大藥水', cookie: '星星餅乾', hint: '鴉羽提示' };
+const WAYS = [['ult', 3, 0], ['small', 3, 0], ['big', 3, 0], ['cookie', 4, 0], ['hint', 4, 0], ['ult', 8, 1]];   // [用什麼, 幾個, 0 普通／1 稀有]
 const TIER = {}; for (const list of Object.values(DROP_TABLE)) for (const [n, t] of list) TIER[n] = Math.max(TIER[n] ?? 0, t);
 const OK = n => !['地圖核心', '首領之心'].includes(familyOf(n)) && n !== '星塵原石';
 const MATS = [Object.keys(TIER).filter(n => OK(n) && TIER[n] < 2), Object.keys(TIER).filter(n => OK(n) && TIER[n] === 2)];

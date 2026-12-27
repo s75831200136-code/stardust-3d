@@ -60,7 +60,7 @@ function renderPot(msg) {
       <div class="d">${p.desc}・戰鬥中使用</div><div class="l">${p.lore}</div></div>
       <div class="btns"><button class="buy" data-buy="${p.id}" ${g < p.price ? 'disabled' : ''}>💰 ${p.price}</button>
       <button class="psell" data-sell="${p.id}" ${have[p.id] ? '' : 'disabled'}>賣一瓶 +${sellP(p)}</button></div></div>`).join('')}
-    <div class="row"><div class="ic">🔄</div><div class="t"><b>道具交換</b><span class="own">今天還能換 ${swapLeft()} 次</span><div class="d">用不到的流星碎晶、藥水、餅乾，可以換合成材料</div></div><button class="buy free" data-swap>打開</button></div>
+    <div class="row"><div class="ic">🔄</div><div class="t"><b>道具交換</b><span class="own">今天還能換 ${swapLeft()} 次</span><div class="d">用不到的流星碎晶、藥水、餅乾、鴉羽，可以換合成材料</div></div><button class="buy free" data-swap>打開</button></div>
     <button class="close">離開（Esc）</button></div>`;
 }
 pot.addEventListener('click', e => {
