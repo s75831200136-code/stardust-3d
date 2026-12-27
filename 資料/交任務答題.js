@@ -9,7 +9,7 @@ import { picHTML } from './題圖.js';
 import { workOut, WS_CSS } from './直式步驟.js';
 
 const KEY = 'stardust3d-turnin-v1';   // { 任務代號: { qs: [題目], i: 第幾題, bad: 有沒有答錯過, n: 這題答第幾次 } }
-const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
+export const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
 const save = o => { try { localStorage.setItem(KEY, JSON.stringify(o)); } catch {} };
 export const SRC = '村莊・交任務';
 export const quizN = () => Math.max(0, Math.min(5, QE.settings().turnQ ?? 3));
@@ -24,6 +24,7 @@ const CSS = `
 #qPan .tq-exp{background:#0004;border-radius:14px;padding:10px 16px;margin-top:8px;font-size:19px;line-height:1.6}#qPan .tq-exp b{color:#ffe27a}
 #qPan .tq-ops.wait button{opacity:.45;cursor:default}
 #qPan .tq-wait{display:flex;align-items:center;justify-content:center;gap:12px;min-height:48px;margin-top:8px;font-size:21px;font-weight:bold;color:#ffe27a}#qPan .tq-wait svg{width:42px;height:42px;transform:rotate(-90deg)}#qPan .tq-wait circle{fill:none;stroke:#ffffff33;stroke-width:6}#qPan .tq-wait .r{stroke:#ffe27a;stroke-linecap:round;stroke-dasharray:101;stroke-dashoffset:101}#qPan .tq-wait.on .r{animation:tqw linear forwards}@keyframes tqw{to{stroke-dashoffset:0}}
+#qPan .tq-pass{max-height:30vh;overflow:auto;white-space:pre-wrap;background:#fff8e6;color:#3a2a10;border-radius:14px;padding:10px 16px;margin-bottom:8px;font-size:20px;line-height:1.6;text-align:left}
 #qPan .tq-sub{text-align:center;color:#9ae8ff;font-size:18px;margin:0 0 8px}
 @media (max-width:600px),(max-height:520px){#qPan .tq-ops{gap:6px;margin:6px 0 2px}#qPan .tq-ops button{min-height:44px;padding:5px 10px;font-size:16px}#qPan .tq-exp{font-size:15px;padding:6px 10px}#qPan .tq-sub{font-size:14px;margin-bottom:4px}}
 ` + WS_CSS.replace(/^\./gm, '#qPan .');
@@ -40,6 +41,12 @@ async function readFirst(b, again) {
   const w = end.querySelector('.tq-wait'); if (!w?.isConnected) return; w.querySelector('.r').style.animationDuration = s + 's'; w.classList.add('on');
   await nap(s * 1000); if (!ops.isConnected) return; bs.forEach(x => { x.disabled = false; }); ops.classList.remove('wait'); end.innerHTML = '';
 }
+// 閱讀題的短文（v411：以前村莊裡看不到短文）
+let PASS = null;
+async function passage(q) {
+  if (!q.passage) return ''; try { PASS ||= (await import('./題庫/閱讀文章.js')).default; } catch { return ''; }
+  return PASS[q.passage] ? `<div class="tq-pass">📖 ${esc(PASS[q.passage])}</div>` : '';
+}
 const mc = q => q && q.q && Array.isArray(q.options) && q.options.length >= 2 && q.options.includes(q.answer);
 
 let busy = false;
@@ -48,34 +55,34 @@ export async function turnIn(id, { name = '', pause } = {}) {
   return quizRun(id, { n: quizN(), name, pause });
 }
 // 答題本體（v394 起和「村民考考你」共用）→ { ok, perfect, first: 第一次就答對幾題, total }；lock：不能中途關掉；six：只用 6 個選項的題目
-export async function quizRun(id, { n, name = '', pause, lock = false, src = SRC, sub = '', done = '交任務 ▶', six = false }) {
+export async function quizRun(id, { n, name = '', pause, lock = false, src = SRC, sub = '', done = '交任務 ▶', six = false, qs: given = null, extra = null, title = '', note = null }) {
   if (busy) return { ok: false }; busy = true;
   try {
     const all = load(); let R = all[id];
     if (!R || !R.qs?.length || !R.qs.every(mc) || R.qs.slice(R.i).some(q => !QE.subjOn(q.subj))) {   // 家長把那科調成 0%：重新抽題
-      const qs = await QE.draw(n, { ok: six ? q => mc(q) && q.options.length === 6 : mc });
+      const qs = given || await QE.draw(n, { ok: six ? q => mc(q) && q.options.length === 6 : mc });
       if (!qs.length) return { ok: true, perfect: false, first: 0, total: 0 };   // 題庫載不到：不要卡住任務
-      R = { qs, i: 0, bad: 0, n: 1, c: 0 };
+      R = { qs, i: 0, bad: 0, n: 1, c: 0, ...extra };
     }
-    const put = () => { const a = load(); for (const k in a) if (k !== id && k.startsWith('req-') && k.split('-').slice(1, 4).join() !== id.split('-').slice(1, 4).join() && id.startsWith('req-')) delete a[k]; a[id] = R; save(a); };   // 順便清掉前幾天沒交的請求
+    const put = () => { const a = load(); if (id.startsWith('train-')) for (const k in a) if (k !== id && k.startsWith('train-')) delete a[k]; for (const k in a) if (k !== id && k.startsWith('req-') && k.split('-').slice(1, 4).join() !== id.split('-').slice(1, 4).join() && id.startsWith('req-')) delete a[k]; a[id] = R; save(a); };   // 順便清掉前幾天沒交的請求
     put();
     if (!document.getElementById('tqCss')) { const s = document.createElement('style'); s.id = 'tqCss'; s.textContent = CSS; document.head.appendChild(s); }
     const ok = await new Promise(res => {
-      const ask = () => {
-        const q = R.qs[R.i], opts = mix(q.options), t0 = performance.now(); let step = false;
-        const b = open(`📝 ${esc(name || '交任務')}的問題`, { pause, page: `第 ${R.i + 1} / ${R.qs.length} 題`, leave: '先離開', lock, shutCb: () => { if (!step) res(R.i >= R.qs.length); },
+      const ask = async () => {
+        const q = R.qs[R.i], opts = mix(q.options), t0 = performance.now(); let step = false; const pass = await passage(q);
+        const b = open(title || `📝 ${esc(name || '交任務')}的問題`, { pause, page: `第 ${R.i + 1} / ${R.qs.length} 題`, leave: '先離開', lock, shutCb: () => { if (!step) res(R.i >= R.qs.length); },
           key: k => { const i = +k - 1; if (i >= 0 && i < opts.length) b.querySelectorAll('.tq-ops button')[i]?.click(); else if (k === 'Enter') b.querySelector('.go')?.click(); } });
-        b.innerHTML = `<div class="tq-sub">${R.n > 1 ? '剛剛看過解說了，再答一次看看！' : sub ? sub : R.bad ? '慢慢想，答對就能交任務' : '✨ 第一次全部答對，獎勵加倍！'}</div><div class="q">${esc(q.q)}${picHTML(q)}</div>
+        b.innerHTML = `<div class="tq-sub">${R.n > 1 ? '剛剛看過解說了，再答一次看看！' : sub ? sub : R.bad ? '慢慢想，答對就能交任務' : '✨ 第一次全部答對，獎勵加倍！'}</div>${pass}<div class="q">${esc(q.q)}${picHTML(q)}</div>
           <div class="tq-ops">${opts.map((o, i) => `<button data-i="${i}">${i + 1}. ${esc(o)}</button>`).join('')}</div><div class="end"></div>`;
         b.querySelectorAll('.tq-ops button').forEach(e => e.onclick = () => {
           const o = opts[+e.dataset.i], right = o === q.answer, ms = performance.now() - t0;
           b.querySelectorAll('.tq-ops button').forEach((x, i) => { x.disabled = true; if (opts[i] === q.answer) x.classList.add('ok'); else if (x === e) x.classList.add('no'); });
           if (R.n === 1) QE.record(q, right, ms, src, o, 1); else QE.detail(q, right, ms, src, o, R.n);   // 看過解說再答對，不算學會：錯題照樣留在名單
-          if (right) { if (R.n === 1) R.c = (R.c | 0) + 1; good(); R.i++; R.n = 1; } else { oops(); R.bad = 1; R.n++; }
+          if (right) { if (R.n === 1) R.c = (R.c | 0) + 1; (R.fr ||= [])[R.i] ??= R.n === 1 ? 1 : 0; good(); R.i++; R.n = 1; } else { oops(); R.bad = 1; R.n++; }
           put();
           const end = b.querySelector('.end'), last = R.i >= R.qs.length;
           end.innerHTML = right ? `<div class="msg"><b>⭕ 答對了！</b></div><div class="ft"><button class="go">${last ? done : '下一題 ▶'}</button></div>`
-            : `<div class="tq-exp"><b>正確答案：${esc(q.answer)}</b><br>${q.exp || q.hint || ''}${workOut(q.q)}</div><div class="ft"><button class="go">我懂了，再答一次 ▶</button></div>`;
+            : `<div class="tq-exp"><b>正確答案：${esc(q.answer)}</b><br>${q.exp || q.hint || ''}${workOut(q.q)}</div>${note?.(q) || ''}<div class="ft"><button class="go">我懂了，再答一次 ▶</button></div>`;
           const go = end.querySelector('.go'); go.onclick = () => { step = true; shut(); if (last) res(true); else ask(); }; go.scrollIntoView({ block: 'nearest' });
         });
         readFirst(b, R.n > 1);
@@ -84,7 +91,7 @@ export async function quizRun(id, { n, name = '', pause, lock = false, src = SRC
     });
     if (!ok) return { ok: false };
     const a = load(); delete a[id]; save(a);
-    return { ok: true, perfect: !R.bad, first: R.c | 0, total: R.qs.length };
+    return { ok: true, perfect: !R.bad, first: R.c | 0, total: R.qs.length, qs: R.qs, fr: R.fr || [] };
   } finally { busy = false; }
 }
 if (typeof window !== 'undefined') window.__TURNIN = { turnIn, load };   // 測試用

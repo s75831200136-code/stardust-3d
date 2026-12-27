@@ -1,0 +1,129 @@
+// ════════ 弱點特訓（v411）：每天一回合 10 題，自動挑最近最常錯的 2～3 個題型 ════════
+// 入口：秘笈書庫・墨老、冒險手冊「🎯 弱點特訓」（三座城鎮都能開始；野外只能看）
+// 開始前看規則小卡（圖＋一句話＋2 個例子）；答錯時顯示那一條規則，再答對才繼續；不扣血。獎勵每天一次，可以再練
+// 挑題：最近 30 天、每個題型最近 20 次，至少 5 次、正確率低於九成的，從最低的開始；科目照家長比例，0% 的不出；資料不夠就用一般抽題
+import QE from './出題引擎.js';
+import { open, shut, mix } from './任務面板.js';
+import { quizRun, load as turnLoad } from './交任務答題.js';
+import { addPotion } from './背包.js';
+
+const KEY = 'stardust3d-train-v1', N = 10, NEED = 5, LAST = 20, GOLD = 60, SRC = '村莊・弱點特訓';   // 存檔 { d 日期, n 今天練完幾回合, got 今天領過獎勵, h: [{ t, s: { 題型: [答對, 題數] } }] }
+const day = () => new Date().toLocaleDateString('sv');
+const load = () => { let s; try { s = JSON.parse(localStorage.getItem(KEY)); } catch {} s ||= { h: [] }; s.h ||= []; const d = day(); if (s.d !== d) { s.d = d; s.n = 0; s.got = 0; } return s; };
+const save = s => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch {} };
+const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const mc = q => q && q.q && Array.isArray(q.options) && q.options.length >= 4 && q.options.includes(q.answer);
+const grp = s => s === 'poetry' ? 'chinese' : s;
+
+// 題型：大單元裡混著好幾種文法，先照題目分細一點（代名詞、比較級、y 字尾、不規則過去式），其他照單元
+const PRON = /^(I|me|my|mine|myself|you|your|yours|he|him|his|she|her|hers|it|its|it's|we|us|our|ours|they|them|their|theirs)$/i;
+export function skill(q) {
+  if (q.subj !== 'english' || /所有格|發音|單字/.test(q.unit)) return q.unit;
+  const t = q.q || '', a = String(q.answer || ''), o = q.options || [];
+  if (o.filter(x => PRON.test(x)).length >= 3 && PRON.test(a)) return '代名詞';
+  if (/ than /.test(t) && (/er$/.test(a) || /^more /.test(a))) return '比較級';
+  if (/the ___/i.test(t) && (/est$/.test(a) || /^most /.test(a))) return '最高級';
+  if (/^字尾|^不規則/.test(q.unit)) return q.unit;
+  if (/^[a-z]+$/i.test(a) && /yesterday|last (night|week|month|year|summer|sunday|friday)| ago/i.test(t) && !/^(was|were|did)$/i.test(a) && !/ than /.test(t)) return /ied$/.test(a) ? '字尾 y 變化' : /ed$/.test(a) ? '過去式（規則 -ed）' : '不規則過去式';
+  return q.unit;
+}
+// 規則小卡：[圖, 一句話, 例子, 例子]
+const CARD = {
+  '所有格（單數）': ['🧒🎒', '「一個」人的東西，後面加 <b>\'s</b>。', 'one boy → the boy<b>\'s</b> bag', 'one baby → the baby<b>\'s</b> toy（y 不用變）'],
+  '所有格（複數）': ['👧👧🎒', '「很多個」的東西：字尾有 s，只加 <b>\'</b>；字尾沒有 s，加 <b>\'s</b>。', 'two ladies → the ladies<b>\'</b> hats', 'children → the children<b>\'s</b> toys'],
+  '比較級': ['🐘🐭', '兩個比一比：短的字加 <b>er</b>；字尾 y 變 i 再加 er；長的字前面放 <b>more</b>。', 'light → light<b>er</b>　happy → happ<b>ier</b>', 'beautiful → <b>more</b> beautiful'],
+  '最高級': ['🥇', '三個以上的第一名：<b>the</b>＋字尾 <b>est</b>；字尾 y 變 i 再加 est；長的字前面放 <b>most</b>。', 'light → the light<b>est</b>（不用多加 i）', 'easy → the eas<b>iest</b>　good → the <b>best</b>'],
+  '代名詞': ['👉👧', '後面<b>有</b>東西：my、her、their；後面<b>沒有</b>東西：mine、hers、theirs。', 'It is <b>her</b> bag. → The bag is <b>hers</b>.', '<b>its</b> tail 牠的尾巴；<b>it\'s</b> ＝ it is'],
+  '字尾 y 變化': ['🔤➡️ℹ️', 'y 前面是子音：y 變 <b>i</b>；y 前面是 a、e、i、o、u：y <b>不變</b>。', 'baby → bab<b>ies</b>　study → stud<b>ied</b>', 'play → pla<b>yed</b>　toy → to<b>ys</b>'],
+  '不規則過去式': ['⏪', '有些動作的過去式不加 ed，<b>整個字會變</b>，要記起來。', 'have → <b>had</b>　go → <b>went</b>', 'see → <b>saw</b>　buy → <b>bought</b>'],
+  '過去式（規則 -ed）': ['⏪', '昨天做的事：動作後面加 <b>ed</b>；字尾是 e 只加 <b>d</b>。', 'cook → cook<b>ed</b>', 'save → save<b>d</b>'],
+  '自然發音・短母音': ['🗣️', '兩個子音夾一個母音，母音通常唸<b>短短的音</b>。', 'c<b>a</b>t　b<b>e</b>d　p<b>i</b>g', 'd<b>o</b>g　s<b>u</b>n'],
+  '自然發音・長母音（magic e）': ['🪄', '字尾有魔法 <b>e</b>：e 不出聲，前面的母音唸<b>自己的名字</b>。', 'cap → c<b>a</b>p<b>e</b>', 'kit → k<b>i</b>t<b>e</b>'],
+  '自然發音・不發音字母（kn／wr／sc）': ['🤫', '有些字母會躲起來<b>不出聲</b>。', '<b>k</b>nee 的 k 不唸', '<b>w</b>rite 的 w 不唸'],
+  '自然發音・字首雙字母（sh／ch）': ['👂', '兩個字母合起來，只唸<b>一個音</b>。', '<b>sh</b>：<b>sh</b>ip、<b>sh</b>oe', '<b>ch</b>：<b>ch</b>air、<b>ch</b>in'],
+  '自然發音・字尾雙字母（sh／ch／th／ph）': ['👂', '字尾的兩個字母合起來，只唸<b>一個音</b>。', 'fi<b>sh</b>　lun<b>ch</b>', 'ba<b>th</b>　gra<b>ph</b>'],
+  '現在式第三人稱': ['🕺', '他、她、牠<b>每天</b>做的事：動作後面加 <b>s</b> 或 <b>es</b>。', 'He run<b>s</b> every day.', 'She go<b>es</b> to school every day.'],
+  '加法': ['➕', '先加個位，<b>滿 10 就進 1</b>，再加十位。', '36＋28：6＋8＝14，寫 4 進 1', '3＋2＋1＝6 → 64'],
+  '減法': ['➖', '個位不夠減，就跟十位<b>借 1 當 10</b>。', '58－19：18－9＝9', '十位 5 借走 1 剩 4，4－1＝3 → 39'],
+  '乘法（小二）': ['✖️', '每一份<b>一樣多</b>，就用乘法。', '4 盒、每盒 6 顆 → 6×4', '6×4＝24'],
+  '除法': ['➗', '<b>平均分</b>就用除法，用乘法想答案。', '24÷4：4 乘多少是 24？', '4×6＝24 → 6'],
+  '近反義詞': ['🔁', '先看題目要<b>相近</b>還是<b>相反</b>，再把詞放進句子唸唸看。', '相近：開心、快樂', '相反：開心、難過'],
+  '形近字': ['🔍', '長得很像的字，看<b>部首</b>就知道意思。', '晴：有「日」，跟太陽有關', '清：有「水」，跟水有關'],
+  '多音字': ['🗣️', '同一個字，<b>意思不同，讀音就不同</b>。', '長大：ㄓㄤˇ', '很長：ㄔㄤˊ'],
+  '標點': ['✏️', '把句子唸一遍，看它是<b>說完、在問，還是很驚訝</b>。', '說完了用「。」　在問用「？」', '很驚訝、很高興用「！」'],
+  '關聯詞': ['🔗', '先想兩句話的<b>關係</b>，再選詞。', '有原因：因為……所以……', '意思轉彎：雖然……但是……']
+};
+const fill = q => { const t = esc(q.q).replace(/\s+/g, ' '); return /_{2,}/.test(t) ? t.replace(/_{2,}/, `<b>${esc(q.answer)}</b>`) : `${t} → <b>${esc(q.answer)}</b>`; };
+const card = (k, ex = []) => CARD[k] || ['💡', '看清楚題目，把每個選項都放進去想一想。', ...ex.map(fill)];
+const cardHTML = (k, ex) => { const [ic, rule, ...e] = card(k, ex); return `<div class="tr-c"><div class="ic">${ic}</div><div><h4>${esc(k)}</h4><p>${rule}</p>${e.map(x => `<small>・${x}</small>`).join('')}</div></div>`; };
+
+// 每個題型最近的成績（照作答紀錄；題庫找不到的題，用紀錄裡的單元）
+async function stats() {
+  const bank = await QE.loadBank(), by = new Map(bank.map(q => [q.id, skill(q)])), S = {}, from = Date.now() - 30 * 864e5;
+  const L = QE.data().log; for (let i = L.length - 1; i >= 0 && L[i][0] >= from; i--) { const e = L[i], k = by.get(e[1]) || e[2], s = S[k] ||= { k, subj: grp(e[3]), n: 0, ok: 0 }; if (s.n < LAST) { s.n++; s.ok += e[4]; } }
+  const P = {}; for (const q of bank) if (mc(q) && QE.subjOn(q.subj) && QE.weight(q) > 0 && !QE.doneToday(q)) (P[skill(q)] ||= []).push(q);
+  return { S, P, bank };
+}
+export async function weak() {
+  const { S, P, bank } = await stats();
+  const L = Object.values(S).filter(s => s.n >= NEED && s.ok / s.n < 0.9 && P[s.k]?.length >= 4 && QE.subjOn(s.subj)).sort((a, b) => a.ok / a.n - b.ok / b.n || b.n - a.n);
+  return { L, S, P, bank };
+}
+// 挑 3 個題型：每一格先照家長的科目比例決定科目，再拿那科最弱的
+function choose(L) {
+  const set = QE.settings().subj || {}, auto = !Object.values(set).some(v => v > 0), left = [...L], out = [];
+  while (out.length < 3 && left.length) { const ks = [...new Set(left.map(s => s.subj))]; let r = Math.random() * ks.reduce((a, k) => a + (auto ? 1 : set[k]), 0), k = ks[0];
+    for (const x of ks) if ((r -= auto ? 1 : set[x]) <= 0) { k = x; break; }
+    out.push(left.splice(left.findIndex(s => s.subj === k), 1)[0]); }
+  return out;
+}
+async function plan() {
+  const { L, S, P, bank } = await weak(), W = choose(L), qs = [], has = new Set(), key = q => q.q + '|' + q.answer, put = a => { for (const q of a) if (qs.length < N && !has.has(key(q))) { has.add(key(q)); qs.push(q); } };
+  W.forEach((w, i) => put(QE.pick(P[w.k], Math.floor(N / W.length) + (i < N % W.length ? 1 : 0), { any: true, strict: true }).slice(0, W.length === 1 ? 6 : N)));
+  if (qs.length < N && W.length) put(QE.pick(W.flatMap(w => P[w.k]).filter(q => !has.has(key(q))), W.length === 1 ? 0 : N - qs.length, { any: true, strict: true }));
+  if (qs.length < N) put(await QE.draw(N - qs.length, { ok: q => mc(q) && !has.has(key(q)) }));
+  return { W, S, qs: mix(qs), bank };
+}
+const CSS = `
+#qPan .tr-c{display:flex;gap:14px;align-items:center;background:#0004;border-radius:14px;padding:10px 16px;margin-top:8px;text-align:left}#qPan .tr-c .ic{font-size:40px;min-width:76px;text-align:center}
+#qPan .tr-c h4{margin:0;font-size:20px;color:#9ae8ff}#qPan .tr-c p{margin:2px 0;font-size:20px;line-height:1.45}#qPan .tr-c small{display:block;font-size:18px;line-height:1.5;color:#ffe9b0}#qPan .tr-c b{color:#ffe27a}
+#qPan .tr-r{display:grid;grid-template-columns:1fr auto auto;gap:8px 18px;align-items:center;background:#0004;border-radius:14px;padding:12px 18px;font-size:20px}#qPan .tr-r i{font-style:normal;color:#9ae8ff;font-size:17px}#qPan .tr-r .up{color:#8dffb0}#qPan .tr-r b{color:#ffe27a}
+@media (max-width:600px),(max-height:520px){#qPan .tr-c{padding:6px 10px;gap:8px;margin-top:5px}#qPan .tr-c .ic{font-size:26px;min-width:46px}#qPan .tr-c h4,#qPan .tr-c p{font-size:15px}#qPan .tr-c small{font-size:14px}#qPan .tr-r{font-size:16px;padding:8px 10px;gap:5px 10px}#qPan .tr-r i{font-size:14px}}`;
+const pct = ([a, n]) => Math.round(a / n * 100);
+let busy = false;
+// name：誰帶你練；pause(v)、gold(n) 由城鎮提供；done()：結束後（回到書庫畫面）
+export async function train({ name = '墨老', pause, gold, done } = {}) {
+  if (busy) return; busy = true;
+  try {
+    if (!document.getElementById('trCss')) { const s = document.createElement('style'); s.id = 'trCss'; s.textContent = CSS; document.head.appendChild(s); }
+    const s0 = load(), id = `train-${s0.d}-${s0.n}`, old = turnLoad()[id], P = await plan(); let qs = P.qs, ks = P.W.map(w => w.k);
+    if (old?.qs?.length && old.qs.every(q => QE.subjOn(q.subj))) { qs = old.qs; ks = old.ks || []; }   // 上次練到一半：接著練
+    if (!qs.length) return;
+    const ex = {}; for (const k of new Set(qs.map(skill))) if (!CARD[k]) { const used = new Set(qs.map(q => q.id)); ex[k] = P.bank.filter(q => skill(q) === k && mc(q) && !q.passage && !q.pic && !used.has(q.id)).slice(0, 2); }
+    const go = await new Promise(r => { let ok = false; const b = open('🎯 弱點特訓', { pause, page: `${N} 題`, leave: '先離開', key: k => { if (k === 'Enter') b.querySelector('.go').click(); }, shutCb: () => r(ok) });
+      b.innerHTML = `<div class="tq-sub" style="text-align:center;font-size:19px;color:#9ae8ff">${ks.length ? '先看規則小卡，再來練習。答錯沒關係，不會扣血！' : '今天先綜合練習，多答幾題就會找出最需要練的題型。'}</div>${ks.map(k => cardHTML(k, ex[k])).join('')}<div class="ft" style="margin-top:10px"><button class="go">${old?.i ? `接著練 ▶ 第 ${old.i + 1} 題` : '我看懂了，開始 ▶'}</button></div>`;
+      b.querySelector('.go').onclick = () => { ok = true; shut(); }; });
+    if (!go) return;
+    const r = await quizRun(id, { qs, extra: { ks }, name, title: '🎯 弱點特訓', pause, src: SRC, sub: '慢慢想，答錯會再看一次規則', done: '看結果 ▶', note: q => CARD[skill(q)] ? cardHTML(skill(q)) : '' });
+    if (!r.ok || !r.total) return;
+    const s = load(), now = {}, tot = [0, 0]; r.qs.forEach((q, i) => { const a = now[skill(q)] ||= [0, 0]; a[1]++; tot[1]++; if (r.fr[i]) { a[0]++; tot[0]++; } });
+    const last = s.h.at(-1), lt = last && Object.values(last.s).reduce((a, x) => [a[0] + x[0], a[1] + x[1]], [0, 0]), first = !s.got;
+    const show = ks.length ? ks.filter(k => now[k]) : Object.keys(now).slice(0, 4);
+    const rows = show.map(k => { const p = s.h.findLast(h => h.s[k])?.s[k], b = P.S[k], v = pct(now[k]), u = p ? pct(p) : b?.n >= NEED ? Math.round(b.ok / b.n * 100) : null;
+      return `<span>${esc(k)}</span><i>${u == null ? '第一次練' : `${p ? '上次' : '平常'} ${u}%`}</i><b class="${u != null && v > u ? 'up' : ''}">這次 ${v}%${u != null && v > u ? ' ⬆' : ''}</b>`; }).join('');
+    s.h.push({ t: Date.now(), s: now }); if (s.h.length > 60) s.h.shift(); s.n++; s.got = 1; save(s);
+    if (first) { gold?.(GOLD); addPotion('small', 1); }
+    await new Promise(res => { const b = open('🎯 特訓完成！', { pause, leave: '關閉', key: k => { if (k === 'Enter') shut(); }, shutCb: res });
+      b.innerHTML = `<div class="q">第一次就答對 <b>${tot[0]} / ${tot[1]}</b> 題${lt ? `（上次 ${lt[0]} / ${lt[1]}）` : ''}<br>${first ? `得到 <b>💰 ${GOLD}</b>、<b>🧪 星露小藥水 ×1</b>` : '今天的獎勵已經領過了，多練一次更厲害！'}</div><div class="tr-r" style="margin-top:10px">${rows}</div><div class="ft" style="margin-top:12px"><button class="go">好！</button></div>`;
+      b.querySelector('.go').onclick = shut; });
+  } finally { busy = false; done?.(); }
+}
+export const today = () => { const s = load(); return { n: s.n | 0, got: !!s.got, h: s.h }; };
+// 冒險手冊的一頁
+export async function page() {
+  const { L } = await weak(), t = today(), can = !!window.__TRAIN;
+  return `<div class="sum">🎯 每天練 ${N} 題，專門練最近最常錯的題型。${t.got ? '今天的獎勵領過了，還可以再練。' : `今天完成可以得到 💰 ${GOLD}、🧪 星露小藥水 ×1`}</div>
+    <div class="q"><div class="n"><b>${can ? '現在就來練習' : '回到城鎮就能練習'}</b><small>${can ? `今天練完 ${t.n} 回合` : '星落鎮、石語城、潮汐港都可以，也可以找秘笈書庫的墨老'}</small></div>${can ? '<button class="tab on" style="flex:none;padding:11px 20px" data-tr>開始 ▶</button>' : ''}</div>`
+    + (L.length ? L.slice(0, 5).map(s => `<div class="q"><div class="n"><b>${esc(s.k)}</b><small>最近 ${s.n} 題答對 ${s.ok} 題</small></div><span class="tag t-on">可以更好</span></div>`).join('') : '<div class="q"><div class="n"><b>還沒找到弱點</b><small>多答幾題，就會知道最需要練哪一種</small></div></div>');
+}
+if (typeof window !== 'undefined') window.__TRN = { train, weak, skill, plan, load, CARD };   // 測試用

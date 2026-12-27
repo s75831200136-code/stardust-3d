@@ -450,6 +450,9 @@ function draw(detail) {
     body = evoGuide();
   } else if (tab === 'story') {   // 📖 星星的故事（v351）
     ST.known(); body = ST.page();
+  } else if (tab === 'train') {   // 🎯 弱點特訓（v411）
+    body = '<div class="sum">…</div>'; import('./弱點特訓.js').then(async m => { const h = await m.page(), b = el.querySelector('.bd'); if (tab !== 'train' || !b) return; b.innerHTML = h;
+      b.querySelector('[data-tr]')?.addEventListener('click', () => { closeBook(); m.train({ ...window.__TRAIN }); }); });
   } else if (tab === 'mir') {
     body = mirPage();
   } else if (tab === 'tip') {   // 💡 生活小知識（v339）：做過的可以翻回來看重點
@@ -474,7 +477,7 @@ function draw(detail) {
     body = `<div class="sum">完成 <b>${done} / ${R.length}</b> 個任務</div>${R.slice().sort((a, b) => order[a.s] - order[b.s]).map(r => { const [c, t] = tg[r.s] || tg.none;
       return `<div class="q"><div class="n"><b>${r.s === 'lock' ? '？？？' : r.name}</b><small>${r.s === 'lock' ? '完成前一段任務後出現' : `${r.who}・${r.what}`}</small></div><span class="tag ${c}">${t}</span></div>`; }).join('')}`;
   }
-  el.innerHTML = `<div class="box"><div class="hd"><b>📖 冒險手冊</b><button class="tab ${tab === 'story' ? 'on' : ''}" data-t="story" style="position:relative">📖 星星的故事${ST.hasNew() ? '<i class="stDot"></i>' : ''}</button><button class="tab ${tab === 'dex' ? 'on' : ''}" data-t="dex">🐾 魔物圖鑑</button><button class="tab ${tab === 'quest' ? 'on' : ''}" data-t="quest">📜 任務日誌</button><button class="tab ${tab === 'find' ? 'on' : ''}" data-t="find">✨ 小發現</button><button class="tab ${tab === 'tip' ? 'on' : ''}" data-t="tip">💡 生活小知識</button><button class="tab ${tab === 'evo' ? 'on' : ''}" data-t="evo">⭐ 進化</button><button class="tab ${tab === 'mat' ? 'on' : ''}" data-t="mat">🎒 材料</button>${rd(MK).found ? `<button class="tab ${tab === 'mir' ? 'on' : ''}" data-t="mir">🪞 鏡之湖</button>` : ''}<button class="gd">📕 攻略書</button><button class="x">✕</button></div><div class="bd">${body}</div></div>`;
+  el.innerHTML = `<div class="box"><div class="hd"><b>📖 冒險手冊</b><button class="tab ${tab === 'story' ? 'on' : ''}" data-t="story" style="position:relative">📖 星星的故事${ST.hasNew() ? '<i class="stDot"></i>' : ''}</button><button class="tab ${tab === 'dex' ? 'on' : ''}" data-t="dex">🐾 魔物圖鑑</button><button class="tab ${tab === 'quest' ? 'on' : ''}" data-t="quest">📜 任務日誌</button><button class="tab ${tab === 'train' ? 'on' : ''}" data-t="train">🎯 弱點特訓</button><button class="tab ${tab === 'find' ? 'on' : ''}" data-t="find">✨ 小發現</button><button class="tab ${tab === 'tip' ? 'on' : ''}" data-t="tip">💡 生活小知識</button><button class="tab ${tab === 'evo' ? 'on' : ''}" data-t="evo">⭐ 進化</button><button class="tab ${tab === 'mat' ? 'on' : ''}" data-t="mat">🎒 材料</button>${rd(MK).found ? `<button class="tab ${tab === 'mir' ? 'on' : ''}" data-t="mir">🪞 鏡之湖</button>` : ''}<button class="gd">📕 攻略書</button><button class="x">✕</button></div><div class="bd">${body}</div></div>`;
   el.querySelector('.x').onclick = closeBook;
   el.querySelector('.gd').onclick = openGuide;
   el.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { tab = b.dataset.t; draw(); });

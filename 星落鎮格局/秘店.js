@@ -2,6 +2,7 @@
 import { picHTML } from '../資料/題圖.js';
 import { POTIONS, potions, addPotion, BOOKS, books, addBook, libLeft, libEarn } from '../資料/背包.js';
 import QE from '../資料/出題引擎.js';
+let TRN = null; import('../資料/弱點特訓.js').then(m => { TRN = m; }).catch(e => console.warn('弱點特訓', e));   // v411（載不到也不影響書庫）
 import { itemIcon } from '../資料/道具圖示.js';   // 道具圖示（程式畫的 SVG）
 
 const G = window.__G;
@@ -72,7 +73,10 @@ function renderL(msg) {
   const g = G.getGold(), own = books(), wb = QE.report().wrongBook.filter(w => QE.subjOn(QE.data().q[w.id]?.subj)).length, left = libLeft();
   L.el.innerHTML = `<div class="box"><span class="gold">💰 ${g}</span><h2>📚 秘笈書庫</h2>
     <div class="say">墨老：「${msg || '知識就是光。錯過的題目，正是讓你變強的地方。'}」</div>
-    <h3 style="margin:12px 0 4px;color:#ffe27a">📖 錯題複習</h3>
+    <h3 style="margin:12px 0 4px;color:#ffe27a">🎯 弱點特訓</h3>
+    <div class="row"><div class="ic">🎯</div><div class="t"><b>每天 10 題，專門練最常錯的題型</b><div class="d">先看規則小卡再練，答錯不扣血</div><div class="l">${TRN?.today().got ? '今天的獎勵領過了，還可以再練' : '今天完成：💰 60、🧪 星露小藥水 ×1'}</div></div></div>
+    <button class="big" data-train>開始特訓 ▶</button>
+    <h3 style="margin:14px 0 4px;color:#ffe27a">📖 錯題複習</h3>
     <div class="row"><div class="ic">📖</div><div class="t"><b>和墨老一起複習 ${ROUND} 題</b><span class="own">錯題本裡 ${wb} 題</span>
       <div class="d">先出你答錯過的題目；每答對一題 💰 ${PER}</div><div class="l">今天還能從書庫拿到 💰 ${left}（每天最多 60）</div></div></div>
     <button class="big" data-start>開始複習 ▶</button>
@@ -105,6 +109,7 @@ L.onOpen = () => { quiz = null; renderL(); L.show(); };
 L.el.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) { if (e.target === L.el) L.hide(); return; }
   if (b.classList.contains('close')) { quiz = null; return L.hide(); }
+  if (b.hasAttribute('data-train')) { L.hide(); return TRN?.train({ pause: v => { window.__MIRP = v ? 1 : 0; }, gold: n => G.addGold(n) }); }
   if (b.hasAttribute('data-start')) return startQuiz();
   if (b.dataset.book) {
     const k = BOOKS.find(x => x.id === b.dataset.book); if (!k || books()[k.id]) return;

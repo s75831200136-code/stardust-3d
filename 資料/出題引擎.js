@@ -298,7 +298,9 @@ function rawBank(grade) {
 // → 國語、古詩、數學照設定年級；英文一律用國小一～六年級所有英文題（難度仍照「題目難度」設定挑）
 const EN_GRADES = [2, 3, 4, 5, 6];   // 2026-12-24：還沒有 小一.js（每次載入都 404）；之後有了再把 1 加回來
 let EN_POOL = null;
-const enPool = () => EN_POOL ||= Promise.all(EN_GRADES.map(rawBank)).then(a => { const seen = new Set(); return a.flat().filter(q => q.subj === 'english' && !seen.has(q.id) && seen.add(q.id)); });
+// 弱點特訓的新題（v411）也算一般英文題
+const trainBank = () => import(BASE + encodeURIComponent('特訓題') + '.js').then(m => { for (const q of m.default) { const a = TW[tkey(q)] ||= []; if (!a.includes(q.id)) a.push(q.id); } return m.default; }).catch(() => []);
+const enPool = () => EN_POOL ||= Promise.all([...EN_GRADES.map(rawBank), trainBank()]).then(a => { const seen = new Set(); return a.flat().filter(q => q.subj === 'english' && !seen.has(q.id) && seen.add(q.id)); });
 async function loadBank(grade = S.grade) {
   const [own, en] = await Promise.all([rawBank(grade), grade >= 1 && grade <= 6 ? enPool() : Promise.resolve(null)]);
   return en ? own.filter(q => q.subj !== 'english').concat(en) : own;

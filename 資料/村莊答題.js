@@ -31,6 +31,7 @@ function covered() {
 
 // place：town／shiyu／harbor；pause(v)；free()：地圖自己知道的忙碌；gold(n)；scene、P、H(x,z)、blk(x,z,y)、camera、load(檔名)、busyHero()
 export async function mount(m) {
+  window.__TRAIN = { pause: m.pause, gold: m.gold };   // 冒險手冊的弱點特訓：在城鎮裡才能開始
   const [SG, TQ, UI, VL] = await Promise.all([import('./星門傳送.js'), import('./交任務答題.js'), import('./任務面板.js'), import('./村民.js')]);
   let hold = 0, calm = 0, on = false, man = null;
   const [who, file, tall] = WHO[m.place];
