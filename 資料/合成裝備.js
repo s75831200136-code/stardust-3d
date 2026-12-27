@@ -5,7 +5,7 @@ import { wornArmor, curHeroId } from './防具資料.js';
 
 export const GEAR_KEY = 'stardust3d-gear-v1';
 export const SLOTS = { weapon: '⚔️ 武器', body: '🛡 身體', head: '👑 頭或腳', acc: '💍 飾品' };
-export const RANKS = { 稀有: { c: '#5ad0ff', s: 3, atk: 0.04, def: 12, hp: 0.03 }, 史詩: { c: '#c07cff', s: 4, atk: 0.07, def: 27, hp: 0.05 }, 訂製: { c: '#5fe0a0', s: 4, atk: 0.085, def: 36, hp: 0.06 }, 傳說: { c: '#ffb020', s: 5, atk: 0.10, def: 45, hp: 0.07 }, 星神: { c: '#ff7ab8', s: 6, atk: 0.15, def: 60, hp: 0.10 } };
+export const RANKS = { 稀有: { c: '#5ad0ff', s: 3, atk: 0.04, def: 12, hp: 0.03 }, 史詩: { c: '#c07cff', s: 4, atk: 0.07, def: 27, hp: 0.05 }, 訂製: { c: '#5fe0a0', s: 4, atk: 0.085, def: 36, hp: 0.06 }, 傳說: { c: '#ffb020', s: 5, atk: 0.10, def: 45, hp: 0.07 }, '星神・淬鍊': { c: '#ffd83a', s: 6 }, 星神: { c: '#ff7ab8', s: 6, atk: 0.15, def: 60, hp: 0.10 } };
 const G = (id, slot, rank, lore, fx) => { const R = RANKS[rank], k = { weapon: 'atk', body: 'def', head: 'hp' }[slot]; return { id, slot, rank, lore, ...(k ? { [k]: R[k] } : {}), ...(fx || {}).hp ? { hp: fx.hp } : {}, ...(fx ? { fx: Object.fromEntries(Object.entries(fx).filter(([n]) => n !== 'hp')) } : {}) }; };
 export const GEAR = [
   G('星砂鍛造劍', 'weapon', '稀有', '劍身裡有星砂在流動，揮一下就會閃。'),
@@ -47,7 +47,14 @@ export const GEAR = [
   G('星塵星神墜', 'acc', '星神', '裝著一小片銀河，戰鬥時會變得很亮。', { crit: 0.10 }),
 ];
 const BY = Object.fromEntries(GEAR.map(g => [g.id, g]));
-export const gearOf = id => BY[id] || null;
+// ── 淬鍊（v412）：3 個傳說之印，把 1 件星神裝備的主要數值再提高一點，名字變金色；每件一次。存在 stardust3d-gear-v1 的 tp ──
+export const TEMPER = { n: 3, item: '傳說之印', atk: 0.17, def: 66, hp: 0.12, fx: 1.2 };
+const TP = {}, boost = g => ({ ...g, rank: '星神・淬鍊', tp: 1, ...(g.atk ? { atk: TEMPER.atk } : {}), ...(g.def ? { def: TEMPER.def } : {}), ...(g.hp ? { hp: TEMPER.hp } : {}), ...(g.fx ? { fx: Object.fromEntries(Object.entries(g.fx).map(([k, v]) => [k, +(v * TEMPER.fx).toFixed(3)])) } : {}) });
+const fin = g => g && rd(GEAR_KEY).tp?.[g.id] ? TP[g.id] ||= boost(g) : g;
+export const gearOf = id => fin(BY[id]) || null;
+export const canTemper = id => BY[id]?.rank === '星神' && hasGear(id) && !rd(GEAR_KEY).tp?.[id];
+export const tempered = id => TP[id] ||= boost(BY[id]);   // 淬鍊之後的樣子（預覽用）
+export const markTemper = id => { const S = rd(GEAR_KEY); (S.tp ||= {})[id] = 1; try { localStorage.setItem(GEAR_KEY, JSON.stringify(S)); return true; } catch { return false; } };
 export const isShoe = g => /靴/.test(g.id);
 const FX = { crit: ['💥', '爆擊率'], combo: ['📈', '連擊加成'], luck: ['💰', '多拿金幣的機會'], energy: ['✨', '必殺能量累積'], first: ['💨', '先攻機會'] };
 const pc = v => '+' + Math.round(v * 100) + '%';
@@ -57,7 +64,7 @@ const rd = k => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catc
 export const hasGear = id => (rd('stardust3d-craft-v1').bag?.[id] | 0) > 0;
 // 目前這位勇者穿的（只回傳真的擁有的）：{ weapon: 裝備, body, head, acc, shop: 武器店的武器id }
 export function wornGear(h = curHeroId()) {
-  const w = rd(GEAR_KEY).worn?.[h] || {}, o = {}; for (const s in SLOTS) { const g = BY[w[s]]; if (g && g.slot === s && hasGear(g.id)) o[s] = g; }
+  const w = rd(GEAR_KEY).worn?.[h] || {}, o = {}; for (const s in SLOTS) { const g = BY[w[s]]; if (g && g.slot === s && hasGear(g.id)) o[s] = fin(g); }
   const S = rd('stardust3d-shop-v1'); if (!o.weapon && S.equipped && (S.owned || []).includes(S.equipped)) o.shop = S.equipped; return o;
 }
 function put(slot, id, h = curHeroId()) {

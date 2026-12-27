@@ -254,6 +254,7 @@ export const ICONS = {
   機械機核: T('core', 'steel', { glyph: 'gear' }), 夢境夢核: T('core', 'pink', { glyph: 'moon' }), 深海海核: T('core', 'sea', { glyph: 'wave' }),
   虛空空核: T('core', 'void', { glyph: 'spiral' }), 創世源核: T('core', 'sun', { glyph: 'sun' }), 古樹心核: T('core', 'leaf', { glyph: 'tree' }),
   // 首領之心
+  傳說之印: T('core', 'gold', { glyph: 'rune' }),
   獅王焰心: T('heart', 'fire', { glyph: 'flame' }), 鷹王嵐羽心: T('heart', 'sky', { glyph: 'feather' }),
   // 合成出來的藥水
   小草藥水: T('flask', 'green'), 清泉藥水: T('vial', 'aqua'), 晨露混合藥: T('flask', 'mint', { lv: 30 }), 琥珀回復藥: T('vial', 'amber', { star: 1 }),

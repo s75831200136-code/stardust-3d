@@ -4,7 +4,7 @@
 // Lv10 開店（YI 2026-12-21 定案）；岩爺也開防具鋪（防具.js），說話時先選一個；網址加 ?craft 可跳過等級限制（測試用）
 import { RECIPES, RECIPE_KINDS, MATERIAL_FAMILIES, CRAFT_FAIL_PITY } from '../資料/合成配方.js';
 import { brewOf, settleKeeps, setOf, KEEP_GOLD } from '../資料/合成道具.js';
-import { gearOf, effText, RANKS, SLOTS, hasGear, wearGear, wornGear } from '../資料/合成裝備.js';
+import { GEAR, TEMPER, canTemper, tempered, markTemper, gearOf, effText, RANKS, SLOTS, hasGear, wearGear, wornGear } from '../資料/合成裝備.js';
 import { itemIcon } from '../資料/道具圖示.js';   // 道具圖示（程式畫的 SVG）
 
 const G = window.__G;
@@ -75,18 +75,33 @@ const box = document.createElement('div'); box.id = 'craft'; document.body.appen
 const next = document.createElement('button'); next.id = 'craftNext'; next.textContent = '收下 ▶'; document.body.appendChild(next);
 let fx = null;   // 特效 iframe（第一次合成才載入）
 
+// ── 淬鍊（v412）：3 個傳說之印 → 1 件星神裝備主要數值提高、名字變金色；每件一次，先確認再做，一定成功 ──
+let askT = null;
+function temperList() {
+  const n = has(TEMPER.item), L = GEAR.filter(g => g.rank === '星神' && hasGear(g.id)), c = RANKS['星神・淬鍊'].c;
+  return `<div class="row"><div class="oi">${itemIcon(TEMPER.item, 54)}</div><div class="t"><b>${TEMPER.item} ${n} 個</b><div class="need">打贏「傳說」難度的首領可以拿到。每 ${TEMPER.n} 個，可以把 1 件星神裝備淬鍊得更強，名字會變成金色。</div></div></div>`
+    + (L.length ? L.map(g => { const ok = canTemper(g.id), now = gearOf(g.id); return `<div class="row"><div class="oi">${itemIcon(g.id, 54)}</div><div class="t"><b ${ok ? '' : `style="color:${c}"`}>${ok ? '' : '✨ '}${g.id}</b><div class="eff">${effText(now)}${ok ? ` → <span style="color:${c}">${effText(tempered(g.id))}</span>` : ''}</div></div>${ok ? `<button data-tp="${g.id}" ${n >= TEMPER.n ? '' : 'disabled'}>${askT === g.id ? '確定淬鍊' : `淬鍊（${Math.min(n, TEMPER.n)}/${TEMPER.n}）`}</button>` : '<span class="rate">✔ 淬鍊過了</span>'}</div>`; }).join('')
+      : '<div class="row"><div class="t"><div class="need">你還沒有星神裝備。先在「裝備」做一件星神等級的吧！</div></div></div>');
+}
+function doTemper(id) {
+  reload(); if (!canTemper(id) || has(TEMPER.item) < TEMPER.n) return render('傳說之印還不夠喔。');
+  if (askT !== id) { askT = id; return render(`要用 ${TEMPER.n} 個${TEMPER.item}淬鍊「${id}」嗎？想好了，再按一次「確定淬鍊」。`); }
+  askT = null; if (!markTemper(id)) return render('剛剛沒有存好，再試一次。'); S.bag[TEMPER.item] -= TEMPER.n; persist(); window.dispatchEvent(new Event('gear-change'));
+  toast(`✨ ${id} 淬鍊成功！${effText(gearOf(id))}`); render(`看，「${id}」發出金色的光了！`);
+}
+
 let isOpen = false, tab = 'potion', busy = false;
 const LINES = ['材料帶來了嗎？爐火已經燒得正旺！', '失敗也不怕，材料我不會收走的。', '保底燈亮滿兩格，下一次一定成功！', '配方書裡還有好幾頁，我自己都忘了……'];
 function render(msg) {
-  const list = RECIPES.filter(r => r.kind === tab);
+  const list = RECIPES.filter(r => r.kind === tab), T = tab === 'temper';
   box.innerHTML = `<div class="box">
     <span class="pity">保底燈${[0, 1].map(i => `<i class="${i < S.fails ? 'on' : ''}"></i>`).join('')}</span><h2>🔨 岩爺的鍛造坊</h2>
     <div class="say">岩爺：「${msg || LINES[Math.floor(Math.random() * LINES.length)]}」</div>
-    <div class="tabs">${Object.entries(RECIPE_KINDS).map(([k, v]) => `<button data-tab="${k}" class="${k === tab ? 'on' : ''}">${v}</button>`).join('')}</div>
-    <div class="list">${list.map(r => {
+    <div class="tabs">${Object.entries(RECIPE_KINDS).map(([k, v]) => `<button data-tab="${k}" class="${k === tab ? 'on' : ''}">${v}</button>`).join('')}<button data-tab="temper" class="${T ? 'on' : ''}">🌟 淬鍊</button></div>
+    <div class="list">${T ? temperList() : list.map(r => {
       const known = !r.hidden || S.made.includes(r.id) || enough(r);
       const need = r.need.map(([n, q]) => `<span class="${has(n) >= q ? 'ok' : 'no'}">${itemIcon(n, 22)}${n} ${has(n)}/${q}</span>`).join('');
-      return `<div class="row ${r.hidden ? 'hid' : ''}">${known ? `<div class="oi">${itemIcon(r.out, 54)}</div>` : '<div class="oi unk">？</div>'}<div class="t"><b>${known ? r.out : '？？？'}</b><span class="rate">成功率 ${Math.round(r.rate * 100)}%${r.hidden ? '・隱藏配方' : r.town ? '・村民訂製（信物＝城鎮任務、村民請求）' : ''}</span>
+      return `<div class="row ${r.hidden ? 'hid' : ''}">${known ? `<div class="oi">${itemIcon(r.out, 54)}</div>` : '<div class="oi unk">？</div>'}<div class="t"><b>${known ? (gearOf(r.out)?.tp ? `<span style="color:${RANKS['星神・淬鍊'].c}">✨ ${r.out}</span>` : r.out) : '？？？'}</b><span class="rate">成功率 ${Math.round(r.rate * 100)}%${r.hidden ? '・隱藏配方' : r.town ? '・村民訂製（信物＝城鎮任務、村民請求）' : ''}</span>
         ${known && effOf(r) ? `<div class="eff">${effOf(r)}</div>` : ''}${known ? `<div class="need">${need}</div>` : ''}${r.hidden && !known ? `<div class="hint">${r.hint || '隱藏配方'}</div>` : ''}</div>
         ${gearOf(r.out) && hasGear(r.out) ? `<button data-wear="${r.out}" class="have">${wornGear()[gearOf(r.out).slot]?.id === r.out ? '✔ 穿著中' : '穿上'}</button>` : `<button data-go="${r.id}" ${enough(r) ? '' : 'disabled'}>合成</button>`}</div>`;
     }).join('')}</div>
@@ -96,7 +111,8 @@ function render(msg) {
 box.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) { if (e.target === box) closeCraft(); return; }
   if (b.classList.contains('close')) return closeCraft();
-  if (b.dataset.tab) { tab = b.dataset.tab; render(); }
+  if (b.dataset.tab) { tab = b.dataset.tab; askT = null; return render(); }
+  if (b.dataset.tp) return doTemper(b.dataset.tp);
   if (b.dataset.wear) { wearGear(b.dataset.wear); const y = box.querySelector('.list')?.scrollTop | 0; render(wornGear()[gearOf(b.dataset.wear).slot]?.id === b.dataset.wear ? `${b.dataset.wear}，穿起來真好看！` : '先收起來也好。'); const l = box.querySelector('.list'); if (l) l.scrollTop = y; return; }
   if (b.dataset.go) craft(RECIPES.find(r => r.id === b.dataset.go));
 });

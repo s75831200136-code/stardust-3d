@@ -9,7 +9,7 @@ const { NPCS, P, toast, TICKS } = G;
 
 // 收購價：依材料階級；首領掉的稀有材料（合成要用）不收
 const TIER = {}; for (const list of Object.values(DROP_TABLE)) for (const [n, t] of list) TIER[n] = Math.max(TIER[n] ?? 0, t);
-const BOSS_ONLY = new Set(Object.values(BOSS_DROPS).flat().map(([n]) => n).filter(n => TIER[n] == null));
+const BOSS_ONLY = new Set(Object.values(BOSS_DROPS).flat().map(([n]) => n).filter(n => TIER[n] == null)); BOSS_ONLY.add('傳說之印');
 const PRICE = [6, 15, 35];
 const priceOf = n => PRICE[TIER[n] ?? 2];
 const readBag = () => { try { return JSON.parse(localStorage.getItem(CRAFT_SAVE_KEY)) || {}; } catch { return {}; } };

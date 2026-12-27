@@ -14,7 +14,7 @@ import { install as installFinal } from '../資料/首領最終形態.js';   // 
 import { wornBody, wornGear, effText } from '../資料/合成裝備.js'; import { hasShield, REFLECT } from '../資料/鏡之獎勵.js';
 import { battleMods, curHero } from '../資料/勇者能力.js';
 import { itemIcon } from '../資料/道具圖示.js';   // 道具圖示（藥水選單用）
-import { battlePots } from '../資料/戰鬥道具.js'; import { nemMul, NEM_MUL } from '../資料/首領挑戰.js'; import { diffOf, diffWin, winNote } from '../資料/三段難度.js'; import { mech, guess } from '../資料/首領機制.js'; import { hpFrac, setHpFrac, applyBooks, relicAtk, relicHp } from '../資料/背包.js';   // 藥水、跨地圖血量   // 勇者 10 項能力
+import { battlePots } from '../資料/戰鬥道具.js'; import { nemMul, NEM_MUL } from '../資料/首領挑戰.js'; import { diffOf, diffWin, winNote, titleTag } from '../資料/三段難度.js'; import { mech, guess } from '../資料/首領機制.js'; import { hpFrac, setHpFrac, applyBooks, relicAtk, relicHp } from '../資料/背包.js';   // 藥水、跨地圖血量   // 勇者 10 項能力
 window.QE = QE;
 
 const VID = '../模型/雷光高原/戰鬥/';
@@ -483,7 +483,7 @@ async function run({ type, lv, lv0, boss = false, first = false, why = '', rewar
   function drawBars() {
     const so = statOpen(), pc = v => Math.round(v * 100) + '%';
     bars.__redraw = drawBars;
-    bars.innerHTML = `<div class="bt-bar bt-hero${so ? ' open' : ''}" data-stat title="點一下${so ? '收起' : '展開'}勇者狀態"><div class="bh-top"><b>${HERO_NAME().replace(/^(.*・)/, '<span class="bh-t">$1</span>')}</b><span class="bh-lv">Lv${H.lv}</span><span class="bh-hp">❤️ ${Math.ceil(H.hp)}/${maxHp()}</span><button class="bh-tg">${so ? '▴' : '▾'}</button></div>
+    bars.innerHTML = `<div class="bt-bar bt-hero${so ? ' open' : ''}" data-stat title="點一下${so ? '收起' : '展開'}勇者狀態"><div class="bh-top">${titleTag()}<b>${HERO_NAME().replace(/^(.*・)/, '<span class="bh-t">$1</span>')}</b><span class="bh-lv">Lv${H.lv}</span><span class="bh-hp">❤️ ${Math.ceil(H.hp)}/${maxHp()}</span><button class="bh-tg">${so ? '▴' : '▾'}</button></div>
       <div class="bt-hp"><i style="width:${H.hp / maxHp() * 100}%"></i></div><div class="bt-en"><i style="width:${B.energy}%"></i></div>
       ${so ? `<div class="bh-more"><span>⚡ 必殺能量 <b>${Math.min(100, Math.round(B.energy))}%</b></span><span>🔥 連續答對 <b>${B.combo}</b></span>
         <span>🛡 ${ARM ? `${ARM.id} <b>+${DEF}%</b>` : '沒穿防具'}</span><span>🧱 受傷共減少 <b>${pc(Math.max(0, BAL.saved))}</b></span>

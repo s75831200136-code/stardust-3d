@@ -4,7 +4,7 @@
 // 舊版的溪畔卵石、麥穗束沒有任何配方用到，3D 版不掉
 // 待 YI 確認：小怪 10% 掉蒼穹星砂、首領固定掉落、每場至少 1 個材料（見 遊戲機制.md 第 6 節）
 import { MATERIAL_FAMILIES } from './合成配方.js';
-import { takeWin } from './三段難度.js';
+import { takeWin, sealFirst, SEAL } from './三段難度.js';
 
 export const TIER_RATE = [0.45, 0.18, 0.08];   // 一般魔物：一階／二階／三階
 export const RARE_RATE = [1, 0.7, 0.4];         // 稀有魔物（v305）：難得遇到，掉落機率高很多
@@ -107,6 +107,7 @@ export function rollDrops(type, { boss = false, rematch = false, rnd = Math.rand
     const L = BOSS_DROPS[type] || []; if (!L.length) return [];
     const W = takeWin(type), full = W?.first;   // v400：英雄、傳說第一次打贏，首領材料不減半
     L.forEach(([n, q], i) => { if (!rematch || full) add(n, q); else if (i < L.length - 1) add(n, Math.max(1, q >> 1)); else if (lucky(type + n, 0.25, rnd)) add(n); });   // 再戰：一般材料減半、首領之心 25%
+    if (W?.d === 3 && (sealFirst(type) || lucky(SEAL, 0.5, rnd, 2))) add(SEAL);   // v412 傳說之印：第一次一定有；之後 50%，連續 2 次沒有、第 3 次一定有
     if (rnd() < 0.3) add('星落星核');   // v393：首領題數變多（14 → 20），30% 機會多一顆
     if (rematch) { if (REMATCH_CORE[type] && (W ? (W.d === 2 && W.first) || lucky(REMATCH_CORE[type] + '・難', 0.5, rnd, 2) : lucky(REMATCH_CORE[type], 0.25, rnd))) add(REMATCH_CORE[type]); if (lucky(VOID_CORE, VOID_RATE, rnd, 9)) add(VOID_CORE); }
   } else {

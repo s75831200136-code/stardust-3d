@@ -3,6 +3,8 @@
 // 任務日誌讀 stardust3d-townquest-v1（星落鎮）、stardust3d-forest-v1（迷霧森林）
 import { DROP_TABLE, BOSS_DROPS, TIER_RATE, RARE, STARSAND_RATE, REMATCH_CORE, VOID_CORE } from './材料掉落.js';
 import { RECIPES, MATERIAL_FAMILIES } from './合成配方.js';
+import * as LG from './三段難度.js';   // v412 傳說稱號、傳說之印
+{ const L = LG.sealBack(); if (L.length) { const t = setInterval(() => { const o = document.getElementById('opening'); if (document.hidden || document.getElementById('battle')?.style.display === 'flex' || (o && getComputedStyle(o).display !== 'none' && +getComputedStyle(o).opacity > 0.05)) return; clearInterval(t); alertBack(L); }, 1500); } }
 import { rows as villageRows, VQ as VQS, TOKEN as VTOKEN } from './村民任務.js';
 import { getGold as bagGold } from './背包.js';
 import { TIPS, tipDone } from './生活小知識資料.js';
@@ -391,6 +393,7 @@ const EXTRA_SRC = {   // 不是打怪掉的來源（寫死在各地圖的程式�
 };
 export function matSources(n) {
   const src = [];
+  if (n === LG.SEAL) return ['🌟 每一位首領・傳說難度（第一次一定有，之後有一半機會）'];
   for (const [mon, list] of Object.entries(DROP_TABLE)) for (const [m, t] of list) if (m === n) {
     const d = DEX.find(x => x.n === mon); src.push(`🐾 ${mon}（${RARE.has(mon) ? '稀有魔物，' + ['一定掉', '很容易掉', '有機會掉'][t] : RATE_TXT(TIER_RATE[t])}）${d ? '・' + d.where : ''}`); }
   if (n === '蒼穹星砂') src.push(`🐾 所有小怪（${RATE_TXT(STARSAND_RATE)}）`);
@@ -402,6 +405,16 @@ export function matSources(n) {
   const raw = m => m === VOID_CORE || Object.values(DROP_TABLE).some(l => l.some(x => x[0] === m)) || Object.values(BOSS_DROPS).some(l => l.some(x => x[0] === m)) || EXTRA_SRC[m] || m === '蒼穹星砂' || RECIPES.some(r => r.out === m && r.kind === 'material' && r.out !== n);
   for (const r of RECIPES) if (r.out === n && r.kind === 'material' && r.need.every(([a]) => raw(a))) src.push(`🔨 鍛造坊合成：${r.need.map(([a, q]) => `${a}×${q}`).join('＋')}`);
   return src;
+}
+// 以前就打贏傳說的人：補發稱號和傳說之印時說一聲
+function alertBack(L) { const d = document.createElement('div'); d.style.cssText = 'position:fixed;left:50%;top:16%;transform:translateX(-50%);z-index:320;width:max-content;max-width:88vw;padding:14px 26px;border-radius:18px;border:3px solid #ffd75a;background:#2a1c4eee;color:#fff;font:bold 20px/1.6 "Microsoft JhengHei",sans-serif;text-align:center;cursor:pointer';
+  d.innerHTML = `🌟 你打贏過傳說首領！<br>補送稱號「${L.map(n => LG.TITLES[n]).join('」「')}」和 ${LG.SEAL} ×${L.length}<br><small style="color:#cfe4ff">稱號可以在冒險手冊「🏅 稱號」換</small>`; d.onclick = () => d.remove(); document.body.appendChild(d); setTimeout(() => d.remove(), 12000); }
+// 🏅 稱號（v412）
+function titlePage() {
+  const cur = LG.title(), L = Object.entries(LG.TITLES), n = L.filter(([b]) => LG.hasTitle(b)).length, seal = rd('stardust3d-craft-v1').bag?.[LG.SEAL] | 0;
+  return `<div class="sum">🏅 稱號 <b>${n} / ${L.length}</b>・會顯示在勇者名字旁邊・傳說之印 <b>${seal}</b> 個（3 個可以找岩爺淬鍊 1 件星神裝備）</div>` + L.map(([b, t]) => { const ok = LG.hasTitle(b), on = ok && cur === t;
+    return `<div class="q"><div class="n"><b>${ok ? `🌟 ${t}` : '❔ ？？？'}</b><small>${ok ? `打贏傳說難度的${b}` : `提示：打贏傳說難度的${b}`}</small></div>${ok ? `<button class="tab ${on ? 'on' : ''}" style="flex:none;padding:9px 16px" data-ti="${b}">${on ? '✔ 使用中' : '使用'}</button>` : '<span class="tag t-none">還沒拿到</span>'}</div>`; }).join('')
+    + (n ? `<div class="q"><div class="n"><b>不顯示稱號</b><small>名字旁邊不放稱號</small></div><button class="tab ${cur ? '' : 'on'}" style="flex:none;padding:9px 16px" data-ti="">${cur ? '收起來' : '✔ 收起來了'}</button></div>` : '');
 }
 function matGuide() {
   const bag = rd('stardust3d-craft-v1').bag || {};
@@ -453,6 +466,8 @@ function draw(detail) {
   } else if (tab === 'train') {   // 🎯 弱點特訓（v411）
     body = '<div class="sum">…</div>'; import('./弱點特訓.js').then(async m => { const h = await m.page(), b = el.querySelector('.bd'); if (tab !== 'train' || !b) return; b.innerHTML = h;
       b.querySelector('[data-tr]')?.addEventListener('click', () => { closeBook(); m.train({ ...window.__TRAIN }); }); });
+  } else if (tab === 'title') {
+    body = titlePage();
   } else if (tab === 'mir') {
     body = mirPage();
   } else if (tab === 'tip') {   // 💡 生活小知識（v339）：做過的可以翻回來看重點
@@ -477,12 +492,13 @@ function draw(detail) {
     body = `<div class="sum">完成 <b>${done} / ${R.length}</b> 個任務</div>${R.slice().sort((a, b) => order[a.s] - order[b.s]).map(r => { const [c, t] = tg[r.s] || tg.none;
       return `<div class="q"><div class="n"><b>${r.s === 'lock' ? '？？？' : r.name}</b><small>${r.s === 'lock' ? '完成前一段任務後出現' : `${r.who}・${r.what}`}</small></div><span class="tag ${c}">${t}</span></div>`; }).join('')}`;
   }
-  el.innerHTML = `<div class="box"><div class="hd"><b>📖 冒險手冊</b><button class="tab ${tab === 'story' ? 'on' : ''}" data-t="story" style="position:relative">📖 星星的故事${ST.hasNew() ? '<i class="stDot"></i>' : ''}</button><button class="tab ${tab === 'dex' ? 'on' : ''}" data-t="dex">🐾 魔物圖鑑</button><button class="tab ${tab === 'quest' ? 'on' : ''}" data-t="quest">📜 任務日誌</button><button class="tab ${tab === 'train' ? 'on' : ''}" data-t="train">🎯 弱點特訓</button><button class="tab ${tab === 'find' ? 'on' : ''}" data-t="find">✨ 小發現</button><button class="tab ${tab === 'tip' ? 'on' : ''}" data-t="tip">💡 生活小知識</button><button class="tab ${tab === 'evo' ? 'on' : ''}" data-t="evo">⭐ 進化</button><button class="tab ${tab === 'mat' ? 'on' : ''}" data-t="mat">🎒 材料</button>${rd(MK).found ? `<button class="tab ${tab === 'mir' ? 'on' : ''}" data-t="mir">🪞 鏡之湖</button>` : ''}<button class="gd">📕 攻略書</button><button class="x">✕</button></div><div class="bd">${body}</div></div>`;
+  el.innerHTML = `<div class="box"><div class="hd"><b>📖 冒險手冊</b><button class="tab ${tab === 'story' ? 'on' : ''}" data-t="story" style="position:relative">📖 星星的故事${ST.hasNew() ? '<i class="stDot"></i>' : ''}</button><button class="tab ${tab === 'dex' ? 'on' : ''}" data-t="dex">🐾 魔物圖鑑</button><button class="tab ${tab === 'quest' ? 'on' : ''}" data-t="quest">📜 任務日誌</button><button class="tab ${tab === 'train' ? 'on' : ''}" data-t="train">🎯 弱點特訓</button><button class="tab ${tab === 'find' ? 'on' : ''}" data-t="find">✨ 小發現</button><button class="tab ${tab === 'tip' ? 'on' : ''}" data-t="tip">💡 生活小知識</button><button class="tab ${tab === 'evo' ? 'on' : ''}" data-t="evo">⭐ 進化</button><button class="tab ${tab === 'title' ? 'on' : ''}" data-t="title">🏅 稱號</button><button class="tab ${tab === 'mat' ? 'on' : ''}" data-t="mat">🎒 材料</button>${rd(MK).found ? `<button class="tab ${tab === 'mir' ? 'on' : ''}" data-t="mir">🪞 鏡之湖</button>` : ''}<button class="gd">📕 攻略書</button><button class="x">✕</button></div><div class="bd">${body}</div></div>`;
   el.querySelector('.x').onclick = closeBook;
   el.querySelector('.gd').onclick = openGuide;
   el.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { tab = b.dataset.t; draw(); });
   el.querySelectorAll('[data-m]').forEach(c => c.onclick = () => { if (c.dataset.m) draw(c.dataset.m); });
   el.querySelectorAll('[data-st]').forEach(b => b.onclick = () => { const [c, s] = b.dataset.st.split('|'); ST.play(c, s, () => { const y = el.querySelector('.bd').scrollTop; draw(); el.querySelector('.bd').scrollTop = y; }); });
+  el.querySelectorAll('[data-ti]').forEach(b => b.onclick = () => { LG.setTitle(b.dataset.ti); draw(); });
   el.querySelector('.back')?.addEventListener('click', () => draw());
   el.querySelector('[data-gh]')?.addEventListener('click', () => { const m = rd(MK); m.ghostOff = m.ghostOff ? 0 : 1; localStorage.setItem(MK, JSON.stringify(m)); if (window.__MIRQ) window.__MIRQ.S.ghostOff = m.ghostOff; draw(); });
 }

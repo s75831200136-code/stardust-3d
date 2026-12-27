@@ -3,7 +3,7 @@
 // 對外：window.BATTLE.run({ type, lv, boss, first, why }) → Promise<'win' | 'lose' | 'run' | 'flee'>
 //   win＝打倒、lose＝勇者力竭、run＝勇者逃跑、flee＝題目用完魔物逃走
 import { picHTML } from '../資料/題圖.js';
-import QE from '../資料/出題引擎.js';
+import QE from '../資料/出題引擎.js'; import { titleTag } from '../資料/三段難度.js';
 import { pickUlt, ultNote, ultReady, ultSpend, ultFail } from '../資料/必殺技.js';   // 答對才放得出來（共用）
 import GEN from '../資料/題目產生器.js';   // 數學題無限產生（挑戰題、補題）
 import STAGE from './戰鬥舞台3D.js';
@@ -482,7 +482,7 @@ async function run({ type, lv, lv0, boss = false, first = false, why = '', rewar
   function drawBars() {
     const so = statOpen(), pc = v => Math.round(v * 100) + '%';
     bars.__redraw = drawBars;
-    bars.innerHTML = `<div class="bt-bar bt-hero${so ? ' open' : ''}" data-stat title="點一下${so ? '收起' : '展開'}勇者狀態"><div class="bh-top"><b>${HERO_NAME().replace(/^(.*・)/, '<span class="bh-t">$1</span>')}</b><span class="bh-lv">Lv${H.lv}</span><span class="bh-hp">❤️ ${Math.ceil(H.hp)}/${maxHp()}</span><button class="bh-tg">${so ? '▴' : '▾'}</button></div>
+    bars.innerHTML = `<div class="bt-bar bt-hero${so ? ' open' : ''}" data-stat title="點一下${so ? '收起' : '展開'}勇者狀態"><div class="bh-top">${titleTag()}<b>${HERO_NAME().replace(/^(.*・)/, '<span class="bh-t">$1</span>')}</b><span class="bh-lv">Lv${H.lv}</span><span class="bh-hp">❤️ ${Math.ceil(H.hp)}/${maxHp()}</span><button class="bh-tg">${so ? '▴' : '▾'}</button></div>
       <div class="bt-hp"><i style="width:${H.hp / maxHp() * 100}%"></i></div><div class="bt-en"><i style="width:${B.energy}%"></i></div>
       ${so ? `<div class="bh-more"><span>⚡ 必殺能量 <b>${Math.min(100, Math.round(B.energy))}%</b></span><span>🔥 連續答對 <b>${B.combo}</b></span>
         <span>🛡 ${ARM ? `${ARM.id} <b>+${DEF}%</b>` : '沒穿防具'}</span><span>🧱 答錯少扣 <b>${pc(Math.max(0, 1 - MD.taken))}</b></span>

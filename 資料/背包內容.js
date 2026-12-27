@@ -2,11 +2,12 @@
 // 只讀寫原本的存檔：武器 stardust3d-shop-v1、防具 stardust3d-armor-v1＋stardust3d-heroes-v1、藥水 stardust3d-bag-v1、材料 stardust3d-craft-v1（只讀）
 import { ARMORS, ARMOR_KEY, wornArmor, curHeroId } from './防具資料.js';
 import { hpFrac, setHpFrac, relicAtk, relicHp, applyBooks } from './背包.js';
-import { wornGear, wearGear, clearSlot, wornBody, gearOf, effText, SLOTS, RANKS, isShoe } from './合成裝備.js';
+import { wornGear, wearGear, clearSlot, wornBody, canTemper, gearOf, effText, SLOTS, RANKS, isShoe } from './合成裝備.js';
 import { RECIPES } from './合成配方.js';
 import { counts, takeItem, luckyOn, setOf } from './合成道具.js';
 import { itemIcon } from './道具圖示.js';
 import { battleMods, formTier } from './勇者能力.js';
+import { titleTag } from './三段難度.js';
 import { matSources, RELICS, openBook } from './冒險手冊.js';
 import { fineName } from './勇者動作.js';
 import { owned, seen, markSeen, rd, WEAPONS } from './背包清單.js';
@@ -100,7 +101,7 @@ function drink(p) {
 // ── 圖 ──
 const pic = x => x.c === 'weapon' ? `<img alt="" src="${img(`武器/${x.k}_預覽.png`)}">` : x.c === 'armor' ? `<img alt="" src="${img(`角色/立像/${WHO[curHeroId()]}${x.o.tier + 1}.webp`)}">`
   : x.c === 'relic' ? (RELICS.find(r => r[0] === x.k)?.[1] || '🎁') : x.c === 'book' ? x.o.icon : itemIcon(x.k, 120);
-const nameOf = x => x.c === 'weapon' ? x.o.name : x.k;
+const nameOf = x => x.c === 'weapon' ? x.o.name : x.o?.tp ? `<span style="color:#ffd83a">✨ ${x.k}</span>` : x.k;
 const isOn = x => x.c === 'craft' ? wornGear()[x.o?.slot]?.id === x.k : x.c === 'weapon' ? !wornGear().weapon && held() === x.k : x.c === 'armor' && !wornGear().body && wornArmor()?.id === x.k;
 const tag = x => isOn(x) ? '<small class="on">✔ 裝備中</small>' : x.c === 'craft' && x.o ? `<small style="color:${RANKS[x.o.rank].c}">${x.o.rank}</small>` : ['pot', 'brew', 'mat', 'quest'].includes(x.c) ? `<small>${x.n} 個</small>` : x.c === 'relic' || x.c === 'book' ? '<small class="on">✔ 有效</small>' : '<small>可以裝備</small>';
 
@@ -110,13 +111,13 @@ function detail(x) {
   let s = `<div class="pi">${pic(x)}</div><h3>${nameOf(x)}</h3>`; const on = isOn(x);
   if (x.c === 'weapon') s += `<p>${x.o.eff}</p>${on ? '' : compare(wearNext(x))}<button class="go ${on ? 'off' : ''}" data-hold="${x.k}">${on ? '收起來' : '裝備'}</button>`;
   else if (x.c === 'armor') s += `<p>🛡 防禦 +${x.o.def}%，答錯時少扣一些血。</p>${on ? '' : compare(wearNext(x))}<button class="go ${on ? 'off' : ''}" data-wear="${x.k}">${on ? '脫下來' : '穿上'}</button>`;
-  else if (x.c === 'craft' && x.o) { const g = x.o; s += `<div style="color:${RANKS[g.rank].c};font-weight:bold">${g.rank} ${'★'.repeat(RANKS[g.rank].s)}・${SLOTS[g.slot]}</div><p><b>${effText(g)}</b><br>${g.lore}</p>${on ? '' : compare(wearNext(x))}`
+  else if (x.c === 'craft' && x.o) { const g = x.o; s += `<div style="color:${RANKS[g.rank].c};font-weight:bold">${g.rank} ${'★'.repeat(RANKS[g.rank].s)}・${SLOTS[g.slot]}</div><p><b>${effText(g)}</b><br>${g.lore}</p>${on ? '' : compare(wearNext(x))}${canTemper(g.id) ? '<div class="nt">🌟 找岩爺，用 3 個傳說之印可以淬鍊得更強</div>' : ''}`
     + (g.slot === 'head' ? '<div class="nt">👑👢 頭和腳共用一格，一次只能穿一件</div>' : '') + `<button class="go ${on ? 'off' : ''}" data-gear="${g.id}">${on ? '脫下來' : g.slot === 'weapon' ? '拿起來' : '穿上'}</button>`; }
   else if (x.c === 'pot' || x.c === 'brew') { const full = hpFrac() >= 0.999, p = x.o; s += `<p>${p.desc.replace(/的 HP/, '的血量').replace(/^HP /, '血量')}。<br>還有 <b>${x.n}</b> 個。</p>`
     + (p.lucky ? (luckyOn() ? '<div class="nt">🍀 已經有一張生效了，打贏一場後再用</div>' : `<button class="go" data-drink="${p.id}">現在使用</button>`) : !p.heal ? '<div class="nt">⚔️ 戰鬥中使用</div>' : full ? '<div class="nt">❤️ 血量是滿的，先留著吧！<br>戰鬥中也能用</div>' : `<p>❤️ 現在血量 <b>${Math.round(maxHp() * hpFrac())}／${maxHp()}</b></p><button class="go" data-drink="${p.id}">${p.id === 'cookie' ? '吃一個' : '喝一瓶'}</button>`);
     const r = x.c === 'brew' ? RECIPES.filter(q => q.need.some(a => a[0] === x.k)) : []; if (r.length) s += `<p><b>也能用來做：</b>${r.map(q => q.out).join('、')}</p>`; }
   else if (x.c === 'mat') { const src = matSources(x.k), r = RECIPES.filter(q => q.need.some(a => a[0] === x.k) && !q.hidden);
-    s += `<p>有 <b>${x.n}</b> 個。</p><p><b>哪裡拿得到：</b><br>${src.length ? src.slice(0, 5).join('<br>') + (src.length > 5 ? '<br>還有其他地方' : '') : '目前沒有固定的地方'}</p><p><b>能做什麼：</b><br>${r.length ? r.slice(0, 8).map(q => q.out).join('、') + (r.length > 8 ? '……' : '') : '先收藏起來'}</p>`; }
+    s += `<p>有 <b>${x.n}</b> 個。</p><p><b>哪裡拿得到：</b><br>${src.length ? src.slice(0, 5).join('<br>') + (src.length > 5 ? '<br>還有其他地方' : '') : '目前沒有固定的地方'}</p><p><b>能做什麼：</b><br>${r.length ? r.slice(0, 8).map(q => q.out).join('、') + (r.length > 8 ? '……' : '') : x.k === '傳說之印' ? '集滿 3 個，找岩爺把 1 件星神裝備淬鍊得更強' : '先收藏起來'}</p>`; }
   else if (x.c === 'quest') s += `<p>你做出來的紀念品，有 <b>${x.n}</b> 個。</p>${(q => q ? `<p><b>${q.n}</b>（兩個都做出來，岩爺會再送稀有材料）：<br>${q.need.join('、')}</p>` : '')(setOf(x.k))}<div class="nt">🏅 收藏品</div>`;
   else if (x.c === 'relic') { const r = RELICS.find(q => q[0] === x.k); s += `<p>${r ? `${r[2]}。<br><b>在哪裡拿到：</b>${r[3]}` : '冒險拿到的寶物。'}</p><div class="nt">✔ 帶在身上就有效，不用裝備</div>`; }
   else if (x.c === 'book') s += `<p>${x.o.desc}。</p><div class="nt">✔ 讀過就一直有效</div>`;
@@ -124,7 +125,7 @@ function detail(x) {
 }
 function me() {
   const id = curHeroId(), G = wornGear(), a = wornBody(G), w = G.weapon ? { id: G.weapon.id, name: G.weapon.id, own: 1 } : WEAPONS.find(q => q.id === held()), L = look(), t = +L.slice(-1) - 1, mh = maxHp();
-  return `<div class="me"><div class="po"><img alt="" src="${img(`角色/立像/${L}.webp`)}"></div><div class="rt"><h3>${NAME[id]}</h3><div class="lv">⭐ 等級 ${lv()}・${FORM[t] || ''}</div>
+  return `<div class="me"><div class="po"><img alt="" src="${img(`角色/立像/${L}.webp`)}"></div><div class="rt"><h3>${NAME[id]} ${titleTag()}</h3><div class="lv">⭐ 等級 ${lv()}・${FORM[t] || ''}</div>
     <button class="sl" data-to="${w ? w.id : ''}"><span class="pi">${!w ? '🗡️' : w.own ? itemIcon(w.id, 56) : `<img alt="" src="${img(`武器/${w.id}_預覽.png`)}">`}</span><span><small>武器</small>${w ? w.name : '沒有拿'}</span><i>換 ▶</i></button>
     <button class="sl" data-to="${a ? a.id : ''}"><span class="pi">${a ? itemIcon(a.id, 56) : '🧥'}</span><span><small>身體</small>${a ? a.id : '沒有穿'}</span><i>換 ▶</i></button>
     ${[['head', '👑', '頭或腳（只能穿一件）'], ['acc', '💍', '飾品']].map(([s, ic, n]) => `<button class="sl" data-to="${G[s]?.id || ''}"><span class="pi">${G[s] ? itemIcon(G[s].id, 56) : ic}</span><span><small>${n}</small>${G[s] ? `${G[s].id}<small>${effText(G[s])}</small>` : '沒有穿'}</span><i>換 ▶</i></button>`).join('')}

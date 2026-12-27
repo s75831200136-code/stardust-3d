@@ -55,7 +55,8 @@ export const MATERIAL_FAMILIES = {
  ],
  "首領之心": [
   "獅王焰心",
-  "鷹王嵐羽心"
+  "鷹王嵐羽心",
+  "傳說之印"
  ]
 };
 export const RECIPE_KINDS = { potion: '藥水', alchemy: '鍊金', equip: '裝備', material: '材料', quest: '任務道具' };

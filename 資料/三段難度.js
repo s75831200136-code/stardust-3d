@@ -18,6 +18,25 @@ export const choose = (name, d) => { sel[name] = d; };
 export const BOSS_HP = { 古樹守衛: [1.2, 1.1], 星焰獅王: [1.15, 0.92], 嵐羽鷹王: [1.35, 1.12], 星核巨像: [1.12, 0.95], 雷霆龍王: [1.2, 1.3], 星潮鯨皇: [1.1, 1.1] }, BOSS_HIT = { 雷霆龍王: [1.12, 1.1], 星潮鯨皇: [1.12, 1.3] };   // [英雄, 傳說]；沒列的用上面的 hp、hit
 export const diffOf = name => { const D = DIFF[sel[name] || 1]; const h = BOSS_HP[name]?.[D.id - 2]; return h ? { ...D, hp: h, hit: BOSS_HIT[name]?.[D.id - 2] ?? D.hit } : D; };
 
+// ── 傳說的獎勵（v412）：專屬稱號、傳說之印 ──
+export const TITLES = { 古樹守衛: '千年樹之友', 星焰獅王: '獅皇認可者', 嵐羽鷹王: '天穹馭風者', 星核巨像: '星核解謎人', 雷霆龍王: '萬雷領航者', 星潮鯨皇: '萬潮守護者' };
+export const SEAL = '傳說之印';
+const wr = S => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
+export const hasTitle = name => wins(name)[3] > 0;
+// 目前顯示的稱號：沒選過＝第一個拿到的；選「不顯示」＝空白
+export const title = () => { const t = rd().title; if (t === '') return ''; const n = t && hasTitle(t) ? t : Object.keys(TITLES).find(hasTitle); return n ? TITLES[n] : ''; };
+export const setTitle = name => { const S = rd(); S.title = name; wr(S); };
+export const titleTag = () => { const t = title(); if (t && !document.getElementById('ttCss')) { const s = document.createElement('style'); s.id = 'ttCss'; s.textContent = '.tt-tag+b .bh-t{display:none}.tt-tag+b{flex:none!important}@media(max-width:900px){.bh-top .tt-tag{font-size:11px!important;padding:0 6px!important}}'; document.head.appendChild(s); }   // 有稱號時，血條上的頭銜先收起來，名字才放得下
+  return t ? `<span class="tt-tag" style="flex:none;padding:1px 9px;border-radius:10px;border:1px solid #ffd75a;background:linear-gradient(#5a3a8a,#33205a);color:#ffe27a;font:bold 13px 'Microsoft JhengHei',sans-serif;white-space:nowrap">🌟 ${t}</span>` : ''; };
+// 傳說之印：每位首領第一次打贏傳說一定有；之後的機率在 材料掉落.js。回傳 true＝這次是「第一次」的那一個
+export function sealFirst(name) { const S = rd(); if (S.sg?.[name]) return false; (S.sg ||= {})[name] = 1; wr(S); return true; }
+// 更新以前就打贏傳說的人：每位首領補發 1 個（只補一次）；回傳補了幾位
+export function sealBack() {
+  const L = Object.keys(TITLES).filter(n => hasTitle(n) && !rd().sg?.[n]); if (!L.length) return [];
+  try { const C = JSON.parse(localStorage.getItem('stardust3d-craft-v1')) || {}; C.bag ||= {}; C.bag[SEAL] = (C.bag[SEAL] | 0) + L.length; localStorage.setItem('stardust3d-craft-v1', JSON.stringify(C)); L.forEach(sealFirst); } catch { return []; }
+  return L;
+}
+
 let last = null;   // 剛打贏的那一場，給掉落用
 export function diffWin(name, d) {
   last = null; if (d < 2) return null;
@@ -26,7 +45,7 @@ export function diffWin(name, d) {
   return last = { name, d, first };
 }
 export const takeWin = name => { const w = last?.name === name ? last : null; last = null; return w; };
-export const winNote = w => !w ? '' : w.first ? (w.d === 2 ? `🏅 第一次打贏英雄難度！得到 ${REMATCH_CORE[w.name]}，傳說難度開啟了！` : '🌟 第一次打贏傳說難度！太厲害了！') : `${DIFF[w.d].icon} 打贏${DIFF[w.d].name}難度`;
+export const winNote = w => !w ? '' : w.first ? (w.d === 2 ? `🏅 第一次打贏英雄難度！得到 ${REMATCH_CORE[w.name]}，傳說難度開啟了！` : `🌟 第一次打贏傳說難度！得到稱號「${TITLES[w.name]}」和 ${SEAL}！`) : `${DIFF[w.d].icon} 打贏${DIFF[w.d].name}難度`;
 
 // ── 挑戰畫面上的三個按鈕 ──
 export const DIFF_CSS = `#qPan .dfs{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:0 0 8px}
@@ -41,5 +60,5 @@ export function diffRow(name, beaten) {
 export function diffTip(name) {
   const d = diffOf(name).id, w = wins(name), core = REMATCH_CORE[name];
   return d === 1 ? '' : d === 2 ? `⚔️ <b>英雄</b>：首領更強，最多 28 題，補血藥水 2 瓶。${w[2] ? `有一半機會拿到${core}` : `第一次打贏一定拿到<b>${core}</b>`}<br>`
-    : `🌟 <b>傳說</b>：<b>不能用道具</b>，最多 28 題。先補滿血再來！有一半機會拿到${core}<br>`;
+    : `🌟 <b>傳說</b>：<b>不能用道具</b>，最多 28 題。先補滿血再來！${w[3] ? `有一半機會拿到${SEAL}` : `第一次打贏一定拿到稱號「${TITLES[name]}」和<b>${SEAL}</b>`}，也有一半機會拿到${core}<br>`;
 }
