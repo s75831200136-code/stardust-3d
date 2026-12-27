@@ -197,7 +197,9 @@ async function renderParent() {
     <div class="presets">${[['soft', '溫和'], ['std', '標準'], ['hard', '強']].map(([v, n]) => `<button data-mp="${v}" class="${(s.monPow || 'std') === v ? 'on' : ''}">${n}</button>`).join('')}</div></section>
 
   <section><h2>村莊交任務答題</h2><p class="hint">把任務交給村民之前，先回答幾題。第一次就全部答對，獎勵加倍；答錯會看解說，再答對才能交。答錯的題目也會進錯題名單，之後戰鬥會再考。村莊裡不扣血；新手引導不考。</p>
-    <div class="presets">${[[0, '關閉'], [2, '2 題'], [3, '3 題（建議）'], [5, '5 題']].map(([v, n]) => `<button data-tq="${v}" class="${(s.turnQ ?? 3) === v ? 'on' : ''}">${n}</button>`).join('')}</div></section>
+    <div class="presets">${[[0, '關閉'], [2, '2 題'], [3, '3 題（建議）'], [5, '5 題']].map(([v, n]) => `<button data-tq="${v}" class="${(s.turnQ ?? 3) === v ? 'on' : ''}">${n}</button>`).join('')}</div>
+    <p class="hint" style="margin-top:12px">先看題目：題目出現幾秒後才能選答案（交任務、村民考考你都一樣；戰鬥不會）。答錯看完解說再答，等 1.5 秒。</p>
+    <div class="presets">${[[0, '關閉'], [3, '3 秒（建議）'], [5, '5 秒']].map(([v, n]) => `<button data-qw="${v}" class="${(s.quizWait ?? 3) === v ? 'on' : ''}">${n}</button>`).join('')}</div></section>
 
   <section><h2>快速模式</h2><p class="hint">一鍵套用；下面的細項可以再微調。</p>${presetHTML(s)}</section>
 
@@ -266,6 +268,7 @@ async function renderParent() {
   main.querySelectorAll('[data-mall]').forEach(b => b.onclick = () => { QE.setSettings({ mathCat: {} }); render(); });
   main.querySelectorAll('[data-rg]').forEach(b => b.onclick = () => { QE.setSettings({ retryGap: +b.dataset.rg }); render(); });
   main.querySelectorAll('[data-tq]').forEach(b => b.onclick = () => { QE.setSettings({ turnQ: +b.dataset.tq }); render(); });
+  main.querySelectorAll('[data-qw]').forEach(b => b.onclick = () => { QE.setSettings({ quizWait: +b.dataset.qw }); render(); });
   main.querySelectorAll('[data-wh]').forEach(b => b.onclick = () => { QE.setSettings({ wrongHurt: b.dataset.wh === 'true' }); render(); });
   main.querySelectorAll('[data-is]').forEach(b => b.onclick = () => { QE.setSettings({ idleSec: +b.dataset.is }); render(); });
   main.querySelectorAll('[data-in]').forEach(b => b.onclick = () => { QE.setSettings({ idleN: +b.dataset.in }); render(); });

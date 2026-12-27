@@ -22,10 +22,24 @@ const CSS = `
 #qPan .tq-ops button{min-height:58px;padding:8px 14px;border:2px solid #ffffff44;border-radius:14px;background:#ffffff18;color:#fff;font-size:21px;line-height:1.35;text-align:left}
 #qPan .tq-ops .ok{background:#2f9e5a;border-color:#9affc0}#qPan .tq-ops .no{background:#a03a3a;border-color:#ffb0a0}
 #qPan .tq-exp{background:#0004;border-radius:14px;padding:10px 16px;margin-top:8px;font-size:19px;line-height:1.6}#qPan .tq-exp b{color:#ffe27a}
+#qPan .tq-ops.wait button{opacity:.45;cursor:default}
+#qPan .tq-wait{display:flex;align-items:center;justify-content:center;gap:12px;min-height:48px;margin-top:8px;font-size:21px;font-weight:bold;color:#ffe27a}#qPan .tq-wait svg{width:42px;height:42px;transform:rotate(-90deg)}#qPan .tq-wait circle{fill:none;stroke:#ffffff33;stroke-width:6}#qPan .tq-wait .r{stroke:#ffe27a;stroke-linecap:round;stroke-dasharray:101;stroke-dashoffset:101}#qPan .tq-wait.on .r{animation:tqw linear forwards}@keyframes tqw{to{stroke-dashoffset:0}}
 #qPan .tq-sub{text-align:center;color:#9ae8ff;font-size:18px;margin:0 0 8px}
 @media (max-width:600px),(max-height:520px){#qPan .tq-ops{gap:6px;margin:6px 0 2px}#qPan .tq-ops button{min-height:44px;padding:5px 10px;font-size:16px}#qPan .tq-exp{font-size:15px;padding:6px 10px}#qPan .tq-sub{font-size:14px;margin-bottom:4px}}
 ` + WS_CSS.replace(/^\./gm, '#qPan .');
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+// 先看題目（v410）：題目出現幾秒後選項才能按，圖片載入完才開始算；看過解說再答等 1.5 秒。家長可選 關／3／5 秒
+export const waitSec = () => { const v = QE.settings().quizWait ?? 3; return [0, 3, 5].includes(v) ? v : 3; };
+async function readFirst(b, again) {
+  const s = waitSec() && (again ? 1.5 : waitSec()); if (!s) return;
+  const ops = b.querySelector('.tq-ops'), bs = [...ops.querySelectorAll('button')], end = b.querySelector('.end'), nap = ms => new Promise(r => setTimeout(r, ms));
+  bs.forEach(x => { x.disabled = true; }); ops.classList.add('wait');
+  end.innerHTML = '<div class="tq-wait"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="16"/><circle class="r" cx="20" cy="20" r="16"/></svg><span>👀 先看題目</span></div>';
+  const im = [...b.querySelectorAll('img')].map(i => i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r; }));
+  await Promise.race([Promise.all(im), nap(10000)]);   // 圖真的載不到，10 秒後也讓他作答
+  const w = end.querySelector('.tq-wait'); if (!w?.isConnected) return; w.querySelector('.r').style.animationDuration = s + 's'; w.classList.add('on');
+  await nap(s * 1000); if (!ops.isConnected) return; bs.forEach(x => { x.disabled = false; }); ops.classList.remove('wait'); end.innerHTML = '';
+}
 const mc = q => q && q.q && Array.isArray(q.options) && q.options.length >= 2 && q.options.includes(q.answer);
 
 let busy = false;
@@ -64,6 +78,7 @@ export async function quizRun(id, { n, name = '', pause, lock = false, src = SRC
             : `<div class="tq-exp"><b>正確答案：${esc(q.answer)}</b><br>${q.exp || q.hint || ''}${workOut(q.q)}</div><div class="ft"><button class="go">我懂了，再答一次 ▶</button></div>`;
           const go = end.querySelector('.go'); go.onclick = () => { step = true; shut(); if (last) res(true); else ask(); }; go.scrollIntoView({ block: 'nearest' });
         });
+        readFirst(b, R.n > 1);
       };
       if (R.i >= R.qs.length) res(true); else ask();
     });
