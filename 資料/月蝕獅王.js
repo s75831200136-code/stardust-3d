@@ -3,9 +3,9 @@
 export const NAME = '月蝕獅王', TITLE = '追月的勇者';
 
 // ── 強度：只有一種，介於英雄和傳說之間 ──
-// 用 工具/平衡模擬/月蝕.mjs 算過（滿裝、答對 75%：剋星勇者約 65%、其他約 50% 打贏）；血量跟著家長設定的首領題數換
-export const HP_N = { 14: 0.93, 20: 1.1, 26: 1.15 };
-export const DF = { id: 2, name: '月蝕', icon: '🌘', color: '#bcd6ff', hp: 1.1, hit: 1.15, backCut: 0.22, backMin: 0.18, ail: 0.5 };
+// 用 工具/平衡模擬/月蝕.mjs 算過（v438 前：滿裝、答對 75%：剋星勇者約 65%、其他約 50% 打贏）；血量跟著家長設定的首領題數換
+export const HP_N = { 14: 1.02, 20: 1.21, 26: 1.26 };   // v438（12/28 yi：提高門檻）血量約 +10%、攻擊 1.15→1.3；晨 Lv42 滿裝全英文 20 題：答對 90% 約 87% 打贏、85% 約 68%、75% 約 30%，全對一定贏
+export const DF = { id: 2, name: '月蝕', icon: '🌘', color: '#bcd6ff', hp: 1.21, hit: 1.3, backCut: 0.22, backMin: 0.18, ail: 0.5 };
 // 國語是牠的弱點（答對 ×1.4），沒有國語題就少了這份傷害 → 血量照家長設定的國語比例換：國語 0% ×0.9，三分之一以上 ×1，中間照比例。開戰時算一次，打到一半改比例不會變（工具/平衡模擬/月蝕科目.mjs）
 export const NO_ZH = 0.9;
 export const zhShare = (set = {}) => { const v = k => Math.max(0, +set[k] || 0), s = v('english') + v('chinese') + v('math'); return s ? v('chinese') / s : 1 / 3; };   // 全部沒設＝照題庫自然比例，當作混合
