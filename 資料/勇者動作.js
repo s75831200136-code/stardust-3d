@@ -21,7 +21,9 @@ const AIR = { from: 0.2, land: 0.93 };
 // 低畫質（網址 ?lite，或 iPad 畫質設成「標準」）→ 小貼圖版
 const LOW = (() => { try { return /[?&]lite/.test(location.search) || ((navigator.maxTouchPoints > 1 || matchMedia('(pointer: coarse)').matches) && localStorage.getItem('stardust3d-gfx') === 'std'); } catch { return false; } })();
 export const fineName = (f, tint) => SET[`${f}|${tint || ''}`] || null;
-export const heroFile = (f, tint) => { const n = fineName(f, tint); return n ? `精緻/${n}${LOW ? '_小' : ''}` : f; };
+// 換過模型的用新檔名（v423：法師第 2 階補脖子、五位第 5 階畫眼睛），動作檔還是用原本的名字
+const REV = { 法師2: '_v423', 騎士5: '_v423', 法師5: '_v423', 刺客5: '_v423', 弓手5: '_v423', 鬥士5: '_v423' };
+export const heroFile = (f, tint) => { const n = fineName(f, tint); return n ? `精緻/${n}${REV[n] || ''}${LOW ? '_小' : ''}` : f; };
 export const heroURL = (f, tint) => heroFile(f, tint).split('/').map(encodeURIComponent).join('/');
 const cfgOf = n => HERO[n.replace(/\d+$/, '')], tierOf = n => +n.match(/\d+$/)[0];
 export const isFine = root => !!root?.userData?.fine;
