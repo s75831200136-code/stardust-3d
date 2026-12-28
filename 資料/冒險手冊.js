@@ -485,6 +485,8 @@ function draw(detail) {
   } else if (tab === 'train') {   // 🎯 弱點特訓（v411）
     body = '<div class="sum">…</div>'; import('./弱點特訓.js').then(async m => { const h = await m.page(), b = el.querySelector('.bd'); if (tab !== 'train' || !b) return; b.innerHTML = h;
       b.querySelector('[data-tr]')?.addEventListener('click', () => { closeBook(); m.train({ ...window.__TRAIN }); }); });
+  } else if (tab === 'duo') {   // 🤝 合體技（v426）
+    DUO?.known(); body = DUO ? DUO.page() : '<div class="sum">…</div>';
   } else if (tab === 'title') {
     body = titlePage();
   } else if (tab === 'mir') {
@@ -511,9 +513,9 @@ function draw(detail) {
     body = `<div class="sum">完成 <b>${done} / ${R.length}</b> 個任務</div>${R.slice().sort((a, b) => order[a.s] - order[b.s]).map(r => { const [c, t] = tg[r.s] || tg.none;
       return `<div class="q"><div class="n"><b>${r.s === 'lock' ? '？？？' : r.name}</b><small>${r.s === 'lock' ? '完成前一段任務後出現' : `${r.who}・${r.what}`}</small></div><span class="tag ${c}">${t}</span></div>`; }).join('')}`;
   }
-  el.innerHTML = `<div class="box"><div class="hd"><b>📖 冒險手冊</b><button class="tab ${tab === 'story' ? 'on' : ''}" data-t="story" style="position:relative">📖 星星的故事${ST.hasNew() ? '<i class="stDot"></i>' : ''}</button><button class="tab ${tab === 'dex' ? 'on' : ''}" data-t="dex">🐾 魔物圖鑑</button><button class="tab ${tab === 'quest' ? 'on' : ''}" data-t="quest">📜 任務日誌</button><button class="tab ${tab === 'train' ? 'on' : ''}" data-t="train">🎯 弱點特訓</button><button class="tab ${tab === 'find' ? 'on' : ''}" data-t="find">✨ 小發現</button><button class="tab ${tab === 'tip' ? 'on' : ''}" data-t="tip">💡 生活小知識</button><button class="tab ${tab === 'evo' ? 'on' : ''}" data-t="evo">⭐ 進化</button><button class="tab ${tab === 'title' ? 'on' : ''}" data-t="title">🏅 稱號</button><button class="tab ${tab === 'mat' ? 'on' : ''}" data-t="mat">🎒 材料</button>${rd(MK).found ? `<button class="tab ${tab === 'mir' ? 'on' : ''}" data-t="mir">🪞 鏡之湖</button>` : ''}<button class="gd">📕 攻略書</button><button class="x">✕</button></div><div class="bd">${body}</div></div>`;
+  el.innerHTML = `<div class="box"><div class="hd"><b>📖 冒險手冊</b><button class="tab ${tab === 'story' ? 'on' : ''}" data-t="story" style="position:relative">📖 星星的故事${ST.hasNew() ? '<i class="stDot"></i>' : ''}</button><button class="tab ${tab === 'dex' ? 'on' : ''}" data-t="dex">🐾 魔物圖鑑</button><button class="tab ${tab === 'quest' ? 'on' : ''}" data-t="quest">📜 任務日誌</button><button class="tab ${tab === 'train' ? 'on' : ''}" data-t="train">🎯 弱點特訓</button><button class="tab ${tab === 'duo' ? 'on' : ''}" data-t="duo" style="position:relative">🤝 合體技${DUO?.hasNew() ? '<i class="stDot"></i>' : ''}</button><button class="tab ${tab === 'find' ? 'on' : ''}" data-t="find">✨ 小發現</button><button class="tab ${tab === 'tip' ? 'on' : ''}" data-t="tip">💡 生活小知識</button><button class="tab ${tab === 'evo' ? 'on' : ''}" data-t="evo">⭐ 進化</button><button class="tab ${tab === 'title' ? 'on' : ''}" data-t="title">🏅 稱號</button><button class="tab ${tab === 'mat' ? 'on' : ''}" data-t="mat">🎒 材料</button>${rd(MK).found ? `<button class="tab ${tab === 'mir' ? 'on' : ''}" data-t="mir">🪞 鏡之湖</button>` : ''}<button class="gd">📕 攻略書</button><button class="x">✕</button></div><div class="bd">${body}</div></div>`;
   el.querySelector('.x').onclick = closeBook;
-  el.querySelector('.gd').onclick = openGuide;
+  el.querySelector('.gd').onclick = openGuide; if (tab === 'duo') DUO?.wire(el, closeBook);
   el.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { tab = b.dataset.t; draw(); });
   el.querySelectorAll('[data-m]').forEach(c => c.onclick = () => { if (c.dataset.m) draw(c.dataset.m); });
   el.querySelectorAll('[data-st]').forEach(b => b.onclick = () => { const [c, s] = b.dataset.st.split('|'); ST.play(c, s, () => { const y = el.querySelector('.bd').scrollTop; draw(); el.querySelector('.bd').scrollTop = y; }); });
@@ -521,6 +523,7 @@ function draw(detail) {
   el.querySelector('.back')?.addEventListener('click', () => draw());
   el.querySelector('[data-gh]')?.addEventListener('click', () => { const m = rd(MK); m.ghostOff = m.ghostOff ? 0 : 1; localStorage.setItem(MK, JSON.stringify(m)); if (window.__MIRQ) window.__MIRQ.S.ghostOff = m.ghostOff; draw(); });
 }
+let DUO = null; import('./合體技.js').then(m => { DUO = m; ST.moreDot(m.hasNew); m.mount(); }).catch(e => console.warn('合體技', e));   // v426：載不到也不影響手冊
 export function openBook(t) {
   if (!el) { const s = document.createElement('style'); s.textContent = CSS; document.head.appendChild(s); el = document.createElement('div'); el.id = 'book'; document.body.appendChild(el); el.addEventListener('click', e => { if (e.target === el) closeBook(); }); }
   if (t) tab = t; draw(); el.style.display = 'flex';

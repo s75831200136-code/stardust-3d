@@ -213,5 +213,6 @@ export const PAGE_CSS = `#book .stP .sum{font-size:18px}#book .stP .q .n b{font-
 export function known() { const s = rd(K); s.known ||= {}; openIds().forEach(id => s.known[id] = 1); put(s); dot(); }   // 打開過故事頁：紅點熄掉，沒看的那顆按鈕仍是黃色
 // 手冊按鈕上的小紅點
 let btn = null;
-function dot() { if (!btn) return; const on = hasNew(); let d = btn.querySelector('.stDot'); if (on && !d) { d = document.createElement('i'); d.className = 'stDot'; btn.appendChild(d); } else if (!on) d?.remove(); }
+let more = null; export const moreDot = f => { more = f; dot(); };   // v426：合體技試煉開放也亮紅點
+function dot() { if (!btn) return; const on = hasNew() || !!more?.(); let d = btn.querySelector('.stDot'); if (on && !d) { d = document.createElement('i'); d.className = 'stDot'; btn.appendChild(d); } else if (!on) d?.remove(); }
 export function mountDot(b) { btn = b; const st = document.createElement('style'); st.textContent = PAGE_CSS; document.head.appendChild(st); dot(); setInterval(dot, 3000); }

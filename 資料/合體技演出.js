@@ -1,0 +1,100 @@
+// ════════ 🤝 合體技的 3D 演出（v426）：夥伴進場、兩人一起出手、演完離場 ════════
+// 六張野外地圖的 戰鬥舞台3D.js 各接一份：create(SP, { loader, fit, addRim, holdSword })
+// 夥伴的模型只在選了合體技才載，演完或戰鬥結束就整個釋放（不進地圖共用的模型快取）
+import * as THREE from 'three';
+import { lookOf } from './首領挑戰.js';
+import { mateOf } from './合體技.js';
+import { fineName, heroFile } from './勇者動作.js';
+import { applyLook } from './形態換色.js';
+import { rig, prop, loadProp, burst, floor, footLock, showName } from './勇者必殺.js';
+
+const V = (x, y, z) => new THREE.Vector3(x, y, z), out = k => 1 - (1 - k) ** 3, _w = new THREE.Vector3();
+const FX_IN = ['mage_t3_effect_晨星法陣', 'mage_t5_effect_天璇星辰彈', 'transform_t5_circle', 'transform_t5_pillar', 'sword_t5_ult_effect_天璇天劍裁決', 'sword_t2_effect_霧刃斬', 'mage_t5_ult_effect_星河爆'];
+const [CIRCLE, STAR, SKY, BEAM, JUDGE, BLADE, NOVA] = FX_IN;
+const rd = k => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch { return {}; } };
+const CLIP = { sword: { t0: 0.1, up: 0.75, hit: 1.25 }, mage: { t0: 0.1, up: 2, hit: 2.6 } };   // 動作的秒數：起手、舉到最高、揮下
+
+export function create(C, K) {
+  // 地圖的模型快取會記住「載失敗」：斷過線再試時改用直接載入
+  const get = f => C.loadChar(f).catch(() => K.loader.loadAsync(`../模型/角色/${f.split('/').map(encodeURIComponent).join('/')}.glb`));
+  let M = null, job = 0;   // M＝夥伴 { id, g, root, mixer, act, hip }
+  const home = () => V(C.HX - 1.75, 0, -1.5);
+  const put = (A, k, t, ts) => { const a = A.act[k]; if (!a) return; for (const x of Object.values(A.act)) if (x !== a && x.isRunning()) x.fadeOut(0.15); a.reset(); a.time = t; a.timeScale = ts; a.fadeIn(0.12).play(); };
+  function dispose(m) { restore(); bl?.removeFromParent(); b2?.removeFromParent(); m.g.removeFromParent(); m.mixer.stopAllAction(); m.mixer.uncacheRoot(m.root); const sw = []; m.root.traverse(o => { if (o.name === '手上的劍') sw.push(o); }); sw.forEach(o => o.removeFromParent());   // 劍是地圖共用的，不能釋放
+    m.root.traverse(o => { if (!o.isMesh) return; o.geometry.dispose(); o.skeleton?.dispose(); for (const t of [].concat(o.material)) { for (const k in t) if (t[k]?.isTexture) { t[k].dispose(); t[k].source?.data?.close?.(); } t.dispose(); } }); }
+  // 省繪製量：夥伴在場時，場景擺設先不投影、兩位勇者用一片柔柔的圓影子；出手時收起首領身邊的裝飾光點。離場全部還原
+  let off = [], glow = [], bl = null, b2 = null;
+  const blob = () => { if (bl) return bl; const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), r = g.createRadialGradient(32, 32, 4, 32, 32, 31); r.addColorStop(0, 'rgba(0,0,0,.6)'); r.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64);
+    bl = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 1.7), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false })); bl.rotation.x = -Math.PI / 2; bl.position.y = 0.04; return bl; };
+  const lean = m => { const keep = new Set([C.mon(), m.g]), walk = o => { if (keep.has(o)) return; if (o.isMesh && o.castShadow) { o.castShadow = false; off.push(o); } o.children.forEach(walk); }; walk(C.scene);
+    m.root.traverse(o => { if (o.isMesh) o.castShadow = false; }); m.g.add(blob()); b2 ||= bl.clone(); C.hero().add(b2); };
+  const hideGlow = () => C.scene.traverse(o => { if (o.isSprite && o.visible) { o.visible = false; glow.push(o); } });
+  const showGlow = () => { glow.forEach(o => { o.visible = true; }); glow = []; }, restore = () => { showGlow(); off.forEach(o => { o.castShadow = true; }); off = []; };
+  const api = {
+    // 選了合體技就開始載：夥伴（穿現在的造型）、兩個人的合體動作、星河劍、特效圖
+    async load(d, id) {
+      const n = ++job, mate = mateOf(d, id); api.free(true);
+      const pre = Promise.all([loadProp({ loadChar: get }, 'starblade'), ...FX_IN.map(f => { C.fxSprite(f, 1); })]).catch(e => console.warn('合體道具', e));
+      try {
+        const L = lookOf(mate, rd('stardust3d-heroes-v1')).look, fine = fineName(L.f, L.tint), h = C.hero(), A = C.anim();
+        const url = f => `../模型/角色/${f.split('/').map(encodeURIComponent).join('/')}.glb`, clip = (who, f) => get(`../形態技能/duo1_${who}_${rig(who, f)}`), LK = rd('stardust3d-look'), mine = LK.id === id && LK.f ? LK : lookOf(id, rd('stardust3d-heroes-v1')).look;
+        const [gl, c1, c2] = await Promise.all([K.loader.loadAsync(url(heroFile(L.f, L.tint))), clip(mate, L.f), clip(id, mine.f)]); await pre;
+        const g = K.fit(gl, 2.6, /^(勇者_動作|狂焰鬥士_動作)$/.test(L.f) ? -Math.PI / 2 : 0), root = gl.scene; if (L.tint && !fine) applyLook(root, L.tint); K.addRim(root);
+        if (mate === 'sword' && !/星君星冠鎧|天璇星神鎧/.test(L.f)) K.holdSword(root);
+        const mixer = new THREE.AnimationMixer(root), act = {}; gl.animations.forEach(a => { act[a.name] = mixer.clipAction(a); }); act.duo = C.attachClip(c1, root, mixer); if (act.duo) act.duo.clampWhenFinished = true;
+        let hip = null; root.traverse(o => { if (!hip && o.isBone && /hip|pelvis/i.test(o.name)) hip = o; o.frustumCulled = false; });
+        const m = { id: mate, g, root, mixer, act, hip };
+        if (n !== job || C.hero() !== h || !act.duo) { dispose(m); return false; }   // 這段時間戰鬥結束或又重選：丟掉
+        const a2 = C.attachClip(c2, h.children[0], A.mixer); if (!a2) { dispose(m); return false; } A.act.duo = a2;
+        act.idle?.play(); M = m; return true;
+      } catch (e) { console.warn('夥伴沒載到', e); return false; }
+    },
+    get ready() { return !!M; }, get mate() { return M; },
+    // 第 1 題答對：夥伴踩著星光從天而降
+    async enter() {
+      for (let i = 0; i < 25 && !M; i++) await C.wait(100); if (!M || M.in) return; const m = M, p = home(), x = p.x; m.in = 1; m.g.position.set(x - 2, 7, p.z); C.scene.add(m.g); lean(m); C.sfx('魔法', 0.8, 1.2);
+      const f = C.fxPlane(CIRCLE, 0xc8a8ff); f.position.set(x, 0.1, p.z); C.scene.add(f); C.FX.push({ o: f, life: 1.3, max: 1.3, upd: k => { f.scale.setScalar(3.4 * out(Math.min(1, k * 2.5)) + 0.01); f.rotation.z = k * 3; f.material.opacity = k < 0.6 ? 1 : (1 - k) / 0.4; } });
+      let n = 0; await C.tween(0.5, k => { m.g.position.set(x - 2 * (1 - k), 7 * (1 - k * k), p.z); if (++n % 3 === 0) C.spark(m.g.position, 0xffe27a, 2, 2, 0.6, 0.4); });
+      m.g.position.copy(p); C.shake(0.35); C.spark(V(x, 0.2, p.z), 0xffe27a, 16, 5, 0.6, 0.5); C.ring(V(x, 0.2, p.z), 0xb48cff, 2.4); C.sfx('命中', 0.6, 1.2); await C.wait(350);
+    },
+    // 兩人出手：法師展開星空 → 勇者踩星星衝上天 → 星河巨劍一劈。回傳 false＝沒載好，改用原本的必殺演出
+    async show(hit, d) {
+      if (!M || !C.mon()) return false; if (!M.in) await api.enter(); const m = M, h = C.hero(), A = C.anim(); if (!m || !A.act.duo) return false;
+      const me = { g: h, act: A.act, mage: m.id !== 'mage' }, mate = { g: m.g, act: m.act }, mage = me.mage ? me : mate, sword = me.mage ? mate : me, mp0 = mage.g.position.clone(), sp0 = sword.g.position.clone(), ry = h.rotation.y;
+      h.userData.busy = true; const dim = C.dim(), un = [footLock(C, h), footLock(C, m.g)], tmp = []; A.cur = 'duo'; let n = 0; hideGlow();
+      try {
+        // ① 法師舉杖：地上和天上各展開一面星空法陣，星光往上飄
+        const c = C.center(C.mon()), mx = C.mon().position.x, sk = C.fxSprite(SKY, 0.1, 0xc8b0ff), ga = C.fxSprite(NOVA, 0.1, 0xb8a0ff); sk.position.set(0.6, 3.4, -3.4); ga.position.set(0.6, 3.4, -3.6); C.scene.add(sk, ga); tmp.push(sk, ga);
+        showName(d.name, d.col, true, 2300); C.sfx('魔法', 1, 0.55); C.cam(-0.6, 0.6); put(mage, 'duo', CLIP.mage.t0, 1.9); put(sword, 'duo', CLIP.sword.t0, 0);
+        floor(C, CIRCLE, 0, 1, 12, 3.6, { spin: 2.4, col: 0xc0a0ff }); C.fx?.gather(C.center(mage.g, 1.8), d.col, 0.8, { el: 'star', el2: 'holy', size: 1.6 });
+        await C.tween(0.95, k => { const e = out(k); sk.scale.setScalar(10 * e + 0.1); sk.material.rotation = k * 1.1; ga.scale.setScalar(8 * e + 0.1); ga.material.opacity = 0.55 * e; if (++n % 5 === 0) C.spark(V((Math.random() - 0.5) * 9, 0.3, -1), 0xd8c8ff, 1, 3, 0.9, 0.5); });
+        mage.act.duo.timeScale = 0; C.flash('rgba(180,150,255,.45)', 260);
+        // ② 勇者踩著星星往上衝：每一步腳下亮一顆星
+        const top = V(Math.min(mx - 2.4, C.monFront() - 1.3), 2.1, 0.8), S = [sp0.clone()]; for (let i = 1; i <= 5; i++) S.push(sp0.clone().lerp(top, i / 5).add(V(0, i < 5 ? 0.35 : 0, 0))); C.cam(0.3, 0.2); const run = sword.act.run || sword.act.walk; if (run) { put(sword, 'run' in sword.act ? 'run' : 'walk', 0, 2.2); }
+        for (let i = 1; i <= 5; i++) { const a = S[i - 1], b = S[i]; C.sfx('魔法', 0.45, 1.3 + i * 0.12); await C.tween(0.15, k => { sword.g.position.lerpVectors(a, b, k); sword.g.position.y += Math.sin(k * Math.PI) * 0.35; });
+          if (i < 5) { burst(C, STAR, b.clone().add(V(0, -0.1, 0.3)), 1, 2.4, 0.9, { col: 0xffe9a0, spin: 1 }); C.ring(b, 0xffe27a, 1.1); C.spark(b, 0xffe27a, 4, 3, 0.5, 0.35); } }
+        // ③ 高舉：星河巨劍在頭頂成形
+        put(sword, 'duo', CLIP.sword.up, 0); const gb = prop('starblade', 5, 0.9, true), pv = new THREE.Group(); gb.rotation.z = Math.PI; gb.position.y = 2; pv.add(gb); pv.position.set(top.x + 0.45, top.y + 1.7, 1.1); C.scene.add(pv); tmp.push(pv); api.pv = pv; C.sfx('拔劍', 1, 0.7);
+        await C.tween(0.42, k => { const e = out(k); pv.scale.setScalar(0.05 + 0.95 * e); pv.rotation.z = 0.55 * e; pv.rotation.y = (1 - e) * 5; if (++n % 3 === 0) C.spark(pv.position.clone().add(V(-0.6, 1.5, 0)), 0xffe9a0, 3, 4, 0.6, 0.45); }); await C.wait(120);
+        // ④ 一劍劈下：銀河裂開、金色破曉
+        dim.close(); C.ult(); C.cam(0.9, 1.4); mage.act.duo.timeScale = 1.8; sword.act.duo.timeScale = 2.4; const y1 = pv.position.y;
+        await C.tween(0.22, k => { const e = k * k; pv.rotation.z = 0.55 - 2.35 * e; pv.position.y = y1 - (top.y + 0.5) * e; sword.g.position.y = top.y * (1 - e); });
+        C.flash('rgba(255,240,190,.92)', 420); C.shake(1); burst(C, BLADE, V(c.x, 3, 0.7), 7, 11, 0.75, { rot: Math.PI / 2, col: 0xffe9a0, sx: 1.3 }); C.spark(c, 0xffe27a, 34, 12, 0.7); hit(0);
+        [sk, ga].forEach((o, i) => { const s = o.scale.x; C.FX.push({ o, life: 0.4, max: 0.4, upd: k => { o.scale.set(s * (1 + k * 1.6), s * (1 - k * 0.55), 1); o.material.opacity = (1 - k) * (i ? 0.55 : 1); } }); }); await C.wait(190);
+        burst(C, JUDGE, V(c.x, 0, 0.3), 5, 10, 1.1, { foot: 0.08, col: 0xffe0a0 }); C.fx?.wave(c, 0xb48cff, 3, { el: 'star', el2: 'holy' }); hit(1); await C.wait(220);
+        burst(C, BEAM, V(c.x, 0, -0.4), 4, 9, 1.2, { foot: 0.05, col: 0xffd890 }); C.ring(V(c.x, 0.1, 0), 0xffe27a, 6); C.fx?.wave(c, 0xffd35a, 5, { el: 'holy', el2: 'star' }); C.fx?.wave(V(c.x, 0.1, 0), 0xffd35a, 5, { el: 'holy', el2: 'star' }); C.stop(150); C.knock(1.6); hit(2);
+        await C.tween(0.4, k => { pv.scale.setScalar(1 - 0.98 * k); }); pv.removeFromParent();
+        // ⑤ 回原位；夥伴化成星光離開
+        const b0 = sword.g.position.clone(); put(sword, 'idle', 0, 1); C.cam(0, 0); await C.tween(0.4, k => { sword.g.position.lerpVectors(b0, sp0, out(k)); sword.g.position.y = b0.y * (1 - k) + Math.sin(k * Math.PI) * 1.2; });
+      } catch (e) { console.warn('合體技演出', e); dim.close(); }
+      showGlow(); un.forEach(f => f()); tmp.forEach(o => o.removeFromParent()); sword.g.position.copy(sp0); mage.g.position.copy(mp0); h.position.set(C.HX, 0, 0); h.rotation.set(0, ry, 0); h.userData.busy = false; A.act.duo?.stop(); m.act.duo?.stop(); m.act.idle?.reset().play(); A.cur = null; C.play('idle', 0.2); C.cam(0, null);
+      await api.leave(); return true;
+    },
+    // 夥伴離場（合體失敗、演完都走這裡），然後釋放
+    async leave() { const m = M; job++; if (!m) return; if (m.in) { const x = m.g.position.x, z = m.g.position.z; C.sfx('魔法', 0.6, 1.4); C.spark(V(x, 1.4, z), 0xffe27a, 14, 4, 0.7, 0.5); C.ring(V(x, 0.2, z), 0xb48cff, 2); await C.tween(0.35, k => { m.g.position.y = 8 * k * k; m.g.position.x = x - 1.5 * k; }); } if (M === m) { dispose(m); M = null; } },
+    free(keep) { if (!keep) job++; if (M) { dispose(M); M = null; } },
+    tick(dt) { if (!M?.in) return; M.mixer.update(dt); const h = M.hip; if (h) { M.g.updateMatrixWorld(true); h.getWorldPosition(_w); _w.x = M.g.position.x; _w.z = M.g.position.z; h.position.copy(h.parent.worldToLocal(_w)); } },
+  };
+  if (typeof window !== 'undefined') window.__DUO3 = Object.assign(api, { C });   // 測試用
+  return api;
+}

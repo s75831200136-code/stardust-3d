@@ -54,7 +54,7 @@ export function showName(text, col = 0xffe27a, big = false, ms = big ? 1500 : 90
 }
 
 const PROPS = {};   // 3D 道具只載一次
-const rig = (id, f = '') => id === 'sword' ? (/天璇/.test(f) ? 't5' : /星冠鎧/.test(f) ? 't4' : /騎士鎧/.test(f) ? 't3' : /皮甲/.test(f) ? 't2' : 't1') : /天璇/.test(f) ? 't5' : /進階/.test(f) ? 't3' : 't1';
+export const rig = (id, f = '') => id === 'sword' ? (/天璇/.test(f) ? 't5' : /星冠鎧/.test(f) ? 't4' : /騎士鎧/.test(f) ? 't3' : /皮甲/.test(f) ? 't2' : 't1') : /天璇/.test(f) ? 't5' : /進階/.test(f) ? 't3' : 't1';
 // 進戰鬥時在背景載入「目前這位勇者」的 3 個動作、道具、特效圖；載完才能用，載不到就走原本的演出
 export function loadSpecials(C, id, file, root, mixer, act) {
   const H = heroOf(id), k = rig(id, file); id = HERO_SKILL[id] ? id : 'sword';
@@ -66,7 +66,8 @@ export function loadSpecials(C, id, file, root, mixer, act) {
   }));
 }
 // 拿一個 3D 道具：高（或最長邊）縮成 size、腳底貼地（mid＝中心對齊），自己會發一點光
-function prop(name, size, glow = 0.35, mid = false) {
+export const loadProp = (C, p) => C.loadChar('../形態技能/prop_' + p).then(g => { PROPS[p] = g.scene; });   // 合體技的道具
+export function prop(name, size, glow = 0.35, mid = false) {
   const g = new THREE.Group(), m = PROPS[name].clone(true); m.position.set(0, 0, 0); m.scale.setScalar(1); m.updateMatrixWorld(true);
   const b = new THREE.Box3().setFromObject(m), s = b.getSize(new THREE.Vector3()), c = b.getCenter(new THREE.Vector3()), k = size / Math.max(s.x, s.y, s.z); m.scale.setScalar(k); m.position.set(-c.x * k, (mid ? -c.y : -b.min.y) * k, -c.z * k);
   m.traverse(o => { if (o.isMesh) { const mt = o.material; if (!mt.userData.sp) { mt.userData.sp = 1; mt.emissiveMap = mt.map; mt.emissive?.setScalar(glow); mt.metalness = Math.min(mt.metalness ?? 0, 0.2); mt.side = THREE.DoubleSide; mt.needsUpdate = true; } o.castShadow = o.receiveShadow = false; } });
@@ -76,10 +77,10 @@ function prop(name, size, glow = 0.35, mid = false) {
 // ── 每一招的演出：C＝舞台工具、S＝招式設定、hit(big)＝扣一次血；fx 名稱照 S.fx 的順序 ──
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const out = k => 1 - (1 - k) ** 3;
-function burst(C, name, p, s0, s1, life, o = {}) {   // 特效圖在一個點炸開
+export function burst(C, name, p, s0, s1, life, o = {}) {   // 特效圖在一個點炸開
   const m = C.fxSprite(name, s0, o.col); m.position.copy(p); m.material.rotation = o.rot || 0; if (o.foot) m.center.set(0.5, o.foot); C.scene.add(m);
   C.FX.push({ o: m, life, max: life, upd: k => { m.scale.setScalar(s0 + (s1 - s0) * out(k)); if (o.sx) m.scale.x *= o.sx; m.material.rotation = (o.rot || 0) + (o.spin || 0) * k; m.material.opacity = k < 0.55 ? 1 : (1 - k) / 0.45; } }); return m; }
-function floor(C, name, x, r0, r1, life, o = {}) {   // 特效圖平貼在地上
+export function floor(C, name, x, r0, r1, life, o = {}) {   // 特效圖平貼在地上
   const p = C.fxPlane(name, o.col); p.position.set(x, 0.1, 0); C.scene.add(p);
   C.FX.push({ o: p, life, max: life, upd: k => { p.scale.setScalar(r0 + (r1 - r0) * out(k)); p.rotation.z = (o.spin || 0) * k; p.material.opacity = k < 0.7 ? 1 : (1 - k) / 0.3; } }); return p; }
 function rise(C, name, x, z, h, life, glow) {   // 3D 道具從地裡竄出來，最後縮回去
@@ -167,8 +168,8 @@ const ACT = {
 };
 
 // 腳貼地：動作是別的身高做的，套上去會浮空或陷進地板；演出時每格量腳的高度，把身體補回地面（跳躍高度另外加在 position.y）
-function footLock(C) {
-  const h = C.hero(), body = h.children[0], y0 = body.position.y, bs = [], v = new THREE.Vector3(); h.traverse(o => { if (o.isBone) bs.push(o); });
+export function footLock(C, h = C.hero()) {
+  const body = h.children[0], y0 = body.position.y, bs = [], v = new THREE.Vector3(); h.traverse(o => { if (o.isBone) bs.push(o); });
   const f = bs.filter(b => /foot|toe|ankle|calf|leg|knee/i.test(b.name)), use = f.length > 1 ? f : bs;
   const low = () => { h.updateMatrixWorld(true); let m = 1e9; for (const b of use) m = Math.min(m, v.setFromMatrixPosition(b.matrixWorld).y); return m - h.position.y; }, rest = low(); let on = true;
   C.FX.push({ o: null, life: 12, max: 12, upd: () => { if (on) body.position.y += Math.max(-2, Math.min(2, rest - low())); } });

@@ -3,6 +3,7 @@
 //   win＝打倒、lose＝勇者力竭、run＝勇者逃跑、flee＝題目用完魔物逃走
 import { picHTML } from '../資料/題圖.js';
 import QE from '../資料/出題引擎.js';
+import { cast as castDuo, enter as duoEnter } from '../資料/合體技.js';   // 🤝 v426
 import { pickUlt, ultNote, ultReady, ultSpend, ultFail } from '../資料/必殺技.js';   // 答對才放得出來（共用）
 import { balance } from '../資料/戰鬥平衡.js';   // 魔物血量、攻擊力、補血上限（六張地圖共用）
 import GEN from '../資料/題目產生器.js';   // 數學題無限產生（挑戰題、補題）
@@ -642,7 +643,7 @@ async function run({ type, lv, lv0, boss = false, first = false, why = '', rewar
       if (q.words) {   // 排句題：依序點單字
         const picked = [];
         const render = () => {
-          PANEL.innerHTML = meta + tags + pass + `<div class="bt-q">${esc(q.q)}${picHTML(q)}</div><div class="bt-ans">${picked.map(i => esc(q.words[i])).join(' ') || '　'}</div>
+          PANEL.innerHTML = meta + tags + pass + ultNote(B) + `<div class="bt-q">${esc(q.q)}${picHTML(q)}</div><div class="bt-ans">${picked.map(i => esc(q.words[i])).join(' ') || '　'}</div>
             <div class="bt-words">${q.words.map((w, i) => `<button data-i="${i}" ${picked.includes(i) ? 'disabled' : ''}>${esc(w)}</button>`).join('')}</div>
             <div class="bt-row">${decBtn()}<button class="bt-run" data-clr>↺ 重排</button><button class="bt-go" data-go ${picked.length ? '' : 'disabled'}>✔ 確定</button></div>`;
           decWire();
@@ -683,8 +684,8 @@ async function run({ type, lv, lv0, boss = false, first = false, why = '', rewar
       PANEL.appendChild(box); box.querySelector('button').onclick = res; PANEL.scrollTop = PANEL.scrollHeight;
     });
   }
-  const ult = () => { SKILLS = skillsOf(curHero().id); return pickUlt({ B, PANEL, SKILLS, form: STAGE.formUltName?.() }); };   // 選招 → 蓄力，回到同一題
-  async function castUlt(pick, mult) {   // 答對：放出蓄力的那一招，取代普通攻擊；這題的加成（連擊、弱點、挑戰題…）加在威力上
+  const ult = () => { SKILLS = skillsOf(curHero().id); return pickUlt({ B, PANEL, SKILLS, form: STAGE.formUltName?.(), duo: boss ? { id: curHero().id, stage: STAGE.duo } : null }); };   // 選招 → 蓄力，回到同一題
+  async function castUlt(pick, mult) { if (pick.duo) { await castDuo({ pick, PANEL, STAGE, dealer }); return checkPhase(); }   // 答對：放出蓄力的那一招，取代普通攻擊；這題的加成（連擊、弱點、挑戰題…）加在威力上
     PANEL.innerHTML = `<div class="bt-q" style="text-align:center;color:#9ae8ff">✨ ${pick.name}！<br><small style="font-size:16px;color:#dfe8ff">${pick.sub}</small></div>`;
     await STAGE.skill(SKILLS.indexOf(pick), dealer(pick.mult + Math.max(0, mult - 1), pick.hits || 1, '#9ae8ff'), pick.hits || 1); if (pick.burn) B.burn = 2; { const si = SKILLS.indexOf(pick); if (si === 0) addSt('m', 'freeze', 3); if (si === 1) addSt('m', 'brk', 2); } await checkPhase();
   }
@@ -755,7 +756,7 @@ async function run({ type, lv, lv0, boss = false, first = false, why = '', rewar
       mult *= bonus(q, r) * (MX ? MX.ok(q) : 1);   // 挑戰題、弱點、神速、打斷蓄力
       if (first && B.i === 1) { mult *= 1.5; pop('hero', '先攻！', '#ffe27a'); }
       if (r.dec) { B.decUsed = true; decSpend(); pop('hero', '⚡ 決勝一擊！', '#ffd75a'); STAGE.aura?.('hero', 0xffd75a); await wait(350); await STAGE.slash(() => { const d = Math.max(1, Math.ceil(B.hp)); B.hp = 0; SFX.hit(); pop('mon', '⚡ -' + d, '#ffd75a'); drawBars(); }, 3); continue; }
-      await wait(350); if (spell) await castUlt(spell, mult); else await heroHit(mult); gainBuffs(comeback); await checkPhase();
+      await wait(350); if (spell) await castUlt(spell, mult); else await heroHit(mult); await duoEnter(B); gainBuffs(comeback); await checkPhase();
       if (B.hp > 0 && H.hp > 0) { await wait(250); await monHit(true); }   // 每回合魔物都會出手：答對後還活著就反擊
     } else {
       B.wrong++; (B.hist ||= []).push(false); B.combo = 0; SFX.no();

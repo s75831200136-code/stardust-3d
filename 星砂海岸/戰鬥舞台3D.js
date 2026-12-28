@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { applyLook } from '../資料/形態換色.js';
 import { heroFile, fineName, loadExtra, pin as finePin } from '../資料/勇者動作.js';   // 勇者精緻版（v375）
 import { loadSpecials, playSpecial, attackName } from '../資料/勇者必殺.js';
+import { create as makeDuo } from '../資料/合體技演出.js';   // 🤝 v426 合體技
 import { formTier } from '../資料/勇者能力.js';   // 目前穿第幾階形態（形態專屬招式用）   // 其他勇者第 2、4 階換色外觀（2026-12-23）
 import { GLTFLoader } from '../模型/three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from '../模型/three/examples/jsm/libs/meshopt_decoder.module.js';
@@ -485,6 +486,7 @@ const SP = { get fx() { return FXH; }, attachClip, loadChar: f => loadChar(f), f
   shake: v => { shake = Math.max(shake, v); }, cam: (aim, push) => { camAim = aim; if (push != null) camPush = push; },
   dim() { const d = document.createElement('div'), r = cv.getBoundingClientRect(); d.style.cssText = `position:fixed;pointer-events:none;opacity:0;transition:opacity .3s;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;background:radial-gradient(ellipse at 30% 55%,transparent 25%,rgba(4,6,24,.72) 75%)`;
     cv.after(d); requestAnimationFrame(() => d.style.opacity = '1'); return { close() { d.style.opacity = '0'; setTimeout(() => d.remove(), 400); } }; } };
+const DUO = makeDuo(SP, { loader, fit, addRim: o => addRim(o), holdSword: o => holdSword(o) });
 async function makeHero() {
   heroAnim?.mixer.stopAllAction();   // 上一場的動作停掉（模型是同一份）
   const files = ['勇者_動作', '勇者_晨星騎士鎧_動作'];
@@ -735,7 +737,7 @@ function loop() {
     const w = mon.userData.walk; w.timeScale += (Math.min(2.2, v * 0.45) - w.timeScale) * Math.min(1, dt * 10); }
   if (mon?.userData.acts) { const U = mon.userData; if (U.oneT > 0 && U.oneT < 1e8) { U.oneT -= dt; if (U.oneT <= 0) U.oneA?.fadeOut(0.25); }   // v289：一次性動作播完再回待機／走路
     const one = U.oneT > 0 ? 1 : 0, ww = U.idle ? Math.min(1, U.walk?.timeScale || 0) : 1; U.walk?.setEffectiveWeight((1 - one) * ww); U.idle?.setEffectiveWeight((1 - one) * (1 - ww)); }   // 不動就不踏步（不再原地太空漫步）
-  heroAnim?.mixer.update(dt); heroAnim?.post?.(dt); mon?.userData.mixer?.update(dt);
+  heroAnim?.mixer.update(dt); heroAnim?.post?.(dt); DUO.tick(dt); mon?.userData.mixer?.update(dt);
   heroHeadUp(dt);
   if (heroAnim?.hip && hero) { const h = heroAnim.hip; hero.updateMatrixWorld(true); const w = h.getWorldPosition(_hipV); finePin(heroAnim, w, hero.position); h.position.copy(h.parent.worldToLocal(w)); }   // 身體不會自己衝到前面再彈回
   if (mon?.userData.tex) { mon.userData.f += dt * 12; const f = Math.floor(mon.userData.f) % 18; mon.userData.tex.offset.set((f % 6) / 6, 1 - (Math.floor(f / 6) + 1) / 3); }
@@ -793,7 +795,8 @@ const STAGE = {
   async monFlee() { if (!mon || !running) return; const m = mon, r0 = m.rotation.y; m.userData.busy = true;
     await tween(0.2, k => { m.rotation.y = r0 + Math.PI * k; }); const x0 = m.position.x; let n = 0;
     await tween(0.8, k => { m.position.x = x0 + 12 * k * k; m.position.y = Math.abs(Math.sin(k * Math.PI * 5)) * 0.35; if (++n % 2 === 0) dashFX(m, 1); }); },
-  close() { running = false; FX.forEach(f => f.o?.parent?.remove(f.o)); FX.length = 0;   /* 戰鬥結束時還在飛的火花、爪痕要一起拿掉，不然會卡在下一場 */ slow = 1; },
+  duo: DUO,
+  close() { running = false; DUO.free(); FX.forEach(f => f.o?.parent?.remove(f.o)); FX.length = 0;   /* 戰鬥結束時還在飛的火花、爪痕要一起拿掉，不然會卡在下一場 */ slow = 1; },
   // 畫面座標（給傷害數字用）
   screen(who) { const o = who === 'hero' ? hero : mon; if (!o) return { x: innerWidth / 2, y: innerHeight / 2 };
     const p = center(o, (who === 'hero' ? 2.2 : (o.userData.T?.h || 2.6) * 0.8 + (o.userData.T?.fly || 0))).project(cam), r = cv.getBoundingClientRect();
