@@ -73,6 +73,9 @@ function renderL(msg) {
   const g = G.getGold(), own = books(), wb = QE.report().wrongBook.filter(w => QE.subjOn(QE.data().q[w.id]?.subj)).length, left = libLeft();
   L.el.innerHTML = `<div class="box"><span class="gold">💰 ${g}</span><h2>📚 秘笈書庫</h2>
     <div class="say">墨老：「${msg || '知識就是光。錯過的題目，正是讓你變強的地方。'}」</div>
+    <h3 style="margin:12px 0 4px;color:#ffe27a">📚 考前刷題</h3>
+    <div class="row"><div class="ic">📚</div><div class="t"><b>選範圍，想刷幾題都可以</b><div class="d">過去式、比較級、所有格、代名詞、單字、自然發音，答錯不扣血</div></div></div>
+    <button class="big" data-cram>開始刷題 ▶</button>
     <h3 style="margin:12px 0 4px;color:#ffe27a">🎯 弱點特訓</h3>
     <div class="row"><div class="ic">🎯</div><div class="t"><b>每天 10 題，專門練最常錯的題型</b><div class="d">先看規則小卡再練，答錯不扣血</div><div class="l">${TRN?.today().got ? '今天的獎勵領過了，還可以再練' : '今天完成：💰 60、🧪 星露小藥水 ×1'}</div></div></div>
     <button class="big" data-train>開始特訓 ▶</button>
@@ -109,6 +112,7 @@ L.onOpen = () => { quiz = null; renderL(); L.show(); };
 L.el.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) { if (e.target === L.el) L.hide(); return; }
   if (b.classList.contains('close')) { quiz = null; return L.hide(); }
+  if (b.hasAttribute('data-cram')) { L.hide(); return import('../資料/考前刷題.js').then(c => c.cram({ pause: v => { window.__MIRP = v ? 1 : 0; }, gold: n => G.addGold(n) })); }
   if (b.hasAttribute('data-train')) { L.hide(); return TRN?.train({ pause: v => { window.__MIRP = v ? 1 : 0; }, gold: n => G.addGold(n) }); }
   if (b.hasAttribute('data-start')) return startQuiz();
   if (b.dataset.book) {

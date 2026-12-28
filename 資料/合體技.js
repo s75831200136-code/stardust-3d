@@ -1,5 +1,5 @@
 // ════════ 🤝 合體技（v426）：兩位勇者一起放的大招。六張野外地圖的首領戰用（月蝕獅王、鏡之湖先不用）════════
-// 學會：兩位都 10 級 → 默契試煉 5 題，第一次就答對 4 題（沒過可以馬上再試）
+// 學會：兩位都 15 級 → 默契試煉 10 題，第一次就答對 8 題（沒過可以馬上再試）
 // 使用：能量集滿 → 「✨ 必殺技」選招畫面多一張合體技，一場和必殺技二選一、只能用一次
 //   第 1 題答對：照常攻擊，夥伴進場；第 2 題答對：放出合體技；任一題答錯：取消、能量歸零、照一般答錯受傷
 // 傷害固定＝普通攻擊 × 6：不附加狀態，連擊、弱點、挑戰題也不再加成。放在「首領 1/3 血先變身」的規則裡面算
@@ -9,7 +9,7 @@ export const DUOS = [
   { id: 'galaxy', who: ['sword', 'mage'], name: '雙星・銀河破曉斬', sub: '法師鋪開整片星空，勇者踩著星星衝上去，一劍劈開銀河', col: 0xb48cff, vid: '合體_銀河破曉斬', mult: 6, hits: 3, n: 1, bg: '#1c3f9c,#5a2aa8 60%,#a0701a' },
   { id: 'lava', who: ['knight', 'berserker'], name: '熔岩・鐵壁炎隕', sub: '騎士用盾牌把鬥士彈上天空，鬥士帶著火流星砸下來', col: 0xff8a3a, vid: '合體_鐵壁炎隕', mult: 6, hits: 3, n: 2, bg: '#1f4a8a,#a02a1a 55%,#d07a10', vc: '#ff5a1a' },
   { id: 'moon', who: ['assassin', 'archer'], name: '月風・千影穿月箭', sub: '刺客化成影子躲進箭裡，弓手一箭射穿月光', col: 0xa8f0d8, vid: '合體_千影穿月箭', mult: 6, hits: 3, n: 3, bg: '#3a2a86,#2a6a8a 50%,#1f8a5a', vc: '#5ad8c0' }];
-const KEY = 'stardust3d-combo-v1', HK = 'stardust3d-heroes-v1', NEED_LV = 10, QN = 5, PASS = 4;
+const KEY = 'stardust3d-combo-v1', HK = 'stardust3d-heroes-v1', NEED_LV = 15, QN = 10, PASS = 8;   // v437（12/28 yi：提高門檻）10 級→15 級、5 題對 4→10 題對 8；學會的不收回
 const rd = k => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch { return {}; } }, put = s => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch {} };
 const PIC = { sword: '晨', mage: '法師', knight: '騎士', assassin: '刺客', archer: '弓手', berserker: '鬥士' };
 const fullName = id => HERO_LIST.find(h => h[0] === id)[1], short = id => fullName(id).split('・')[0];
@@ -18,7 +18,7 @@ const lvOf = (id, S = rd(HK)) => Math.max(1, S.lv?.[id]?.lv | 0, id === cur(S) ?
 export const duoOf = id => DUOS.find(d => d.who.includes(id)) || null;
 export const mateOf = (d, id) => d.who.find(x => x !== id);
 export const learned = d => !!rd(KEY).got?.[d.id];
-export const ready = (d, S = rd(HK)) => d.who.every(id => lvOf(id, S) >= NEED_LV);   // 兩位都 10 級
+export const ready = (d, S = rd(HK)) => d.who.every(id => lvOf(id, S) >= NEED_LV);   // 兩位都到 NEED_LV 級
 const img = (id, S = rd(HK)) => new URL(`../模型/角色/立像/${encodeURIComponent(PIC[id] + (lookOf(id, S).i + 1))}.webp`, import.meta.url).href;
 
 const CSS = `

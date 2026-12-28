@@ -55,7 +55,7 @@ export async function turnIn(id, { name = '', pause } = {}) {
   return quizRun(id, { n: quizN(), name, pause });
 }
 // 答題本體（v394 起和「村民考考你」共用）→ { ok, perfect, first: 第一次就答對幾題, total }；lock：不能中途關掉；six：只用 6 個選項的題目
-export async function quizRun(id, { n, name = '', pause, lock = false, src = SRC, sub = '', done = '交任務 ▶', six = false, qs: given = null, extra = null, title = '', note = null }) {
+export async function quizRun(id, { n, name = '', pause, lock = false, src = SRC, sub = '', done = '交任務 ▶', six = false, qs: given = null, extra = null, title = '', note = null, redo = false, auto = false }) {
   if (busy) return { ok: false }; busy = true;
   try {
     const all = load(); let R = all[id];
@@ -78,12 +78,12 @@ export async function quizRun(id, { n, name = '', pause, lock = false, src = SRC
           const o = opts[+e.dataset.i], right = o === q.answer, ms = performance.now() - t0;
           b.querySelectorAll('.tq-ops button').forEach((x, i) => { x.disabled = true; if (opts[i] === q.answer) x.classList.add('ok'); else if (x === e) x.classList.add('no'); });
           if (R.n === 1) QE.record(q, right, ms, src, o, 1); else QE.detail(q, right, ms, src, o, R.n);   // 看過解說再答對，不算學會：錯題照樣留在名單
-          if (right) { if (R.n === 1) R.c = (R.c | 0) + 1; (R.fr ||= [])[R.i] ??= R.n === 1 ? 1 : 0; good(); R.i++; R.n = 1; } else { oops(); R.bad = 1; R.n++; }
+          if (right) { if (R.n === 1) R.c = (R.c | 0) + 1; (R.fr ||= [])[R.i] ??= R.n === 1 ? 1 : 0; good(); R.i++; R.n = 1; } else { oops(); R.bad = 1; if (redo && R.n === 1 && R.i < (R.base ?? R.qs.length)) R.qs.push(q); R.n++; }   // redo（考前刷題）：答錯的排到最後再考一次；auto：答對自動下一題
           put();
           const end = b.querySelector('.end'), last = R.i >= R.qs.length;
           end.innerHTML = right ? `<div class="msg"><b>⭕ 答對了！</b></div><div class="ft"><button class="go">${last ? done : '下一題 ▶'}</button></div>`
             : `<div class="tq-exp"><b>正確答案：${esc(q.answer)}</b><br>${q.exp || q.hint || ''}${workOut(q.q)}</div>${note?.(q) || ''}<div class="ft"><button class="go">我懂了，再答一次 ▶</button></div>`;
-          const go = end.querySelector('.go'); go.onclick = () => { step = true; shut(); if (last) res(true); else ask(); }; go.scrollIntoView({ block: 'nearest' });
+          const go = end.querySelector('.go'); go.onclick = () => { step = true; shut(); if (last) res(true); else ask(); }; go.scrollIntoView({ block: 'nearest' }); if (auto && right && !last) setTimeout(() => { if (go.isConnected) go.click(); }, 900);
         });
         readFirst(b, R.n > 1);
       };

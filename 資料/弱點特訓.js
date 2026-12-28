@@ -76,7 +76,7 @@ const fill = q => { const t = esc(q.q).replace(/\s+/g, ' '); return /_{2,}/.test
 const card = (k, ex = []) => CARD[k] || ['💡', '看清楚題目，把每個選項都放進去想一想。', ...ex.map(fill)];
 const box = (k, [ic, rule, ...e]) => `<div class="tr-c"><div class="ic">${ic}</div><div><h4>${esc(k)}</h4><p>${rule}</p>${e.map(x => `<small>・${x}</small>`).join('')}</div></div>`;
 const cardHTML = (k, ex) => box(k, card(k, ex));
-const noteHTML = q => { const k = skill(q); if (k === '代名詞') { const [n, ...c] = PCARD[pronType(q)]; return box(n, c); } return CARD[k] ? cardHTML(k) : ''; };   // 答錯時的小卡
+export const noteHTML = q => { const k = skill(q); if (k === '代名詞') { const [n, ...c] = PCARD[pronType(q)]; return box(n, c); } return CARD[k] ? cardHTML(k) : ''; };   // 答錯時的小卡
 
 // 每個題型最近的成績（照作答紀錄；題庫找不到的題，用紀錄裡的單元）
 async function stats() {
@@ -111,12 +111,13 @@ const CSS = `
 #qPan .tr-r{display:grid;grid-template-columns:1fr auto auto;gap:8px 18px;align-items:center;background:#0004;border-radius:14px;padding:12px 18px;font-size:20px}#qPan .tr-r i{font-style:normal;color:#9ae8ff;font-size:17px}#qPan .tr-r .up{color:#8dffb0}#qPan .tr-r b{color:#ffe27a}
 @media (max-width:600px),(max-height:520px){#qPan .tr-c{padding:6px 10px;gap:8px;margin-top:5px}#qPan .tr-c .ic{font-size:26px;min-width:46px}#qPan .tr-c h4,#qPan .tr-c p{font-size:15px}#qPan .tr-c small{font-size:14px}#qPan .tr-r{font-size:16px;padding:8px 10px;gap:5px 10px}#qPan .tr-r i{font-size:14px}}`;
 const pct = ([a, n]) => Math.round(a / n * 100);
+export const css = () => { if (!document.getElementById('trCss')) { const s = document.createElement('style'); s.id = 'trCss'; s.textContent = CSS; document.head.appendChild(s); } };
 let busy = false;
 // name：誰帶你練；pause(v)、gold(n) 由城鎮提供；done()：結束後（回到書庫畫面）
 export async function train({ name = '墨老', pause, gold, done } = {}) {
   if (busy) return; busy = true;
   try {
-    if (!document.getElementById('trCss')) { const s = document.createElement('style'); s.id = 'trCss'; s.textContent = CSS; document.head.appendChild(s); }
+    css();
     const s0 = load(), id = `train-${s0.d}-${s0.n}`, old = turnLoad()[id], P = await plan(); let qs = P.qs, ks = P.W.map(w => w.k);
     if (old?.qs?.length && old.qs.every(q => QE.subjOn(q.subj))) { qs = old.qs; ks = old.ks || []; }   // 上次練到一半：接著練
     if (!qs.length) return;
@@ -143,7 +144,9 @@ export const today = () => { const s = load(); return { n: s.n | 0, got: !!s.got
 // 冒險手冊的一頁
 export async function page() {
   const { L } = await weak(), t = today(), can = !!window.__TRAIN;
-  return `<div class="sum">🎯 每天練 ${N} 題，專門練最近最常錯的題型。${t.got ? '今天的獎勵領過了，還可以再練。' : `今天完成可以得到 💰 ${GOLD}、🧪 星露小藥水 ×1`}</div>
+  const C = await import('./考前刷題.js');
+  return `<div class="q" style="border-color:#ffe27a"><div class="n"><b>📚 考前刷題</b><small>${can ? C.cardLine() : '回到城鎮就能刷題'}</small></div>${can ? '<button class="tab on" style="flex:none;padding:11px 20px" data-cram>開始刷題 ▶</button>' : ''}</div>
+    <div class="sum">🎯 每天練 ${N} 題，專門練最近最常錯的題型。${t.got ? '今天的獎勵領過了，還可以再練。' : `今天完成可以得到 💰 ${GOLD}、🧪 星露小藥水 ×1`}</div>
     <div class="q"><div class="n"><b>${can ? '現在就來練習' : '回到城鎮就能練習'}</b><small>${can ? `今天練完 ${t.n} 回合` : '星落鎮、石語城、潮汐港都可以，也可以找秘笈書庫的墨老'}</small></div>${can ? '<button class="tab on" style="flex:none;padding:11px 20px" data-tr>開始 ▶</button>' : ''}</div>`
     + (L.length ? L.slice(0, 5).map(s => `<div class="q"><div class="n"><b>${esc(s.k)}</b><small>最近 ${s.n} 題答對 ${s.ok} 題</small></div><span class="tag t-on">可以更好</span></div>`).join('') : '<div class="q"><div class="n"><b>還沒找到弱點</b><small>多答幾題，就會知道最需要練哪一種</small></div></div>');
 }
