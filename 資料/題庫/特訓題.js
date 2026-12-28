@@ -116,6 +116,47 @@ const IR = [
   ["I ___ my little sister's hand when we crossed the street yesterday.（我昨天牽著妹妹的手）", 'held', ['holded', 'hold', 'holds', 'holding', 'helded']],
   ['I ___ his name yesterday. I could not remember it.（我昨天忘了他的名字）', 'forgot', ['forgeted', 'forget', 'forgets', 'forgetting', 'forgotted']],
 ];
+// v434：Week 17 過去式考卷（規則＋不規則）。字尾雙寫、規則 -ed、y 變 i、不規則
+const DB = [
+  ['動詞 hop 的過去式是哪一個？', 'hopped', ['hoped', 'hoping', 'hops', 'hopd', 'hopping']],
+  ['動詞 plan 的過去式是哪一個？', 'planned', ['planed', 'planing', 'plans', 'pland', 'planning']],
+  ['動詞 jog 的過去式是哪一個？', 'jogged', ['joged', 'joging', 'jogs', 'jogd', 'jogging']],
+  ['The red bus ___ at the corner just now.（紅色公車剛剛停在轉角）', 'stopped', ['stoped', 'stop', 'stops', 'stopd', 'stopping']],
+  ['We ___ our hands for him just now.（我們剛剛為他拍手）', 'clapped', ['claped', 'clap', 'claps', 'clapd', 'clapping']],
+  ['The rabbit ___ into its hole a minute ago.（兔子剛剛跳進洞裡）', 'hopped', ['hoped', 'hop', 'hops', 'hopd', 'hopping']],
+  ['My family ___ a trip to the beach last week.（我們家上星期計畫了一趟海邊旅行）', 'planned', ['planed', 'plan', 'plans', 'pland', 'planning']],
+  ['My uncle ___ around the lake yesterday morning.（我叔叔昨天早上繞著湖慢跑）', 'jogged', ['joged', 'jog', 'jogs', 'jogd', 'jogging']],
+];
+const RG = [
+  ['動詞 stay 的過去式是哪一個？', 'stayed', ['staied', 'staies', 'stays', 'stayd', 'staying']],
+  ['動詞 cook 的過去式是哪一個？', 'cooked', ['cookked', 'cookd', 'cooks', 'cookied', 'cooking']],
+  ['動詞 close 的過去式是哪一個？', 'closed', ['closeed', 'closd', 'closes', 'clossed', 'closing']],
+  ['動詞 like 的過去式是哪一個？', 'liked', ['likeed', 'likd', 'likes', 'likked', 'liking']],
+  ['They ___ badminton on the playground yesterday.（他們昨天在操場打羽毛球）', 'played', ['plaied', 'play', 'plays', 'playd', 'playing']],
+  ['Leo ___ at the party late yesterday.（里歐昨天很晚才到派對）', 'arrived', ['arriveed', 'arrive', 'arrives', 'arrivd', 'arriving']],
+  ['Students ___ the animals at the zoo last Sunday.（學生們上星期天在動物園看動物）', 'watched', ['watchd', 'watch', 'watches', 'watchied', 'watching']],
+  ['We ___ the stars from the roof last night.（我們昨晚在屋頂看星星）', 'watched', ['watchd', 'watch', 'watches', 'watchied', 'watching']],
+  ['She ___ the window before bed last night.（她昨晚睡前關上窗戶）', 'closed', ['closeed', 'close', 'closes', 'clossed', 'closing']],
+  ['The children ___ the puppet show last Saturday.（孩子們上星期六很喜歡那場木偶戲）', 'liked', ['likeed', 'like', 'likes', 'likked', 'liking']],
+];
+const Y2 = [
+  ['動詞 fry 的過去式是哪一個？', 'fried', ['fryed', 'fryied', 'fries', 'frid', 'frying']],
+  ['The baby ___ loudly for milk last night.（寶寶昨晚大哭著要喝奶）', 'cried', ['cryed', 'cry', 'cries', 'crid', 'crying']],
+  ['She ___ the heavy box up the stairs yesterday.（她昨天把很重的箱子搬上樓）', 'carried', ['carryed', 'carry', 'carries', 'carryied', 'carrying']],
+  ['The little girl ___ when she lost her doll yesterday.（小女孩昨天弄丟娃娃時哭了）', 'cried', ['cryed', 'cry', 'cries', 'crid', 'crying']],
+];
+const IR2 = [
+  ['Kelly ___ a letter to her grandmother last night.（凱莉昨晚寫信給奶奶）', 'wrote', ['writed', 'write', 'writes', 'writing', 'wroted']],
+  ['My parents ___ us to the zoo last Saturday.（爸媽上星期六開車載我們去動物園）', 'drove', ['drived', 'drive', 'drives', 'driving', 'droved']],
+  ['The boys ___ all the orange juice this morning.（男孩們今天早上把柳橙汁喝光了）', 'drank', ['drinked', 'drink', 'drinks', 'drinking', 'dranked']],
+  ['My family ___ to the night market last Friday.（我們家上星期五去夜市）', 'went', ['goed', 'go', 'goes', 'going', 'wented']],
+  ['I ___ a giant cake for my birthday party last night.（我昨晚在生日派對吃了一個超大蛋糕）', 'ate', ['eated', 'eat', 'eats', 'eating', 'ated']],
+  ['I ___ two cups of water after the race yesterday.（我昨天比賽完喝了兩杯水）', 'drank', ['drinked', 'drink', 'drinks', 'drinking', 'dranked']],
+  ['Grandpa ___ to see the doctor last Monday.（爺爺上星期一去看醫生）', 'went', ['goed', 'go', 'goes', 'going', 'wented']],
+  ['He ___ goodbye to his friends after school yesterday.（他昨天放學後跟朋友說再見）', 'said', ['sayed', 'say', 'says', 'saying', 'saided']],
+  ['I ___ an umbrella with me yesterday because it rained.（昨天下雨，所以我帶了雨傘）', 'took', ['taked', 'take', 'takes', 'taking', 'tooked']],
+  ['My friend ___ some cookies to the party last Sunday.（我朋友上星期天帶餅乾來派對）', 'brought', ['bringed', 'bring', 'brings', 'bringing', 'broughted']],
+];
 // 代名詞的 5 種文法，提示分開寫（所有格的規則不能拿來解釋 We、her、himself）
 export const PRON_HINT = {
   sub: '主格：「誰」做動作，放在動作前面，用 I、he、she、we、they。',
@@ -133,4 +174,8 @@ export default [
   ...mk('n', '代名詞', 'en-tr-pron', '代名詞', PR),
   ...mk('y', '字尾 y 變化', 'en-tr-y', '字尾 y 變化', Y, '子音＋y：把 y 變 i（baby → babies）；母音＋y：y 不變，直接加（play → played）。'),
   ...mk('i', '不規則過去式', 'en-tr-irr', '不規則過去式', IR, '有些動詞的過去式不加 ed，整個字會變，要記起來（have → had、go → went）。'),
+  ...mk('d', '字尾雙寫過去式', 'en-tr-dbl', '過去式（字尾雙寫）', DB, '短的字，最後是「子音＋母音＋子音」：最後一個字母多寫一次，再加 ed（hop → hopped、stop → stopped）。'),
+  ...mk('r', '過去式（規則 -ed）', 'en-tr-reg', '過去式（規則 -ed）', RG, '動作後面加 ed；字尾已經有 e，只加 d（cook → cooked、like → liked）。'),
+  ...mk('z', '字尾 y 變化', 'en-tr-y', '字尾 y 變化', Y2, '子音＋y：把 y 變 i 再加 ed（fry → fried、cry → cried）。'),
+  ...mk('x', '不規則過去式', 'en-tr-irr', '不規則過去式', IR2, '有些動詞的過去式不加 ed，整個字會變，要記起來（say → said、go → went）。'),
 ];
