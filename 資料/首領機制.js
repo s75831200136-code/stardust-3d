@@ -1,5 +1,6 @@
 // ════════ 英雄、傳說首領的動腦機制（v401 起）：六張地圖的 戰鬥.js 共用 ════════
 // 用法：const MX = mech({...})（普通難度＝null）；每題前 await MX.before()；答對 mult *= MX.ok(q)；一題結束 await MX.after(q, ok)；畫面 MX.tag(q)、MX.text(q)
+import { MOON, moonURL } from './月蝕獅王.js';
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const DK = 'stardust3d-diff-v1', rd = () => { try { return JSON.parse(localStorage.getItem(DK)) || {}; } catch { return {}; } };
 const seen = k => rd().seen?.[k], mark = k => { const S = rd(); (S.seen ||= {})[k] = 1; try { localStorage.setItem(DK, JSON.stringify(S)); } catch {} };
@@ -15,6 +16,7 @@ const CSS = `.mx-card{text-align:center;font-size:19px;line-height:1.6;color:#ff
 .mx-c{display:grid;justify-items:center;width:66px;padding:4px 0 6px;border:3px solid #ffffff44;border-radius:14px;background:#0e1c44;line-height:1.15}.mx-c i{font-style:normal;font-size:30px}.mx-c small{font-size:16px;color:#fff}.mx-c.big{background:#6a5208;border-color:#ffd34a}.mx-c.up{background:#1450a0;border-color:#7ce8ff}.mx-c.dn{background:#6a5426;border-color:#e8c98a}.mx-c.on{box-shadow:0 0 0 3px #7cff9a}
 .mx-way .on{border-color:#7cff9a}.mx-way.two,.mx-way.show:has(>:nth-child(2):last-child){grid-template-columns:1fr 1fr}
 @media (max-width:600px),(max-height:520px){.mx-c{width:46px}.mx-c i{font-size:21px}.mx-seq{gap:4px}}
+.mx-tag.mo{background:#1a2c6add;border-color:#bcd6ff}
 .mx-tag.rn{background:#4a2f86dd;border-color:#c9a6ff}
 .mx-tag.wd{background:#1d5a7add;border-color:#9ae8ff}
 .mx-wind{display:grid;gap:8px}.mx-wind>*{padding:9px 16px;border:2px solid #9ae8ff;border-radius:14px;background:#173a66;color:#fff;font:600 21px/1.4 inherit;font-family:inherit;text-align:left;touch-action:manipulation}.mx-wind .on,.mx-wind .out{background:#5a4a1a;border-color:#ffd75a}.mx-wind .out{text-decoration:line-through;color:#ffe9a8}.mx-wind.show{margin:6px 0 8px}
@@ -235,7 +237,28 @@ function tide({ DF, B, PANEL, pop, STAGE, wait }) {
   };
 }
 
-const MECH = { 古樹守衛: ring, 星焰獅王: flames, 嵐羽鷹王: wind, 星核巨像: rune, 雷霆龍王: cloud, 星潮鯨皇: tide };
+// ── 🌘 月蝕（v422）：月亮 6 格。答對亮回 1 格、答錯遮住 2 格、每 4 題獅王吼一聲再遮 1 格；全亮時答對更痛，全黑時放「月全蝕」──
+const MOON_CARD = () => `<div class="mx-way show moon">${[[6, '滿月 6／6', '答對傷害更高'], [3, '半月 3／6', '答對亮 1 格，答錯暗 2 格'], [0, '全黑 0／6', '獅王放大招「月全蝕」']].map(([n, b, d]) => `<div><i><img alt="" src="${moonURL(n)}" style="width:92px;height:92px"></i><b>${b}</b><span>${d}</span></div>`).join('')}</div>`;
+function moon({ B, PANEL, pop, STAGE, wait, drawBars, eclipse, alive }) {
+  let n = MOON.START, roar = 0, met = 0; const show = () => { B.moon = n; STAGE.moon?.(n); drawBars(); };
+  const dark = async () => { pop('mon', '🌑 月亮全黑了！', '#bcd6ff'); STAGE.aura?.('mon', 0xbcd6ff); await wait(600);
+    const ok = await counter(PANEL, wait, '🌑 月全蝕', '天空只剩一圈銀光，光要從四面八方炸開，哪裡都躲不掉！', 'guard');
+    await eclipse(ok); n = MOON.BACK; show(); if (alive()) { pop('hero', `🌓 月亮回來了 ${n}／6`, '#dfeaff'); await wait(500); } };
+  B.moon = n; STAGE.moon?.(n);
+  return {
+    async before() {
+      if (!met) { met = 1; await card(PANEL, 'moon', '🌘 天上的月亮', MOON_CARD(), `看天上的月亮！一共 6 格，現在亮 ${n} 格。<b>答對亮回 1 格，答錯被遮住 2 格</b>。<br>每 4 題，獅王會吼一聲，再遮住 1 格。`); }
+      if (!B.i || B.i % MOON.ROAR || roar === B.i || !n) return; roar = B.i; n--; show(); pop('mon', `🦁 獅王吼了一聲！月亮 ${n}／6`, '#bcd6ff'); STAGE.aura?.('mon', 0xbcd6ff); await wait(700); if (!n) await dark();
+    },
+    text: () => null, open: () => false,
+    tag: () => n >= MOON.FULL ? `<span class="mx-tag mo">🌕 <b>滿月</b>：這題答對，傷害 ×${MOON.BRIGHT}！</span>` : n <= MOON.WRONG ? '<span class="mx-tag mo">🌘 <b>月亮快要全黑了</b>：答對就會亮回來！</span>' : '',
+    ok() { const full = n >= MOON.FULL; if (!full) { n++; show(); } else pop('hero', '🌕 滿月的力量！', '#fff4c8'); return full ? MOON.BRIGHT : 1; },
+    async after(q, ok) { if (ok || !alive()) return; n = Math.max(0, n - MOON.WRONG); show(); pop('mon', `🌘 月亮被遮住了 ${n}／6`, '#bcd6ff'); await wait(450); if (!n) await dark(); },
+    evolve() { n = Math.max(n, MOON.BACK); show(); },
+  };
+}
+
+const MECH = { 月蝕獅王: moon, 古樹守衛: ring, 星焰獅王: flames, 嵐羽鷹王: wind, 星核巨像: rune, 雷霆龍王: cloud, 星潮鯨皇: tide };
 // ── 👀 看招應對：第一次、第二次變身時的大招 ──
 // 先看提示，再選防禦／閃避／反擊；選對傷害減半，選錯照一般傷害。規則全部首領一樣（三個圖），每隻首領的兩招固定，記住就會贏
 const WAYS = [['guard', '🛡️', '防禦', '滿天都是，躲不掉'], ['dodge', '💨', '閃避', '看得出會打在哪裡'], ['hit', '⚔️', '反擊', '集氣很久，露出弱點']];
@@ -246,6 +269,13 @@ const GUESS = {   // [招式代號, 名稱, 提示, 正確應對]
   星核巨像: [['rain', '☄️ 落星雨', '地上先亮起一個圓圈，石頭會掉在圓圈裡！', 'dodge'], ['fall', '🌟 古神星墜滅', '牠胸口的星核打開了，正在慢慢集氣！', 'hit']],
 };
 const GUESS_SVG = `<div class="mx-way show">${WAYS.map(([, i, n, d]) => `<div><i>${i}</i><b>${n}</b><span>${d}</span></div>`).join('')}</div>`;
+// 一張「看招應對」的卡：回傳選對了沒
+async function counter(PANEL, wait, nm, tip, right) {
+  const W = WAYS.find(w => w[0] === right), got = await new Promise(r => { PANEL.innerHTML = `<div class="mx-card"><h3>⚠️ 大招要來了！${nm}</h3><p class="mx-tip">👀 ${tip}</p><div class="mx-way">${WAYS.map(([id, i, n, d]) => `<button data-way="${id}"><i>${i}</i><b>${n}</b><span>${d}</span></button>`).join('')}</div></div>`;
+    PANEL.querySelectorAll('[data-way]').forEach(b => b.onclick = () => r(b.dataset.way)); });
+  const ok = got === right; PANEL.innerHTML = `<div class="mx-card"><h3>${ok ? '✅ 看穿了！傷害減半' : '❌ 這招要用' + W[1] + W[2]}</h3><p class="mx-tip">${tip}<br>${W[3]} → <b>${W[1]} ${W[2]}</b></p></div>`; await wait(ok ? 1100 : 2400); PANEL.innerHTML = '';
+  return ok;
+}
 const css = () => { if (!document.getElementById('mxCss')) { const s = document.createElement('style'); s.id = 'mxCss'; s.textContent = CSS; document.head.appendChild(s); } };
 export function guess({ name, DF, PANEL, wait }) {   // 回傳 k（1、2）→ { kind, ok }；普通難度、沒有這個機制的首領＝null
   const G = DF?.id > 1 && GUESS[name]; if (!G) return null; css();

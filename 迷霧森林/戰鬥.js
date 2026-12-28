@@ -14,7 +14,7 @@ import { install as installFinal } from '../資料/首領最終形態.js';   // 
 import { wornBody, wornGear, effText, CAPE_DODGE } from '../資料/合成裝備.js'; import { hasShield, REFLECT } from '../資料/鏡之獎勵.js';
 import { battleMods, curHero } from '../資料/勇者能力.js';
 import { itemIcon } from '../資料/道具圖示.js';   // 道具圖示（藥水選單用）
-import { battlePots } from '../資料/戰鬥道具.js'; import { nemMul, NEM_MUL } from '../資料/首領挑戰.js'; import { diffOf, wildOf, diffWin, winNote, titleTag } from '../資料/三段難度.js'; import { mech, guess } from '../資料/首領機制.js'; import { hpFrac, setHpFrac, applyBooks, relicAtk, relicHp } from '../資料/背包.js';   // 藥水、跨地圖血量   // 勇者 10 項能力
+import { battlePots } from '../資料/戰鬥道具.js'; import { nemMul } from '../資料/首領挑戰.js'; import * as EM from '../資料/月蝕獅王.js'; import { diffOf, wildOf, diffWin, winNote, titleTag } from '../資料/三段難度.js'; import { mech, guess } from '../資料/首領機制.js'; import { hpFrac, setHpFrac, applyBooks, relicAtk, relicHp } from '../資料/背包.js';   // 藥水、跨地圖血量   // 勇者 10 項能力
 window.QE = QE;
 
 const VID = '../模型/晨星草原/戰鬥/';
@@ -75,6 +75,7 @@ css.textContent = `
 #bt-video b{color:#ffe27a;font-size:30px;margin-top:12px;text-shadow:0 2px 8px #000}#bt-video small{color:#ccc;font-size:14px;margin-top:4px}
 /* 2026-12-23 yi：首領進場、首領放招一律全畫面（影片鋪滿整個螢幕） */
 #bt-video.full{background:#000}#bt-video.full video{position:absolute;inset:0;width:100vw;height:100vh;max-width:none;max-height:none;object-fit:cover;border-radius:0;box-shadow:none}
+#bt-video.full.moon b{text-shadow:0 0 18px #3a7aff,0 3px 10px #000}.bt-moon{display:inline-flex;align-items:center;vertical-align:middle;gap:4px;margin-right:12px;padding:0 10px 0 2px;border-radius:20px;background:#050a1ecc;border:1.5px solid #bcd6ff}.bt-moon img{width:30px;height:30px}.bt-moon b{font-size:17px!important;color:#fff!important;white-space:nowrap}.bt-moon.low{animation:chgb2 .8s ease-in-out infinite}
 #bt-video.full b{position:absolute;z-index:2;left:0;right:0;bottom:9vh;text-align:center;font-size:clamp(28px,5vw,48px);letter-spacing:4px;text-shadow:0 0 18px #ff6a00,0 3px 10px #000}#bt-video.full small{position:absolute;z-index:2;bottom:4vh;color:#fffc;text-shadow:0 2px 6px #000}
 #bt-result{position:fixed;inset:0;z-index:46;display:none;align-items:center;justify-content:center;background:#000a}
 #bt-result>div{background:linear-gradient(#24305e,#16204a);border:3px solid #c9a227;border-radius:18px;padding:24px 30px;text-align:center;color:#fff;min-width:300px}
@@ -401,10 +402,13 @@ function pop(who, text, color) {   // who：'hero' | 'mon'（位置跟著 3D 角
 // 全螢幕技能影片：播完／點畫面／逾時 6.5 秒都會繼續，絕不卡住
 function playVideo(file, title, full = false, maxMs = 6500) {
   return new Promise(res => {
-    const v = vbox.querySelector('video'); let done = false;
-    const fin = () => { if (done) return; done = true; vbox.style.display = 'none'; try { v.onended = v.onerror = null; v.pause(); v.removeAttribute('src'); v.load(); } catch (e) { } res(); };   // v330：播完就釋放影片記憶體
-    vbox.querySelector('b').textContent = title; vbox.classList.toggle('full', full); vbox.style.display = 'flex'; vbox.onclick = fin;
-    v.onended = fin; v.onerror = fin; v.muted = localStorage.getItem('starfall3d-muted') === '1'; v.src = VID + encodeURIComponent(file) + '.mp4';
+    const v = vbox.querySelector('video'), moon = file.startsWith(EM.NAME); let done = false, blob = null; if (moon) maxMs = 10000;
+    const fin = () => { if (done) return; done = true; vbox.style.display = 'none'; try { v.onended = v.onerror = null; v.pause(); v.removeAttribute('src'); v.load(); if (blob?.startsWith('blob:')) URL.revokeObjectURL(blob); } catch (e) { } res(); };   // v330：播完就釋放影片記憶體
+    vbox.querySelector('b').textContent = title; vbox.classList.toggle('full', full); vbox.classList.toggle('moon', moon); vbox.style.display = 'flex'; vbox.onclick = fin;
+    v.onended = fin; v.onerror = fin; v.muted = localStorage.getItem('starfall3d-muted') === '1'; 
+    if (moon) {   // v422：存過的影片用本機的檔（斷線也能播）；3 秒還播不出來就直接放 3D 招式，不會卡住
+      EM.vidSrc(file).then(u => { blob = u; if (done) { if (u.startsWith('blob:')) URL.revokeObjectURL(u); return; } v.src = u; v.play().catch(() => { if (done) return; v.muted = true; v.play().catch(fin); }); }); setTimeout(() => { if (!done && !(v.currentTime > 0)) fin(); }, 3000); setTimeout(fin, maxMs); return; }
+    v.src = VID + encodeURIComponent(file) + '.mp4';
     v.play().catch(() => { if (done) return; v.muted = true; v.play().catch(fin); });
     setTimeout(fin, maxMs);
   });
@@ -438,7 +442,8 @@ async function drawQuestions(type, n, lv = 1, boss = false, lv0 = lv) {
 }
 
 const KIND_TXT = { pounce: '🦁 烈焰飛撲', roar: '📢 咆哮衝擊波', meteor: '☄️ 星焰流星雨' };   // 首領下一招預告
-const FN = installFinal('星焰獅王', { TXT: KIND_TXT, VID: LION_KIND_VID, NAME: null, AIL: BOSS_AIL });   // 有做最終形態的首領才有
+const FN_EC = installFinal(EM.NAME, { TXT: KIND_TXT, VID: LION_KIND_VID, NAME: null, AIL: BOSS_AIL });   // v422 月蝕獅王
+const FN_DAY = installFinal('星焰獅王', { TXT: KIND_TXT, VID: LION_KIND_VID, NAME: null, AIL: BOSS_AIL });   // 有做最終形態的首領才有
 // 遭遇轉場（一般魔物；首領有自己的登場）：蓋住載入時間，至少播 0.9 秒才裂開
 function koStamp(txt) { const el = document.createElement('div'); el.className = 'bt-ko'; el.innerHTML = `<b>${txt}</b>`; document.body.appendChild(el); setTimeout(() => el.remove(), 1600); }
 function encounter(type, lv) {
@@ -451,12 +456,13 @@ function encounter(type, lv) {
 }
 async function run({ type, lv, lv0, boss = false, first = false, why = '', reward = '' }) {   // reward：勝利畫面上先預告這場拿到什麼
   import('../資料/冒險手冊.js').then(m => m.dexSeen(type)).catch(() => {});   // 圖鑑：見過
+  const EC = boss && type === EM.NAME, FN = EC ? FN_EC : FN_DAY;
   inBattle = true; const NEM = boss ? nemMul(type) : 1;   // v395：剋星勇者打這隻首領 ×1.25
   const H = HERO(); if (H.hp == null) H.hp = maxHp() * hpFrac(); H.hp = Math.max(H.hp, maxHp() * 0.3);   // 至少帶 30% 血開打
   const DF = boss ? diffOf(type) : wildOf('星焰獅王'), HI = DF?.id > 1;   // v400：英雄、傳說
   const N = DF.n || QE.bossN();   /* v393：首領題數由家長設定（14／20／26） */
   const encP = boss ? null : encounter(type, lv);
-  const [qs] = await Promise.all([drawQuestions(type, N, lv, boss, lv0 ?? lv), STAGE.open(boss ? '星焰獅王' : type, { boss })]);
+  const [qs] = await Promise.all([drawQuestions(type, N, lv, boss, lv0 ?? lv), STAGE.open(type, { boss })]);
   if (encP) { await encP.done(); STAGE.introCam?.(); }
   BTL.classList.toggle('bossfight', boss);
   const lvGap = Math.max(-3, Math.min(6, lv - H.lv));
@@ -472,12 +478,13 @@ async function run({ type, lv, lv0, boss = false, first = false, why = '', rewar
   // 🧪 戰鬥中喝藥水：每題最多喝一瓶，不用回答、魔物也不會趁機攻擊
   const { potBtns, onPot } = battlePots({ boss, noItems: !!DF?.noItems, healMax: BAL.healMax, hard: HI, B, HERO, maxHp, PANEL, pop, SFX, drawBars: () => drawBars(), aura: (...a) => STAGE.aura?.(...a) });   // v383：自己做的藥水也能用
   PANEL.addEventListener('click', onPot);
-  const MX = mech({ name: type, DF, B, qs, QE, N, PANEL, STAGE, wait, pop: (...a) => pop(...a), drawBars: () => drawBars(), addSt: (...a) => addSt(...a) });   // v401：英雄、傳說的動腦機制（普通＝null）
+  const MX = mech({ name: type, DF, B, qs, QE, N, PANEL, STAGE, wait, pop: (...a) => pop(...a), drawBars: () => drawBars(), addSt: (...a) => addSt(...a), eclipse, alive: () => H.hp > 0 && B.hp > 0 });   // v401：英雄、傳說的動腦機制（普通＝null）
   const GS = guess({ name: type, DF, PANEL, wait });   // v403：變身時的大招，看招應對（普通、沒有這個機制的首領＝null）
   const PHASE_NAME = ['', '第一階段', '第二階段・怒吼', '最終階段・星焰覺醒'];
   if (boss && FN) PHASE_NAME[3] = '最終形態';
+  if (EC) PHASE_NAME[2] = '第二階段・月影';
   window.__BB = B;   // 除錯用
-  const name = boss ? '星焰獅王' : type;
+  const name = type;
 
   function drawBars() {
     const so = statOpen(), pc = v => Math.round(v * 100) + '%';
@@ -492,12 +499,13 @@ async function run({ type, lv, lv0, boss = false, first = false, why = '', rewar
     if (boss) bars.insertAdjacentHTML('beforeend', `<div class="bt-boss ${B.phase === 3 ? 'rage' : ''}"><b>👑 首領・${B.evo ? FN.name : name}</b> <span style="font-size:15px">Lv${lv}</span>${HI ? ` <b style="color:${DF.color}">${DF.icon} ${DF.name}</b>` : ''}<span class="ph">${PHASE_NAME[B.phase]}</span>
       <div class="bar"><i style="width:${Math.max(0, B.hp) / B.max * 100}%"></i><u style="left:33.3%"></u><u style="left:66.6%"></u></div>
       <div class="sub">❤️ <b>${Math.max(0, Math.ceil(B.hp))} / ${B.max}</b><em>${(() => { const nx = B.phase === 1 ? B.max * 2 / 3 : B.phase === 2 ? B.max / 3 : 0, left = Math.ceil(B.hp - nx); return B.phase === 3 ? '🔥 最後一口氣！加油！' : left <= 0 ? '⚠ 首領要變身了！' : `再打 ${left} 點 → ${B.phase === 1 ? '第二階段' : '最終階段'}`; })()}</em></div></div>`);
+    if (EC) bars.querySelector('.bt-boss .sub').insertAdjacentHTML('afterbegin', `<span class="bt-moon${B.moon < 3 ? ' low' : ''}"><img alt="" src="${EM.moonURL(B.moon)}"><b>${B.moon}／6</b></span>`);
     stRender(); animBars(bars, H.hp / maxHp(), !bars.__animed); bars.__animed = true;
   }
   bars.__animed = false; drawBars();   // 每場新戰鬥：血條從滿的開始，不接上一場
 
   // ── 首領下一招預告（顯示在首領血條下，讓小朋友知道答錯會怎樣） ──
-  function nextKind() { if (B.evo) return FN.order[(B.atkN || 0) % FN.order.length]; return [['pounce', 'roar'], ['roar', 'pounce'], ['meteor', 'pounce', 'meteor']][B.phase - 1][(B.atkN || 0) % (B.phase === 3 ? 3 : 2)]; }
+  function nextKind() { if (EC && !B.evo) return ['eclaw', 'erain'][((B.atkN || 0) + B.phase - 1) % 2]; if (B.evo) return FN.order[(B.atkN || 0) % FN.order.length]; return [['pounce', 'roar'], ['roar', 'pounce'], ['meteor', 'pounce', 'meteor']][B.phase - 1][(B.atkN || 0) % (B.phase === 3 ? 3 : 2)]; }
   function danger() {   // 勇者血量低：畫面四周紅色危機框＋心跳
     const lo = H.hp > 0 && H.hp / maxHp() <= 0.3; BTL.classList.toggle('danger', lo);
   }
@@ -572,7 +580,7 @@ async function run({ type, lv, lv0, boss = false, first = false, why = '', rewar
     const chips = (S, side, burnN) => { const L = Object.entries(S).filter(([k]) => ST[k]); if (burnN > 0 && !S.burn) L.push(['burn', burnN]);
       return L.map(([k, n]) => { now.add(side + k); return `<span class="st-chip ${ST[k].bad ? 'bad' : 'good'}${stShown.has(side + k) ? '' : ' new'}" style="--c:${ST[k].col}" title="${ST[k].n}：${ST[k].d}（還剩 ${n} 回合）">${ST[k].i}<em>${n}</em></span>`; }).join(''); };
     const hb = bars.querySelector('.bt-hero'), mb = bars.querySelector('.bt-mon') || bars.querySelector('.bt-boss');
-    const hc = (NEM > 1 ? `<span class="bt-weak">🎯 剋星 ×${NEM_MUL}</span>` : '') + chips(B.st.h, 'h', 0), mc = chips(B.st.m, 'm', B.burn) + (B.charge ? '<span class="st-chip bad chg" style="--c:#ff5a2a" title="蓄力中：答錯會受到 1.8 倍傷害；答對可以打斷">💢<em>!</em></span>' : '') + (weakS().length ? `<span class="bt-weak">🎯 弱點：${weakS().map(k => SUBJ[k]).join('、')}</span>` : '') + (strongS().length ? `<span class="bt-weak strong">🛡 強項：${strongS().map(k => SUBJ[k]).join('、')}</span>` : '');
+    const hc = (NEM > 1 ? `<span class="bt-weak">🎯 剋星 ×${NEM}</span>` : '') + chips(B.st.h, 'h', 0), mc = chips(B.st.m, 'm', B.burn) + (B.charge ? '<span class="st-chip bad chg" style="--c:#ff5a2a" title="蓄力中：答錯會受到 1.8 倍傷害；答對可以打斷">💢<em>!</em></span>' : '') + (weakS().length ? `<span class="bt-weak">🎯 弱點：${weakS().map(k => SUBJ[k]).join('、')}</span>` : '') + (strongS().length ? `<span class="bt-weak strong">🛡 強項：${strongS().map(k => SUBJ[k]).join('、')}</span>` : '');
     if (hb && hc) hb.insertAdjacentHTML('beforeend', `<div class="bt-st">${hc}</div>`);
     danger(); cmbRender();
     if (boss && mb && B.hp > 0) { const k = nextKind(), a = BOSS_AIL[k], d = ST[a[0]]; mb.insertAdjacentHTML('beforeend', `<div class="bt-next${B.charge ? ' chg' : ''}">下一招：<b>${KIND_TXT[k]}</b>　答錯可能${d.i}${d.n}${B.charge ? '　<em>💢 蓄力中 ×1.8</em>' : ''}</div>`); }
@@ -692,7 +700,7 @@ async function run({ type, lv, lv0, boss = false, first = false, why = '', rewar
   // 最終形態：播變身影片 → 換上新模型 → 清掉首領身上的狀態、送勇者一次守護（血量不回滿）
   async function evolve() {
     B.phase = 3; B.st.m = {}; B.burn = 0; B.charge = false; PANEL.innerHTML = `<div class="bt-q" style="text-align:center;color:#ffe27a">✨ ${name} 發出耀眼的光芒……</div>`;
-    STAGE.evolveLoad(FN); await playVideo(FN.evo, '', true, 8000); B.evo = true; B.atkN = 0; drawBars();
+    STAGE.evolveLoad(FN); await playVideo(FN.evo, '', true, 8000); B.evo = true; B.atkN = 0; MX?.evolve?.(); drawBars();
     PANEL.innerHTML = `<div class="bt-q" style="text-align:center;color:#ffe27a">✨ ${name} 進化成 ${FN.name} 了！</div>`; await STAGE.evolve(FN);
     await bigMove(2); addSt('h', 'shield', 3); drawBars(); pop('hero', '🛡️ 星光守護：擋下一次攻擊！', '#7cc8ff'); await wait(700);
   }
@@ -713,6 +721,14 @@ async function run({ type, lv, lv0, boss = false, first = false, why = '', rewar
       SFX.hit(); H.hp = Math.max(1, H.hp - d); pop('hero', '-' + d + (ok ? '（看穿！減半）' : ''), ok ? '#ffe27a' : '#ff6a6a'); drawBars(); hurtFlash(d / maxHp()); });
     await wait(400);
   }
+  // v422 月全蝕：月亮全黑時的大招。扣血用勇者現在的最大血量算，最多三成多，看穿再減半；有守護就整招擋掉，至少留 1 滴血
+  async function eclipse(ok) {
+    if (H.hp <= 0) return; const { dmg } = BAL.hit({ counter: false, rage: 1, phase: [1, 1, 1.15, 1.3][B.phase], mult: B.st.h.brk ? 1.4 : 1 }), d = Math.min(Math.ceil(H.hp) - 1, Math.max(1, Math.round(Math.min(dmg * EM.MOON.HIT, maxHp() * EM.MOON.CAP) * (ok ? 0.5 : 1))));
+    await playVideo('月蝕獅王_全畫面_月全蝕', '🌑 月全蝕！', true);
+    await STAGE.bossAttack('etotal', () => { if (B.st.h.shield) { delete B.st.h.shield; pop('hero', '🛡️ 守護擋下！', '#7cc8ff'); STAGE.aura?.('hero', 0x7cc8ff); return drawBars(); }
+      SFX.hit(); H.hp = Math.max(1, H.hp - d); pop('hero', '-' + d + (ok ? '（看穿！減半）' : ''), ok ? '#ffe27a' : '#ff6a6a'); drawBars(); hurtFlash(d / maxHp()); });
+    await wait(400);
+  }
   async function checkPhase() {
     if (!boss || B.hp <= 0) return;
     const want = B.hp <= B.max / 3 ? 3 : B.hp <= B.max * 2 / 3 ? 2 : 1;
@@ -720,6 +736,7 @@ async function run({ type, lv, lv0, boss = false, first = false, why = '', rewar
       if (FN && B.phase === 1) STAGE.evolveLoad(FN);   // 先在背景載入最終形態的模型
       if (FN && B.phase === 2) { await evolve(); continue; }
       B.phase++; drawBars(); PANEL.innerHTML = `<div class="bt-q" style="text-align:center;color:#ffb06a">⚠ ${name} 進入${PHASE_NAME[B.phase]}！</div>`;
+      if (EC) { await STAGE.phase(B.phase); pop('mon', '😤 獅王認真起來了！', '#bcd6ff'); await wait(400); continue; }
       await playVideo(B.phase === 2 ? LION_VIDEOS[0] : LION_VIDEOS[2], B.phase === 2 ? '星焰獅王・怒吼！' : '星焰覺醒・流星雨！', true);
       await STAGE.phase(B.phase); pop('mon', B.phase === 2 ? '😡 攻擊力上升！' : '🔥 星焰覺醒！', '#ff9a4a'); await wait(400); if (B.phase === 2) await bigMove(1);
     }
@@ -727,8 +744,8 @@ async function run({ type, lv, lv0, boss = false, first = false, why = '', rewar
   if (boss) { PANEL.innerHTML = ''; bars.style.visibility = 'hidden';
     const sk = document.createElement('div'); sk.className = 'bt-skip'; sk.textContent = '點畫面跳過 ▶▶'; document.body.appendChild(sk);
     const onSkip = () => STAGE.skipIntro(); BTL.addEventListener('click', onSkip); addEventListener('keydown', onSkip);
-    await playVideo('星焰獅王_登場', '👑 首領・星焰獅王', true, 8000);   // 全畫面進場影片（Kling 2026-12-23）
-    await STAGE.intro(name, '迷霧森林深處的守護者');
+    await playVideo(EC ? '月蝕獅王_全畫面_進場' : '星焰獅王_登場', `👑 首領・${name}`, true, 8000);   // 全畫面進場影片（Kling 2026-12-23）
+    await STAGE.intro(name, EC ? '每天晚上追著月亮跑的獅王' : '迷霧森林深處的守護者');
     BTL.removeEventListener('click', onSkip); removeEventListener('keydown', onSkip); sk.remove(); bars.style.visibility = ''; }
 
   let result = null;
@@ -771,14 +788,14 @@ async function run({ type, lv, lv0, boss = false, first = false, why = '', rewar
   if (result === 'win') { import('../資料/每日委託.js').then(m => m.bump('kill', { type })).catch(() => {}); import('../資料/冒險手冊.js').then(m => m.dexKill(type)).catch(() => {}); SFX.win(); koStamp(boss ? '討伐成功！' : '擊破！'); await STAGE.defeat(); }   // 每日委託：打怪進度
   if (result === 'lose') await STAGE.heroDown();
   if (result === 'run') await STAGE.heroFlee?.();
-  const dw = result === 'win' && boss ? diffWin(type, DF.id) : null, left = Math.max(1, Math.ceil(B.hp / B.max * 100));   // v400：記下打贏的難度
+  const dw = result === 'win' && boss && !EC ? diffWin(type, DF.id) : null, left = Math.max(1, Math.ceil(B.hp / B.max * 100));   // v400：記下打贏的難度
   if (result === 'flee' && !(HI && boss)) await STAGE.monFlee?.();
   const title = { win: boss ? '👑 首領擊破！' : '🏆 勝利！', lose: '💫 勇者力竭…', run: '🏃 成功逃跑', flee: HI && boss ? '💪 只差一點點！' : `💨 ${name} 逃走了` }[result];
   let lucky = 0; const expGain = +((reward || '').match(/EXP\s*\+(\d+)/)?.[1] || 0);   // 結算卡經驗條用（實際加經驗在地圖那邊）
   if (result === 'win') { H.hp = Math.min(maxHp(), H.hp + maxHp() * 0.1 * MD.regen);   // 回復能力：勝利後回血
     if (Math.random() < MD.luck) { lucky = 5 + lv * 6; H.gold = (H.gold || 0) + lucky; } }   // 幸運能力：多一份金幣
-  const note = { win: [winNote(dw), boss && DF.id === 1 && !/再戰/.test(reward) ? '⚔️ 野外的英雄難度開啟了！按「星門傳送」可以選' : '', lucky ? `🍀 幸運！多撿到 ${lucky} 金幣` : '', B.chal ? `⭐ 挑戰題答對 ${B.chal} 題` : '', B.fast ? `⚡ 神速作答 ${B.fast} 次` : ''].filter(Boolean).join('　'), lose: '回到附近休息一下，HP 恢復一半。不會掉金幣和經驗。', run: '', flee: HI && boss ? `${N} 題都答完了，首領只剩 ${left}%！不扣金幣和經驗，馬上可以再挑戰。` : '題目答完還沒打倒，魔物跑掉了（不扣東西）。' }[result];
-  rbox.innerHTML = `<div class="${result === 'win' ? (boss ? 'bosswin win' : 'win') : result}"><h2>${title}</h2>${boss && result === 'win' ? '<p class="bw-sub">「……你的光，比星焰還亮。」守護者讓出了森林深處的路</p>' : ''}${result === 'win' ? winExtra(dw?.first ? reward.replace('（再戰）', '') : reward, B.right, B.wrong) + (expGain ? expBarHtml(HERO().lv, HERO().exp | 0) : '') : ''}<p>答對 ${B.right} 題・答錯 ${B.wrong} 題</p>${B.wrong ? '<p style="color:#9ae8ff">答錯的題目已記進錯題本，之後會更常出現喔！</p>' : ''}<p>${note}</p>
+  const note = { win: [winNote(dw), EC && !EM.winN() ? `🏅 得到稱號「${EM.TITLE}」！在冒險手冊的「稱號」可以換` : '', boss && DF.id === 1 && !/再戰/.test(reward) ? '⚔️ 野外的英雄難度開啟了！按「星門傳送」可以選' : '', lucky ? `🍀 幸運！多撿到 ${lucky} 金幣` : '', B.chal ? `⭐ 挑戰題答對 ${B.chal} 題` : '', B.fast ? `⚡ 神速作答 ${B.fast} 次` : ''].filter(Boolean).join('　'), lose: '回到附近休息一下，HP 恢復一半。不會掉金幣和經驗。', run: '', flee: HI && boss ? `${N} 題都答完了，首領只剩 ${left}%！不扣金幣和經驗，馬上可以再挑戰。` : '題目答完還沒打倒，魔物跑掉了（不扣東西）。' }[result];
+  rbox.innerHTML = `<div class="${result === 'win' ? (boss ? 'bosswin win' : 'win') : result}"><h2>${title}</h2>${boss && result === 'win' ? `<p class="bw-sub">${EC ? '「月亮又圓了。有人陪著一起看，真好。」獅王坐下來，抬頭看月亮' : '「……你的光，比星焰還亮。」守護者讓出了森林深處的路'}</p>` : ''}${result === 'win' ? winExtra(dw?.first ? reward.replace('（再戰）', '') : reward, B.right, B.wrong) + (expGain ? expBarHtml(HERO().lv, HERO().exp | 0) : '') : ''}<p>答對 ${B.right} 題・答錯 ${B.wrong} 題</p>${B.wrong ? '<p style="color:#9ae8ff">答錯的題目已記進錯題本，之後會更常出現喔！</p>' : ''}<p>${note}</p>
     <div class="bt-row"><button class="bt-go">回到森林 ▶</button></div></div>`;
   rbox.classList.toggle('side', result === 'win'); if (result === 'win') PANEL.style.visibility = 'hidden';   // 勝利時把題目面板收起來，左半邊只看勇者
   rbox.style.display = 'flex'; countUp(rbox); if (result === 'win' && expGain) expBarRun(rbox, HERO().lv, HERO().exp | 0, expGain);

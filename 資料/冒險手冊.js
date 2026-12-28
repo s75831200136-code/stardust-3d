@@ -15,7 +15,7 @@ const rd = k => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catc
 export function dexSeen(type) { const d = rd(DK); d.seen = { ...(d.seen || {}), [type]: 1 }; localStorage.setItem(DK, JSON.stringify(d)); }
 export function dexKill(type) { const d = rd(DK); d.seen = { ...(d.seen || {}), [type]: 1 }; d.kill = d.kill || {}; d.kill[type] = (d.kill[type] | 0) + 1; localStorage.setItem(DK, JSON.stringify(d)); }
 
-const RUIN = new Set(['石紋甲蟲', '遺跡幽燈', '星砂蜥蜴', '古像守衛', '星核巨像', '星盤蝸牛', '壁畫狐', '陶罐精', '星角鹿', '雷絨鼠', '磁石刺蝟', '雷角犀', '避雷偶', '雲絮水母', '雷鼓熊', '電光鰻', '紫電白虎', '雷霆龍王', '寄居星蟹', '泡泡海馬', '椰殼猴', '鼓氣河豚', '旋星海星', '企鵝船長', '章魚墨客', '珍珠蝦騎士', '星潮鯨皇', '石斑山貓', '風車猴', '風箏魟', '嵐雲麒麟', '菇菇武士', '苔背野豬', '霧燈貓頭鷹', '月影豹', '曇花精靈', '蒲公英綿羊', '跳跳蘿蔔', '蜜糖蜂', '晨曦小馬']);   // 遺跡魔物只有 3D 模型：圖鑑用模型拍的照片（v303）
+const RUIN = new Set(['月蝕獅王', '石紋甲蟲', '遺跡幽燈', '星砂蜥蜴', '古像守衛', '星核巨像', '星盤蝸牛', '壁畫狐', '陶罐精', '星角鹿', '雷絨鼠', '磁石刺蝟', '雷角犀', '避雷偶', '雲絮水母', '雷鼓熊', '電光鰻', '紫電白虎', '雷霆龍王', '寄居星蟹', '泡泡海馬', '椰殼猴', '鼓氣河豚', '旋星海星', '企鵝船長', '章魚墨客', '珍珠蝦騎士', '星潮鯨皇', '石斑山貓', '風車猴', '風箏魟', '嵐雲麒麟', '菇菇武士', '苔背野豬', '霧燈貓頭鷹', '月影豹', '曇花精靈', '蒲公英綿羊', '跳跳蘿蔔', '蜜糖蜂', '晨曦小馬']);   // 遺跡魔物只有 3D 模型：圖鑑用模型拍的照片（v303）
 // v416 黑夜森林：跟白天同一隻的圖，換顏色；石門亮了（打贏星焰獅王英雄）才列出來
 const NPIC = { 夜影狼: ['裂影狼', 'hue-rotate(-25deg) saturate(1.3) brightness(1.15)'], 夜光菇武士: ['菇菇武士', 'hue-rotate(168deg) saturate(1.1) brightness(1.1)'], 星夜算獸: ['裂晶算獸', 'grayscale(1) sepia(1) hue-rotate(185deg) saturate(3.4) brightness(.9)'], 月燈貓頭鷹: ['霧燈貓頭鷹', 'grayscale(.85) sepia(.3) hue-rotate(185deg) brightness(1.35)'] };
 const nOpen = () => { try { return (JSON.parse(localStorage.getItem('stardust3d-diff-v1')).won?.['星焰獅王']?.[0] | 0) > 0; } catch { return false; } }, dexList = () => DEX.filter(m => !(NPIC[m.n] || m.night) || nOpen()), nCss = n => NPIC[n] ? `;filter:${NPIC[n][1]}` : '';
@@ -37,6 +37,7 @@ export const DEX = [
   { n: '星夜算獸', where: '黑夜森林・星光石林', subj: '數學題特別多', lore: '每天晚上都在數星星，數到一半就忘記數到哪裡，只好從頭再數。', tip: '把題目的兩個步驟分開算，就不容易錯。' },
   { n: '月燈貓頭鷹', where: '黑夜森林・深處和懸崖下', subj: '英文題特別多', lore: '羽毛像月光一樣白。眼睛一亮，整條小路都看得見，迷路的小動物最喜歡牠。', tip: '叫聲會捲起濃霧，讓選項變模糊。' },
   { n: '曇花精靈', night: 1, where: '黑夜森林・空心老樹西邊的樹林', subj: '什麼題目都有', lore: '住在曇花裡的小精靈。曇花只在晚上開，幾個小時就謝了，所以她每天晚上都很珍惜，會把花打開給肯停下來看的人。', tip: '✨ 稀有魔物！不是每次都遇得到。經驗和金幣加倍，也更容易掉稀有材料。' },
+  { n: '月蝕獅王', night: 1, where: '黑夜森林・獅王巢穴（找到 6 個祕密才會出現）', subj: '首領：各科都有', lore: '星焰獅王晚上會追著月亮散步，月光把牠的鬃毛染成藍色。月亮被遮住的時候，牠會著急得大吼。', tip: '看天上的月亮！答對會亮，答錯會暗。全黑時牠會放大招，記得選對應對方法。', boss: true, got: '🌙 月露（第一次打贏 6 個，之後每天第一次 1 個）' },
   { n: '星焰獅王', where: '迷霧森林・獅王巢穴', subj: '首領：各科都有', lore: '守護森林星紋碎片的首領。鬃毛燒著星焰，一聲咆哮就能讓整片森林安靜下來。', tip: '打倒 4 隻魔物後牠才會注意到你。', boss: true, icon: '🦁' },
   { n: '星粉蛾', where: '晨星草原・晨光花海', subj: '英文題特別多', lore: '花海的夜晚，星光落在花瓣上，被一隻蛾吃下去之後，翅膀就開始發光。拍一下翅膀，會灑下閃閃的星塵幻粉。', tip: '星粉會讓人麻麻的，答錯要小心被麻痺。' },
   { n: '麥田影貓', where: '晨星草原・風車農地', subj: '數學題特別多', lore: '躲在麥穗間的影子貓，尾巴長得像一串麥穗。最愛偷吃阿穗的麥子，還會跟風車的影子玩捉迷藏。', tip: '跑得超快！數學練熟一點再去追牠。' },
@@ -409,7 +410,7 @@ const EXTRA_SRC = {   // 不是打怪掉的來源（寫死在各地圖的程式�
 };
 export function matSources(n) {
   const src = [];
-  if (n === DEW) return nOpen() ? ['🐾 黑夜森林的魔物（偶爾掉 1 個）', '🐾 曇花精靈（稀有魔物，一定掉 2 個）', '📦 黑夜森林・4 個月光寶箱（各 2 個，1 次）'] : [];
+  if (n === DEW) return nOpen() ? ['🐾 黑夜森林的魔物（偶爾掉 1 個）', '🐾 曇花精靈（稀有魔物，一定掉 2 個）', '📦 黑夜森林・4 個月光寶箱（各 2 個，1 次）', '👑 月蝕獅王（第一次打贏 6 個，之後每天第一次打贏 1 個）'] : [];
   if (n === LG.SEAL) return ['🌟 每一位首領・傳說難度（第一次一定有，之後有一半機會）'];
   for (const [mon, list] of Object.entries(DROP_TABLE)) for (const [m, t] of list) if (m === n && (!(NPIC[mon] || mon === '曇花精靈') || nOpen())) {
     const d = DEX.find(x => x.n === mon); src.push(`🐾 ${mon}（${RARE.has(mon) ? '稀有魔物，' + ['一定掉', '很容易掉', '有機會掉'][t] : RATE_TXT(TIER_RATE[t])}）${d ? '・' + d.where : ''}`); }
@@ -429,9 +430,9 @@ function alertBack(L) { const d = document.createElement('div'); d.style.cssText
   const t = setInterval(() => { if (!d.isConnected) clearInterval(t); else if (document.getElementById('battle')?.style.display === 'flex') d.remove(); }, 400); }
 // 🏅 稱號（v412）
 function titlePage() {
-  const cur = LG.title(), L = Object.entries(LG.TITLES), n = L.filter(([b]) => LG.hasTitle(b)).length, seal = rd('stardust3d-craft-v1').bag?.[LG.SEAL] | 0;
+  const cur = LG.title(), L = Object.entries(LG.ALL_TITLES).filter(([b]) => LG.TITLES[b] || nOpen()), n = L.filter(([b]) => LG.hasTitle(b)).length, seal = rd('stardust3d-craft-v1').bag?.[LG.SEAL] | 0;
   return `<div class="sum">🏅 稱號 <b>${n} / ${L.length}</b>・會顯示在勇者名字旁邊・傳說之印 <b>${seal}</b> 個（3 個可以找岩爺淬鍊 1 件星神裝備）</div>` + L.map(([b, t]) => { const ok = LG.hasTitle(b), on = ok && cur === t;
-    return `<div class="q"><div class="n"><b>${ok ? `🌟 ${t}` : '❔ ？？？'}</b><small>${ok ? `打贏傳說難度的${b}` : `提示：打贏傳說難度的${b}`}</small></div>${ok ? `<button class="tab ${on ? 'on' : ''}" style="flex:none;padding:9px 16px" data-ti="${b}">${on ? '✔ 使用中' : '使用'}</button>` : '<span class="tag t-none">還沒拿到</span>'}</div>`; }).join('')
+    return `<div class="q"><div class="n"><b>${ok ? `🌟 ${t}` : '❔ ？？？'}</b><small>${ok ? '' : '提示：'}打贏${LG.TITLES[b] ? '傳說難度的' : ''}${b}</small></div>${ok ? `<button class="tab ${on ? 'on' : ''}" style="flex:none;padding:9px 16px" data-ti="${b}">${on ? '✔ 使用中' : '使用'}</button>` : '<span class="tag t-none">還沒拿到</span>'}</div>`; }).join('')
     + (n ? `<div class="q"><div class="n"><b>不顯示稱號</b><small>名字旁邊不放稱號</small></div><button class="tab ${cur ? '' : 'on'}" style="flex:none;padding:9px 16px" data-ti="">${cur ? '收起來' : '✔ 收起來了'}</button></div>` : '');
 }
 function matGuide() {
@@ -469,7 +470,7 @@ function draw(detail) {
     body = `<button class="back">◀ 回圖鑑</button><div class="det">${m.icon ? `<div class="pic ico">${m.icon}</div>` : `<div class="pic" style="background-image:url('${IMG(m.n)}')${RUIN.has(NPIC[m.n]?.[0] || m.n) ? ';background-size:contain;background-position:center bottom' : ''}${nCss(m.n)}"></div>`}
       <div><h3>${m.n} <span class="st">${stars(k)}</span></h3>
       <p>📍 出沒：${m.where}</p><p>📝 題目：${/^(數學|國語|英文)/.test(m.subj) && window.QE?.subjOn?.({ 數: 'math', 國: 'chinese', 英: 'english' }[m.subj[0]]) === false ? '什麼題目都有' : m.subj}</p><p>⚔️ 打倒：${k} 次${k < 10 ? `（再 ${k < 1 ? 1 : k < 5 ? 5 - k : 10 - k} 次升一顆星）` : '（全星達成！）'}</p>
-      <p>🎒 掉落：${drops}</p><p>📖 ${m.lore}</p><p>💡 ${m.tip}</p></div></div>`;
+      <p>🎒 掉落：${m.got || drops}</p><p>📖 ${m.lore}</p><p>💡 ${m.tip}</p></div></div>`;
   } else if (tab === 'dex') {
     const LS = dexList(), got = LS.filter(m => seen[m.n]).length;
     body = `<div class="sum">已發現 <b>${got} / ${LS.length}</b> 種魔物・打倒 1／5／10 次會升星，點卡片看詳細資料</div><div class="grid">${LS.map(m => {
@@ -492,14 +493,14 @@ function draw(detail) {
     const n = TIPS.filter(x => tipDone(x.k)).length;
     body = `<div class="sum">💡 學會了 <b>${n} / ${TIPS.length}</b> 個生活小知識・都是「大約」的方法，在真實生活裡也用得到</div>` + TIPS.map(x => { const ok = tipDone(x.k);
       return `<div class="q tip"><div class="n"><b>${ok ? `${x.ic} ${x.n}` : `❔ ${x.n}`}</b><small>📍 ${x.place}${ok ? '' : `・提示：${x.hint}`}</small>${ok ? `<p>📏 ${x.rule}</p><p>🏡 ${x.use}</p><p>⚠️ ${x.care}</p>` : ''}</div><span class="tag ${ok ? 't-done' : 't-none'}">${ok ? '✔ 學會了' : '還沒玩過'}</span></div>`; }).join('');
-  } else if (tab === 'find') {
+  } else if (tab === 'find') { const ecN = f => FINDS_NIGHT.filter(x => f[x[0]]).length;
     const f = rdFinds();
     let fishN = 0; try { fishN = (JSON.parse(localStorage.getItem('stardust3d-fish')) || []).length; } catch {}
     const row = ([k, ic, n, hint, desc]) => { const ok = f[k];
       return `<div class="q"><div class="n"><b>${ok ? `${ic} ${n}` : '❔ ？？？'}</b><small>${ok ? desc + (k === 'fishing' ? `（魚圖鑑 ${fishN}/4）` : '') : '提示：' + hint}</small></div><span class="tag ${ok ? 't-done' : 't-none'}">${ok ? '✔ 找到了' : '還沒找到'}</span></div>`; };
     const sec = (name, L, title) => { const g = L.filter(x => f[x[0]]).length;
       return `<div class="sum">${name}小發現 <b>${g} / ${L.length}</b>・${g >= L.length ? `🏅 全部找到了！稱號「${title}」` : '到處走走看看，每個角落都有小驚喜'}</div>${L.map(row).join('')}`; };
-    body = sec('星落鎮', FINDS, '星落鎮小達人') + sec('🌾 晨星草原', FINDS_MEADOW, '草原博物學家') + sec('🌲 迷霧森林', FINDS_FOREST, '森林觀察家') + (nOpen() ? sec('🌙 黑夜森林', FINDS_NIGHT, '月光探險家') + `<div class="sum">🌙 黑夜森林月光寶箱 <b>${Object.keys(rd('stardust3d-night-v1').chests || {}).length} / 4</b></div>` : '') + sec('⛰️ 風鳴山谷', FINDS_VALLEY, '山谷探險家') + sec('🏛️ 星落遺跡', FINDS_RUINS, '遺跡探險家') + sec('📚 石語城', FINDS_SHIYU, '石語城小學者') + sec('⚡ 雷光高原', FINDS_THUNDER, '雷電小博士') + sec('🏖️ 星砂海岸', FINDS_SHORE, '海洋小博士') + sec('⚓ 潮汐港', FINDS_HARBOR, '港口小船長') + (() => {
+    body = sec('星落鎮', FINDS, '星落鎮小達人') + sec('🌾 晨星草原', FINDS_MEADOW, '草原博物學家') + sec('🌲 迷霧森林', FINDS_FOREST, '森林觀察家') + (nOpen() ? sec('🌙 黑夜森林', FINDS_NIGHT, '月光探險家') + `<div class="sum">🌙 黑夜森林月光寶箱 <b>${Object.keys(rd('stardust3d-night-v1').chests || {}).length} / 4</b></div><div class="sum">🌘 ${ecN(f) >= 6 ? '獅王回到巢穴了！去獅王巢穴挑戰「月蝕獅王」' : `找到上面 6 個祕密，獅王就會回到巢穴（${ecN(f)} / 6）`}</div>` : '') + sec('⛰️ 風鳴山谷', FINDS_VALLEY, '山谷探險家') + sec('🏛️ 星落遺跡', FINDS_RUINS, '遺跡探險家') + sec('📚 石語城', FINDS_SHIYU, '石語城小學者') + sec('⚡ 雷光高原', FINDS_THUNDER, '雷電小博士') + sec('🏖️ 星砂海岸', FINDS_SHORE, '海洋小博士') + sec('⚓ 潮汐港', FINDS_HARBOR, '港口小船長') + (() => {
       const have = ['stardust3d-forest-v1', 'stardust3d-meadow', 'stardust3d-valley', 'stardust3d-ruins', 'stardust3d-shiyu', 'stardust3d-thunder', 'stardust3d-shore', 'stardust3d-harbor'].flatMap(k => rd(k).items || []), g = RELICS.filter(r => have.includes(r[0])).length;
       return `<div class="sum">🎁 野外寶物 <b>${g} / ${RELICS.length}</b>・帶在身上就有效，不用裝備</div>` + RELICS.map(([n, ic, eff, hint]) => { const ok = have.includes(n);
         return `<div class="q"><div class="n"><b>${ok ? `${ic} ${n}` : '❔ ？？？'}</b><small>${ok ? '效果：' + eff : '提示：' + hint}</small></div><span class="tag ${ok ? 't-done' : 't-none'}">${ok ? '✔ 帶在身上' : '還沒拿到'}</span></div>`; }).join(''); })();

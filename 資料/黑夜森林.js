@@ -18,6 +18,8 @@ const SKIN = {
   夜光菇武士: { dark: 0x062a34, mid: 0x12a08e, light: 0xc8fff0, keep: 0.12, glow: 0.35, pop: 0x40ffd8, popK: 0.55, rim: 0x5affe0 },
   星夜算獸: { dark: 0x060c30, mid: 0x2448b8, light: 0xbcd8ff, keep: 0.1, glow: 0.3, pop: 0x7cc4ff, popK: 0.6, rim: 0x7cb0ff, stars: 1 },
   曇花精靈: { dark: 0x3a3060, mid: 0xb0a0d8, light: 0xffffff, keep: 0.9, glow: 0.34, pop: 0xffe08a, popK: 0.25, rim: 0xe8d8ff, rimK: 0.8 },
+  月蝕獅王: { dark: 0x0a1238, mid: 0x3a5ab8, light: 0xe4eeff, keep: 0.06, glow: 0.3, pop: 0x6ab8ff, popK: 0.75, rim: 0xa8ccff, rimK: 0.9 },
+  月蝕獅皇: { dark: 0x060a24, mid: 0x26397c, light: 0xeaf0ff, keep: 0.04, glow: 0.1, pop: 0x5aa8ff, popK: 0, rim: 0xb0ccff, rimK: 0.75, fire: [0x1238c8, 0x9adcff] },
   月燈貓頭鷹: { dark: 0x2a3350, mid: 0x9aabd0, light: 0xffffff, keep: 0.08, glow: 0.22, pop: 0xfff0a0, popK: 1.3, rim: 0xdce8ff },
 };
 const f = n => Number(n).toFixed(3), v3 = h => { const c = new THREE.Color(h); return `vec3(${f(c.r)},${f(c.g)},${f(c.b)})`; };
@@ -28,9 +30,10 @@ export function skin(mat, name) {
   float nL = sqrt(dot(diffuseColor.rgb, vec3(0.3, 0.56, 0.14))), nS = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)) - min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b));
   float nP = smoothstep(0.34, 0.62, nS) * smoothstep(0.4, 0.62, nL);
   vec3 nC = nL < 0.45 ? mix(${v3(K.dark)}, ${v3(K.mid)}, smoothstep(0.05, 0.45, nL)) : mix(${v3(K.mid)}, ${v3(K.light)}, smoothstep(0.45, 0.95, nL));
+  ${K.fire ? `float nR = diffuseColor.g / max(diffuseColor.r, 0.001); nP = smoothstep(0.47, 0.32, nR) * smoothstep(0.18, 0.4, nS); nC = mix(nC, mix(${v3(K.fire[0])}, ${v3(K.fire[1])}, smoothstep(0.35, 0.8, nL)), nP);` : ''}
   diffuseColor.rgb = mix(nC, diffuseColor.rgb, ${f(K.keep)});`)
       .replace('#include <opaque_fragment>', `{ float nF = pow(1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0), 2.5);
-  outgoingLight += diffuseColor.rgb * ${f(K.glow)} + ${v3(K.pop)} * nP * ${f(K.popK)} + ${v3(K.rim)} * nF * ${f(K.rimK || 0.55)};
+  outgoingLight += diffuseColor.rgb * ${f(K.glow)} + ${v3(K.pop)} * nP * ${f(K.popK)} + ${v3(K.rim)} * nF * ${f(K.rimK || 0.55)}${K.fire ? ' + diffuseColor.rgb * nP * 0.7' : ''};
   ${K.stars ? 'vec2 nq = floor(vMapUv * 90.0); float nh = fract(sin(dot(nq, vec2(127.1, 311.7))) * 43758.5); vec2 nw = fract(vMapUv * 90.0) - 0.5; outgoingLight += vec3(0.9, 0.96, 1.0) * step(0.975, nh) * smoothstep(0.32, 0.05, length(nw)) * 1.4;' : ''} }
 #include <opaque_fragment>`); };
   mat.customProgramCacheKey = () => (k0 ? k0() : '') + '|night_' + name; mat.needsUpdate = true;
@@ -101,11 +104,12 @@ export function dress(ctx) {
 }
 
 // 夜裡走到各個地方時的地名
-export function area(x, z, { GLADE, HOLLOW, CRYS, INK, ALTAR, REST, high }) { const n = (o, r) => Math.hypot(x - o.x, z - o.z) < r;
+export function area(x, z, { GLADE, HOLLOW, CRYS, INK, ALTAR, REST, high, lion }) { const n = (o, r) => Math.hypot(x - o.x, z - o.z) < r;
   if (n(GLADE, GLADE.r + 2)) return ['月光草地', '花叢在月光下發亮'];
   if (n(HOLLOW, 12)) return ['月光石門', '走進石門就能回到白天'];
   if (n(CRYS, CRYS.r + 4)) return ['星光石林', '水晶裡好像有星星'];
   if (n(INK, INK.r + 4)) return ['夜之詩碑林', '石碑安安靜靜的'];
+  if (lion && n(ALTAR, 16)) return ['月光獅王巢穴', '首領・月蝕獅王'];
   if (n(ALTAR, 16)) return ['安靜的獅王巢穴', '獅王晚上去散步了'];
   if (n(REST, 9)) return ['月光泉水', '月亮掉進水裡了'];
   if (high) return ['月光懸崖', '抬頭看看，滿天都是星星']; return ['', '']; }

@@ -3,7 +3,7 @@
 // 英雄、傳說固定用「標準」強度、最多 28 題，不受家長設定的「魔物攻擊力」「首領題數」影響；科目比例照家長設定
 // hp、hit：血量、攻擊倍率，用 工具/平衡模擬/合併.mjs 算過（傳說：滿裝、答對 75%，剋星勇者約 56%、其他約 41% 打贏）
 // backCut、backMin（v404）：答對後的反擊，每多連對 1 題少 backCut，最低剩 backMin；ail：反擊附帶壞狀態的機率再打折。題目全對，普通裝備不喝藥水也會贏
-import { REMATCH_CORE } from './材料掉落.js';
+import { REMATCH_CORE } from './材料掉落.js'; import { NAME as EC, TITLE as EC_TITLE, DF as EC_DF, HP_N, hpK, MOON, winN as ecWins } from './月蝕獅王.js';
 export const DIFF = [null,
   { id: 1, name: '普通', icon: '🌱', hp: 1, hit: 1 },
   { id: 2, name: '英雄', icon: '⚔️', hp: 1.2, hit: 1.12, backCut: 0.25, backMin: 0.15, ail: 0.5, n: 28, color: '#ffb02a' },
@@ -16,7 +16,8 @@ const sel = {};   // 這次選的難度（重新整理就回到普通）
 export const choose = (name, d) => { sel[name] = d; };
 // 每隻首領的機制不同，血量分開校正，讓六隻的勝率差不多（工具/平衡模擬/合併.mjs）
 export const BOSS_HP = { 古樹守衛: [1.2, 1.1], 星焰獅王: [1.15, 0.92], 嵐羽鷹王: [1.35, 1.12], 星核巨像: [1.12, 0.95], 雷霆龍王: [1.2, 1.3], 星潮鯨皇: [1.1, 1.1] }, BOSS_HIT = { 雷霆龍王: [1.12, 1.1], 星潮鯨皇: [1.12, 1.3] };   // [英雄, 傳說]；沒列的用上面的 hp、hit
-export const diffOf = name => { const D = DIFF[sel[name] || 1]; const h = BOSS_HP[name]?.[D.id - 2]; return h ? { ...D, hp: h, hit: BOSS_HIT[name]?.[D.id - 2] ?? D.hit } : D; };
+export const diffOf = name => { if (name === EC) return { ...EC_DF, hp: (HP_N[globalThis.QE?.bossN?.()] ?? EC_DF.hp) * hpK(globalThis.QE?.settings?.().subj) };   // v422 只有一種強度，題數照家長設定
+  const D = DIFF[sel[name] || 1]; const h = BOSS_HP[name]?.[D.id - 2]; return h ? { ...D, hp: h, hit: BOSS_HIT[name]?.[D.id - 2] ?? D.hit } : D; };
 
 // ════════ 野外難度（v415）：每張地圖各自選，在星門面板裡；記在同一個存檔的 wild（重開遊戲還在） ════════
 // 打贏該圖首領的普通／英雄，就開該圖野外的英雄／傳說。數值用 工具/平衡模擬/野外.mjs 算過：同樣的答對率，每題賺的金幣和普通差不多（傳說約多一成），不會變成刷金幣的方法
@@ -36,11 +37,12 @@ export function wildRow(boss, beaten) {
 
 // ── 傳說的獎勵（v412）：專屬稱號、傳說之印 ──
 export const TITLES = { 古樹守衛: '千年樹之友', 星焰獅王: '獅皇認可者', 嵐羽鷹王: '天穹馭風者', 星核巨像: '星核解謎人', 雷霆龍王: '萬雷領航者', 星潮鯨皇: '萬潮守護者' };
+export const NIGHT_TITLES = { [EC]: EC_TITLE }, ALL_TITLES = { ...TITLES, ...NIGHT_TITLES };   // v422 黑夜森林的稱號：不算傳說難度，也不會補發傳說之印
 export const SEAL = '傳說之印';
 const wr = S => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
-export const hasTitle = name => wins(name)[3] > 0;
+export const hasTitle = name => name === EC ? ecWins() > 0 : wins(name)[3] > 0;
 // 目前顯示的稱號：沒選過＝第一個拿到的；選「不顯示」＝空白
-export const title = () => { const t = rd().title; if (t === '') return ''; const n = t && hasTitle(t) ? t : Object.keys(TITLES).find(hasTitle); return n ? TITLES[n] : ''; };
+export const title = () => { const t = rd().title; if (t === '') return ''; const n = t && hasTitle(t) ? t : Object.keys(ALL_TITLES).find(hasTitle); return n ? ALL_TITLES[n] : ''; };
 export const setTitle = name => { const S = rd(); S.title = name; wr(S); };
 export const titleTag = () => { const t = title(); if (t && !document.getElementById('ttCss')) { const s = document.createElement('style'); s.id = 'ttCss'; s.textContent = '.tt-tag+b .bh-t{display:none}.tt-tag+b{flex:none!important}@media(max-width:900px){.bh-top .tt-tag{font-size:11px!important;padding:0 6px!important}}'; document.head.appendChild(s); }   // 有稱號時，血條上的頭銜先收起來，名字才放得下
   return t ? `<span class="tt-tag" style="flex:none;padding:1px 9px;border-radius:10px;border:1px solid #ffd75a;background:linear-gradient(#5a3a8a,#33205a);color:#ffe27a;font:bold 13px 'Microsoft JhengHei',sans-serif;white-space:nowrap">🌟 ${t}</span>` : ''; };
@@ -69,11 +71,13 @@ export const DIFF_CSS = `#qPan .dfs{display:grid;grid-template-columns:repeat(3,
 #qPan .dfs button.on{border-color:#7cff9a;background:#2f9e5a55}#qPan .dfs button:disabled{opacity:.55}#qPan .dfs small{display:block;font-size:16px;font-weight:normal;color:#cfe4ff}
 @media (max-width:600px),(max-height:520px){#qPan .dfs button{min-height:0;font-size:16px}}`;
 export function diffRow(name, beaten) {
+  if (name === EC) return '';
   const w = wins(name), cur = diffOf(name).id;
   return `<div class="dfs">${[1, 2, 3].map(d => { const D = DIFF[d], ok = opened(name, beaten, d), won = d === 1 ? beaten : w[d];
     return `<button data-d="${d}" class="${d === cur ? 'on' : ''}" ${ok ? '' : 'disabled'}>${ok ? D.icon : '🔒'} ${D.name}<small>${!ok ? `先打贏${DIFF[d - 1].name}` : won ? '✅ 打贏過' : '還沒打贏'}</small></button>`; }).join('')}</div>`;
 }
 export function diffTip(name) {
+  if (name === EC) return `🌘 <b>看天上的月亮</b>：答對亮 1 格，答錯暗 ${MOON.WRONG} 格。滿月時答對更痛，<b>全黑時牠會放大招</b>！可以用藥水。${hasTitle(EC) ? '' : `<br>第一次打贏拿到稱號「${EC_TITLE}」和月露 ×6`}<br>`;
   const d = diffOf(name).id, w = wins(name), core = REMATCH_CORE[name];
   return d === 1 ? '' : d === 2 ? `⚔️ <b>英雄</b>：首領更強，最多 28 題，補血藥水 2 瓶。${w[2] ? `有一半機會拿到${core}` : `第一次打贏一定拿到<b>${core}</b>`}<br>`
     : `🌟 <b>傳說</b>：<b>不能用道具</b>，最多 28 題。先補滿血再來！${w[3] ? `有一半機會拿到${SEAL}` : `第一次打贏一定拿到稱號「${TITLES[name]}」和<b>${SEAL}</b>`}，也有一半機會拿到${core}<br>`;

@@ -2,6 +2,7 @@
 // 六張野外地圖、石語城、潮汐港、星落鎮共用。勇者外觀規則跟 星落鎮格局/選角.js 的 FORMS／formIdx／wearForm 一樣，改的時候兩邊都要改
 import { open, shut } from './任務面板.js';
 import { ARMORS, ARMOR_KEY } from './防具資料.js';
+import { NAME as EC, NEMESIS_ID, NEM_MUL as EC_MUL } from './月蝕獅王.js';
 import { choose, opened, diffRow, diffTip, DIFF_CSS } from './三段難度.js';
 
 const HK = 'stardust3d-heroes-v1', rd = k => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch { return {}; } };
@@ -14,10 +15,11 @@ const nameOf = id => HERO_LIST.find(h => h[0] === id)[1];
 const curId = S => HERO_LIST.some(h => h[0] === S.cur) ? S.cur : 'sword';
 
 // ── 剋星勇者：打這隻首領，傷害 ×1.25（所有難度）──
-export const NEMESIS = { 古樹守衛: 'berserker', 星焰獅王: 'assassin', 嵐羽鷹王: 'archer', 星核巨像: 'mage', 雷霆龍王: 'knight', 星潮鯨皇: 'sword' };
+export const NEMESIS = { 古樹守衛: 'berserker', 星焰獅王: 'assassin', 嵐羽鷹王: 'archer', 星核巨像: 'mage', 雷霆龍王: 'knight', 星潮鯨皇: 'sword', [EC]: NEMESIS_ID };
 export const NEM_MUL = 1.25;
+export const nemK = boss => boss === EC ? EC_MUL : NEM_MUL;   // v422 月蝕獅王的剋星倍率另外算
 export const isNemesis = (boss, id = curId(rd(HK))) => NEMESIS[boss] === id;
-export const nemMul = boss => isNemesis(boss) ? NEM_MUL : 1;
+export const nemMul = boss => isNemesis(boss) ? nemK(boss) : 1;
 
 // ── 追趕加成：比等級最高的勇者低 10 級以上，經驗 ×2 ──
 export const CATCH_GAP = 10;
@@ -62,10 +64,10 @@ export function bossGate({ boss, name, HERO, pause, go, no, changed }) {
   const b = open(`👑 挑戰 ${name}`, { pause, leave: '先不要', shutCb: () => ok ? go() : no?.() });
   const draw = () => {
     const S = rd(HK), cur = curId(S), my = HERO.lv, mine = cur === nem;
-    const tip = diffTip(name) + (mine ? `🎯 <b>${nameOf(cur)}</b>是${name}的剋星，打牠的傷害 <b>×${NEM_MUL}</b>！` : `換成剋星勇者<b>${nameOf(nem)}</b>，傷害會變成 <b>×${NEM_MUL}</b>。`)
+    const tip = diffTip(name) + (mine ? `🎯 <b>${nameOf(cur)}</b>是${name}的剋星，打牠的傷害 <b>×${nemK(name)}</b>！` : `換成剋星勇者<b>${nameOf(nem)}</b>，傷害會變成 <b>×${nemK(name)}</b>。`)
       + (my < need ? `<br><span class="w">⚠ 建議 Lv${need} 以上，現在 Lv${my}，會比較辛苦。先去打魔物升級吧！</span>` : `<br>建議 Lv${need} 以上，現在 Lv${my}，可以挑戰！`)
       + (expMul(cur, S) > 1 ? '<br>🚀 追趕加成 ×2：這位勇者拿到的經驗加倍' : '');
-    b.innerHTML = `<div class="bg-top">首領 Lv${boss.lv}　選難度，再選一位勇者上場</div>${diffRow(name, boss.beaten)}<div class="bg-h">${HERO_LIST.map(([id, , w]) => `<button data-h="${id}" class="${id === cur ? 'on' : ''} ${id === nem ? 'nem' : ''}"><img alt="" src="../模型/角色/立像/${encodeURIComponent(w + (lookOf(id, S).i + 1))}.webp">${T[id] || '星落勇者'}<small>Lv${S.lv?.[id]?.lv || 1}${id === cur ? '・上場' : ''}</small>${id === nem ? '<em>🎯 剋星 ×1.25</em>' : ''}</button>`).join('')}</div><div class="bg-tip">${tip}</div><div class="ft"><button class="go">⚔️ 開始挑戰</button></div>`;
+    b.innerHTML = `<div class="bg-top">首領 Lv${boss.lv}　${name === EC ? '' : '選難度，再'}選一位勇者上場</div>${diffRow(name, boss.beaten)}<div class="bg-h">${HERO_LIST.map(([id, , w]) => `<button data-h="${id}" class="${id === cur ? 'on' : ''} ${id === nem ? 'nem' : ''}"><img alt="" src="../模型/角色/立像/${encodeURIComponent(w + (lookOf(id, S).i + 1))}.webp">${T[id] || '星落勇者'}<small>Lv${S.lv?.[id]?.lv || 1}${id === cur ? '・上場' : ''}</small>${id === nem ? `<em>🎯 剋星 ×${nemK(name)}</em>` : ''}</button>`).join('')}</div><div class="bg-tip">${tip}</div><div class="ft"><button class="go">⚔️ 開始挑戰</button></div>`;
     b.querySelector('.go').onclick = () => { if (busy) return; ok = true; shut(); };
     b.querySelectorAll('[data-d]').forEach(e => e.onclick = () => { if (busy || !opened(name, boss.beaten, +e.dataset.d)) return; choose(name, +e.dataset.d); draw(); });
     b.querySelectorAll('[data-h]').forEach(e => e.onclick = async () => {

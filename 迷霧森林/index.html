@@ -70,7 +70,7 @@
 <script type="importmap">{ "imports": { "three": "../模型/three/build/three.module.js" } }</script>
 <script type="module">
 import * as THREE from 'three';
-import { mountFX } from '../資料/畫面效果.js'; import { bossGate, expMul, xpTag, bossXp } from '../資料/首領挑戰.js'; import { wildOf } from '../資料/三段難度.js'; import * as NF from '../資料/黑夜森林.js'; const NIGHT = NF.NIGHT;   /* v416 黑夜森林 */
+import { mountFX } from '../資料/畫面效果.js'; import { bossGate, expMul, xpTag, bossXp } from '../資料/首領挑戰.js'; import { wildOf } from '../資料/三段難度.js'; import * as NF from '../資料/黑夜森林.js'; import * as EM from '../資料/月蝕獅王.js'; const NIGHT = NF.NIGHT;   /* v416 黑夜森林 */
 import { GLTFLoader } from '../模型/three/examples/jsm/loaders/GLTFLoader.js';
 import { heroURL, setupMap } from '../資料/勇者動作.js';   // 勇者精緻版：檔案對照＋動作控制（v375）
 import { MeshoptDecoder } from '../模型/three/examples/jsm/libs/meshopt_decoder.module.js';
@@ -511,7 +511,7 @@ label('林間泉水', REST.x, H(REST.x, REST.z) + 5, REST.z, '#bfefff', 0.8);
 const BARRIER = new THREE.Mesh(new THREE.PlaneGeometry(10, 9), new THREE.MeshBasicMaterial({ color: 0xff9a5a, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
 BARRIER.position.set(EXIT.x, H(EXIT.x, EXIT.z) + 4.6, EXIT.z); scene.add(BARRIER); BARRIER.visible = false;   /* v300 yi：地圖不設進入限制，結界拿掉 */
 EXIT_LABEL = label('⛰ 往風鳴山谷（走進拱門）', EXIT.x, H(EXIT.x, EXIT.z) + 13, EXIT.z, '#ffe27a', 0.8);
-label('獅王巢穴', ALTAR.x, ALTAR_Y + 10, ALTAR.z, '#ffb27a', 1.0);
+label('獅王巢穴', ALTAR.x, ALTAR_Y + 10, ALTAR.z, NIGHT ? '#bcd6ff' : '#ffb27a', 1.0);
 
 // ════════ 空心老樹（樹洞裡藏著星紋碎片） ════════
 { const { x, z } = HOLLOW, y = H(x, z); const n0 = scene.children.length;
@@ -636,7 +636,7 @@ function twinkles(arr, color, size) { const g = new THREE.BufferGeometry(); g.se
 { const a = []; for (const [x, z, n] of [[FOG_CHEST.x, FOG_CHEST.z, 10], [HOLLOW.x + 3, HOLLOW.z, 12], [CRYS_CHEST.x, CRYS_CHEST.z, 8], [INK_CHEST.x, INK_CHEST.z, 8]])
     for (let i = 0; i < n; i++) a.push(x + (rnd() - 0.5) * 5, H(x, z) + 0.4 + rnd() * 2.5, z + (rnd() - 0.5) * 5); twinkles(a, 0xfff2b0, 0.22); }
 { const a = []; for (let i = 0; i < 900; i++) { const x = (rnd() * 2 - 1) * 98, z = (rnd() * 2 - 1) * 98; a.push(x, H(x, z) + 0.8 + rnd() * 3.5, z); } twinkles(a, 0xd8ff7a, 0.16); }   // 螢火蟲
-{ const a = []; for (let i = 0; i < 160; i++) { const r = rnd() * 12, t = rnd() * 6.28, x = ALTAR.x + Math.cos(t) * r, z = ALTAR.z + Math.sin(t) * r; a.push(x, ALTAR_Y + 0.3 + rnd() * 3, z); } twinkles(a, 0xff8a3a, 0.2); }   // 巢穴火星
+{ const a = []; for (let i = 0; i < 160; i++) { const r = rnd() * 12, t = rnd() * 6.28, x = ALTAR.x + Math.cos(t) * r, z = ALTAR.z + Math.sin(t) * r; a.push(x, ALTAR_Y + 0.3 + rnd() * 3, z); } twinkles(a, NIGHT ? 0x9ac4ff : 0xff8a3a, 0.2); }   // 巢穴火星
 { const a = []; for (let i = 0; i < 120; i++) { const r = rnd() * INK.r, t = rnd() * 6.28, x = INK.x + Math.cos(t) * r, z = INK.z + Math.sin(t) * r; a.push(x, H(x, z) + 0.5 + rnd() * 3, z); } twinkles(a, 0xffa860, 0.14); }   // 墨火
 const SHROOMS = (() => { const cap = new THREE.SphereGeometry(0.32, 10, 6, 0, 6.29, 0, 1.6), stem = new THREE.CylinderGeometry(0.07, 0.1, 0.4, 6);
   cap.translate(0, 0.36, 0); stem.translate(0, 0.2, 0);
@@ -873,18 +873,19 @@ let scaledLv = -1;
 function scaleMons() {
   if (HERO.lv === scaledLv) return; scaledLv = HERO.lv;
   for (const m of MONS) { const nl = Math.max(m.lv0, HERO.lv + m.off); if (nl !== m.lv) { m.lv = nl; relabel(m.lb, `Lv${nl} ${m.T.rare ? '✨' : ''}${m.type}`); } }
-  const bl = Math.max(BOSS.lv0, HERO.lv + 2); if (bl !== BOSS.lv) { BOSS.lv = bl; if (BOSS.lb) relabel(BOSS.lb, `${BOSS.name} Lv${bl}`, '#ffb27a', 0.75); }
+  const bl = Math.max(BOSS.lv0, HERO.lv + 2); if (bl !== BOSS.lv) { BOSS.lv = bl; if (BOSS.lb) relabel(BOSS.lb, `${BOSS.name} Lv${bl}`, BCOL, 0.75); }
 }
 setInterval(scaleMons, 800);
 function monVisible(m, v) { m.sp.visible = m.sh.visible = m.lb.visible = v; if (!v) m.ex.visible = false; }   /* v305 稀有魔物：T.rare＝每次出現的機率；沒抽中就躲起來，60 秒後勇者離遠一點再抽一次 */ function rareRoll(m) { if (!m.T.rare || Math.random() < m.T.rare) { m.told = 0; return true; } m.dead = true; m.respawn = performance.now() + 60000; monVisible(m, false); return false; }
 function monWalkable(x, z) { const h = H(x, z); return h > WATER + 0.1 && slope(x, z) < 1.0 && Math.max(Math.abs(x), Math.abs(z)) < W - 13 && !CIRCS.some(c => c.r > 1.5 && (x - c.x) ** 2 + (z - c.z) ** 2 < c.r * c.r); }
 
 // 首領・星焰獅王（3D 動作版，在巢穴裡踱步）
-const BOSS = { lv: 12, lv0: 12, name: '首領・星焰獅王', x: ALTAR.x, z: ALTAR.z, g: null, a: 0, beaten: false, cd: 0 };
+const BNAME = NIGHT ? EM.NAME : '星焰獅王', BCOL = NIGHT ? '#bcd6ff' : '#ffb27a';   // v422 夜裡是月蝕獅王
+const BOSS = { lv: NIGHT ? 20 : 12, lv0: NIGHT ? 20 : 12, name: '首領・' + BNAME, x: ALTAR.x, z: ALTAR.z, g: null, a: 0, beaten: false, cd: 0 };
 
 // ════════ 區域名稱 ════════
 function forestArea(x, z) {
-  if (NIGHT) { const r = NF.area(x, z, { GLADE, HOLLOW, CRYS, INK, ALTAR, REST, high: H(x, z) > BASE + 6 }); if (r) return r; }
+  if (NIGHT) { const r = NF.area(x, z, { lion: BOSS.g, GLADE, HOLLOW, CRYS, INK, ALTAR, REST, high: H(x, z) > BASE + 6 }); if (r) return r; }
   if (x > 88 && Math.abs(z - ENT.z) < 14) return ['迷霧森林', '從星落鎮西門出發'];
   if (Math.hypot(x - GLADE.x, z - GLADE.z) < GLADE.r + 2) return ['森林入口・草地', '史萊姆和岩甲龜在曬太陽'];
   if (Math.hypot(x - HOLLOW.x, z - HOLLOW.z) < 9) return ['空心老樹', '樹洞裡好像有光……'];
@@ -1457,11 +1458,12 @@ import('../資料/防具資料.js').then(m => { if (LOOK.id && LOOK.id !== 'swor
   .then(wearHero).catch(() => wearHero('勇者_動作')).catch(e => console.warn('勇者模型載入失敗，維持方塊人', e));
 window.__WEAR = () => { let L = {}; try { L = JSON.parse(localStorage.getItem('stardust3d-look')) || {}; } catch {} for (const k in LOOK) delete LOOK[k]; Object.assign(LOOK, L); const old = [...hero.children]; return wearHero(LOOK.f || '勇者_動作').then(() => old.forEach(o => { let sk = false; o.traverse(q => { if (q.isSkinnedMesh) sk = true; }); if (sk) hero.remove(o); })).catch(e => console.warn('換裝', e)); };   // v381：在背包換防具，馬上換外觀
 
-if (!NIGHT) loadChar('星焰獅王_動作').then(gl => {
-  const g = fitChar(gl, 4.6, 0, 'S'); scene.add(g); BOSS.g = g;
+const lionIn = () => BOSS.load ||= loadChar('星焰獅王_動作').then(gl => {   // v422：夜裡找到 6 個祕密，換上月光毛色的獅王就會回到巢穴
+  const g = fitChar(gl, 4.6, 0, 'S'); if (NIGHT) NF.skinAll(gl.scene, EM.NAME); scene.add(g); BOSS.g = g;
   const mx = new THREE.AnimationMixer(gl.scene); if (gl.animations[0]) mx.clipAction(gl.animations[0]).play(); ANIM_MIXERS.push(mx);
-  BOSS.lb = label(`首領・星焰獅王 Lv${BOSS.lv}`, ALTAR.x, ALTAR_Y + 6, ALTAR.z, '#ffb27a', 0.75);
-}).catch(e => console.warn('獅王載入失敗', e));
+  BOSS.lb = label(`${BOSS.name} Lv${BOSS.lv}`, ALTAR.x, ALTAR_Y + 6, ALTAR.z, BCOL, 0.75);
+}).catch(e => { console.warn('獅王載入失敗', e); BOSS.load = null; if (NIGHT) NF.lack(toast); });
+if (!NIGHT || EM.ready()) lionIn();
 // 森林村民：Tripo 3D 模型＋待機／打招呼動作（資料/村民.js，勇者走近才下載；載入失敗就維持程式村民）
 // [檔名, 身高]
 const NPC_FILES = {
@@ -1568,7 +1570,7 @@ function findNear() {
 }
 function interactables() {
   const L = [];
-  if (BOSS.beaten && BOSS.g) L.push({ kind: 'boss', x: BOSS.x, z: BOSS.z, txt: '🦁 再次挑戰', r: 4.2 });   // 打倒後再戰：要按 E，不會自動開打
+  if ((NIGHT || BOSS.beaten) && BOSS.g) L.push({ kind: 'boss', x: BOSS.x, z: BOSS.z, txt: NIGHT ? `🌘 ${EM.winN() ? '再次' : ''}挑戰月蝕獅王` : '🦁 再次挑戰', r: NIGHT ? 5 : 4.2 });   // 打倒後再戰：要按 E，不會自動開打
   NPCS.forEach(o => L.push({ kind: 'npc', o, x: o.x, z: o.z, txt: '💬 對話' }));
   SIGNS.forEach(o => L.push({ kind: 'sign', o, x: o.x, z: o.z, txt: '📜 看看' }));
   CHESTS.forEach(o => { if (!o.open && o.g.visible) L.push({ kind: 'chest', o, x: o.x, z: o.z, txt: o.locked ? '🔒 寶箱' : '📦 打開' }); });
@@ -1589,7 +1591,7 @@ let battle = null, paused = false;
 function startBattle(m, first, why = '') {
   if (m === BOSS) BOSS.rematch = BOSS.beaten;   // 再戰：獎勵減半、首領材料少量
   if (battle || paused || P.inv > 0) return;
-  if (m === BOSS && !startBattle.ok) return bossGate({ boss: BOSS, name: '星焰獅王', HERO, pause: v => { paused = v; }, changed: () => { scaleMons(); hud(); }, go: () => { startBattle.ok = 1; startBattle(m, first, why); },   // v395：剋星勇者、換勇者
+  if (m === BOSS && !startBattle.ok) return bossGate({ boss: BOSS, name: BNAME, HERO, pause: v => { paused = v; }, changed: () => { scaleMons(); hud(); }, go: () => { startBattle.ok = 1; startBattle(m, first, why); },   // v395：剋星勇者、換勇者
     no: () => { P.inv = 2; const dx = P.x - BOSS.x, dz = P.z - BOSS.z, d = Math.hypot(dx, dz) || 1; for (let i = 0; i < 14; i++) move(dx / d * 0.3, dz / d * 0.3); } });
   startBattle.ok = 0;
   paused = true; battle = { m, first, why, f: 0 }; talk = null; dlg.style.display = 'none';
@@ -1610,21 +1612,21 @@ function startBattle(m, first, why = '') {
 }
 /* v330 戰鬥程式沒載入成功就自動重抓（最多 3 次），還是不行就安全退開，不會卡在黑畫面 */ function loadBattle() { if (window.BATTLE) return Promise.resolve(); const w = ms => new Promise(r => setTimeout(r, ms)); return window.__LB ||= import('./戰鬥.js').catch(() => w(700).then(() => import('./戰鬥.js?r=1'))).catch(() => w(1500).then(() => import('./戰鬥.js?r=2'))).finally(() => { window.__LB = null; }); } window.loadBattle = loadBattle; function openBattle(why) {
   const { m, first } = battle, boss = m === BOSS;
-  document.getElementById('btitle').textContent = boss ? `首領對決！Lv${BOSS.lv} 星焰獅王` : `遭遇！Lv${m.lv} ${m.type}`;
+  document.getElementById('btitle').textContent = boss ? `首領對決！Lv${BOSS.lv} ${BNAME}` : `遭遇！Lv${m.lv} ${m.type}`;
   document.getElementById('bfirst').textContent = first ? `${why || '🤫 偷偷靠近成功'}：勇者先攻！（第一題答對傷害加成）` : '被魔物發現了！正常開打';
   document.getElementById('bfirst').style.color = first ? '#ffe27a' : '#ffb0a0';
   BTL.style.display = 'flex'; for (const c of [BCV, HCV]) { c.width = c.clientWidth; c.height = c.clientHeight; } window.__BGM_BATTLE?.(true);
   // 答題戰鬥（戰鬥.js）：結果 win／lose／run／flee
-  loadBattle().then(() => window.BATTLE.run({ type: boss ? '星焰獅王' : m.type, lv: boss ? BOSS.lv : m.lv, lv0: boss ? 12 : m.lv0, boss, first, why, reward: boss ? bossXp(BOSS.rematch ? '⭐ EXP +50　💰 +80　🎒 首領材料（再戰）' : '⭐ EXP +105　💰 +260　🎒 首領材料') : `⭐ EXP +${monReward(m).e}${xpTag()}　💰 +${monReward(m).gld}` }), () => { toast('📡 網路不穩，戰鬥沒載入好，先退開，等一下再試！'); return 'run'; }).then(r => endBattle(r));
+  loadBattle().then(() => window.BATTLE.run({ type: boss ? BNAME : m.type, lv: boss ? BOSS.lv : m.lv, lv0: boss ? BOSS.lv0 : m.lv0, boss, first, why, reward: boss ? NIGHT ? bossXp(EM.rewardText()) : bossXp(BOSS.rematch ? '⭐ EXP +50　💰 +80　🎒 首領材料（再戰）' : '⭐ EXP +105　💰 +260　🎒 首領材料') : `⭐ EXP +${monReward(m).e}${xpTag()}　💰 +${monReward(m).gld}` }), () => { toast('📡 網路不穩，戰鬥沒載入好，先退開，等一下再試！'); return 'run'; }).then(r => endBattle(r));
 }
 // ── 打倒魔物掉落合成材料（資料／材料掉落.js；放進鍛造坊共用的背包）──
 const FAM_COLOR = { 草藥類: '#7be06a', 水露類: '#5ab8ff', 礦石類: '#ff8a4a', 晶石類: '#c08bff', 星砂類: '#ffd84a', 獸羽類: '#f2f4ff', 地圖核心: '#9ff0ff', 首領之心: '#ff5a6a', 黑夜材料: '#bcd6ff' };
 const lootEl = document.createElement('div');
 lootEl.style.cssText = 'position:fixed;right:16px;top:38%;z-index:60;display:flex;flex-direction:column;gap:6px;pointer-events:none;font-family:Microsoft JhengHei,sans-serif';
 document.body.appendChild(lootEl);
-function lootDrop(type, boss) {
+function lootDrop(type, boss, fix) {
   import('../資料/材料掉落.js').then(D => {
-    const got = D.rollDrops(type, { boss, rematch: boss && BOSS.rematch, wild: boss ? null : wildOf('星焰獅王') }); if (!got.length) return; const bag = D.addToBag(got);
+    const got = fix || D.rollDrops(type, { boss, rematch: boss && BOSS.rematch, wild: boss ? null : wildOf('星焰獅王') }); if (!got.length) return; const bag = D.addToBag(got);
     got.forEach(([n, q], i) => setTimeout(() => {
       const c = FAM_COLOR[D.familyOf(n)] || '#fff', el = document.createElement('div');
       el.style.cssText = `display:flex;align-items:center;gap:8px;padding:8px 14px;border-radius:12px;background:#16204ae6;border:2px solid ${c};color:#fff;font-size:16px;font-weight:bold;box-shadow:0 0 14px ${c}88;transform:translateX(120%);transition:transform .35s cubic-bezier(.2,1.4,.4,1),opacity .4s`;
@@ -1638,7 +1640,8 @@ function endBattle(res) {
   const win = res === true || res === 'win';
   const { m } = battle; FM?.battleEnd(battle, res); BTL.style.display = 'none'; window.__BGM_BATTLE?.(false); window.__BGM_FIELD?.(true);
   if (win) {
-    if (m === BOSS) { const again = BOSS.rematch; BOSS.beaten = true; BARRIER.visible = false;
+    if (m === BOSS && NIGHT) { const r = EM.win(), e = r.e * expMul(), up = gainExp(e); HERO.gold += r.g; hud(); flash(`🌕 打倒月蝕獅王！EXP +${e}${xpTag()}、💰 +${r.g}${up ? `　⭐ 升到 Lv${HERO.lv}！` : ''}`, '#dfeaff'); if (r.dew) lootDrop(BNAME, true, [['月露', r.dew]]); saveForest(); P.inv = 3; }   // v422
+    else if (m === BOSS) { const again = BOSS.rematch; BOSS.beaten = true; BARRIER.visible = false;
       const R = again ? [50, 80] : [105, 260], xt = (R[0] *= expMul(), xpTag()), up = gainExp(R[0]); HERO.gold += R[1]; hud(); flash(`🏆 打倒星焰獅王！EXP +${R[0]}${xt}、💰 +${R[1]}${up ? `　⭐ 升到 Lv${HERO.lv}！` : ''}`, '#ffe27a'); lootDrop('星焰獅王', true); saveForest(); }
     else { m.dead = true; m.respawn = performance.now() + 45000; monVisible(m, false); HERO.beaten++;
       const { e, gld } = monReward(m), xt = xpTag(), up = gainExp(e); HERO.gold += gld; hud();
@@ -1811,7 +1814,8 @@ function tick() {
   if (BOSS.g) { BOSS.a += dt * 0.22; const r = 5, x = ALTAR.x + Math.sin(BOSS.a) * r, z = ALTAR.z + Math.cos(BOSS.a) * r;
     BOSS.x = x; BOSS.z = z; BOSS.g.position.set(x, ALTAR_Y, z); BOSS.g.rotation.y = Math.atan2(Math.cos(BOSS.a), -Math.sin(BOSS.a));
     if (BOSS.lb) BOSS.lb.position.set(x, ALTAR_Y + 6.1, z); BOSS.cd -= dt;
-    if (!BOSS.beaten && Math.hypot(P.x - x, P.z - z) < 3.4 && P.inv <= 0) {
+    if (NIGHT) { if (Math.hypot(P.x - ALTAR.x, P.z - ALTAR.z) < 24) EM.fetchVids(); }   // v422：走近巢穴才開始存影片
+    else if (!BOSS.beaten && Math.hypot(P.x - x, P.z - z) < 3.4 && P.inv <= 0) {
       if (HERO.beaten >= 4) startBattle(BOSS, false);
       else if (BOSS.cd <= 0) { BOSS.cd = 3; P.inv = 1.5; talk = { sticky: true, name: '守護者・星焰獅王', lines: [`吼——！小勇者，先證明你的實力吧！`, `（再打倒 ${4 - HERO.beaten} 隻魔物，守護者才會接受挑戰）`], i: 0 }; showLine();
         const dx = P.x - x, dz = P.z - z, d = Math.hypot(dx, dz) || 1; for (let i = 0; i < 10; i++) move(dx / d * 0.3, dz / d * 0.3); } } }
@@ -1863,8 +1867,9 @@ FM = window.__FM = forestQuests({ THREE, scene, Q, FQ, P, H, EXTRA, FX2, LAMPS, 
 })();
 setInterval(saveForest, 5000);   // 每 5 秒自動存一次（存檔石是「手動存＋回血」）
 addEventListener('pagehide', saveForest);
-if (NIGHT) { HERO.beaten = 5; NF.sky({ scene, renderer, sun, fill, terrMat }); NF.dress({ scene, H, NPCS, CHESTS, CIRCS, EXTRA, FRAG, NUM_CRYS, INK_CH, MUSH, LAMPS, lampOn, FOGS, BEAMS, BUTTERFLIES, SHROOMS, CRYS_ALL, PROPS, glowTex }); }
-if (NIGHT) Promise.all([import('../資料/黑夜祕密.js'), import('../資料/地標工具.js')]).then(([m, L]) => { NS = window.__NS = m.mount({ scene, P, H, EXTRA, FX2, label, relabel, glowTex, toast, flash, addPot, gold: n => { HERO.gold += n; hud(); saveForest(); }, NUM_CRYS, REST, camera, load: p => L.load(p).then(o => { if (!o) NF.lack(toast); return o; }), fit: L.fit, nearFade, skinAll: NF.skinAll, say: (name, lines, after) => { lines.after = after; talk = { name, lines, i: 0 }; showLine(); } }); }).catch(e => { console.warn('黑夜祕密', e); NF.lack(toast); });
+if (NIGHT) { const s = SIGNS.find(s => s.name === '📜 焦黑的木牌'); if (s) { s.name = '🐾 獅王的腳印'; Object.defineProperty(s, 'lines', { get: () => EM.ready() ? ['腳印一直走到巢穴中間，就停下來了。', '獅王回來了！牠正抬頭看著月亮。'] : [`獅王的腳印 ${EM.found()}／6`, '月光下有大大的腳印，走到一半就不見了。', '找到黑夜森林的 6 個祕密，獅王就會回來。'] }); }
+  HERO.beaten = 5; NF.sky({ scene, renderer, sun, fill, terrMat }); NF.dress({ scene, H, NPCS, CHESTS, CIRCS, EXTRA, FRAG, NUM_CRYS, INK_CH, MUSH, LAMPS, lampOn, FOGS, BEAMS, BUTTERFLIES, SHROOMS, CRYS_ALL, PROPS, glowTex }); }
+if (NIGHT) Promise.all([import('../資料/黑夜祕密.js'), import('../資料/地標工具.js')]).then(([m, L]) => { NS = window.__NS = m.mount({ onAll: () => { lionIn(); setTimeout(() => flash('🦁 遠遠傳來獅子的吼聲……獅王回到巢穴了！', '#dfeaff'), 3600); }, scene, P, H, EXTRA, FX2, label, relabel, glowTex, toast, flash, addPot, gold: n => { HERO.gold += n; hud(); saveForest(); }, NUM_CRYS, REST, camera, load: p => L.load(p).then(o => { if (!o) NF.lack(toast); return o; }), fit: L.fit, nearFade, skinAll: NF.skinAll, say: (name, lines, after) => { lines.after = after; talk = { name, lines, i: 0 }; showLine(); } }); }).catch(e => { console.warn('黑夜祕密', e); NF.lack(toast); });
 import('../資料/地標工具.js').then(L => FX2.push(NF.gate({ scene, H, x: 33, z: -70, yaw: 0, EXTRA, solidCirc, flash, label, glowTex, load: L.load, fit: m => L.fit(m, 0, 5.4, 0, -Math.PI / 2), say: (name, lines) => { talk = { name, lines, i: 0 }; showLine(); } }))).catch(e => console.warn('月光石門', e));
 mountFX(NIGHT ? '黑夜森林' : '迷霧森林', { scene, renderer, camera, sun, SUN_OFF, P, W, H, maskAt, terrMat, CIRCS, TRUNKS, BOXES, grassOK: (x, z) => Math.hypot(x - ALTAR.x, z - ALTAR.z) > 12.5 && Math.hypot(x - REST.x, z - REST.z) > 4.4, waters: [{ mesh: SPRING, level: 0, W: 3, cx: REST.x, cz: REST.z, H: (x, z) => -1.7 * (1 - Math.min(1, Math.hypot(x, z) / 2.62) ** 2) }] });   // v366：光影、地面、水面、遠近層次
 camYaw = Math.PI / 2; if (NIGHT || /[?&]from=moon/.test(location.search)) { P.x = 33.5; P.z = -64.5; camYaw = -0.6; P.yaw = camYaw + Math.PI; window.__safeT = 4; } window.__CY = v => { camYaw = v; if (v !== undefined) lastLook = performance.now(); };

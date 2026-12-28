@@ -36,7 +36,7 @@ export const BOSS_AIL = { pounce: ['brk', 2], roar: ['weak', 2], meteor: ['burn'
 // 魔物的弱點科目（答對這科的題目傷害 ×1.4；古詩算國語）
 export const WEAK = {
   草露史萊姆: ['english'], 裂影狼: ['math'], 岩甲龜: ['chinese'], 疾風翼獸: ['math'],
-  裂晶算獸: ['chinese'], 墨焰詩魄: ['math'], 幻音翼龍: ['chinese'], 星焰獅王: ['english'],
+  裂晶算獸: ['chinese'], 墨焰詩魄: ['math'], 幻音翼龍: ['chinese'], 星焰獅王: ['english'], 月蝕獅王: ['chinese'],
   星粉蛾: ['math'], 麥田影貓: ['chinese'], 湖光泡泡魚: ['english'], 符紋石偶: ['math'], 風鈴雀: ['chinese'], 古樹守衛: ['math'],
   風鈴蛾: ['math'], 峭壁山羊: ['chinese'], 旋風蝠: ['math'], 嵐石獸: ['english'], 嵐羽鷹王: ['chinese'],   // 風鳴山谷
   石紋甲蟲: ['chinese'], 遺跡幽燈: ['math'], 星砂蜥蜴: ['english'], 古像守衛: ['english'], 星核巨像: ['math'],   // 星落遺跡（v299）
@@ -50,7 +50,7 @@ export const WEAK = {
 // 魔物的強項科目（2026-12-23 yi：答錯這科的題目，魔物攻擊 ×1.5；可和蓄力 ×1.8 疊加；弱點和強項一定不同科）
 export const STRONG = {
   草露史萊姆: ['math'], 裂影狼: ['english'], 岩甲龜: ['math'], 疾風翼獸: ['english'],
-  裂晶算獸: ['math'], 墨焰詩魄: ['chinese'], 幻音翼龍: ['english'], 星焰獅王: ['math'],
+  裂晶算獸: ['math'], 墨焰詩魄: ['chinese'], 幻音翼龍: ['english'], 星焰獅王: ['math'], 月蝕獅王: ['math'],
   星粉蛾: ['english'], 麥田影貓: ['math'], 湖光泡泡魚: ['chinese'], 符紋石偶: ['chinese'], 風鈴雀: ['english'], 古樹守衛: ['chinese'],
   風鈴蛾: ['english'], 峭壁山羊: ['math'], 旋風蝠: ['english'], 嵐石獸: ['chinese'], 嵐羽鷹王: ['english'],   // 風鳴山谷
   石紋甲蟲: ['math'], 遺跡幽燈: ['english'], 星砂蜥蜴: ['math'], 古像守衛: ['chinese'], 星核巨像: ['chinese'],   // 星落遺跡（v299）

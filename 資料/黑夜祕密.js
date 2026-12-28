@@ -45,7 +45,7 @@ export function mount(ctx) {
   const D = rd(KEY); D.chests ||= {}; const save = () => { try { localStorage.setItem(KEY, JSON.stringify(D)); } catch {} };
   const dist = (x, z) => Math.hypot(P.x - x, P.z - z), safe = () => { window.__safeT = 2; }, zones = [], PL = [];
   const zone = (x, z, R = 48) => { const g = new THREE.Group(); scene.add(g); zones.push({ g, x, z, R }); return g; };
-  const find = k => { const f = rd('stardust3d-finds'); if (f[k]) return; f[k] = 1; try { localStorage.setItem('stardust3d-finds', JSON.stringify(f)); } catch {} const n = NK.filter(x => f[x]).length;
+  const find = k => { const f = rd('stardust3d-finds'); if (f[k]) return; f[k] = 1; try { localStorage.setItem('stardust3d-finds', JSON.stringify(f)); } catch {} const n = NK.filter(x => f[x]).length; if (n >= NK.length) ctx.onAll?.();
     setTimeout(() => toast(n >= NK.length ? '🏅 黑夜森林的小發現全部找到了！（冒險手冊裡看得到）' : `✨ 新的小發現！黑夜森林 ${n} / ${NK.length}・冒險手冊裡看得到`), 300); };
   const GT = glowTex('rgba(255,255,255,.95)', 'rgba(255,255,255,.3)');
   const glow = (g, x, y, z, s, col, op = 0.8) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(s, s).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: GT, color: col, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })); m.position.set(x, y, z); m.renderOrder = 2; g.add(m); return m; };

@@ -30,10 +30,15 @@ export const FINAL = {
     flameroar: { n: '🦁 帝焰獅吼！', t: '🦁 帝焰獅吼（會被火焰灼傷）', ail: ['burn', 2], vid: '星焰獅皇_全畫面_帝焰獅吼' },
     wingcut: { n: '🔥 天焰翼斬！', t: '🔥 天焰翼斬（打中會破防）', ail: ['brk', 2], vid: '星焰獅皇_全畫面_天焰翼斬' },
     sunfall: { n: '☀️ 皇焰滅世！', t: '☀️ 皇焰滅世（蓄力重擊，傷害很高）', ail: ['burn', 2], vid: '星焰獅皇_全畫面_皇焰滅世' } } },
+  月蝕獅王: { name: '月蝕獅皇', sub: '翅膀張開，月光都在牠的羽毛上', glb: '../怪物3D/星焰獅皇_動作', skin: '月蝕獅皇', h: 4.3, col: 0xa8d0ff, melee: true, rot: FL, mx: 3.5, evo: '月蝕獅王_全畫面_變身', order: ['eroar', 'erain'], kinds: {   // v422；order＝變身後輪流用的招；月全蝕只在月亮全黑時放
+    eclaw: { n: '🌙 銀月三裂爪！', t: '🌙 銀月三裂爪', ail: ['brk', 2], vid: '月蝕獅王_全畫面_銀月三裂爪' },
+    eroar: { n: '🌊 月光潮吼！', t: '🌊 月光潮吼', ail: ['weak', 2], vid: '月蝕獅王_全畫面_月光潮吼' },
+    erain: { n: '☄️ 墜月星雨！', t: '☄️ 墜月星雨', ail: ['burn', 2], vid: '月蝕獅王_全畫面_墜月星雨' },
+    etotal: { n: '🌑 月全蝕！', t: '🌑 月全蝕', ail: ['brk', 2] } } },
 };
 // 戰鬥.js 開檔時呼叫：把最終形態的招式名稱、預告、狀態、影片接到那張地圖原本的表
 export function install(boss, { TXT, VID, NAME, AIL }) {
-  const F = FINAL[boss]; if (!F) return null; F.order = Object.keys(F.kinds);
+  const F = FINAL[boss]; if (!F) return null; F.order ||= Object.keys(F.kinds);
   for (const [k, m] of Object.entries(F.kinds)) { TXT[k] = m.t; AIL[k] = m.ail; if (NAME) NAME[k] = m.n; if (m.vid) VID[k] = [m.vid, m.n]; }
   return F;
 }
