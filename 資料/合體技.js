@@ -7,7 +7,8 @@ import { lookOf, HERO_LIST } from './首領挑戰.js';
 
 export const DUOS = [
   { id: 'galaxy', who: ['sword', 'mage'], name: '雙星・銀河破曉斬', sub: '法師鋪開整片星空，勇者踩著星星衝上去，一劍劈開銀河', col: 0xb48cff, vid: '合體_銀河破曉斬', mult: 6, hits: 3, n: 1, bg: '#1c3f9c,#5a2aa8 60%,#a0701a' },
-  { id: 'lava', who: ['knight', 'berserker'], name: '熔岩・鐵壁炎隕', sub: '騎士用盾牌把鬥士彈上天空，鬥士帶著火流星砸下來', col: 0xff8a3a, vid: '合體_鐵壁炎隕', mult: 6, hits: 3, n: 2, bg: '#1f4a8a,#a02a1a 55%,#d07a10', vc: '#ff5a1a' }];
+  { id: 'lava', who: ['knight', 'berserker'], name: '熔岩・鐵壁炎隕', sub: '騎士用盾牌把鬥士彈上天空，鬥士帶著火流星砸下來', col: 0xff8a3a, vid: '合體_鐵壁炎隕', mult: 6, hits: 3, n: 2, bg: '#1f4a8a,#a02a1a 55%,#d07a10', vc: '#ff5a1a' },
+  { id: 'moon', who: ['assassin', 'archer'], name: '月風・千影穿月箭', sub: '刺客化成影子躲進箭裡，弓手一箭射穿月光', col: 0xa8f0d8, vid: '合體_千影穿月箭', mult: 6, hits: 3, n: 3, bg: '#3a2a86,#2a6a8a 50%,#1f8a5a', vc: '#5ad8c0' }];
 const KEY = 'stardust3d-combo-v1', HK = 'stardust3d-heroes-v1', NEED_LV = 10, QN = 5, PASS = 4;
 const rd = k => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch { return {}; } }, put = s => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch {} };
 const PIC = { sword: '晨', mage: '法師', knight: '騎士', assassin: '刺客', archer: '弓手', berserker: '鬥士' };

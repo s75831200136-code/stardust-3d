@@ -13,9 +13,11 @@ const V = (x, y, z) => new THREE.Vector3(x, y, z), out = k => 1 - (1 - k) ** 3, 
 const SET = {
   galaxy: { prop: 'starblade', fx: ['mage_t3_effect_晨星法陣', 'mage_t5_effect_天璇星辰彈', 'transform_t5_circle', 'transform_t5_pillar', 'sword_t5_ult_effect_天璇天劍裁決', 'sword_t2_effect_霧刃斬', 'mage_t5_ult_effect_星河爆'], c1: 0xb48cff, c2: 0xffe27a, tint: 0xc8a8ff },
   lava: { prop: 'meteor', fx: ['transform_t3_circle_berserker', 'berserker_t3_effect_晨星爆炎劈', 'berserker_t4_ult_effect_星冠火山崩', 'berserker_t4_effect_星冠熔岩震', 'berserker_t3_ult_effect_晨星烈焰旋', 'knight_t4_effect_星冠聖盾衝鋒', 'knight_t2_effect_霧嶺震地錘'], c1: 0xff6a2a, c2: 0xffc24a, tint: 0xffffff },
+  moon: { prop: 'moonarrow', own: { archer: 'shoot' }, fx: ['transform_t3_circle_assassin', 'archer_t3_effect_晨星貫穿箭', 'assassin_t3_effect_晨星瞬步刺', 'assassin_t5_ult_effect_天璇月影滅', 'assassin_t5_effect_天璇千影殺', 'archer_t3_ult_effect_晨星光羽陣', 'assassin_t2_effect_霧影連斬', 'assassin_t3_ult_effect_晨星影襲'], c1: 0xb89cff, c2: 0xc8ffe0, tint: 0xffffff },   // own＝不用另外的動作檔，直接用自己的動作（弓手拉弓）
 };
+const OWN = new WeakMap();   // 自己的動作另存一份（同一個動作只存一次）
 const rd = k => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch { return {}; } };
-const CLIP = { sword: { t0: 0.1, up: 0.75, hit: 1.25 }, mage: { t0: 0.1, up: 2, hit: 2.6 }, knight: { t0: 0.2, push: 0.5, kneel: 1.2, guard: 2.3 }, berserker: { t0: 0.5, up: 1, hit: 1.5 } };   // 動作的秒數：起手、舉到最高、揮下…
+const CLIP = { sword: { t0: 0.1, up: 0.75, hit: 1.25 }, mage: { t0: 0.1, up: 2, hit: 2.6 }, knight: { t0: 0.2, push: 0.5, kneel: 1.2, guard: 2.3 }, berserker: { t0: 0.5, up: 1, hit: 1.5 }, archer: { t0: 0.12, draw: 0.66, rel: 0.8 }, assassin: { t0: 0.3, cut: 0.72 } };   // 動作的秒數：起手、舉到最高、揮下…
 
 // ── 各組的出手。X＝{ C, d, A: { 勇者id: { g, act, p0 } }, put, tmp（演完要拿掉的東西）, dim, api } ──
 const SHOW = {
@@ -79,6 +81,36 @@ const SHOW = {
     // ⑦ 回原位
     const e0 = B.g.position.clone(), g0 = K.g.position.clone(); put(B, 'idle', 0, 1); put(K, 'idle', 0, 1); C.cam(0, 0); await C.tween(0.4, k => { B.g.position.lerpVectors(e0, B.p0, out(k)); B.g.position.y = Math.sin(k * Math.PI) * 1.2; K.g.position.lerpVectors(g0, K.p0, out(k)); });
   },
+  // 刺客化成影子融進箭裡 → 弓手一箭橫穿戰場 → 刺客從月光中現身，交叉連斬、最後一道月牙
+  async moon({ C, d, A, put, tmp, dim }, hit) {
+    const [CIRCLE, BEAM, STREAK, MOON, NOVA, FEATHER, CUT, WHIRL] = SET.moon.fx, { archer: R, assassin: S } = A, c = C.center(C.mon()), mx = C.mon().position.x, px = C.HX - 0.6, by = 1.72; let n = 0;
+    // ① 月亮升起；弓手拉滿弓，刺客在前面交叉雙刃
+    showName(d.name, d.col, true, 2300); C.sfx('魔法', 0.8, 1.5); C.cam(-0.5, 0.8); const moon = C.fxSprite(MOON, 0.1, 0xd4ecff); moon.position.set(0.3, 2.2, -3.2); C.scene.add(moon); tmp.push(moon);
+    const r0 = R.g.position.clone(), s0 = S.g.position.clone(), r1 = V(px, 0, 0), s1 = V(px + 2, 0, 0.9); put(R, 'duo', CLIP.archer.t0, 0.8); put(S, 'duo', CLIP.assassin.t0, 0.5); floor(C, CIRCLE, px + 1, 1, 8, 2.2, { spin: -2 });
+    await C.tween(0.6, k => { const e = out(k); R.g.position.lerpVectors(r0, r1, e); S.g.position.lerpVectors(s0, s1, e); S.g.position.y = Math.sin(k * Math.PI) * 0.7; moon.scale.setScalar(8 * e + 0.1); moon.position.y = 2.2 + 1.5 * e; if (R.act.duo.time > CLIP.archer.draw) R.act.duo.timeScale = 0; });
+    // ② 月光箭在弓上成形，風一圈圈捲進來
+    R.act.duo.time = CLIP.archer.draw; R.act.duo.timeScale = 0; const ar = prop('moonarrow', 5.4, 0.85, true), arrow = new THREE.Group(); ar.rotation.y = Math.PI / 2; arrow.add(ar); arrow.position.set(px + 1.5, by, 1.2); arrow.scale.setScalar(0.01); C.scene.add(arrow); tmp.push(arrow); C.sfx('拔劍', 0.9, 1.3);
+    const ring = C.fxSprite(FEATHER, 0.1, 0x9adcb8); ring.position.set(px + 1.1, by, -1.2); C.scene.add(ring); tmp.push(ring);
+    await C.tween(0.5, k => { if (++n % 3 === 0) C.spark(V(px + 1.5 + (Math.random() - 0.5) * 3, by, 1), 0xa8f5d0, 2, 3, 0.6, 0.4); const e = out(k); arrow.scale.setScalar(0.01 + 0.99 * e); ring.scale.setScalar(4.6 - 1.8 * k); ring.material.rotation = -k * 5; });
+    // ③ 刺客化成紫色影子，飛進箭裡
+    burst(C, WHIRL, C.center(S.g, 1.3), 1.2, 4, 0.55, { spin: -4 }); C.sfx('魔法', 0.9, 0.7); S.g.visible = false; const sh = [0, 1, 2].map(i => { const m = C.fxSprite(STREAK, 2.6); C.scene.add(m); tmp.push(m); return m; });
+    await C.tween(0.3, k => { const e = k * k; sh.forEach((m, i) => { const w = 1.4 * (1 - e); m.position.set(s1.x + (px + 0.4 - s1.x) * e, 1.2 + (by - 1.2) * e + (i - 1) * w, 0.9 - 0.4 * e); m.material.rotation = Math.PI; }); }); C.flash('rgba(190,170,255,.45)', 220);
+    // ④ 放箭：一箭橫穿戰場，影子跟著箭跑，後面留下一圈圈的風
+    dim.close(); C.ult(); C.cam(1.1, 1.2); R.act.duo.time = CLIP.archer.rel; R.act.duo.timeScale = 1.2; ring.removeFromParent(); C.sfx('揮劍', 1, 1.5); const beam = C.fxSprite(BEAM, 6.5, 0x9adcb8); C.scene.add(beam); tmp.push(beam); const x0 = arrow.position.x, x1 = mx + 6; let hitN = 0, rg = 0;
+    await C.tween(0.62, k => { const px2 = x0 + (x1 - x0) * k ** 1.35; arrow.position.set(px2, by, 1.3); ar.rotation.z = k * 9; beam.position.set(px2 - 4.4, by, 0.2); sh.forEach((m, i) => { m.scale.set(5, 2.6, 1); m.material.rotation = 0; m.position.set(px2 - 3.6 - i * 1.1, by + Math.sin(k * 9 + i * 2.1) * 0.9, 0.6); });
+      if (k > (rg + 1) * 0.2 && rg < 3) { rg++; burst(C, FEATHER, V(px2 - 1.5, by, -0.8), 0.8, 3, 0.45, { col: rg % 2 ? 0x7ad8a8 : 0xa890ff, sx: 0.45 }); } if (!hitN && px2 > mx - 0.6) { hitN = 1; C.flash('rgba(190,255,225,.45)', 260); C.shake(0.7); C.stop(110); C.spark(c, 0xbff5d8, 26, 11, 0.7); burst(C, NOVA, V(c.x, c.y, 0.6), 2.5, 6.5, 0.6, { col: 0x5ae0a8 }); hit(0); } });
+    [arrow, beam, ...sh].forEach(o => o.removeFromParent());
+    // ⑤ 刺客從月光裡現身，往回穿過首領：紫色的交叉連斬
+    const a = V(mx + 2.2, 0, 1.4), b = V(Math.min(mx - 2.2, C.monFront() - 1.1), 0, 1.4), ry = S.g.rotation.y; S.g.position.copy(a); S.g.rotation.y = ry + Math.PI; S.g.visible = true; put(S, 'duo', CLIP.assassin.cut, 1.6); let cut = 0; C.cam(1.1, 1.6);
+    await C.tween(0.55, k => { S.g.position.lerpVectors(a, b, out(k)); S.g.position.y = Math.sin(k * Math.PI) * 0.9; while (cut < 5 && k > cut * 0.18) { burst(C, CUT, V(c.x + (cut % 2 ? 0.5 : -0.5), c.y + ((cut * 7) % 3 - 1) * 0.5, 1.8), 5, 8, 0.5, { rot: cut * 0.7, col: 0xb070ff }); burst(C, WHIRL, V(c.x, c.y, 1.7), 2, 4.5, 0.35, { rot: cut, col: 0xd0b0ff }); C.sfx('揮劍', 0.8, 1.2 + cut * 0.1); C.shake(0.3); if (++cut === 3) hit(1); } });
+    S.g.rotation.y = ry + Math.PI; await C.wait(160);
+    // ⑥ 收刀的一瞬間，巨大的月牙切開夜空，羽毛散落
+    S.g.rotation.y = ry; C.flash('rgba(215,235,255,.55)', 380); C.shake(0.9); C.stop(130); burst(C, MOON, V(c.x, c.y + 0.3, 0.8), 4, 11.5, 1.3, { spin: 0.5, col: 0xbfe0ff }); burst(C, NOVA, V(c.x, c.y, 0.2), 3, 7, 0.6, { col: 0x8a5cff }); floor(C, FEATHER, c.x, 2, 9, 1.2, { spin: -3 });
+    C.ring(V(c.x, 0.1, 0), 0x6adca8, 5); C.spark(c, 0xa8f5d0, 24, 9, 1); C.spark(c, 0xc0a0ff, 16, 7, 1.1); C.knock(1.6); hit(2);
+    const m0 = moon.scale.x; C.FX.push({ o: moon, life: 0.6, max: 0.6, upd: k => { moon.scale.setScalar(m0 * (1 + k * 0.4)); moon.material.opacity = 1 - k; } }); await C.wait(620);
+    // ⑦ 回原位
+    const e0 = S.g.position.clone(), g0 = R.g.position.clone(); put(S, 'idle', 0, 1); put(R, 'idle', 0, 1); C.cam(0, 0); await C.tween(0.4, k => { S.g.position.lerpVectors(e0, S.p0, out(k)); S.g.position.y = Math.sin(k * Math.PI) * 1; R.g.position.lerpVectors(g0, R.p0, out(k)); });
+  },
 };
 
 export function create(C, K) {
@@ -104,15 +136,15 @@ export function create(C, K) {
       const pre = Promise.all([loadProp({ loadChar: get }, T.prop), ...T.fx.map(f => { C.fxSprite(f, 1); })]).catch(e => console.warn('合體道具', e));
       try {
         const L = lookOf(mate, rd('stardust3d-heroes-v1')).look, fine = fineName(L.f, L.tint), h = C.hero(), A = C.anim();
-        const url = f => `../模型/角色/${f.split('/').map(encodeURIComponent).join('/')}.glb`, clip = (who, f) => get(`../形態技能/duo${d.n}_${who}_${rig(who, f)}`), LK = rd('stardust3d-look'), mine = LK.id === id && LK.f ? LK : lookOf(id, rd('stardust3d-heroes-v1')).look;
+        const url = f => `../模型/角色/${f.split('/').map(encodeURIComponent).join('/')}.glb`, clip = (who, f) => T.own?.[who] ? null : get(`../形態技能/duo${d.n}_${who}_${rig(who, f)}`), LK = rd('stardust3d-look'), mine = LK.id === id && LK.f ? LK : lookOf(id, rd('stardust3d-heroes-v1')).look;
         const [gl, c1, c2] = await Promise.all([K.loader.loadAsync(url(heroFile(L.f, L.tint))), clip(mate, L.f), clip(id, mine.f)]); await pre;
         const g = K.fit(gl, 2.6, /^(勇者_動作|狂焰鬥士_動作)$/.test(L.f) ? -Math.PI / 2 : 0), root = gl.scene; if (L.tint && !fine) applyLook(root, L.tint); K.addRim(root);
         if (mate === 'sword' && !/星君星冠鎧|天璇星神鎧/.test(L.f)) K.holdSword(root);
-        const mixer = new THREE.AnimationMixer(root), act = {}; gl.animations.forEach(a => { act[a.name] = mixer.clipAction(a); }); act.duo = C.attachClip(c1, root, mixer); if (act.duo) act.duo.clampWhenFinished = true;
+        const mixer = new THREE.AnimationMixer(root), act = {}; gl.animations.forEach(a => { act[a.name] = mixer.clipAction(a); }); const own = (who, a) => { const s = a[T.own?.[who]]?.getClip(); if (!s) return null; let c = OWN.get(s); if (!c) { c = s.clone(); c.name = 'duo'; OWN.set(s, c); } return { animations: [c] }; }; act.duo = C.attachClip(c1 || own(mate, act), root, mixer); if (act.duo) act.duo.clampWhenFinished = true;
         let hip = null; root.traverse(o => { if (!hip && o.isBone && /hip|pelvis/i.test(o.name)) hip = o; o.frustumCulled = false; });
         const m = { id: mate, g, root, mixer, act, hip };
         if (n !== job || C.hero() !== h || !act.duo) { dispose(m); return false; }   // 這段時間戰鬥結束或又重選：丟掉
-        const a2 = C.attachClip(c2, h.children[0], A.mixer); if (!a2) { dispose(m); return false; } A.act.duo = a2;
+        const a2 = C.attachClip(c2 || own(id, A.act), h.children[0], A.mixer); if (!a2) { dispose(m); return false; } A.act.duo = a2;
         act.idle?.play(); M = m; return true;
       } catch (e) { console.warn('夥伴沒載到', e); return false; }
     },
