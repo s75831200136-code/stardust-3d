@@ -104,13 +104,13 @@ export function dress(ctx) {
 }
 
 // 夜裡走到各個地方時的地名
-export function area(x, z, { GLADE, HOLLOW, CRYS, INK, ALTAR, REST, high, lion }) { const n = (o, r) => Math.hypot(x - o.x, z - o.z) < r;
+export function area(x, z, { GLADE, HOLLOW, CRYS, INK, ALTAR, REST, high, lion, n6 = 0 }) { const n = (o, r) => Math.hypot(x - o.x, z - o.z) < r;
   if (n(GLADE, GLADE.r + 2)) return ['月光草地', '花叢在月光下發亮'];
   if (n(HOLLOW, 12)) return ['月光石門', '走進石門就能回到白天'];
   if (n(CRYS, CRYS.r + 4)) return ['星光石林', '水晶裡好像有星星'];
   if (n(INK, INK.r + 4)) return ['夜之詩碑林', '石碑安安靜靜的'];
   if (lion && n(ALTAR, 16)) return ['月光獅王巢穴', '首領・月蝕獅王'];
-  if (n(ALTAR, 16)) return ['安靜的獅王巢穴', '獅王晚上去散步了'];
+  if (n(ALTAR, 16)) return ['安靜的獅王巢穴', n6 < 6 ? `獅王去散步了，找到 6 個祕密牠就會回來（現在 ${n6}／6，提示在冒險手冊）` : '獅王快回來了……'];
   if (n(REST, 9)) return ['月光泉水', '月亮掉進水裡了'];
   if (high) return ['月光懸崖', '抬頭看看，滿天都是星星']; return ['', '']; }
 

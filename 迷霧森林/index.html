@@ -885,7 +885,7 @@ const BOSS = { lv: NIGHT ? 20 : 12, lv0: NIGHT ? 20 : 12, name: '首領・' + BN
 
 // ════════ 區域名稱 ════════
 function forestArea(x, z) {
-  if (NIGHT) { const r = NF.area(x, z, { lion: BOSS.g, GLADE, HOLLOW, CRYS, INK, ALTAR, REST, high: H(x, z) > BASE + 6 }); if (r) return r; }
+  if (NIGHT) { const r = NF.area(x, z, { lion: BOSS.g, n6: EM.found(), GLADE, HOLLOW, CRYS, INK, ALTAR, REST, high: H(x, z) > BASE + 6 }); if (r) return r; }
   if (x > 88 && Math.abs(z - ENT.z) < 14) return ['迷霧森林', '從星落鎮西門出發'];
   if (Math.hypot(x - GLADE.x, z - GLADE.z) < GLADE.r + 2) return ['森林入口・草地', '史萊姆和岩甲龜在曬太陽'];
   if (Math.hypot(x - HOLLOW.x, z - HOLLOW.z) < 9) return ['空心老樹', '樹洞裡好像有光……'];
