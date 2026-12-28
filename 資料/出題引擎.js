@@ -199,7 +199,7 @@ function record(q, ok, ms = 0, src = '', pick = null, n = 1) {
   const h = tookHint(q); detail(q, ok, ms, src, pick, n, h);
   const now = Date.now();
   const miss = missed(q);                                                // 這次作答之前，已經連續答錯幾次
-  const s = D.q[q.id] ||= { n: 0, c: 0, w: 0, box: 0, last: 0, unit: q.unit, subj: q.subj, text: q.text || '' };
+  const s = D.q[q.id] ||= { n: 0, c: 0, w: 0, box: 0, last: 0, unit: q.unit, subj: q.subj, text: q.text || '' }; if (q.dl) s.dl = q.dl; else delete s.dl;
   s.n++; s.last = now;
   if (ok) {
     s.c++;
@@ -246,9 +246,10 @@ function retryMark(q, ok) {
 // 答對了但不算「學會」時用（鏡之湖 12 小時內重做）：只把連錯次數和排隊清掉
 function retryClear(q) { setMiss(q, 0); retryMark(q, true); save(); }
 // 每場戰鬥開始呼叫一次：場次 +1，回傳這場要考的錯題（陣列，先錯的先考）。這場沒考到的留在名單裡，下一隻再考
-function retryTake(n = 8) {
+// dl：這場的難度。英雄、傳說答錯的題只在同樣或更高的難度再考，不會跑到普通、野外、村莊
+function retryTake(n = 8, dl = 1) {
   D.bn = (D.bn || 0) + 1; D.rq = (D.rq || []).filter(e => playable(e.q)); const g = S.retryGap | 0; let L = [];
-  const on = D.rq.filter(e => subjOn(e.q.subj));   // 0% 科目的錯題先留在名單裡，比例調回來再考
+  const on = D.rq.filter(e => subjOn(e.q.subj) && (e.q.dl || 1) <= dl);   // 0% 科目的錯題先留在名單裡，比例調回來再考
   if (g < 0) L = on.filter(e => e.due <= D.bn).slice(0, Math.max(1, Math.floor(n * Math.min(0.5, 1 - newRate()))));   // 下一隻就考：新題的份量先留好（專攻錯題最多 40%）
   else if (g > 0) { L = on.filter(e => e.due <= D.bn).slice(0, 1); for (const e of L) e.due = D.bn + 1; }   // 隔幾隻：每場 1 題
   save(); return L.map(e => ({ ...e.q, retry: true }));
@@ -281,7 +282,8 @@ function report(now = Date.now()) {
     answered: D.log.length,
     mastered: qs.filter(([, s]) => s.box >= 4).length,
     toReview: qs.filter(([, s]) => s.box === 0 || (s.box >= 1 && now - s.last >= REVIEW[s.box])).length,
-    wrongBook: qs.filter(([, s]) => s.box <= 1 && s.w > 0).map(([id, s]) => ({ id, text: s.text, unit: s.unit, wrong: s.w, box: s.box })).sort((a, b) => b.wrong - a.wrong),
+    hardBook: (D.rq || []).filter(e => e.q.dl).map(e => ({ id: e.q.id, text: e.q.q, answer: e.q.answer, unit: e.q.unit, dl: e.q.dl })),   // 英雄、傳說答錯、還沒補回來的題（只給家長看）
+    wrongBook: qs.filter(([, s]) => s.box <= 1 && s.w > 0 && !s.dl).map(([id, s]) => ({ id, text: s.text, unit: s.unit, wrong: s.w, box: s.box })).sort((a, b) => b.wrong - a.wrong),
     units
   };
 }
@@ -345,14 +347,27 @@ async function takeSub(sub, k, { diff = 3, seen, gen, min = 0, nw = false, fresh
   return out;
 }
 // 六張地圖的戰鬥都呼叫這一個：主題科目佔一半（那科是 0% 就全部照比例）＋挑戰題也照比例選科目＋錯題必回
-async function battle({ n = 8, theme, diff = 3, boss = false, lv = 1, gen }) {
-  const R = retryTake(n), sub = await subjPicker(gen), seen = new Set(R.map(tkey)), cnt = {}, fr = {}, th = theme && grp(theme[0]), ks = []; let qs = [];
+// dl（v413）：首領難度 2 英雄、3 傳說。英雄＝一半多步驟題；傳說＝一半小三、小四題＋四分之一多步驟題；其他照原本的題庫。科目比例不變
+let HARD = null;
+async function hardSub(sub, m, dl, seen) {
+  try { HARD ||= await import('./挑戰題型.js'); } catch (e) { HARD = null; return []; }   // 讀不到就全部用原本的題庫
+  const L = (await HARD.hardPool(sub, dl, QE)).filter(q => playable(q) && !seen.has(tkey(q)) && !hold(q)), kinds = new Set(), out = [];
+  for (const q of pick(L.filter(q => !q.gen), Math.ceil(m * (L.some(q => q.gen) && L.some(q => !q.gen) ? 0.4 : 1)), { any: true, newMin: 1, strict: true })) out.push(q);
+  for (const q of L) if (q.gen && out.length < m && weight({ ...q, id: 'gen-x' }) > 0 && (!kinds.has(q.id) || kinds.size >= 9)) { kinds.add(q.id); out.push(q); }
+  out.length = Math.min(out.length, m); for (const q of out) seen.add(tkey(q)); return out;
+}
+async function battle({ n = 8, theme, diff = 3, boss = false, lv = 1, gen, dl = 1 }) {
+  const R = retryTake(n, dl), sub = await subjPicker(gen), seen = new Set(R.map(tkey)), cnt = {}, fr = {}, th = theme && grp(theme[0]), ks = []; let qs = [];
   for (let i = 0; i < n; i++) { const k = th && i < Math.ceil(n / 2) && subjOn(th) && sub.has(th) ? th : sub(); cnt[k] = (cnt[k] || 0) + 1; ks.push(k); }
   // 重考的錯題最後會換掉 R.length 題，所以舊題的名額要先扣掉，新題才夠
   const old = Math.max(0, n - Math.ceil(n * newRate()) - R.length); ks.sort(() => Math.random() - 0.5).forEach((k, i) => { if (i >= old) fr[k] = (fr[k] || 0) + 1; });
-  for (const k in cnt) qs.push(...await takeSub(k, cnt[k], { diff, seen, gen, fresh: fr[k] || 0 }));
+  if (dl > 1) for (const k in cnt) {
+    const h = Math.round(cnt[k] / 2 + (Math.random() - 0.5) * (cnt[k] % 2)), a = dl > 2 ? await hardSub(k, h, 3, seen) : [], b = await hardSub(k, dl > 2 ? Math.round((cnt[k] - a.length) / 2) : h, 2, seen), m = a.length + b.length;
+    qs.push(...a, ...b); cnt[k] -= m; fr[k] = Math.max(0, (fr[k] || 0) - m);
+  }
+  for (const k in cnt) if (cnt[k] > 0) qs.push(...await takeSub(k, cnt[k], { diff, seen, gen, fresh: fr[k] || 0 }));
   for (let i = qs.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [qs[i], qs[j]] = [qs[j], qs[i]]; }
-  const nc = boss ? (n >= 20 ? 4 : 3) : lv >= 4 ? 2 : 1, cd = Math.min(5, diff + 1), slots = [...Array(n).keys()].slice(2).sort(() => Math.random() - 0.5).slice(0, nc);   // 前兩題不放挑戰題
+  const nc = boss ? (n >= 20 ? 4 : 3) : lv >= 4 ? 2 : 1, cd = Math.min(5, diff + 1), slots = [...Array(n).keys()].slice(2).filter(i => !qs[i].dl).sort(() => Math.random() - 0.5).slice(0, nc);   // 前兩題不放挑戰題
   for (const i of slots) { const k = sub(), q = k === 'math' && gen && Math.random() < 0.6 ? gen.make(cd) : (await takeSub(k, 1, { diff: 5, min: cd, nw: true, seen, gen, fresh: isNew(qs[i]) ? 1 : 0 }))[0]; if (q) qs[i] = { ...q, challenge: true }; }
   // 錯題優先換掉舊題的位置，保住新題
   const P = R.map((_, j) => Math.min(2 * j + 1, n - 1)); for (const p of P) if (isNew(qs[p])) { const i = qs.findIndex((x, m) => !P.includes(m) && !isNew(x) && !x.challenge); if (i >= 0) [qs[p], qs[i]] = [qs[i], qs[p]]; }
@@ -372,6 +387,6 @@ function settings() { return JSON.parse(JSON.stringify(S)); }
 function setSettings(patch) { S = Object.assign({}, S, patch); applyS(); try { store.setItem(SKEY, JSON.stringify(S)); } catch (e) { } }
 function resetSettings() { S = { ...DEFAULTS }; applyS(); try { store.setItem(SKEY, JSON.stringify(S)); } catch (e) { } }
 const bossN = () => [14, 20, 26].includes(+S.bossN) ? +S.bossN : 20;
-const QE = { hint, pick, draw, doneToday, isNew, bossN, battle, more, subjOn, diffFor, retryTake, retryWeave, retryClear, missed, mathCat, mathOK, MATH_CATS, zhCat, zhOK, ZH_CATS, retryList: () => (D.rq || []).slice(), battleNo: () => D.bn || 0, loadBank, GRADE_FILE, record, detail, report, weight, unitMult, settings, setSettings, resetSettings, DEFAULTS, KEY, SKEY, data: () => D, reset: () => { D = { v: 1, q: {}, u: {}, log: [] }; save(); }, reload: () => { D = load(); } };
+const QE = { hint, pick, draw, doneToday, isNew, bossN, battle, more, subjOn, diffFor, retryTake, retryWeave, retryClear, missed, mathCat, mathOK, MATH_CATS, zhCat, zhOK, ZH_CATS, retryList: () => (D.rq || []).filter(e => !e.q.dl), battleNo: () => D.bn || 0, loadBank, GRADE_FILE, record, detail, report, weight, unitMult, settings, setSettings, resetSettings, DEFAULTS, KEY, SKEY, data: () => D, reset: () => { D = { v: 1, q: {}, u: {}, log: [] }; save(); }, reload: () => { D = load(); } };
 if (typeof window !== 'undefined') window.QE = QE;
 export default QE;

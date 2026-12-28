@@ -408,7 +408,8 @@ export function matSources(n) {
 }
 // 以前就打贏傳說的人：補發稱號和傳說之印時說一聲
 function alertBack(L) { const d = document.createElement('div'); d.style.cssText = 'position:fixed;left:50%;top:16%;transform:translateX(-50%);z-index:320;width:max-content;max-width:88vw;padding:14px 26px;border-radius:18px;border:3px solid #ffd75a;background:#2a1c4eee;color:#fff;font:bold 20px/1.6 "Microsoft JhengHei",sans-serif;text-align:center;cursor:pointer';
-  d.innerHTML = `🌟 你打贏過傳說首領！<br>補送稱號「${L.map(n => LG.TITLES[n]).join('」「')}」和 ${LG.SEAL} ×${L.length}<br><small style="color:#cfe4ff">稱號可以在冒險手冊「🏅 稱號」換</small>`; d.onclick = () => d.remove(); document.body.appendChild(d); setTimeout(() => d.remove(), 12000); }
+  d.innerHTML = `🌟 你打贏過傳說首領！<br>補送稱號「${L.map(n => LG.TITLES[n]).join('」「')}」和 ${LG.SEAL} ×${L.length}<br><small style="color:#cfe4ff">稱號可以在冒險手冊「🏅 稱號」換</small>`; d.onclick = () => d.remove(); document.body.appendChild(d); setTimeout(() => d.remove(), 12000);
+  const t = setInterval(() => { if (!d.isConnected) clearInterval(t); else if (document.getElementById('battle')?.style.display === 'flex') d.remove(); }, 400); }
 // 🏅 稱號（v412）
 function titlePage() {
   const cur = LG.title(), L = Object.entries(LG.TITLES), n = L.filter(([b]) => LG.hasTitle(b)).length, seal = rd('stardust3d-craft-v1').bag?.[LG.SEAL] | 0;

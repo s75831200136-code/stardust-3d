@@ -134,7 +134,7 @@ function wind({ DF, B, qs, QE, PANEL, pop, STAGE, wait, addSt }) {
     async before() {
       if (!at.length || B.i < at[0] || cur) return; at.shift(); if (B.i + 1 >= qs.length) return;
       if (!src) { const m = await import('./題庫/線索題.js').catch(() => null); if (!m) return; src = { english: m.WIND_EN, chinese: m.WIND_ZH, math: 1 }; }
-      const s = subjBy(QE, src), q0 = s === 'math' ? windMath() : s && oldest(QE, src[s], used); if (!q0) return; const q = { ...q0 };
+      const s = subjBy(QE, src), q0 = s === 'math' ? windMath() : s && oldest(QE, src[s], used); if (!q0) return; const q = { ...q0, dl: 2 };
       await card(PANEL, 'wind', '🦅 風捲線索', WIND_SVG, `大風把<b>用不到的句子</b>吹進題目裡了！先看問題，<b>找出用不到的${n > 1 ? '兩' : '那一'}句</b>，再作答。<br>都對：傷害 <b>×2</b>！有錯：<b>破甲 2 回合</b>。`);
       pop('mon', '🌪️ 風捲線索！', '#9ae8ff'); STAGE.aura?.('mon', 0x9ae8ff); await wait(300);
       const junk = shuf(q.junk).slice(0, n), L = shuf([...q.need, ...junk]), got = new Set();
@@ -166,7 +166,7 @@ function rune({ DF, B, qs, QE, PANEL, pop, STAGE, wait, addSt }) {
       if (!src) { const m = await import('./題庫/符文題.js').catch(() => null); if (!m) return; src = { english: m.RUNE_EN, chinese: m.RUNE_ZH, math: 1 }; }
       const s = subjBy(QE, src), q0 = s === 'math' ? runeMath(hard) : s && oldest(QE, src[s], used); if (!q0) return;
       await card(PANEL, 'rune', '🗿 符文密碼', RUNE_SVG, `巨像的胸口上了鎖。<b>把線索合在一起想</b>，猜出密碼！<br>答對：護盾打開，巨像<b>破甲 3 回合</b>。答錯：接下來 <b>4 題傷害減半</b>。`);
-      pop('mon', '🗿 符文密碼！', '#c9a6ff'); STAGE.aura?.('mon', 0xc9a6ff); await wait(300); cur = { ...q0 }; seal = 0; putQ(B, qs, cur);
+      pop('mon', '🗿 符文密碼！', '#c9a6ff'); STAGE.aura?.('mon', 0xc9a6ff); await wait(300); cur = { ...q0, dl: s === 'math' && hard ? 3 : 2 }; seal = 0; putQ(B, qs, cur);
     },
     text: q => q === cur && q.clues ? q.clues.slice(0, hard ? 2 : 3).map((c, i) => '①②③'[i] + ' ' + c).join('　') + '　' + q.ask : null, open: q => q === cur,
     tag: q => q === cur ? '<span class="mx-tag rn">🗿 <b>符文密碼</b>　答對：巨像破甲 3 回合　答錯：4 題傷害減半</span>' : seal > 0 ? `<span class="mx-tag rn">🔒 護盾關著，傷害減半（還有 ${seal} 題）</span>` : '',

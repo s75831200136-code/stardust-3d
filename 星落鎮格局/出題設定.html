@@ -123,10 +123,14 @@ function rateHTML(r) {   // v409：用了鴉羽提示的題目分開看
   const f = v => v == null ? '—' : v + '%', row = (t, x) => `<tr><td>${t}</td><td>${f(x.all)}（${x.n} 題）</td><td>${f(x.clean)}（${x.cleanN} 題）</td><td>${x.hint} 題</td><td>${x.old} 題</td></tr>`;
   return `<table style="margin-top:12px"><tr><th>正確率</th><th>全部</th><th>沒用提示</th><th>用了鴉羽提示</th><th>不知道</th></tr>${row('最近 7 天', r.rate.week)}${row('全部紀錄', r.rate.total)}</table><p class="hint">鴉羽提示會刪掉 2 個錯的選項，所以分開看比較準。「不知道」是 v409 以前的舊紀錄，當時沒有記有沒有用提示。</p>`;
 }
+function hardHTML(r, n) {   // v413：英雄、傳說首領答錯的題，另外列（只會在同樣或更高的難度再考）
+  const L = r.hardBook || [], e = s => String(s ?? '').replace(/<[^>]*>/g, '').replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]); if (!L.length || n < 20) return '';   // 只在家長頁顯示（上面有答案）
+  return `<h3 style="margin-top:16px">英雄、傳說首領答錯的題（${L.length} 題）</h3><p class="hint">這些題比較難，傳說的有小三、小四程度。只會在同樣或更難的首領戰再考，不會出現在普通戰鬥、村莊和鏡之湖。</p><table><tr><th>難度</th><th>題目</th><th>答案</th><th>單元</th></tr>${L.slice(-n).reverse().map(w => `<tr><td>${w.dl > 2 ? '🌟 傳說' : '⚔️ 英雄'}</td><td>${e(w.text)}</td><td>${e(w.answer)}</td><td>${e(w.unit)}</td></tr>`).join('')}</table>`;
+}
 function wrongHTML(r, n) {
-  if (!r.wrongBook.length) return `<div class="empty">目前沒有錯題，太厲害了！</div>`;
+  if (!r.wrongBook.length) return `<div class="empty">目前沒有錯題，太厲害了！</div>` + hardHTML(r, n);
   return `<table><tr><th>題目</th><th>單元</th><th>答錯次數</th></tr>${r.wrongBook.slice(0, n).map(w =>
-    `<tr><td>${w.text || w.id}</td><td>${w.unit}</td><td>${w.wrong}</td></tr>`).join('')}</table>`;
+    `<tr><td>${w.text || w.id}</td><td>${w.unit}</td><td>${w.wrong}</td></tr>`).join('')}</table>` + hardHTML(r, n);
 }
 
 function renderPin() {

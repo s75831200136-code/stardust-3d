@@ -435,7 +435,7 @@ async function passage(id) { PASSAGES ||= (await import('../資料/題庫/閱讀
 // 出題：難度跟著魔物等級；主題科目占一半、挑戰題、補題都照家長設定的科目比例
 async function drawQuestions(type, n, lv = 1, boss = false, lv0 = lv) {
   const diff = QE.diffFor(lv, lv0, boss);   // 難度由家長設定決定（出題設定頁：跟魔物等級／看地圖／固定）
-  return QE.battle({ n, theme: THEME[type], diff, boss, lv, gen: GEN });   // 科目照家長比例（共用：資料/出題引擎.js）
+  return QE.battle({ n, theme: THEME[type], diff, boss, lv, gen: GEN, dl: boss ? diffOf(type).id : 1 });   // 科目照家長比例（共用：資料/出題引擎.js）
 }
 
 const KIND_TXT = { gale: '🌪️ 旋風羽刃（風會讓你看不清選項）', dive: '🦅 俯衝雙爪（打中會破防）', storm: '⚡ 嵐羽裂空（蓄力重擊，傷害很高）' };   // 首領下一招預告
@@ -651,7 +651,7 @@ async function run({ type, lv, lv0, boss = false, first = false, why = '', rewar
           PANEL.querySelector('[data-go]').onclick = () => {
             const ans = picked.map(i => q.words[i]).join(' ').replace(/\s+/g, ' ').trim();
             const ok = ans === String(q.answer).replace(/\s+/g, ' ').trim();
-            QE.record(q, ok, performance.now() - t0, `風鳴山谷・${name}`, ans); PANEL.insertAdjacentHTML('beforeend', ok ? '<div class="bt-judge ok">⭕ 答對了！</div>' : '<div class="bt-judge no">❌ 再想想</div>'); PANEL.querySelectorAll('button').forEach(b => b.disabled = true); res({ ok, dec: B.decOn, shown: q.answer, ms: performance.now() - t0 });
+            QE.record(q, ok, performance.now() - t0, `風鳴山谷・${name}${DF?.id > 1 ? `（${DF.name}）` : ''}`, ans); PANEL.insertAdjacentHTML('beforeend', ok ? '<div class="bt-judge ok">⭕ 答對了！</div>' : '<div class="bt-judge no">❌ 再想想</div>'); PANEL.querySelectorAll('button').forEach(b => b.disabled = true); res({ ok, dec: B.decOn, shown: q.answer, ms: performance.now() - t0 });
           };
         };
         render(); return;
@@ -672,7 +672,7 @@ async function run({ type, lv, lv0, boss = false, first = false, why = '', rewar
         PANEL.querySelectorAll('[data-o]').forEach((b, i) => { b.disabled = true; if (opts[i] === q.answer) b.classList.add('ok'); else if (i === sel) b.classList.add('no'); });
         PANEL.querySelectorAll('.bt-row button').forEach(b => b.disabled = true);
         PANEL.insertAdjacentHTML('beforeend', ok ? '<div class="bt-judge ok">⭕ 答對了！</div>' : '<div class="bt-judge no">❌ 再想想</div>');
-        QE.record(q, ok, performance.now() - t0, `風鳴山谷・${name}`, opts[sel]); res({ ok, shown: q.answer, ms: performance.now() - t0, dec: B.decOn });
+        QE.record(q, ok, performance.now() - t0, `風鳴山谷・${name}${DF?.id > 1 ? `（${DF.name}）` : ''}`, opts[sel]); res({ ok, shown: q.answer, ms: performance.now() - t0, dec: B.decOn });
       };
     });
   }
