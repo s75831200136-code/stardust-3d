@@ -2,6 +2,7 @@
 // 材料背包和鍛造坊共用（stardust3d-craft-v1 的 bag）；金幣用 window.__G；餅乾放進共用背包（資料/背包.js）
 import { POTIONS, potions, addPotion } from '../資料/背包.js';
 import { DROP_TABLE, BOSS_DROPS, CRAFT_SAVE_KEY } from '../資料/材料掉落.js';
+import { RECIPES } from '../資料/合成配方.js';
 import { itemIcon } from '../資料/道具圖示.js';   // 道具圖示（程式畫的 SVG）
 
 const G = window.__G;
@@ -11,7 +12,8 @@ const { NPCS, P, toast, TICKS } = G;
 const TIER = {}; for (const list of Object.values(DROP_TABLE)) for (const [n, t] of list) TIER[n] = Math.max(TIER[n] ?? 0, t);
 const BOSS_ONLY = new Set(Object.values(BOSS_DROPS).flat().map(([n]) => n).filter(n => TIER[n] == null)); BOSS_ONLY.add('傳說之印');
 const PRICE = [6, 15, 35];
-const priceOf = n => PRICE[TIER[n] ?? 2];
+const COST = {}; for (const r of RECIPES) COST[r.out] ??= r.need;
+const priceOf = n => TIER[n] != null ? PRICE[TIER[n]] : COST[n] ? Math.min(35, COST[n].reduce((a, [m, q]) => a + priceOf(m) * q, 0)) : 35;   // v414：自己合成的東西，賣價不超過材料的總價
 const readBag = () => { try { return JSON.parse(localStorage.getItem(CRAFT_SAVE_KEY)) || {}; } catch { return {}; } };
 const writeBag = S => { try { localStorage.setItem(CRAFT_SAVE_KEY, JSON.stringify(S)); } catch {} };
 

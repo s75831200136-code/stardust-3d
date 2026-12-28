@@ -2,6 +2,7 @@
 // 依賴主程式的 window.__G（scene、P、ground、CIRCS、TICKS、toast、label、addGold）與商店 window.__SHOP
 // 小朋友友善：沒擋到只會被輕輕推開，不扣血
 import * as THREE from 'three';
+import { playPay } from '../資料/背包.js';
 import { GLTFLoader } from '../模型/three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from '../模型/three/examples/jsm/libs/meshopt_decoder.module.js';
 
@@ -93,7 +94,7 @@ TICKS.push((t, dt) => {
         }
       }
     } else if (Math.hypot(p.x - CX, p.y - (CY + 1.9), p.z - CZ) < 1.1) {   // 打回砲台
-      dead = true; dizzy = 4; hits++; G.addGold(10); toast(`✨ 星球彈打回去了！砲台暈頭轉向 💰 +10`);
+      dead = true; dizzy = 4; hits++; toast('✨ 星球彈打回去了！砲台暈頭轉向 ' + playPay(G, 10));
     }
     if (dead) { scene.remove(S.m); SHOTS.splice(i, 1); }
   }

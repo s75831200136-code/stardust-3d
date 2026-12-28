@@ -1,6 +1,7 @@
 // ════════ 星輪迴旋鏢：裝備時 J 鍵／攻擊鈕丟出，飛出去會繞回來；能打靶、能把遠處的星光寶石帶回來 ════════
 // 依賴主程式的 window.__G（scene、P、ground、BOXES、CIRCS、TICKS、toast、label、addGold、DUMMIES）、商店 window.__SHOP、弓箭 window.__BOW（星靶）
 import * as THREE from 'three';
+import { playPay } from '../資料/背包.js';
 import { GLTFLoader } from '../模型/three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from '../模型/three/examples/jsm/libs/meshopt_decoder.module.js';
 
@@ -96,7 +97,7 @@ TICKS.push((t, dt) => {
     g.taken = true; F.carry = g; F.m.add(g.g); g.g.position.set(0, 0.5, 0); F.back = true; break; }
   // 打星靶
   for (const T of window.__BOW?.TARGETS || []) if (T.alive && !F.hitSet.has(T) && Math.hypot(p.x - T.x, p.y - T.y, p.z - T.z) < 1.0) {
-    F.hitSet.add(T); T.alive = false; T.back = 15; T.spin = 1; G.addGold(5); toast('🎯 迴旋鏢命中！💰 +5'); }
+    F.hitSet.add(T); T.alive = false; T.back = 15; T.spin = 1; toast('🎯 迴旋鏢命中！' + playPay(G, 5)); }
   // 打稻草人
   for (const d of G.DUMMIES || []) if (!F.hitSet.has(d) && Math.hypot(p.x - d.x, p.z - d.z) < 0.9 && p.y < ground(d.x, d.z) + 2.6) { F.hitSet.add(d); d.wob = 1; }
   if (F.t > 6) { scene.remove(F.m); setHeld(true); if (F.carry) { F.carry.taken = false; scene.add(F.carry.g); F.carry.g.position.set(F.carry.x, F.carry.y, F.carry.z); } fly = null; }   // 保險：太久沒接到就收回

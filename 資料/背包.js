@@ -61,6 +61,21 @@ const today = () => new Date().toISOString().slice(0, 10);
 export const libLeft = () => { const l = read(BK).lib || {}; return l.d === today() ? Math.max(0, LIB_DAILY - l.g) : LIB_DAILY; };
 export const libEarn = g => { const b = read(BK); const l = b.lib && b.lib.d === today() ? b.lib : { d: today(), g: 0 }; const got = Math.min(g, LIB_DAILY - l.g); l.g += got; b.lib = l; write(BK, b); return got; };
 
+// v414 星靶、星砲台的練習金幣：合計每天最多 60 金（原本沒有上限）。回傳要接在提示後面的字
+export const PLAY_DAILY = 60;
+export function playPay(G, v) {
+  if (globalThis.__MIR) return '';
+  const b = read(BK), d = new Date().toLocaleDateString('sv'), l = b.play?.d === d ? b.play : { d, g: 0 }, got = Math.min(v, PLAY_DAILY - l.g);
+  if (got <= 0) return '（今天的練習金幣拿滿了，明天再來）';
+  l.g += got; b.play = l; write(BK, b); G.addGold(got); return `💰 +${got}`;
+}
+// v414 用「上一頁」回到還留在記憶體裡的舊畫面時，重新載入，不然舊的金幣和進度會蓋掉新的存檔
+if (typeof window !== 'undefined') {
+  let stale = false;
+  addEventListener('pageshow', e => { if (e.persisted) { stale = true; location.reload(); } });
+  addEventListener('pagehide', e => { if (stale) e.stopImmediatePropagation(); }, true);   // 重新載入前不讓舊畫面存檔
+}
+
 // 野外寶箱拿到的寶物（目前：迷霧森林 stardust3d-forest-v1 的 items），帶在身上就有效
 export const relics = () => [...(read('stardust3d-forest-v1').items || []), ...(read('stardust3d-meadow').items || []), ...(read('stardust3d-valley').items || []), ...(read('stardust3d-ruins').items || []), ...(read('stardust3d-shiyu').items || []), ...(read('stardust3d-thunder').items || []), ...(read('stardust3d-shore').items || []), ...(read('stardust3d-harbor').items || [])];   // 森林＋草原＋山谷寶箱拿到的
 export const relicAtk = gear => { const r = relics(); return gearAtk(gear) * (r.includes('裂晶護符') ? 1.05 : 1) * (r.includes('晨露短劍') ? 1.05 : 1) * (read(BK).forge ? 1.05 : 1); };   // 裂晶護符、晨露短劍、星鐵劍刃各 +5%

@@ -1,6 +1,7 @@
 // ════════ 星弦弓：裝備弓時，J 鍵／攻擊鈕改成射箭；練習場的星靶射中給金幣 ════════
 // 依賴主程式的 window.__G（scene、P、ground、BOXES、CIRCS、TICKS、toast、label、addGold、DUMMIES）與商店 window.__SHOP
 import * as THREE from 'three';
+import { playPay } from '../資料/背包.js';
 import { GLTFLoader } from '../模型/three/examples/jsm/loaders/GLTFLoader.js';
 
 const G = window.__G;
@@ -111,7 +112,7 @@ TICKS.push((t, dt) => {
     let hit = false;
     for (const T of TARGETS) { if (!T.alive) continue;
       if (segDist(T.x, T.y, T.z) < 0.85) { hit = true; T.alive = false; T.back = 15; T.spin = 1;
-        G.addGold(5); toast('🎯 命中！💰 +5'); break; } }
+        toast('🎯 命中！' + playPay(G, 5)); break; } }
     if (!hit) for (const d of G.DUMMIES || []) if (segDist(d.x, ground(d.x, d.z) + 1.6, d.z) < 0.9) { hit = true; d.wob = 1; toast('🎯 命中稻草人！'); break; }
     if (hit || hitWorld(tmp)) { A.stuck = 1.2; A.m.userData.trail.visible = false; continue; }
     if (A.life <= 0) { scene.remove(A.m); ARROWS.splice(i, 1); }

@@ -2,6 +2,7 @@
 // 依賴主程式的 window.__G（scene、P、ground、BOXES、CIRCS、TICKS、toast、label、addGold、DUMMIES）、商店 window.__SHOP、弓箭 window.__BOW（星靶）
 // 小朋友友善：炸彈不會傷到勇者，只會把勇者輕輕推開
 import * as THREE from 'three';
+import { playPay } from '../資料/背包.js';
 import { GLTFLoader } from '../模型/three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from '../模型/three/examples/jsm/libs/meshopt_decoder.module.js';
 
@@ -100,7 +101,7 @@ function explode(b) {
   }
   // 星靶
   for (const T of window.__BOW?.TARGETS || []) if (T.alive && Math.hypot(T.x - p.x, T.z - p.z) < RADIUS) {
-    T.alive = false; T.back = 15; T.spin = 1; G.addGold(5); toast('🎯 炸到星靶！💰 +5'); }
+    T.alive = false; T.back = 15; T.spin = 1; toast('🎯 炸到星靶！' + playPay(G, 5)); }
   // 稻草人
   for (const d of G.DUMMIES || []) if (Math.hypot(d.x - p.x, d.z - p.z) < RADIUS) d.wob = 1.5;
   // 勇者太近就輕輕推開（不扣血）
