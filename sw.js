@@ -3,7 +3,7 @@
 //   VER   ＝ 程式（網頁、.js）：每次發布換新版號，舊的刪掉
 //   ASSET ＝ 模型、貼圖、音樂、音效：發布新版也「不刪」（yi：保留模型存檔，iPad 不用每次重抓）
 //            檔案真的換了（大小不同）才重新下載那一個
-const VER = 'starfall-202612280947';
+const VER = 'starfall-202612280953';
 const ASSET = 'stardust-assets-v1';
 const CORE = ['./星落鎮格局/', './星落鎮格局/index.html', './星落鎮格局/manifest.webmanifest', './星落鎮格局/icons/icon-192.png', './星落鎮格局/icons/icon-512.png',
   './模型/three/build/three.module.js'];
@@ -33,13 +33,19 @@ async function getCode(req) {
   await new Promise(k => setTimeout(k, 600)); const r2 = await get(); if (!bad(r2)) return r2;
   if (r2 || r) return r2 || r; throw new TypeError('offline');
 }
+// 離線走月光石門（只限迷霧森林的 ?night=1、?from=moon）：沒存過這個完整網址，就用同一個資料夾存過的森林網頁，網址參數不變，網頁自己會分白天、黑夜
+async function moonGate(req) {
+  const u = new URL(req.url), q = u.searchParams; if (!/\/迷霧森林\/(index\.html)?$/.test(decodeURIComponent(u.pathname)) || (q.get('night') !== '1' && q.get('from') !== 'moon')) return;
+  const c = await caches.open(VER), dir = u.pathname.replace(/index\.html$/, '');
+  return await c.match(dir, { ignoreSearch: true }) || c.match(dir + 'index.html', { ignoreSearch: true });
+}
 self.addEventListener('fetch', e => {
   const req = e.request; if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
   if (req.headers.has('range')) return;   // 音樂／影片分段讀取：交給瀏覽器（iPad Safari 需要）
   const isPage = req.mode === 'navigate' || req.destination === 'document';
   if (isPage) {   // 頁面：先拿新版，離線時用快取
     e.respondWith(fetch(req).then(r => { if (r.status === 200) { const cp = r.clone(); caches.open(VER).then(c => c.put(req, cp)); } return r; })
-      .catch(() => caches.match(req).then(r => r || caches.match('./星落鎮格局/index.html'))));
+      .catch(() => caches.match(req).then(async r => r || await moonGate(req) || caches.match('./星落鎮格局/index.html'))));
     return;
   }
   // 程式（.js／.json／.css）：先拿新版，離線時才用快取——避免「新網頁＋舊程式」混在一起
