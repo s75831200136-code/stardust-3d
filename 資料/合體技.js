@@ -6,7 +6,8 @@
 import { lookOf, HERO_LIST } from './首領挑戰.js';
 
 export const DUOS = [
-  { id: 'galaxy', who: ['sword', 'mage'], name: '雙星・銀河破曉斬', sub: '法師鋪開整片星空，勇者踩著星星衝上去，一劍劈開銀河', col: 0xb48cff, vid: '合體_銀河破曉斬', mult: 6, hits: 3 }];
+  { id: 'galaxy', who: ['sword', 'mage'], name: '雙星・銀河破曉斬', sub: '法師鋪開整片星空，勇者踩著星星衝上去，一劍劈開銀河', col: 0xb48cff, vid: '合體_銀河破曉斬', mult: 6, hits: 3, n: 1, bg: '#1c3f9c,#5a2aa8 60%,#a0701a' },
+  { id: 'lava', who: ['knight', 'berserker'], name: '熔岩・鐵壁炎隕', sub: '騎士用盾牌把鬥士彈上天空，鬥士帶著火流星砸下來', col: 0xff8a3a, vid: '合體_鐵壁炎隕', mult: 6, hits: 3, n: 2, bg: '#1f4a8a,#a02a1a 55%,#d07a10', vc: '#ff5a1a' }];
 const KEY = 'stardust3d-combo-v1', HK = 'stardust3d-heroes-v1', NEED_LV = 10, QN = 5, PASS = 4;
 const rd = k => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch { return {}; } }, put = s => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch {} };
 const PIC = { sword: '晨', mage: '法師', knight: '騎士', assassin: '刺客', archer: '弓手', berserker: '鬥士' };
@@ -20,26 +21,27 @@ export const ready = (d, S = rd(HK)) => d.who.every(id => lvOf(id, S) >= NEED_LV
 const img = (id, S = rd(HK)) => new URL(`../模型/角色/立像/${encodeURIComponent(PIC[id] + (lookOf(id, S).i + 1))}.webp`, import.meta.url).href;
 
 const CSS = `
-.bt-duo{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;box-sizing:border-box;margin-top:10px;padding:8px 14px;border-radius:16px;border:3px solid #ffe27a;background:linear-gradient(90deg,#1c3f9c,#5a2aa8 60%,#a0701a);color:#fff;font:bold 19px "Microsoft JhengHei","PingFang TC",sans-serif;cursor:pointer;box-shadow:0 0 18px #b48cff99;text-align:left;touch-action:manipulation}
+.bt-duo{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;box-sizing:border-box;margin-top:10px;padding:8px 14px;border-radius:16px;border:3px solid #ffe27a;background:linear-gradient(90deg,var(--dg));color:#fff;font:bold 19px "Microsoft JhengHei","PingFang TC",sans-serif;cursor:pointer;box-shadow:0 0 18px #b48cff99;text-align:left;touch-action:manipulation}
 #battle .bt-duo{margin:12px 0 0}.bt-duo img{height:74px;width:56px;object-fit:contain;flex:none}.bt-duo small{display:block;font-size:16px;font-weight:normal;color:#e6dcff;line-height:1.4}.bt-duo em{font-style:normal;color:#ffe27a}
 .bt-duono{margin-top:8px;padding:7px 14px;border-radius:12px;border:1px dashed #8a93b8;color:#cfe0ff;font-size:16px;text-align:center;line-height:1.45}
 .bt-ultnote.duo{border-color:#ffe27a;background:linear-gradient(90deg,#1c3f9ccc,#5a2aa8cc)}
 @media (max-height:520px),(max-width:600px){.bt-duo{font-size:15px;padding:4px 8px}#battle .bt-duo{margin:6px 0 0}.bt-duo img{height:44px;width:34px}.bt-duo small,.bt-duono{font-size:13px}.bt-duono{padding:4px 8px;margin-top:5px}}
 #duoVid{position:fixed;inset:0;z-index:210;background:#000;display:none;cursor:pointer}#duoVid video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 @media (max-aspect-ratio:1/1){#duoVid.on video{animation:duoPan 2.6s ease-in-out both}}@keyframes duoPan{0%,22%{object-position:20% 50%}50%,72%{object-position:82% 50%}100%{object-position:50% 50%}}
-#duoVid b{position:absolute;left:0;right:0;bottom:9%;text-align:center;color:#ffe27a;font:italic 900 clamp(28px,5vw,52px) "Microsoft JhengHei","PingFang TC",sans-serif;letter-spacing:4px;text-shadow:0 0 18px #6a4aff,0 3px 10px #000}#duoVid small{position:absolute;left:0;right:0;bottom:4%;text-align:center;color:#fffc;font:14px "Microsoft JhengHei",sans-serif;text-shadow:0 2px 6px #000}
+#duoVid b{position:absolute;left:0;right:0;bottom:9%;text-align:center;color:#ffe27a;font:italic 900 clamp(28px,5vw,52px) "Microsoft JhengHei","PingFang TC",sans-serif;letter-spacing:4px;text-shadow:0 0 18px var(--dv,#6a4aff),0 3px 10px #000}#duoVid small{position:absolute;left:0;right:0;bottom:4%;text-align:center;color:#fffc;font:14px "Microsoft JhengHei",sans-serif;text-shadow:0 2px 6px #000}
 #duoTip{position:fixed;left:50%;top:14%;transform:translateX(-50%);z-index:60;width:min(620px,92vw);box-sizing:border-box;padding:14px 20px;border-radius:20px;border:3px solid #ffe27a;background:linear-gradient(#26356e,#1a1240);color:#fff;font:bold 20px/1.5 "Microsoft JhengHei","PingFang TC",sans-serif;text-align:center;box-shadow:0 8px 30px #000a}
 #duoTip b{color:#ffe27a;font-size:24px}#duoTip img{height:104px;margin:2px 8px}#duoTip button{min-height:50px;margin:8px 6px 0;padding:8px 26px;border-radius:25px;border:none;background:linear-gradient(#ffe27a,#f0a020);color:#4a2a00;font:bold 20px "Microsoft JhengHei",sans-serif;touch-action:manipulation}#duoTip button.b{background:#ffffff22;color:#ffe27a;border:2px solid #c9a227}
 #qPan .duoP{display:flex;justify-content:center;align-items:flex-end;gap:14px}#qPan .duoP img{height:min(190px,26vh)}#qPan .duoP i{font-style:normal;font-size:40px;align-self:center}
 #book .duoB img{height:92px}#book .duoB{display:flex;gap:4px;flex:none}`;
 export const css = () => { if (document.getElementById('duoCss')) return; const s = document.createElement('style'); s.id = 'duoCss'; s.textContent = CSS; document.head.appendChild(s); };
 
+const gap = (id, S) => { const n = NEED_LV - lvOf(id, S); return n > 0 ? `${short(id)}再升 ${n} 級` : ''; };   // 還差幾級
 // ── 選招畫面的那張卡（必殺技.js 的 pickUlt 用）；stage＝戰鬥舞台的 duo（首領戰才有）──
 export function card(id) {
   css(); const d = duoOf(id), S = rd(HK);
   if (!d) return { html: `<div class="bt-duono">🤝 合體技：${short(id)}還沒有默契夥伴</div>` };
-  if (learned(d)) return { d, html: `<button class="bt-duo" data-duo><img alt="" src="${img(d.who[0], S)}"><span>🤝 合體技・<em>${d.name}</em><small>和${short(mateOf(d, id))}一起！連續答對 2 題就放出來，答錯會消失</small></span><img alt="" src="${img(d.who[1], S)}"></button>` };
-  return { html: `<div class="bt-duono">🤝 合體技：${ready(d, S) ? `和${short(mateOf(d, id))}的默契試煉開放了！打開「冒險手冊 → 合體技」` : `${d.who.map(x => `${short(x)} Lv${lvOf(x, S)}`).join('、')}，都到 ${NEED_LV} 級就能做默契試煉`}</div>` };
+  if (learned(d)) return { d, html: `<button class="bt-duo" data-duo style="--dg:${d.bg}"><img alt="" src="${img(d.who[0], S)}"><span>🤝 合體技・<em>${d.name}</em><small>和${short(mateOf(d, id))}一起！連續答對 2 題就放出來，答錯會消失</small></span><img alt="" src="${img(d.who[1], S)}"></button>` };
+  return { html: `<div class="bt-duono">🤝 合體技：${ready(d, S) ? `和${short(mateOf(d, id))}的默契試煉開放了！打開「冒險手冊 → 合體技」` : `${d.who.map(x => gap(x, S)).filter(Boolean).join('、')}，就能做默契試煉，學會「${d.name}」`}</div>` };
 }
 // 選了合體技：這時才開始載夥伴和影片
 export function begin(d, id, stage) {
@@ -67,7 +69,7 @@ export function play(blob, title) {
   css(); if (!vb) { vb = document.createElement('div'); vb.id = 'duoVid'; vb.innerHTML = '<video playsinline webkit-playsinline preload="auto"></video><b></b><small>點畫面可以跳過</small>'; document.body.appendChild(vb); }
   return new Promise(res => { const v = vb.querySelector('video'), u = URL.createObjectURL(blob); let done = false;
     const fin = () => { if (done) return; done = true; vb.style.display = 'none'; vb.classList.remove('on'); try { v.onended = v.onerror = null; v.pause(); v.removeAttribute('src'); v.load(); } catch {} URL.revokeObjectURL(u); res(); };
-    vb.querySelector('b').textContent = title; vb.style.display = 'block'; vb.onclick = fin; v.onended = v.onerror = fin; v.muted = localStorage.getItem('starfall3d-muted') === '1'; v.onplaying = () => vb.classList.add('on'); v.src = u;
+    vb.querySelector('b').textContent = title; vb.style.setProperty('--dv', DUOS.find(d => d.name === title)?.vc || '#6a4aff'); vb.style.display = 'block'; vb.onclick = fin; v.onended = v.onerror = fin; v.muted = localStorage.getItem('starfall3d-muted') === '1'; v.onplaying = () => vb.classList.add('on'); v.src = u;
     v.play().catch(() => { if (done) return; v.muted = true; v.play().catch(fin); });
     setTimeout(() => { if (!done && !(v.currentTime > 0)) fin(); }, 3000); setTimeout(fin, 8500); });
 }
@@ -100,8 +102,8 @@ export async function trial(d = DUOS[0]) {
 export function page() {
   css(); const S = rd(HK), can = !!pauseFn();
   return `<div class="sum">🤝 合體技：兩位勇者一起放的大招，打首領時用。連續答對 2 題就放出來！</div>` + DUOS.map(d => { const got = learned(d), ok = ready(d, S);
-    return `<div class="q"><div class="duoB">${d.who.map(id => `<img alt="" src="${img(id, S)}">`).join('')}</div><div class="n"><b>${d.name}</b><small>${d.sub}</small><small>${got ? '✔ 學會了！首領戰能量集滿，按「✨ 必殺技」就能選。一場和必殺技二選一' : `${d.who.map(id => `${short(id)} Lv${lvOf(id, S)}${lvOf(id, S) >= NEED_LV ? ' ✔' : ` / ${NEED_LV}`}`).join('・')}${ok ? `・默契試煉：${QN} 題答對 ${PASS} 題` : `・兩位都到 ${NEED_LV} 級，就能做默契試煉`}`}</small>${ok && !got && !can ? '<small>這裡不能做試煉，回到城鎮或白天的地圖再打開這一頁</small>' : ''}</div>${got ? `<button class="tab on" style="flex:none;padding:11px 16px" data-dv="${d.id}">▶ 看影片</button>` : ok && can ? `<button class="tab on" style="flex:none;padding:11px 20px" data-dt="${d.id}">開始試煉 ▶</button>` : `<span class="tag t-none">${ok ? '可以試煉' : '還沒開放'}</span>`}</div>`; }).join('')
-    + `<div class="q"><div class="n"><b>其他勇者</b><small>${HERO_LIST.filter(h => !duoOf(h[0])).map(h => short(h[0])).join('、')}還沒有默契夥伴</small></div></div>`;
+    return `<div class="q"><div class="duoB">${d.who.map(id => `<img alt="" src="${img(id, S)}">`).join('')}</div><div class="n"><b>${d.name}</b><small>${d.sub}</small><small>${got ? '✔ 學會了！首領戰能量集滿，按「✨ 必殺技」就能選。一場和必殺技二選一' : `${d.who.map(id => `${short(id)} Lv${lvOf(id, S)}${lvOf(id, S) >= NEED_LV ? ' ✔' : `（再升 ${NEED_LV - lvOf(id, S)} 級）`}`).join('・')}${ok ? `・默契試煉：${QN} 題答對 ${PASS} 題` : `・兩位都到 ${NEED_LV} 級，就能做默契試煉`}`}</small>${ok && !got && !can ? '<small>這裡不能做試煉，回到城鎮或白天的地圖再打開這一頁</small>' : ''}</div>${got ? `<button class="tab on" style="flex:none;padding:11px 16px" data-dv="${d.id}">▶ 看影片</button>` : ok && can ? `<button class="tab on" style="flex:none;padding:11px 20px" data-dt="${d.id}">開始試煉 ▶</button>` : `<span class="tag t-none">${ok ? '可以試煉' : '還沒開放'}</span>`}</div>`; }).join('')
+    + (HERO_LIST.every(h => duoOf(h[0])) ? '' : `<div class="q"><div class="n"><b>其他勇者</b><small>${HERO_LIST.filter(h => !duoOf(h[0])).map(h => short(h[0])).join('、')}還沒有默契夥伴</small></div></div>`);
 }
 export function wire(root, close) {
   root.querySelectorAll('[data-dt]').forEach(b => b.onclick = () => { close(); trial(DUOS.find(d => d.id === b.dataset.dt)); });
@@ -114,12 +116,12 @@ export function known() { const s = rd(KEY); s.page ||= {}; DUOS.forEach(d => { 
 export function mount(openPage) {
   const clear = () => { const b = document.getElementById('battle'); if (document.hidden || (b && getComputedStyle(b).display !== 'none') || !pauseFn()) return false;
     for (const y of [0.3, 0.5, 0.7]) { const e = document.elementFromPoint(innerWidth / 2, innerHeight * y); if (e?.id !== 'c') return false; } return true; };
-  let ok = 0;
-  const t = setInterval(() => { const s = rd(KEY), d = DUOS.find(x => !s.got?.[x.id] && !s.told?.[x.id] && ready(x)); if (!d) return; ok = clear() ? ok + 1 : 0; if (ok < 3 || document.getElementById('duoTip')) return;
+  let ok = 0, later = 0;   // 按了「晚點再說」：這次開地圖先不再跳別組的，手冊的紅點還在
+  const t = setInterval(() => { if (later) return; const s = rd(KEY), d = DUOS.find(x => !s.got?.[x.id] && !s.told?.[x.id] && ready(x)); if (!d) return; ok = clear() ? ok + 1 : 0; if (ok < 3 || document.getElementById('duoTip')) return;
     css(); const S = rd(HK), pause = pauseFn(), el = document.createElement('div'); el.id = 'duoTip'; pause(true);
     el.innerHTML = `<b>🤝 默契試煉開放了！</b><div><img alt="" src="${img(d.who[0], S)}"><img alt="" src="${img(d.who[1], S)}"></div>${short(d.who[0])}和${short(d.who[1])}都 ${NEED_LV} 級了！<br>答對 ${PASS} 題，就能學會合體技「${d.name}」<br><button data-go>現在去 ▶</button><button class="b" data-no>晚點再說</button><div style="font-size:16px;color:#cfe0ff;margin-top:6px">之後打開「📖 冒險手冊 → 🤝 合體技」也能做</div>`;
     const end = f => () => { const q = rd(KEY); (q.told ||= {})[d.id] = 1; put(q); el.remove(); pause(false); f?.(); };
-    el.querySelector('[data-go]').onclick = end(() => trial(d)); el.querySelector('[data-no]').onclick = end(); document.body.appendChild(el); }, 1000);
+    el.querySelector('[data-go]').onclick = end(() => trial(d)); el.querySelector('[data-no]').onclick = end(() => { later = 1; }); document.body.appendChild(el); }, 1000);
   return () => clearInterval(t);
 }
 if (typeof window !== 'undefined') window.__DUO = { DUOS, learned, ready, trial, page, card, play, vidURL };   // 測試用

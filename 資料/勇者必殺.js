@@ -80,8 +80,10 @@ const out = k => 1 - (1 - k) ** 3;
 export function burst(C, name, p, s0, s1, life, o = {}) {   // 特效圖在一個點炸開
   const m = C.fxSprite(name, s0, o.col); m.position.copy(p); m.material.rotation = o.rot || 0; if (o.foot) m.center.set(0.5, o.foot); C.scene.add(m);
   C.FX.push({ o: m, life, max: life, upd: k => { m.scale.setScalar(s0 + (s1 - s0) * out(k)); if (o.sx) m.scale.x *= o.sx; m.material.rotation = (o.rot || 0) + (o.spin || 0) * k; m.material.opacity = k < 0.55 ? 1 : (1 - k) / 0.45; } }); return m; }
+const FLAT = new THREE.PlaneGeometry(1, 1);   // 地面特效共用一片，放再多次也不會多佔記憶體
+export const flat = m => { m.geometry = FLAT; return m; };
 export function floor(C, name, x, r0, r1, life, o = {}) {   // 特效圖平貼在地上
-  const p = C.fxPlane(name, o.col); p.position.set(x, 0.1, 0); C.scene.add(p);
+  const p = flat(C.fxPlane(name, o.col)); p.position.set(x, 0.1, 0); C.scene.add(p);
   C.FX.push({ o: p, life, max: life, upd: k => { p.scale.setScalar(r0 + (r1 - r0) * out(k)); p.rotation.z = (o.spin || 0) * k; p.material.opacity = k < 0.7 ? 1 : (1 - k) / 0.3; } }); return p; }
 function rise(C, name, x, z, h, life, glow) {   // 3D 道具從地裡竄出來，最後縮回去
   const g = prop(name, h, glow); g.position.set(x, 0, z); g.rotation.y = Math.random() * 6; C.scene.add(g);
