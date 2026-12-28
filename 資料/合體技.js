@@ -14,12 +14,12 @@ const rd = k => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catc
 const PIC = { sword: '晨', mage: '法師', knight: '騎士', assassin: '刺客', archer: '弓手', berserker: '鬥士' };
 const fullName = id => HERO_LIST.find(h => h[0] === id)[1], short = id => fullName(id).split('・')[0];
 const cur = S => HERO_LIST.some(h => h[0] === S.cur) ? S.cur : 'sword';
-const lvOf = (id, S = rd(HK)) => Math.max(1, S.lv?.[id]?.lv | 0, id === cur(S) ? window.__HERO?.lv | 0 : 0);
+export const lvOf = (id, S = rd(HK)) => Math.max(1, S.lv?.[id]?.lv | 0, id === cur(S) ? window.__HERO?.lv | 0 : 0);
 export const duoOf = id => DUOS.find(d => d.who.includes(id)) || null;
 export const mateOf = (d, id) => d.who.find(x => x !== id);
 export const learned = d => !!rd(KEY).got?.[d.id];
 export const ready = (d, S = rd(HK)) => d.who.every(id => lvOf(id, S) >= NEED_LV);   // 兩位都到 NEED_LV 級
-const img = (id, S = rd(HK)) => new URL(`../模型/角色/立像/${encodeURIComponent(PIC[id] + (lookOf(id, S).i + 1))}.webp`, import.meta.url).href;
+export const img = (id, S = rd(HK)) => new URL(`../模型/角色/立像/${encodeURIComponent(PIC[id] + (lookOf(id, S).i + 1))}.webp`, import.meta.url).href;
 
 const CSS = `
 .bt-duo{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;box-sizing:border-box;margin-top:10px;padding:8px 14px;border-radius:16px;border:3px solid #ffe27a;background:linear-gradient(90deg,var(--dg));color:#fff;font:bold 19px "Microsoft JhengHei","PingFang TC",sans-serif;cursor:pointer;box-shadow:0 0 18px #b48cff99;text-align:left;touch-action:manipulation}
@@ -76,7 +76,7 @@ export function play(blob, title) {
 }
 
 // ── 默契試煉（冒險手冊 → 合體技；哪張地圖都能做，不用打怪、不會扣血）──
-const pauseFn = () => window.__TRAIN?.pause || window.__PAUSE || null;
+export const pauseFn = () => window.__TRAIN?.pause || window.__PAUSE || null;
 let busy = false;
 export async function trial(d = DUOS[0]) {
   const pause = pauseFn(); if (busy || !pause || !ready(d) || learned(d)) return; busy = true;
@@ -115,9 +115,9 @@ export const hasNew = () => { const s = rd(KEY); return DUOS.some(d => !s.got?.[
 export function known() { const s = rd(KEY); s.page ||= {}; DUOS.forEach(d => { if (ready(d)) s.page[d.id] = NEED_LV; }); put(s); }
 
 // ── 條件到了：跳一張大提示（每對只跳一次；記的是當時的門檻等級，門檻提高後達標會再跳一次；舊存檔更新後第一次進地圖就會跳）──
+export const clear = () => { const b = document.getElementById('battle'); if (document.hidden || (b && getComputedStyle(b).display !== 'none') || !pauseFn()) return false;
+  for (const y of [0.3, 0.5, 0.7]) { const e = document.elementFromPoint(innerWidth / 2, innerHeight * y); if (e?.id !== 'c') return false; } return true; };
 export function mount(openPage) {
-  const clear = () => { const b = document.getElementById('battle'); if (document.hidden || (b && getComputedStyle(b).display !== 'none') || !pauseFn()) return false;
-    for (const y of [0.3, 0.5, 0.7]) { const e = document.elementFromPoint(innerWidth / 2, innerHeight * y); if (e?.id !== 'c') return false; } return true; };
   let ok = 0, later = 0;   // 按了「晚點再說」：這次開地圖先不再跳別組的，手冊的紅點還在
   const t = setInterval(() => { if (later) return; const s = rd(KEY), d = DUOS.find(x => !s.got?.[x.id] && !((s.told?.[x.id] | 0) >= NEED_LV) && ready(x)); if (!d) return; ok = clear() ? ok + 1 : 0; if (ok < 3 || document.getElementById('duoTip')) return;
     css(); const S = rd(HK), pause = pauseFn(), el = document.createElement('div'); el.id = 'duoTip'; pause(true);

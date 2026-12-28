@@ -511,11 +511,11 @@ function draw(detail) {
     const R = questRows(), done = R.filter(r => r.s === 'done').length;
     const tg = { done: ['t-done', '✔ 完成'], on: ['t-on', '進行中'], ready: ['t-ready', '⭐ 可回報'], none: ['t-none', '還沒開始'], lock: ['t-lock', '🔒 之後開放'] };
     const order = { ready: 0, on: 1, none: 2, lock: 3, done: 4 };
-    body = `<div class="sum">完成 <b>${done} / ${R.length}</b> 個任務</div>${R.slice().sort((a, b) => order[a.s] - order[b.s]).map(r => { const [c, t] = tg[r.s] || tg.none;
+    body = `<div class="sum">完成 <b>${done} / ${R.length}</b> 個任務</div><div class="q"><div class="n"><b>📣 星落快報</b><small>看看遊戲最近有什麼新消息</small></div><button class="tab on" style="flex:none;padding:11px 20px" data-news>打開 ▶</button></div>${R.slice().sort((a, b) => order[a.s] - order[b.s]).map(r => { const [c, t] = tg[r.s] || tg.none;
       return `<div class="q"><div class="n"><b>${r.s === 'lock' ? '？？？' : r.name}</b><small>${r.s === 'lock' ? '完成前一段任務後出現' : `${r.who}・${r.what}`}</small></div><span class="tag ${c}">${t}</span></div>`; }).join('')}`;
   }
   el.innerHTML = `<div class="box"><div class="hd"><b>📖 冒險手冊</b><button class="tab ${tab === 'story' ? 'on' : ''}" data-t="story" style="position:relative">📖 星星的故事${ST.hasNew() ? '<i class="stDot"></i>' : ''}</button><button class="tab ${tab === 'dex' ? 'on' : ''}" data-t="dex">🐾 魔物圖鑑</button><button class="tab ${tab === 'quest' ? 'on' : ''}" data-t="quest">📜 任務日誌</button><button class="tab ${tab === 'train' ? 'on' : ''}" data-t="train">🎯 弱點特訓</button><button class="tab ${tab === 'duo' ? 'on' : ''}" data-t="duo" style="position:relative">🤝 合體技${DUO?.hasNew() ? '<i class="stDot"></i>' : ''}</button><button class="tab ${tab === 'find' ? 'on' : ''}" data-t="find">✨ 小發現</button><button class="tab ${tab === 'tip' ? 'on' : ''}" data-t="tip">💡 生活小知識</button><button class="tab ${tab === 'evo' ? 'on' : ''}" data-t="evo">⭐ 進化</button><button class="tab ${tab === 'title' ? 'on' : ''}" data-t="title">🏅 稱號</button><button class="tab ${tab === 'mat' ? 'on' : ''}" data-t="mat">🎒 材料</button>${rd(MK).found ? `<button class="tab ${tab === 'mir' ? 'on' : ''}" data-t="mir">🪞 鏡之湖</button>` : ''}<button class="gd">📕 攻略書</button><button class="x">✕</button></div><div class="bd">${body}</div></div>`;
-  el.querySelector('.x').onclick = closeBook;
+  el.querySelector('.x').onclick = closeBook; el.querySelector('[data-news]')?.addEventListener('click', () => { if (NEWS) { closeBook(); NEWS.show(); } });
   el.querySelector('.gd').onclick = openGuide; if (tab === 'duo') DUO?.wire(el, closeBook);
   el.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { tab = b.dataset.t; draw(); });
   el.querySelectorAll('[data-m]').forEach(c => c.onclick = () => { if (c.dataset.m) draw(c.dataset.m); });
@@ -524,7 +524,7 @@ function draw(detail) {
   el.querySelector('.back')?.addEventListener('click', () => draw());
   el.querySelector('[data-gh]')?.addEventListener('click', () => { const m = rd(MK); m.ghostOff = m.ghostOff ? 0 : 1; localStorage.setItem(MK, JSON.stringify(m)); if (window.__MIRQ) window.__MIRQ.S.ghostOff = m.ghostOff; draw(); });
 }
-let DUO = null; import('./合體技.js').then(m => { DUO = m; ST.moreDot(m.hasNew); m.mount(); }).catch(e => console.warn('合體技', e));   // v426：載不到也不影響手冊
+let DUO = null; import('./合體技.js').then(m => { DUO = m; ST.moreDot(m.hasNew); m.mount(); }).catch(e => console.warn('合體技', e)); let NEWS = null; import('./星落快報.js').then(m => { NEWS = m; m.mount(); }).catch(e => console.warn('快報', e));   // v426：載不到也不影響手冊
 export function openBook(t) {
   if (!el) { const s = document.createElement('style'); s.textContent = CSS; document.head.appendChild(s); el = document.createElement('div'); el.id = 'book'; document.body.appendChild(el); el.addEventListener('click', e => { if (e.target === el) closeBook(); }); }
   if (t) tab = t; draw(); el.style.display = 'flex';
