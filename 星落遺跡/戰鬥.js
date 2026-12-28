@@ -475,7 +475,7 @@ async function run({ type, lv, lv0, boss = false, first = false, why = '', rewar
     Object.defineProperty(B, 'energy', { enumerable: true, get: () => en, set: v => { en = Math.max(0, Math.min(100, +v || 0)); try { localStorage.setItem('stardust3d-energy', String(Math.round(en * 10) / 10)); } catch {} } }); }
   // 🧪 戰鬥中喝藥水：每題最多喝一瓶，不用回答、魔物也不會趁機攻擊
   const { potBtns, onPot } = battlePots({ boss, noItems: !!DF?.noItems, healMax: BAL.healMax, hard: HI, B, HERO, maxHp, PANEL, pop, SFX, drawBars: () => drawBars(), aura: (...a) => STAGE.aura?.(...a) });   // v383：自己做的藥水也能用
-  PANEL.addEventListener('click', onPot);
+  PANEL.addEventListener('click', onPot); potOff = () => PANEL.removeEventListener('click', onPot);
   const MX = mech({ name: type, DF, B, qs, QE, N, PANEL, STAGE, wait, pop: (...a) => pop(...a), drawBars: () => drawBars(), addSt: (...a) => addSt(...a) });   // v401：英雄、傳說的動腦機制（普通＝null）
   const GS = guess({ name: type, DF, PANEL, wait });   // v403：變身時的大招，看招應對（普通、沒有這個機制的首領＝null）
   const PHASE_NAME = ['', '第一階段', '第二階段・裂岩', '最終階段・星核爆發'];
@@ -797,11 +797,12 @@ async function run({ type, lv, lv0, boss = false, first = false, why = '', rewar
 }
 
 // v440 保險：戰鬥中途程式出錯，收好畫面、還原血量和能量、退回地圖（不算輸贏），不會卡在戰鬥畫面
+let potOff = null;
 async function runSafe(a) {
   const H = HERO(), hp = H.hp, en = localStorage.getItem('stardust3d-energy');
   try { return await run(a); } catch (e) {
     console.error('戰鬥中斷', e);
-    for (const f of [() => { if (hp != null) { H.hp = hp; setHpFrac(hp / maxHp()); } }, () => { if (en != null) localStorage.setItem('stardust3d-energy', en); }, () => { rbox.style.display = 'none'; bars.innerHTML = ''; PANEL.innerHTML = ''; PANEL.style.visibility = ''; }, () => STAGE.close(), () => BTL.classList.remove('bossfight', 'danger')]) try { f(); } catch { }
+    for (const f of [() => potOff?.(), () => document.querySelectorAll('.bt-enc,.bt-cmb').forEach(e => e.remove()), () => { if (hp != null) { H.hp = hp; setHpFrac(hp / maxHp()); } }, () => { if (en != null) localStorage.setItem('stardust3d-energy', en); }, () => { rbox.style.display = 'none'; bars.innerHTML = ''; PANEL.innerHTML = ''; PANEL.style.visibility = ''; }, () => STAGE.close(), () => BTL.classList.remove('bossfight', 'danger')]) try { f(); } catch { }
     window.__BT = null; inBattle = false; return 'off';
   }
 }

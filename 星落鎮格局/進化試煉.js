@@ -85,11 +85,12 @@ function planGates(n) {
 const qk = q => (q.q || '') + '|' + q.answer;
 async function drawGate(g, cnt, diff, used = new Set()) {   // used：前面的門出過的題，同一場不重複
   const free = q => !q.words && !q.passage && !used.has(qk(q)), gen = () => { let q; for (let i = 0; i < 20; i++) { q = GEN.make(diff); if (!used.has(qk(q))) break; } used.add(qk(q)); return q; };
-  const pool = await QE.draw(cnt * 6, { subj: g.s, diff, ok: free });
+  const pool = await QE.draw(cnt * 6, { subj: g.s, diff, ok: free }), math = g.s[0] === 'math';
+  if (math && !GEN.can()) for (const grade of [2, 3, 4, 5, 6]) if (pool.length < cnt) pool.push(...await QE.draw(cnt, { subj: g.s, grade, ok: q => free(q) && !pool.includes(q) }));   // v442：只開了這個年級沒有的範圍 → 從別的年級找
   let L = pool.filter(q => (q.diff ?? 3) >= diff);   // 先拿難度達標的題，不夠再往下補一級
   for (const q of pool) if (L.length < cnt && (q.diff ?? 3) === diff - 1 && !L.includes(q)) L.push(q);
   L = L.slice(0, cnt); const useGen = g.s[0] === 'math' && GEN.can(); if (useGen) L = L.slice(0, cnt - Math.ceil(cnt / 2)); L.forEach(q => used.add(qk(q)));   // 數學門一半用產生器（每次都不同）
-  while (L.length < cnt) { const q = useGen ? gen() : (await QE.draw(1, { subj: g.s, ok: free }))[0]; if (!q) throw QE.noBank(g.s[0]); used.add(qk(q)); L.push(q); }   // v431：國語、英文讀不到就提示，不改出數學
+  while (L.length < cnt) { const q = useGen ? gen() : pool.find(q => free(q) && !L.includes(q)) || (await QE.draw(1, { subj: g.s, ok: free }))[0] || (math ? gen() : null); if (!q) throw QE.noBank(g.s[0]); used.add(qk(q)); L.push(q); }   // v431：國語、英文讀不到就提示，不改出數學
   return L.sort(() => Math.random() - 0.5);
 }
 

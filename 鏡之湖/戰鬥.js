@@ -471,7 +471,7 @@ async function run({ type, lv, lv0, boss = false, first = false, why = '', rewar
     Object.defineProperty(B, 'energy', { enumerable: true, get: () => en, set: v => { en = Math.max(0, Math.min(100, +v || 0)); try { localStorage.setItem('stardust3d-energy', String(Math.round(en * 10) / 10)); } catch {} } }); }
   // 🧪 戰鬥中喝藥水：每題最多喝一瓶，不用回答、魔物也不會趁機攻擊
   const { potBtns, onPot } = battlePots({ B, HERO, maxHp, PANEL, pop, SFX, drawBars: () => drawBars(), aura: (...a) => STAGE.aura?.(...a) });   // v383：自己做的藥水也能用
-  PANEL.addEventListener('click', onPot);
+  PANEL.addEventListener('click', onPot); potOff = () => PANEL.removeEventListener('click', onPot);
   const PHASE_NAME = ['', '第一階段', '第二階段・秋風', '最終階段・千年神木甦醒'];
   if (boss && FN) PHASE_NAME[3] = '最終形態';
   window.__BB = B;   // 除錯用
@@ -763,7 +763,7 @@ async function run({ type, lv, lv0, boss = false, first = false, why = '', rewar
     <div class="bt-row">${result === 'lose' ? '<button class="bt-go" data-again>⚔️ 馬上再來</button>' : ''}<button class="${result === 'lose' ? 'bt-run' : 'bt-go'}">回到倒影小鎮 ▶</button></div></div>`;
   rbox.classList.toggle('side', result === 'win'); if (result === 'win') PANEL.style.visibility = 'hidden';   // 勝利時把題目面板收起來，左半邊只看勇者
   rbox.style.display = 'flex'; countUp(rbox); if (result === 'win' && expGain) expBarRun(rbox, HERO().lv, HERO().exp | 0, expGain);
-  const again = await new Promise(r => rbox.querySelectorAll('button').forEach(b => b.onclick = () => r('again' in b.dataset)));
+  const again = await new Promise(r => { const out = v => { document.removeEventListener('visibilitychange', gone); r(v); }, gone = () => out(false); rbox.querySelectorAll('button').forEach(b => b.onclick = () => out('again' in b.dataset)); if (result === 'win') document.addEventListener('visibilitychange', gone); });   // v442：贏了沒按按鈕就離開，獎勵也先存好
   PANEL.removeEventListener('click', onPot); setHpFrac(hp0);
   rbox.style.display = 'none'; BTL.classList.remove('danger'); cmbEl?.remove(); bars.innerHTML = ''; PANEL.innerHTML = ''; PANEL.style.visibility = ''; STAGE.close(); BTL.classList.remove('bossfight');
   H.hp = maxHp() * hp0; inBattle = false;
@@ -771,11 +771,12 @@ async function run({ type, lv, lv0, boss = false, first = false, why = '', rewar
 }
 
 // v440 保險：戰鬥中途程式出錯，收好畫面、還原血量和能量、退回地圖（不算輸贏），不會卡在戰鬥畫面
+let potOff = null;
 async function runSafe(a) {
   const H = HERO(), hp = H.hp, en = localStorage.getItem('stardust3d-energy');
   try { return await run(a); } catch (e) {
     console.error('戰鬥中斷', e);
-    for (const f of [() => { if (hp != null) { H.hp = hp; setHpFrac(hp / maxHp()); } }, () => { if (en != null) localStorage.setItem('stardust3d-energy', en); }, () => { rbox.style.display = 'none'; bars.innerHTML = ''; PANEL.innerHTML = ''; PANEL.style.visibility = ''; }, () => STAGE.close(), () => BTL.classList.remove('bossfight', 'danger')]) try { f(); } catch { }
+    for (const f of [() => potOff?.(), () => document.querySelectorAll('.bt-enc,.bt-cmb').forEach(e => e.remove()), () => { if (hp != null) { H.hp = hp; setHpFrac(hp / maxHp()); } }, () => { if (en != null) localStorage.setItem('stardust3d-energy', en); }, () => { rbox.style.display = 'none'; bars.innerHTML = ''; PANEL.innerHTML = ''; PANEL.style.visibility = ''; }, () => STAGE.close(), () => BTL.classList.remove('bossfight', 'danger')]) try { f(); } catch { }
     window.__BT = null; inBattle = false; return 'off';
   }
 }

@@ -189,7 +189,7 @@ async function duel({ S, C, N, need, left, save, log, hudUp, hud }) {
   async function fight() {
     window.__MIRP = 2; window.__BGM?.pause(); bgm('f', '戰鬥_Heavenly Strike.mp3', 0.45, true); let r = 'run'; const B = () => document.getElementById('battle');
     try { await load(); document.body.classList.add('mirB'); document.getElementById('btitle').textContent = '和自己對決！'; document.getElementById('bfirst').textContent = '你會的招式，他全部都會'; B().style.display = 'flex';
-      do { r = await window.BATTLE.run({ type: '鏡像勇者', lv: window.__HERO.lv, boss: false, first: false, reward: '' }); if (r === 'again') bgm('f', '戰鬥_Heavenly Strike.mp3', 0.45, true); } while (r === 'again'); }
+      do { r = await window.BATTLE.run({ type: '鏡像勇者', lv: window.__HERO.lv, boss: false, first: false, reward: '' }); if (r === 'again') bgm('f', '戰鬥_Heavenly Strike.mp3', 0.45, true); } while (r === 'again'); if (r === 'off') toast('📡 先退開了，沒有扣任何東西。等一下再試試看！'); }
     catch (e) { console.warn('決戰沒載入好', e); toast('📡 網路不穩，等一下再試試看'); }
     au.f?.pause(); au.w?.pause(); if (B()) B().style.display = 'none'; document.body.classList.remove('mirB'); window.__MIRP = 0; if (r === 'win') won(); }
   function won() { const first = !S.win; S.win = (S.win | 0) + 1; C.boss = 1; if (first) S.shield = S.ghost = 1; log(); save(); hudUp(); good();

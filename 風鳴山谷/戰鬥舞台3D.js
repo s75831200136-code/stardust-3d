@@ -3,7 +3,7 @@
 import { dressGear, gearSword } from '../資料/裝備外觀.js';
 import * as THREE from 'three';
 import { applyLook } from '../資料/形態換色.js';
-import { heroFile, fineName, loadExtra, pin as finePin } from '../資料/勇者動作.js';   // 勇者精緻版（v375）
+import { heroFile, fineName, loadExtra, freeHero, pin as finePin } from '../資料/勇者動作.js';   // 勇者精緻版（v375）
 import { loadSpecials, playSpecial, attackName } from '../資料/勇者必殺.js';
 import { create as makeDuo } from '../資料/合體技演出.js';   // 🤝 v426 合體技
 import { formTier } from '../資料/勇者能力.js';   // 目前穿第幾階形態（形態專屬招式用）   // 其他勇者第 2、4 階換色外觀（2026-12-23）
@@ -491,12 +491,16 @@ const SP = { get fx() { return FXH; }, attachClip, loadChar: f => loadChar(f), f
   dim() { const d = document.createElement('div'), r = cv.getBoundingClientRect(); d.style.cssText = `position:fixed;pointer-events:none;opacity:0;transition:opacity .3s;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;background:radial-gradient(ellipse at 30% 55%,transparent 25%,rgba(4,6,24,.72) 75%)`;
     cv.after(d); requestAnimationFrame(() => d.style.opacity = '1'); return { close() { d.style.opacity = '0'; setTimeout(() => d.remove(), 400); } }; } };
 const DUO = makeDuo(SP, { loader, fit, addRim: o => addRim(o), holdSword: o => holdSword(o) });
+// v442：戰鬥舞台只留最近用過的兩位勇者，更早的模型和貼圖還給顯示卡（以前六位輪流上場會全部留著）
+let HKEEP = [];
+function keepHero(k) { HKEEP = [k, ...HKEEP.filter(x => x !== k)]; for (const o of HKEEP.splice(2)) { const p = charCache[o]; delete charCache[o]; p?.then(g => { g.scene.parent?.remove(g.scene); freeHero(g.scene); }).catch(() => {}); } }
 async function makeHero() {
   heroAnim?.mixer.stopAllAction();   // 上一場的動作停掉（模型是同一份）
   const files = ['勇者_動作', '勇者_晨星騎士鎧_動作'];
   let L = {}; try { L = JSON.parse(localStorage.getItem('stardust3d-look')) || {}; } catch {}   // 星落鎮選的勇者
   const f = L.f || files[+(localStorage.getItem('stardust3d-outfit') || 0) % files.length]; LOOK = L;
   const fine = fineName(f, f === L.f ? L.tint : ''), gl = await clone(await loadChar(heroFile(f, f === L.f ? L.tint : '')).catch(() => loadChar('勇者_動作')));
+  keepHero(heroFile(f, f === L.f ? L.tint : ''));
   // 轉向 +X（面對魔物）：模型正面朝 -Z 的（晨、鬥士的初始外觀）轉 -90°，其他模型正面本來就是 +X
   const g = fit(gl, 2.6, /^(勇者_動作|狂焰鬥士_動作)$/.test(f) ? Math.PI / 2 - Math.PI : 0);
   if (L.tint && f === L.f && !fine) applyLook(gl.scene, L.tint);   // 霧嶺皮甲／星君星冠鎧的換色外觀
