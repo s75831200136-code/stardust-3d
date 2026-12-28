@@ -16,8 +16,22 @@ const sel = {};   // 這次選的難度（重新整理就回到普通）
 export const choose = (name, d) => { sel[name] = d; };
 // 每隻首領的機制不同，血量分開校正，讓六隻的勝率差不多（工具/平衡模擬/合併.mjs）
 export const BOSS_HP = { 古樹守衛: [1.2, 1.1], 星焰獅王: [1.15, 0.92], 嵐羽鷹王: [1.35, 1.12], 星核巨像: [1.12, 0.95], 雷霆龍王: [1.2, 1.3], 星潮鯨皇: [1.1, 1.1] }, BOSS_HIT = { 雷霆龍王: [1.12, 1.1], 星潮鯨皇: [1.12, 1.3] };   // [英雄, 傳說]；沒列的用上面的 hp、hit
+// 科目公平（v425）：弱點科目答對 ×1.4，家長把那科關掉就少了這份傷害，會變難 → 血量少一點，補到和混合科目差不多
+// [弱點, 強項, [普通, 英雄, 傳說]]，每格 [強項科目 0% 時的血量倍率, 強項科目 100% 時]，中間照比例；用 工具/平衡模擬/科目換算_求值.mjs 算的
+// 弱點科目有 25% 以上就完全不變（預設 50/25/25 也是）；只會變簡單，不會變難。開戰時算一次，打到一半改比例不會變
+// fairK 開始
+export const FAIR = {
+  古樹守衛: ['math', 'chinese', [[.944, .81], [.906, .861], [.956, .787]]], 星焰獅王: ['english', 'math', [[.937, .81], [.921, .846], [.95, .818]]],
+  嵐羽鷹王: ['chinese', 'english', [[.935, .825], [.904, .859], [.948, .786]]], 星核巨像: ['math', 'chinese', [[.908, .848], [.906, .851], [.955, .814]]],
+  雷霆龍王: ['english', 'math', [[.907, .857], [.897, .893], [.92, .835]]], 星潮鯨皇: ['math', 'chinese', [[.903, .857], [.9, .867], [.914, .865]]] };
+export function fairK(name, d, set) {
+  const F = FAIR[name]; if (!F) return 1; const v = k => Math.max(0, +set?.[k] || 0), s = v('english') + v('chinese') + v('math'); if (!s) return 1;   // 全部沒設＝照題庫自然比例，當作混合
+  const miss = 1 - Math.min(1, v(F[0]) / s * 4), [a, b] = F[2][d - 1]; return 1 - miss * (1 - a - (b - a) * v(F[1]) / s);
+}
+// fairK 結束
+const fair = (name, D) => { const k = fairK(name, D.id, globalThis.QE?.settings?.().subj); return k < 1 ? { ...D, fair: k } : D; };
 export const diffOf = name => { if (name === EC) return { ...EC_DF, hp: (HP_N[globalThis.QE?.bossN?.()] ?? EC_DF.hp) * hpK(globalThis.QE?.settings?.().subj) };   // v422 只有一種強度，題數照家長設定
-  const D = DIFF[sel[name] || 1]; const h = BOSS_HP[name]?.[D.id - 2]; return h ? { ...D, hp: h, hit: BOSS_HIT[name]?.[D.id - 2] ?? D.hit } : D; };
+  const D = DIFF[sel[name] || 1]; const h = BOSS_HP[name]?.[D.id - 2]; return fair(name, h ? { ...D, hp: h, hit: BOSS_HIT[name]?.[D.id - 2] ?? D.hit } : D); };
 
 // ════════ 野外難度（v415）：每張地圖各自選，在星門面板裡；記在同一個存檔的 wild（重開遊戲還在） ════════
 // 打贏該圖首領的普通／英雄，就開該圖野外的英雄／傳說。數值用 工具/平衡模擬/野外.mjs 算過：同樣的答對率，每題賺的金幣和普通差不多（傳說約多一成），不會變成刷金幣的方法

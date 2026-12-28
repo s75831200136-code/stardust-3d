@@ -26,7 +26,7 @@ export function balance({ boss, lv0 = 0, lvGap, heroLv, baseAtk, baseHp, maxHp, 
   const save = Math.max(1 - SAVE_MAX, MD.taken / (1 + DEF / 100));   // 所有減傷合計
   const body = baseHp * Math.pow(maxHp / baseHp, 0.75);              // 用勇者實際血量算；血量裝備留 1/4 的好處
   return {
-    t, monMax: Math.round(hpOld + (hpNew - hpOld) * t),
+    t, monMax: Math.round((hpOld + (hpNew - hpOld) * t) * (df?.fair || 1)),   // fair（v425）：首領的弱點科目被家長關掉時，血量少一點（三段難度.js 的 fairK）
     healMax: t > 0 ? HEAL[boss ? 'boss' : 'mon'] : Infinity,
     saved: 1 - (MD.taken / (1 + DEF / 100) * (1 - t) + save * t),
     extra: dmg => { const ex = Math.max(1, Math.round(dmg * 0.3)); return t > 0 ? Math.max(0, Math.min(ex, Math.round(maxHp * CAP) - dmg)) : ex; },   // 首領的「餘波」：加起來也不超過一次的上限
