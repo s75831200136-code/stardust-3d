@@ -18,8 +18,8 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export function balance({ boss, lv0 = 0, lvGap, heroLv, baseAtk, baseHp, maxHp, MD, DEF, mode = 'std', n = 20, df = null }) {
   const c = boss ? C.boss : C.mon, BN = boss ? BOSS_N[n] || BOSS_N[20] : { hp: c.hp, hit: 1 }, hard = mode === 'hard' ? HARD : { hit: 1, hp: 1 };
   // v395：後面四隻首領（Lv17 起）最少照「建議等級」算強度，不然 Lv5 的勇者靠新手保護，答的題數反而比 Lv32 少
-  const up = boss && df?.id > 1 ? df : null; if (up) mode = 'std';   // v400：英雄、傳說固定用標準，也不套新手保護
-  const L = up ? Math.max(heroLv, lv0 - 2, 10) : boss && lv0 > 12 ? Math.max(heroLv, lv0 - 2) : heroLv;
+  const up = df?.id > 1 ? df : null; if (up && (boss || mode === 'soft')) mode = 'std';   // v400：首領的英雄、傳說固定用標準，也不套新手保護；v415 野外的英雄、傳說照家長設定，但不會比標準弱
+  const L = up ? Math.max(heroLv, boss ? lv0 - 2 : 0, 10) : boss && lv0 > 12 ? Math.max(heroLv, lv0 - 2) : heroLv;
   const t = mode === 'soft' ? 0 : clamp((L - 5) / 5, 0, 1), g = clamp((L - 10) / 20, 0, 1), at = a => a[0] + (a[1] - a[0]) * g, gap = Math.min(3, lvGap);
   const power = MD.atk * (1 + 0.5 * MD.crit) / 1.06;   // 勇者實際的攻擊力；只拿 60% 去加魔物血量，所以裝備越好還是越好打
   const hp0 = baseAtk * (boss ? 9 : 4.6), hpOld = hp0 * (1 + lvGap * 0.08) * (boss ? 1 + (n - 14) / 14 * 0.8 : 1), hpNew = hp0 * (1 + gap * 0.08) * at(BN.hp) * hard.hp * (up ? up.hp : 1) * (1 + 0.6 * Math.max(0, power - 1));

@@ -6,6 +6,8 @@
 // - v300 yi：地圖不設進入限制，開新存檔就全部能傳（首領、碎片、任務照舊）；之後的新地圖、城鎮也一樣 ok: () => true
 // - 傳送前先觸發各地圖原本的存檔（pagehide 存檔＋定時存檔），再走 過場.go 黑幕＋地名
 import { go } from './過場.js';
+import { wildOf, setWild, wildRow, opened } from './三段難度.js';
+const WILD_BOSS = { meadow: '古樹守衛', forest: '星焰獅王', valley: '嵐羽鷹王', ruins: '星核巨像', thunder: '雷霆龍王', shore: '星潮鯨皇' };   // v415 野外難度
 
 const read = k => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch { return {}; } };
 // 回星落鎮站在哪個城門內側：草原走北門、森林和山谷走西門（跟各地圖「🏰 回星落鎮」一樣）
@@ -48,6 +50,9 @@ const CSS = `
 #sgPanel .fp{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 4px 0;padding:8px 10px;border-radius:12px;background:#ffffff0d;font-size:15px;cursor:pointer}
 #sgPanel .fp input{width:22px;height:22px;accent-color:#c9a227}
 #sgPanel .fp small{width:100%;font-size:12.5px;color:#cfd8f0;padding-left:30px}
+#sgPanel .wd{margin:2px 0 8px;padding:10px 12px;border:2px solid #c9a22788;border-radius:14px;background:#0003}#sgPanel .wd>b{display:block;text-align:center;font-size:18px;color:#ffe9b0;margin-bottom:6px}
+#sgPanel .wr{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}#sgPanel .wr button{min-height:58px;padding:4px;border:3px solid #ffffff33;border-radius:14px;background:#ffffff14;color:#fff;font:bold 19px "Microsoft JhengHei","PingFang TC",sans-serif;line-height:1.3;cursor:pointer;touch-action:manipulation}
+#sgPanel .wr button.on{border-color:#7cff9a;background:#2f9e5a55}#sgPanel .wr button:disabled{opacity:.55;cursor:default}#sgPanel .wr small{display:block;font-size:14px;font-weight:normal;color:#cfe4ff}#sgPanel .wd p{margin:6px 0 0;text-align:center;font-size:15px;line-height:1.45;color:#dfe8ff}#sgPanel .wd p b{color:#ffe27a}
 #sgPanel .x{display:block;margin:10px auto 0;padding:8px 22px;border-radius:14px;border:2px solid #c9a227;background:transparent;color:#ffe27a;font:bold 16px inherit;cursor:pointer}
 `;
 
@@ -60,10 +65,12 @@ export function mount(here) {
   const panel = document.createElement('div'); panel.id = 'sgPanel';
   document.body.append(btn, panel);
 
+  const WB = WILD_BOSS[here], beaten = () => !!window.__WBOSS?.beaten;
+  const label = () => { const w = WB && wildOf(WB); btn.innerHTML = `<i>🌀</i> 星門傳送${w && w.id > 1 ? ` ${w.icon}` : ''}`; }; label();
   const close = () => { panel.style.display = 'none'; };
   const open = () => {
     if (busy()) return;
-    panel.innerHTML = `<div class="box"><h3>🌀 星門傳送</h3><div class="tip">星門會先幫你存好進度，再把你送到那裡的入口</div>${DEST.map(d => {
+    panel.innerHTML = `<div class="box"><h3>🌀 星門傳送</h3><div class="tip">星門會先幫你存好進度，再把你送到那裡的入口</div>${WB ? wildRow(WB, beaten()) : ''}${DEST.map(d => {
       const isHere = d.id === here, ok = d.ok();
       const cls = isHere ? 'here' : ok ? '' : 'lock', tag = isHere ? '📍 你在這裡' : ok ? '傳送 ▶' : '🔒 未解鎖';
       return `<button class="d ${cls}" data-id="${d.id}" ${isHere || !ok ? 'disabled' : ''}><span class="ic">${ok || isHere ? d.icon : '🔒'}</span><span><b>${d.name}</b><small>${!ok && !isHere ? d.need : d.sub}</small></span><span class="tg">${tag}</span></button>`; }).join('')}<label class="fp"><input type="checkbox" id="sgFps" ${localStorage.getItem('stardust_showFps') === '1' || /[?&]fps=1/.test(location.search) ? 'checked' : ''}> 📊 顯示效能數字<small>（左下角，看 iPad 順不順；每張地圖都會記得）</small></label><button class="x">取消（Esc）</button></div>`;
@@ -81,6 +88,7 @@ export function mount(here) {
   panel.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) { if (e.target === panel) close(); return; }
     if (b.classList.contains('x')) return close();
+    if (b.dataset.wild) { const d = +b.dataset.wild; if (b.disabled || !opened(WB, beaten(), d)) return; setWild(WB, d); label(); const bx = panel.querySelector('.wd'), t = document.createElement('div'); t.innerHTML = wildRow(WB, beaten()); bx.replaceWith(t.firstChild); return; }
     if (b.dataset.id && !b.disabled) jump(b.dataset.id);
   });
   addEventListener('keydown', e => { if (panel.style.display === 'flex' && e.code === 'Escape') { close(); e.stopImmediatePropagation(); } }, true);

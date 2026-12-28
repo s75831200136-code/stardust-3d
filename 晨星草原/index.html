@@ -70,7 +70,7 @@
 <script type="importmap">{ "imports": { "three": "../模型/three/build/three.module.js" } }</script>
 <script type="module">
 import * as THREE from 'three';
-import { mountFX } from '../資料/畫面效果.js'; import { bossGate, expMul, xpTag, bossXp } from '../資料/首領挑戰.js';
+import { mountFX } from '../資料/畫面效果.js'; import { bossGate, expMul, xpTag, bossXp } from '../資料/首領挑戰.js'; import { wildOf } from '../資料/三段難度.js';
 import { GLTFLoader } from '../模型/three/examples/jsm/loaders/GLTFLoader.js';
 import { heroURL, setupMap } from '../資料/勇者動作.js';   // 勇者精緻版：檔案對照＋動作控制（v375）
 import { MeshoptDecoder } from '../模型/three/examples/jsm/libs/meshopt_decoder.module.js';
@@ -881,7 +881,7 @@ for (const [type, x, z, lv] of MON_SPAWNS) {
 // ── 野外魔物跟著勇者等級變強（2026-12-23 yi）──
 // 每隻魔物＝max(地圖原本等級, 勇者等級 −1～+1)；高等級勇者回到前面的地圖，魔物也會一起變強（血量、傷害、題目難度都跟著等級）
 // 經驗／金幣：地圖原本等級照舊算，多出來的等級只給一半（避免升級太快，進化 Lv 10／20／35／50 才有份量）
-function monReward(m) { const b = m.lv0 ?? m.lv, x = Math.max(0, m.lv - b); const k = m.T?.rare ? 2 : 1; return { e: (6 + b * 4 + x * 2) * k * expMul(), gld: (5 + b * 6 + x * 3) * k }; }   /* v305：稀有魔物的經驗和金幣加倍 */
+function monReward(m) { const b = m.lv0 ?? m.lv, x = Math.max(0, m.lv - b); const k = (m.T?.rare ? 2 : 1) * wildOf('古樹守衛').gold; return { e: Math.round((6 + b * 4 + x * 2) * k) * expMul(), gld: Math.round((5 + b * 6 + x * 3) * k) }; }   /* v305：稀有魔物的經驗和金幣加倍 */
 function relabel(s, text, color = '#ffffff', size = 0.55) {   // 換掉名牌上的字（同一個 sprite，不新增）
   const c = document.createElement('canvas'), g = c.getContext('2d'); g.font = 'bold 44px "Microsoft JhengHei","PingFang TC",sans-serif';
   const w = Math.ceil(g.measureText(text).width) + 40; c.width = w; c.height = 72; g.font = 'bold 44px "Microsoft JhengHei","PingFang TC",sans-serif';
@@ -902,7 +902,7 @@ function monWalkable(x, z) { const h = H(x, z); return h > WATER + 0.1 && slope(
 const BOSS = { lv: 12, lv0: 12, name: '守護者・古樹守衛', x: ALTAR.x, z: ALTAR.z, g: null, a: 0, beaten: false, cd: 0 };
 
 // ════════ 勇者狀態（3D 版新存檔：Lv1 起；目前只在記憶體，存檔下一步接 stardust3d-save-v1） ════════
-const HERO = { lv: 1, exp: 0, gold: 0, beaten: 0, items: [], frag: 0, opened: 0 };
+const HERO = { lv: 1, exp: 0, gold: 0, beaten: 0, items: [], frag: 0, opened: 0 }; window.__WBOSS = BOSS;   // 星門面板的野外難度要知道首領打贏了沒
 // 草原進度存檔（2026-12-22）：擊敗數、守護者是否已打倒——中途回星落鎮或重新整理都還在
 const MEADOW_KEY = 'stardust3d-meadow';
 // 2026-12-23 補完整：寶箱、星紋碎片、任務進度、抓到的雞、拿到的道具、看過的路標也存（之前只存擊敗數，寶箱每次回來都能重開＝金幣可以無限刷）
@@ -1881,7 +1881,7 @@ function updateLoot(dt) {
 }
 function lootDrop(type, boss, at) {
   import('../資料/材料掉落.js').then(D => {
-    const got = D.rollDrops(type, { boss, rematch: boss && BOSS.rematch }); if (!got.length) return; const bag = D.addToBag(got);
+    const got = D.rollDrops(type, { boss, rematch: boss && BOSS.rematch, wild: boss ? null : wildOf('古樹守衛') }); if (!got.length) return; const bag = D.addToBag(got);
     got.forEach(([n, q], i) => {
       const fam = D.familyOf(n), c = FAM_COLOR[fam] || '#fff';
       const card = () => {

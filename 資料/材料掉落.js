@@ -101,7 +101,7 @@ function lucky(n, rate, rnd, max = 4) {
   try { localStorage.setItem(PITY, JSON.stringify(P)); } catch {} return hit;
 }
 const CORES = new Set(Object.values(REMATCH_CORE));
-export function rollDrops(type, { boss = false, rematch = false, rnd = Math.random } = {}) {
+export function rollDrops(type, { boss = false, rematch = false, rnd = Math.random, wild = null } = {}) {
   const got = {}, add = (n, q = 1) => { got[n] = (got[n] || 0) + q; };
   if (boss) {
     const L = BOSS_DROPS[type] || []; if (!L.length) return [];
@@ -113,7 +113,7 @@ export function rollDrops(type, { boss = false, rematch = false, rnd = Math.rand
   } else {
     const table = DROP_TABLE[type]; if (!table) return [];
     const R = RARE.has(type) ? RARE_RATE : TIER_RATE;
-    for (const [n, t] of table) if (CORES.has(n) ? lucky(n, R[t], rnd) : rnd() < R[t]) add(n);
+    for (const [n, t] of table) if (CORES.has(n) ? lucky(n, R[t] * (wild?.core || 1), rnd) : rnd() < R[t] * (wild?.drop || 1)) add(n);   // wild：野外難度（v415）
     if (rnd() < STARSAND_RATE * (RARE.has(type) ? 5 : 1)) add('蒼穹星砂');
     if (!Object.keys(got).length) add(table.reduce((a, b) => b[1] < a[1] ? b : a)[0]);   // 保底：最常見的那一種
   }

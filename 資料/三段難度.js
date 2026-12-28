@@ -18,6 +18,22 @@ export const choose = (name, d) => { sel[name] = d; };
 export const BOSS_HP = { 古樹守衛: [1.2, 1.1], 星焰獅王: [1.15, 0.92], 嵐羽鷹王: [1.35, 1.12], 星核巨像: [1.12, 0.95], 雷霆龍王: [1.2, 1.3], 星潮鯨皇: [1.1, 1.1] }, BOSS_HIT = { 雷霆龍王: [1.12, 1.1], 星潮鯨皇: [1.12, 1.3] };   // [英雄, 傳說]；沒列的用上面的 hp、hit
 export const diffOf = name => { const D = DIFF[sel[name] || 1]; const h = BOSS_HP[name]?.[D.id - 2]; return h ? { ...D, hp: h, hit: BOSS_HIT[name]?.[D.id - 2] ?? D.hit } : D; };
 
+// ════════ 野外難度（v415）：每張地圖各自選，在星門面板裡；記在同一個存檔的 wild（重開遊戲還在） ════════
+// 打贏該圖首領的普通／英雄，就開該圖野外的英雄／傳說。數值用 工具/平衡模擬/野外.mjs 算過：同樣的答對率，每題賺的金幣和普通差不多（傳說約多一成），不會變成刷金幣的方法
+// gold：金幣、經驗倍率；drop：材料掉落機率倍率；core：稀有核心的機率倍率
+export const WILD = [null,
+  { id: 1, name: '普通', icon: '🌱', n: 8, gold: 1, drop: 1, core: 1 },
+  { id: 2, name: '英雄', icon: '⚔️', hp: 1.6, hit: 1.1, backCut: 0.25, backMin: 0.15, ail: 0.5, n: 12, gold: 1.5, drop: 1.5, core: 1.25, color: '#ffb02a' },
+  { id: 3, name: '傳說', icon: '🌟', hp: 1.8, hit: 1.05, backCut: 0.2, backMin: 0.2, ail: 0.5, n: 12, gold: 2, drop: 2, core: 1.5, noItems: true, color: '#d78bff' }];
+export const wildOf = boss => { const d = rd().wild?.[boss] | 0; return WILD[d === 2 || d === 3 && wins(boss)[2] > 0 ? d : 1]; };
+export const setWild = (boss, d) => { const S = rd(); (S.wild ||= {})[boss] = d; wr(S); };
+export function wildRow(boss, beaten) {
+  const cur = wildOf(boss).id;
+  return `<div class="wd"><b>⚔️ 這張地圖的魔物要多強？</b><div class="wr">${[1, 2, 3].map(d => { const D = WILD[d], ok = opened(boss, beaten, d);
+    return `<button data-wild="${d}" class="${d === cur ? 'on' : ''}" ${ok ? '' : 'disabled'}>${ok ? D.icon : '🔒'} ${D.name}<small>${ok ? (d === 1 ? '原本的樣子' : `金幣、經驗 ×${D.gold}`) : `先打贏${boss}（${DIFF[d - 1].name}）`}</small></button>`; }).join('')}</div>
+    <p>${cur === 1 ? '魔物最多 8 題。英雄、傳說的題目比較難，獎勵也比較多。' : cur === 2 ? '魔物更強，最多 12 題，一半是要多想一步的題目。材料也更容易掉。' : '魔物最強，最多 12 題，一半是小三、小四程度的題目，<b>不能用道具</b>。材料最容易掉。'}</p></div>`;
+}
+
 // ── 傳說的獎勵（v412）：專屬稱號、傳說之印 ──
 export const TITLES = { 古樹守衛: '千年樹之友', 星焰獅王: '獅皇認可者', 嵐羽鷹王: '天穹馭風者', 星核巨像: '星核解謎人', 雷霆龍王: '萬雷領航者', 星潮鯨皇: '萬潮守護者' };
 export const SEAL = '傳說之印';
@@ -45,7 +61,7 @@ export function diffWin(name, d) {
   return last = { name, d, first };
 }
 export const takeWin = name => { const w = last?.name === name ? last : null; last = null; return w; };
-export const winNote = w => !w ? '' : w.first ? (w.d === 2 ? `🏅 第一次打贏英雄難度！得到 ${REMATCH_CORE[w.name]}，傳說難度開啟了！` : `🌟 第一次打贏傳說難度！得到稱號「${TITLES[w.name]}」和 ${SEAL}！`) : `${DIFF[w.d].icon} 打贏${DIFF[w.d].name}難度`;
+export const winNote = w => !w ? '' : w.first ? (w.d === 2 ? `🏅 第一次打贏英雄難度！得到 ${REMATCH_CORE[w.name]}，首領和野外的傳說難度都開啟了！` : `🌟 第一次打贏傳說難度！得到稱號「${TITLES[w.name]}」和 ${SEAL}！`) : `${DIFF[w.d].icon} 打贏${DIFF[w.d].name}難度`;
 
 // ── 挑戰畫面上的三個按鈕 ──
 export const DIFF_CSS = `#qPan .dfs{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:0 0 8px}
