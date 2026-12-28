@@ -67,7 +67,7 @@ import { turnIn, needQuiz, askLine } from '../資料/交任務答題.js';   // v
 import * as THREE from 'three';
 import { mountFX } from '../資料/畫面效果.js'; import { expMul, xpTag } from '../資料/首領挑戰.js';
 import { GLTFLoader } from '../模型/three/examples/jsm/loaders/GLTFLoader.js';
-import { heroURL, setupMap } from '../資料/勇者動作.js';   // 勇者精緻版：檔案對照＋動作控制（v375）
+import { heroURL, setupMap, freeHero } from '../資料/勇者動作.js';   // 勇者精緻版：檔案對照＋動作控制（v375）
 import { MeshoptDecoder } from '../模型/three/examples/jsm/libs/meshopt_decoder.module.js';
 import { villager, villagerTick, lazyNpcModel } from '../資料/村民.js';
 const cv = document.getElementById('c');
@@ -729,7 +729,7 @@ const wearHero = f => loadChar(f, f === LOOK.f ? LOOK.tint : '').then(gl => {
 });
 import('../資料/防具資料.js').then(m => { if (LOOK.id && LOOK.id !== 'sword' && LOOK.f) return LOOK.f; const a = m.curHeroId() === 'sword' && m.wornArmor(); return a ? a.f : (LOOK.id === 'sword' && LOOK.f) || HERO_OUTFITS[outfitIdx]; }, () => LOOK.f || HERO_OUTFITS[outfitIdx])   // 穿著防具 → 換成那一套外觀
   .then(wearHero).catch(() => wearHero('勇者_動作')).catch(e => console.warn('勇者模型載入失敗，維持方塊人', e));
-window.__WEAR = () => { let L = {}; try { L = JSON.parse(localStorage.getItem('stardust3d-look')) || {}; } catch {} for (const k in LOOK) delete LOOK[k]; Object.assign(LOOK, L); const old = [...hero.children]; return wearHero(LOOK.f || '勇者_動作').then(() => old.forEach(o => { let sk = false; o.traverse(q => { if (q.isSkinnedMesh) sk = true; }); if (sk) hero.remove(o); })).catch(e => console.warn('換裝', e)); };   // v381：在背包換防具，馬上換外觀
+window.__WEAR = () => { let L = {}; try { L = JSON.parse(localStorage.getItem('stardust3d-look')) || {}; } catch {} for (const k in LOOK) delete LOOK[k]; Object.assign(LOOK, L); return wearHero(LOOK.f || '勇者_動作').then(() => { const old = hero.children.filter(o => { let sk = false; o.traverse(q => { if (q.isSkinnedMesh) sk = true; }); return sk; }); old.pop(); old.forEach(o => { hero.remove(o); freeHero(o); }); }).catch(e => console.warn('換裝', e)); };   // v381：在背包換防具，馬上換外觀
 
 
 // ════════ 輸入：鍵盤／滑鼠／觸控 ════════

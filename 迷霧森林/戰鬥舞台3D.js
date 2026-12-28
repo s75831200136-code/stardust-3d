@@ -119,7 +119,8 @@ function fxMat(name, col = 0xffffff, Mat = THREE.SpriteMaterial) {
   return new Mat({ map, color: col, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, ...(Mat === THREE.SpriteMaterial ? {} : { side: THREE.DoubleSide, depthTest: false }) });
 }
 const fxSprite = (name, s, col) => { const sp = new THREE.Sprite(fxMat(name, col)); sp.scale.setScalar(s); return sp; };
-const fxPlane = (name, col) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), fxMat(name, col, THREE.MeshBasicMaterial)); m.rotation.x = -Math.PI / 2; m.renderOrder = 5; return m; };
+const SHAPE = { plane: new THREE.PlaneGeometry(1, 1), disc: new THREE.CircleGeometry(1, 24) };   // v429：地上的魔法圈、魔物腳下的影子全部共用，每場不再新做（不要 dispose）
+const fxPlane = (name, col) => { const m = new THREE.Mesh(SHAPE.plane, fxMat(name, col, THREE.MeshBasicMaterial)); m.rotation.x = -Math.PI / 2; m.renderOrder = 5; return m; };
 function playForm(key, S) {   // 播形態動作（act.form／act.formUlt），回傳離出招還有幾毫秒
   const A = heroAnim, a = A?.act[key]; if (!a || !S) return 0;
   a.reset(); a.time = S.t0 || 0; a.timeScale = S.ts || 1; a.fadeIn(0.08).play(); if (A.cur && A.cur !== key) A.act[A.cur]?.fadeOut(0.08); A.cur = key;
@@ -633,8 +634,8 @@ async function makeMon(type) {
     pl.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: tex, alphaTest: 0.3 }); pl.castShadow = true;
     g.add(pl); g.userData.plane = pl; g.userData.tex = tex; g.userData.mats = [mat]; g.userData.f = 0;
   }
-  const sh = new THREE.Mesh(new THREE.CircleGeometry(T.h * 0.32, 24), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.35, depthWrite: false }));
-  sh.rotation.x = -Math.PI / 2; sh.position.y = 0.03; sh.scale.x = 1.5; g.add(sh);
+  const sh = new THREE.Mesh(SHAPE.disc, new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.35, depthWrite: false }));
+  sh.rotation.x = -Math.PI / 2; sh.position.y = 0.03; sh.scale.set(T.h * 0.48, T.h * 0.32, 1); g.add(sh);
   return g;
 }
 

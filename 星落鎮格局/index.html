@@ -81,7 +81,7 @@ window.__showErr=show;})();</script>
 <script type="module">
 import * as THREE from 'three';
 import { GLTFLoader } from '../模型/three/examples/jsm/loaders/GLTFLoader.js';
-import { heroURL, setupMap, equipSword } from '../資料/勇者動作.js';   // 勇者精緻版：檔案對照＋動作控制（v375）
+import { heroURL, setupMap, equipSword, freeHero } from '../資料/勇者動作.js';   // 勇者精緻版：檔案對照＋動作控制（v375）
 import { MeshoptDecoder } from '../模型/three/examples/jsm/libs/meshopt_decoder.module.js';
 import { villager, villagerTick, lazyNpcModel } from '../資料/村民.js';
 import { mountFX } from '../資料/畫面效果.js';
@@ -2629,7 +2629,7 @@ function wearOutfit(i, announce, other) {
   if (tok !== wearTok) return;   // 連續切換時，只留最後一次
   const g = fitChar(gl, 2.6, 0, /^(勇者_動作|狂焰鬥士_動作)$/.test(O.f) ? 'N' : 'E');
   if (O.tint && !gl.animations.some(c => c.name === 'jog')) import('../資料/形態換色.js').then(m => m.applyLook(gl.scene, O.tint)).catch(() => {});   // 其他勇者第 2、4 階換色外觀（2026-12-23）   // 選角.js 的新勇者正面方向不同，會帶 front
-  hero.children.forEach(o => o.visible = false); if (heroModel) hero.remove(heroModel); heroModel = g; hero.add(g);
+  hero.children.forEach(o => o.visible = false); const oldModel = heroModel; if (oldModel) hero.remove(oldModel); heroModel = g; hero.add(g);
   if (!other) { outfitIdx = i; localStorage.setItem('stardust3d-outfit', i); }
   if (announce) toast(`🛡 換上「${O.name}」`);
   const mixer = new THREE.AnimationMixer(gl.scene), act = {};
@@ -2642,7 +2642,7 @@ function wearOutfit(i, announce, other) {
   for (const k in act) if (!LOOPS.includes(k)) { act[k].setLoop(THREE.LoopOnce); act[k].clampWhenFinished = true; act[k].timeScale = ATK_TS[k] || 1.4; }
   mixer.addEventListener('finished', e => { if (!LOOPS.includes(e.action.getClip().name)) heroAnim.busy = false; });
   let hip = null; gl.scene.traverse(o => { if (!hip && o.isBone && /hip|pelvis/i.test(o.name)) hip = o; });
-  heroAnim = { mixer, act, cur: null, busy: false, hip }; if (!(heroAnim.fine = setupMap(gl, O.f, O.tint, mixer, act, loader, false))) heroPlay('idle', 0); reHold(); window.__HANDSWORD();
+  heroAnim = { mixer, act, cur: null, busy: false, hip }; if (!(heroAnim.fine = setupMap(gl, O.f, O.tint, mixer, act, loader, false))) heroPlay('idle', 0); reHold(); window.__HANDSWORD(); freeHero(oldModel);   // v429：武器先移到新模型，再把舊模型還給顯示卡
   console.log('角色 勇者已換上', O.name, Object.keys(act));
   });
 }

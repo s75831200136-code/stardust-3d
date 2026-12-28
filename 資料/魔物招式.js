@@ -16,12 +16,12 @@ const IMG = {
 const tex = {};
 const DIM = { 古像守衛_星紋震波: 0x6f8f98, 星砂蜥蜴_星砂旋: 0x9a8468, 遺跡幽燈_幽火彈: 0xb8c8c4 };   // 太亮的圖壓暗，紋路才看得清楚
 const urlOf = n => (n.startsWith('形態/') ? new URL('../模型/形態技能/', import.meta.url).href : DIR) + encodeURIComponent(n.replace('形態/', '')) + '.webp';
-let RD = null; const ready = t => { t.userData.ok = 1; try { RD?.initTexture(t); } catch {} };   // 載好就先送進顯示卡，出招那一格不會頓
+let RD = null, old = []; const ready = t => { if (t.userData.dead) return; t.userData.ok = 1; try { RD?.initTexture(t); } catch {} };   // 載好就先送進顯示卡，出招那一格不會頓
 // 換色：圖名後面加 #色碼 → 把亮度轉成「黑→那個顏色→白」（載入時做一次；載好之前是全黑，加法混合看不見，不會閃）
 function tinted(T, n, hex) {
   const S = 384, c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d', { willReadFrequently: true }), t = new T.CanvasTexture(c), im = new Image(), C = [0, 2, 4].map(i => parseInt(hex.slice(i, i + 2), 16));
   t.colorSpace = T.SRGBColorSpace; g.fillRect(0, 0, S, S);
-  im.onload = () => { g.drawImage(im, 0, 0, S, S); const D = g.getImageData(0, 0, S, S), d = D.data;
+  im.onload = () => { if (t.userData.dead) return; g.drawImage(im, 0, 0, S, S); const D = g.getImageData(0, 0, S, S), d = D.data;
     for (let i = 0; i < d.length; i += 4) { const v = Math.max(d[i], d[i + 1], d[i + 2]) * 0.75 + (d[i] + d[i + 1] + d[i + 2]) / 12, a = Math.min(1, v / 205), w = Math.max(0, (v - 205) / 70); for (let j = 0; j < 3; j++) d[i + j] = C[j] * a + (255 - C[j]) * w; }
     g.putImageData(D, 0, 0); t.needsUpdate = true; ready(t); };
   im.src = urlOf(n); return t;
@@ -32,7 +32,10 @@ const solid = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <f
 const mix = (C, o) => { if (C.day) { const T = C.THREE, m = o.material; m.blending = T.CustomBlending; m.blendSrc = T.OneFactor; m.blendDst = T.OneMinusSrcAlphaFactor; m.onBeforeCompile = solid; } return o; };
 export const has = name => !!IMG[name];
 export function preload(name, THREE, R) {   // 戰鬥一開始先載，出招時不會頓一下；上一隻魔物的圖用不到就放掉（iPad 記憶體）
-  const L = IMG[name] || []; RD = R; for (const k in tex) if (!L.includes(k)) { tex[k].dispose(); delete tex[k]; } L.forEach(n => getTex(THREE, n));
+  const L = IMG[name] || []; RD = R;
+  // v429：放掉的圖做記號，還在下載的不會載完又塞回顯示卡；變身時畫面上還在用的，下次進來再放一次
+  old.forEach(t => t.dispose()); old = []; for (const k in tex) if (!L.includes(k)) { const t = tex[k]; t.userData.dead = 1; t.dispose(); old.push(t); delete tex[k]; }
+  L.forEach(n => getTex(THREE, n));
 }
 
 // 立著的特效圖（永遠面向鏡頭）；upd(k, 圖)，k 從 0 到 1
@@ -41,11 +44,12 @@ function sprite(C, n, pos, size, life, upd) {
   m.position.copy(pos); m.scale.setScalar(size); C.scene.add(m);
   return new Promise(res => C.FX.push({ o: m, life, max: life, upd: k => upd(k, m), end: () => { m.material.dispose(); res(); } }));
 }
-// 平貼地面的特效圖
+// 平貼地面的特效圖（形狀共用一片）
+let PLANE = null;
 function ground(C, n, x, size, life, upd) {
-  const T = C.THREE, m = mix(C, new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ map: getTex(T, n), color: DIM[n] ?? 0xffffff, transparent: true, blending: T.AdditiveBlending, depthWrite: false })));
+  const T = C.THREE, m = mix(C, new T.Mesh(PLANE ||= new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ map: getTex(T, n), color: DIM[n] ?? 0xffffff, transparent: true, blending: T.AdditiveBlending, depthWrite: false })));
   m.rotation.x = -Math.PI / 2; m.position.set(x, 0.07, 0); m.scale.setScalar(size); m.renderOrder = 5; C.scene.add(m);
-  return new Promise(res => C.FX.push({ o: m, life, max: life, upd: k => upd(k, m), end: () => { m.material.dispose(); m.geometry.dispose(); res(); } }));
+  return new Promise(res => C.FX.push({ o: m, life, max: life, upd: k => upd(k, m), end: () => { m.material.dispose(); res(); } }));
 }
 const burst = (C, n, pos, size, life = 0.42) => sprite(C, n, pos, size * 0.3, life, (k, m) => { m.scale.setScalar(size * (0.3 + 0.7 * (1 - (1 - k) ** 3))); m.material.opacity = k < 0.45 ? 1 : (1 - k) / 0.55; });
 // 命中：勇者被打退、畫面震動、停格一下

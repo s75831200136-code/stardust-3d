@@ -223,7 +223,11 @@ function wearLamp(root, src, [aside, high, behind] = [0.72, 0.2, 0.42]) { const 
     sc.setFromMatrixScale(p0.matrixWorld).multiplyScalar(unit); this.matrixWorld.compose(w, q0, sc); for (const c of this.children) c.updateMatrixWorld(true); };
   p0.parent.add(g); }
 
-export function undress(root) { const rm = []; root.traverse(o => { if (o.userData.gear) rm.push(o); else if (o.userData.gearHid) { o.visible = true; delete o.userData.gearHid; } if (o.userData.geo0) { o.geometry = o.userData.geo0; delete o.userData.geo0; } }); rm.forEach(o => { if (o.userData.cape) o.geometry.dispose(); o.parent?.remove(o); }); }
+export function undress(root) { const rm = []; root.traverse(o => { if (o.userData.gear) rm.push(o); else if (o.userData.gearHid) { o.visible = true; delete o.userData.gearHid; } if (o.userData.geo0) { o.geometry = o.userData.geo0; delete o.userData.geo0; } }); rm.forEach(o => { if (o.userData.cape) o.geometry.dispose(); o.traverse(q => { if (q.geometry?.type === 'TubeGeometry') q.geometry.dispose(); }); o.parent?.remove(o); }); }   // v429：項鍊的鍊子是每次現做的，一起還
+// v429：地圖換勇者時，把換下來的那個模型整個還給顯示卡（每次換都是重新載入的一份，沒有別人在用）；裝備是共用的，先脫下來、不動它
+export function freeHero(root) { if (!root) return; root.traverse(o => { if (o.userData.gearTok) o.userData.gearTok++; }); undress(root); const mats = new Set(), geos = new Set(), sks = new Set(), addG = g => { if (!g?.isBufferGeometry || geos.has(g)) return; geos.add(g); for (const k in g.userData) addG(g.userData[k]); };   // 藏披風、藏劍做出來的形狀掛在原本的形狀上，一層層收
+  root.traverse(o => { if (o.geometry && !o.isSprite) addG(o.geometry); if (o.material) [].concat(o.material).forEach(m => m && mats.add(m)); if (o.skeleton) sks.add(o.skeleton); });
+  const tex = new Set(); mats.forEach(m => { for (const k in m) if (k !== 'envMap' && m[k]?.isTexture) tex.add(m[k]); m.dispose(); }); tex.forEach(t => t.dispose()); geos.forEach(g => g.dispose()); sks.forEach(s => s.dispose()); }
 // 沒穿在身上的裝備把記憶體還回去（再穿時重新載入，瀏覽器有存檔）
 function sweep(keep) { for (const k in SRC) if (!keep.has(k)) { SRC[k].then(g => g?.traverse(o => { if (!o.isMesh) return; o.geometry.dispose(); const mt = o.material; for (const c of [mt, ...Object.values(GLOW.get(mt) || {})]) c.dispose(); for (const t of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap']) mt[t]?.dispose(); })); delete SRC[k]; } }
 // 第 5 階的晨、騎士本來就有肩甲，只戴胸徽（12/25 yi 同意）
