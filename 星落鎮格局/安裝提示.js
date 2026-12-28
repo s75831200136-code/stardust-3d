@@ -10,8 +10,8 @@
   const ls = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
   if (standalone) { ls.set(K_DONE, '1'); return; }
   addEventListener('appinstalled', () => { ls.set(K_DONE, '1'); show('done'); });
-  let bip = null; addEventListener('beforeinstallprompt', e => { e.preventDefault(); bip = e; if (state === 'wait') show('android'); });
   if (ls.get(K_SKIP) === '1' && ls.get(K_DONE) !== '1') return;   // 使用者選了「不要再問」
+  let bip = null; addEventListener('beforeinstallprompt', e => { e.preventDefault(); bip = e; if (state === 'wait') show('android'); });
 
   const ua = navigator.userAgent, iOS = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const iPad = /iPad/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
