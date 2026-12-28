@@ -498,7 +498,7 @@ function fit(gl, height, rotY) {
   const g = new THREE.Group(); g.add(m); return g;
 }
 const charCache = {};
-const loadChar = f => charCache[f] ||= new Promise((ok, no) => loader.load(`../模型/角色/${f.split('/').map(encodeURIComponent).join('/')}.glb`, ok, undefined, no));
+const loadChar = f => charCache[f] ||= new Promise((ok, no) => loader.load(`../模型/角色/${f.split('/').map(encodeURIComponent).join('/')}.glb`, ok, undefined, no)).catch(e => { delete charCache[f]; throw e; });   // v440：沒抓到就不記住，下一場再抓一次（以前魔物會一直隱形）
 // v289：魔物 Tripo 骨架動作（預設動作名 → 待機／走路／攻擊／受擊／倒下）；沒有的動作照舊用程式演
 const CLIPK = [['idle', /idle/], ['walk', /walk|march/], ['attack', /box|slash|punch|attack|cast/], ['hit', /hit|hurt/], ['die', /fall|defeat|die/]];
 const mskCtx = (onHit, onName) => ({ THREE, scene, FX, hero, mon, HX, onHit, onName, center, tween, wait, spark, flashRing, hopX, contactX, dashFX, hurt, hitStop, monClip, sfx, shake: v => { shake = Math.max(shake, v); },
@@ -927,7 +927,7 @@ const STAGE = {
     for (let i = 0; i < 2; i++) { shake = 0.35; spark(new THREE.Vector3(MXc - 0.8, 0.2, 0.6), CC.dust, 14, 3, 0.7, 0.5); await S(wait(260)); if (skipped) return done(); }
     // 咆哮：身體鼓起＋三圈衝擊波＋大震動
     const roar = tween(0.9, k => { const e = Math.sin(Math.min(1, k * 1.4) * Math.PI); mon.scale.setScalar(1 + e * 0.12); });
-    for (let i = 0; i < 3; i++) setTimeout(() => { const r = FXH.hoop(CC.hoop, 1);
+    for (let i = 0; i < 3; i++) setTimeout(() => { if (skipped) return; const r = FXH.hoop(CC.hoop, 1);
       r.position.copy(center(mon, 2.4)); r.lookAt(cam.position); scene.add(r); FX.push({ o: r, life: 0.7, max: 0.7, grow: 2.6 }); shake = 0.9; }, i * 220);
     spark(center(mon, 2.4), CC.roar, 40, 8, 0.8, 0.9);
     const card = document.createElement('div'); card.className = 'boss-card'; card.innerHTML = `<small>首領</small><b>${name}</b><span>${sub}</span>`; document.body.appendChild(card);

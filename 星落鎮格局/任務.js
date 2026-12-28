@@ -136,6 +136,7 @@ function oldPages(name) {
     if (q.npc !== name) continue;
     if (s.s === 'none') { s.s = 'on'; save(); refresh(); toast(`📜 接下任務：${q.name}`); return { pages: L(q.offer), only: true }; }
     if (s.s === 'on') return { pages: L(q.doing(q.need && !q.spots ? (s.n | 0) : s.got.length)), only: false };
+    if (s.s === 'ready' && q.check && !q.check()) { s.s = 'on'; save(); refresh(); return { pages: L(q.doing(0)), only: false }; }   // v440：答題前把材料用掉了，要再湊齊
     if (s.s === 'ready') {
       const fin = perfect => { s.s = 'done'; save(); q.reward(); if (perfect) (q.bonus || q.reward)(); refresh(); toast(`🎉 任務完成：${q.name}${perfect ? '　✨ 全對！獎勵加倍' : ''}`); return L(q.finish); };
       if (!needQuiz()) return { pages: fin(false), only: true };

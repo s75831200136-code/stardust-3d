@@ -484,7 +484,7 @@ function draw(detail) {
     ST.known(); body = ST.page();
   } else if (tab === 'train') {   // 🎯 弱點特訓（v411）
     body = '<div class="sum">…</div>'; import('./弱點特訓.js').then(async m => { const h = await m.page(), b = el.querySelector('.bd'); if (tab !== 'train' || !b) return; b.innerHTML = h;
-      b.querySelector('[data-cram]')?.addEventListener('click', () => { closeBook(); import('./考前刷題.js').then(c => c.cram({ ...window.__TRAIN })); });
+      b.querySelector('[data-cram]')?.addEventListener('click', e => { const g = e.currentTarget; import('./考前刷題.js').then(c => { closeBook(); return c.cram({ ...window.__TRAIN }); }).catch(() => { g.textContent = '📡 連上網路再試一次'; }); });
       b.querySelector('[data-tr]')?.addEventListener('click', () => { closeBook(); m.train({ ...window.__TRAIN }); }); });
   } else if (tab === 'duo') {   // 🤝 合體技（v426）
     DUO?.known(); body = DUO ? DUO.page() : '<div class="sum">…</div>';

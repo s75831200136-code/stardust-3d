@@ -2,6 +2,7 @@
 import { picHTML } from '../資料/題圖.js';
 import { POTIONS, potions, addPotion, BOOKS, books, addBook, libLeft, libEarn } from '../資料/背包.js';
 import QE from '../資料/出題引擎.js';
+const noNet = e => { if (e) console.warn('書庫', e); toast('📡 還沒下載好，連上網路再試一次！'); };
 let TRN = null; import('../資料/弱點特訓.js').then(m => { TRN = m; }).catch(e => console.warn('弱點特訓', e));   // v411（載不到也不影響書庫）
 import { itemIcon } from '../資料/道具圖示.js';   // 道具圖示（程式畫的 SVG）
 
@@ -112,8 +113,8 @@ L.onOpen = () => { quiz = null; renderL(); L.show(); };
 L.el.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) { if (e.target === L.el) L.hide(); return; }
   if (b.classList.contains('close')) { quiz = null; return L.hide(); }
-  if (b.hasAttribute('data-cram')) { L.hide(); return import('../資料/考前刷題.js').then(c => c.cram({ pause: v => { window.__MIRP = v ? 1 : 0; }, gold: n => G.addGold(n) })); }
-  if (b.hasAttribute('data-train')) { L.hide(); return TRN?.train({ pause: v => { window.__MIRP = v ? 1 : 0; }, gold: n => G.addGold(n) }); }
+  if (b.hasAttribute('data-cram')) return import('../資料/考前刷題.js').then(c => { L.hide(); return c.cram({ pause: v => { window.__MIRP = v ? 1 : 0; }, gold: n => G.addGold(n) }); }).catch(noNet);   // v440：沒網路、還沒存過：書庫不關，跳提示
+  if (b.hasAttribute('data-train')) { if (!TRN) return noNet(); L.hide(); return TRN.train({ pause: v => { window.__MIRP = v ? 1 : 0; }, gold: n => G.addGold(n) }); }
   if (b.hasAttribute('data-start')) return startQuiz();
   if (b.dataset.book) {
     const k = BOOKS.find(x => x.id === b.dataset.book); if (!k || books()[k.id]) return;

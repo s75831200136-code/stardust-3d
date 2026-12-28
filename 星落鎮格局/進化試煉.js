@@ -148,7 +148,7 @@ export function openTrial(o) {
     });
   }
   function finish(pass, right, total, R, sets, why) {
-    if (pass) { useStones(R.stone); }
+    if (pass) { o.onSave?.(); useStones(R.stone); }   // v440：通過的當下就把新形態存好，沒按「進化」就關掉也不會白扣
     el.innerHTML = `<div class="box"><div class="big">${pass ? '🌟' : '💫'}</div><h2>${pass ? '試煉通過！' : '試煉失敗'}</h2>
       <div class="sub">答對 ${total} / ${R.n} 題（過關要 ${R.pass}）${why ? '・' + why : ''}</div>
       <div class="gates">${GATES.map((g, i) => `<div class="gate ${right[i] >= Math.ceil(sets[i].length / 2) ? 'done' : 'bad'}"><b>${g.ic} ${g.n}</b>答對 ${right[i]}/${sets[i].length}</div>`).join('')}</div>

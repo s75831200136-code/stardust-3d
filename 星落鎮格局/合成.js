@@ -121,7 +121,11 @@ box.addEventListener('click', e => {
 function loadFx() {
   if (fx) return fx.ready;
   fx = document.createElement('iframe'); fx.id = 'craftFx'; fx.src = '../合成特效試玩/index.html?embed';
-  fx.ready = new Promise(ok => { const wait = () => fx.contentWindow?.__C?.play ? ok() : setTimeout(wait, 100); fx.onload = wait; });
+  // v440：特效頁讀不到（沒網路）就放棄，合成照樣完成；以前會一直等，鍛造坊關不掉
+  const me = fx; let end = 0;
+  me.ready = new Promise(ok => { const no = () => { end = 1; me.remove(); if (fx === me) fx = null; ok(false); }, t = setTimeout(no, 12000);
+    const wait = () => { if (end) return; let D = null, C = null; try { D = me.contentDocument; C = me.contentWindow?.__C?.play; } catch {} if (C) { clearTimeout(t); return ok(true); } if (!D || D.getElementById('boot')) { clearTimeout(t); return no(); } setTimeout(wait, 100); };
+    me.onload = wait; me.onerror = no; });
   document.body.appendChild(fx); return fx.ready;
 }
 async function craft(r) {
@@ -137,12 +141,14 @@ async function craft(r) {
   const gift = settleKeeps(S);
   persist(); if (gift.gold) G.addGold(gift.gold);
   box.style.display = 'none';
-  await loadFx(); fx.style.display = 'block'; fx.focus();
+  try {
+  if (await loadFx()) { fx.style.display = 'block'; fx.focus();
   const fails = result === 'fail' ? S.fails - 1 : 0;
   await fx.contentWindow.__C.play({ kind: r.kind, out: r.out, rate: r.rate, need: r.need, result, pity, hint: r.hint, fails, seen: !first });
   next.textContent = ok ? '收下 ▶' : '再來一次 ▶'; next.style.display = 'block';
   await new Promise(res => next.onclick = res);
-  next.style.display = 'none'; fx.style.display = 'none'; busy = false;
+  } else toast(ok ? `🎉 合成成功：${r.out}` : '💨 這次沒有成功，材料都還在'); } catch (e) { console.warn('合成特效', e); }
+  next.style.display = 'none'; if (fx) fx.style.display = 'none'; busy = false;
   if (isOpen) { box.style.display = 'flex'; render(ok ? `${r.out} 放進背包了！${gearOf(r.out) ? (r.out === '夜行提燈' ? '按「帶著走」試試看！' : '按「穿上」試試看！') : ''}${gift.msgs.join('；')}` : '別灰心，材料都還在，再試一次！'); }
 }
 

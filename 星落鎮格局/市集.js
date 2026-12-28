@@ -2,7 +2,7 @@
 // 材料背包和鍛造坊共用（stardust3d-craft-v1 的 bag）；金幣用 window.__G；餅乾放進共用背包（資料/背包.js）
 import { POTIONS, potions, addPotion } from '../資料/背包.js';
 import { DROP_TABLE, BOSS_DROPS, CRAFT_SAVE_KEY } from '../資料/材料掉落.js';
-import { RECIPES } from '../資料/合成配方.js';
+import { RECIPES } from '../資料/合成配方.js'; import { gearOf } from '../資料/合成裝備.js';
 import { itemIcon } from '../資料/道具圖示.js';   // 道具圖示（程式畫的 SVG）
 
 const G = window.__G;
@@ -35,9 +35,11 @@ document.head.appendChild(css);
 const el = document.createElement('div'); el.className = 'pshop market'; document.body.appendChild(el);
 const LINES = ['歡迎光臨！今天的星星餅乾剛出爐喔！', '打魔物撿到的材料，用不到就賣給我吧！', '首領身上掉的寶貝我可不收，那要留給岩爺打裝備喔。', '餅乾雖然小小一片，肚子餓的時候最有用！'];
 
+let shown = [];
 function render(msg) {
   const g = G.getGold(), bag = readBag().bag || {}, have = potions();
-  const mats = Object.entries(bag).filter(([, q]) => q > 0);
+  for (const n in bag) if (bag[n] > 0 && !shown.includes(n)) shown.push(n);
+  const mats = shown.map(n => [n, bag[n] | 0]), y = el.querySelector('.box')?.scrollTop | 0;   // v440：賣完的格子先留著，連按才不會賣到別的東西
   const cookie = POTIONS.find(p => p.id === 'cookie');
   el.innerHTML = `<div class="box"><span class="gold">💰 ${g}</span><h2>🌾 星落市集</h2>
     <div class="say">小麥：「${msg || LINES[Math.floor(Math.random() * LINES.length)]}」</div>
@@ -46,11 +48,12 @@ function render(msg) {
       <div class="d">${cookie.desc}・戰鬥中使用</div><div class="l">${cookie.lore}</div></div>
       <button class="buy" data-buy="cookie" ${g < cookie.price ? 'disabled' : ''}>💰 ${cookie.price}</button></div>
     <h3>💰 賣材料</h3>
-    ${mats.length ? `<div class="grid">${mats.map(([n, q]) => BOSS_ONLY.has(n)
+    ${mats.length ? `<div class="grid">${mats.map(([n, q]) => !q ? `<div class="mat keep"><div class="mi">${itemIcon(n, 40)}</div><div class="n">${n}<small>賣完了</small></div><button disabled>沒有了</button></div>` : gearOf(n) ? `<div class="mat keep"><div class="mi">${itemIcon(n, 40)}</div><div class="n">${n} ×${q}<small>自己打造的裝備，不收購</small></div><button disabled>留著</button></div>` : BOSS_ONLY.has(n)
       ? `<div class="mat keep"><div class="mi">${itemIcon(n, 40)}</div><div class="n">${n} ×${q}<small>${MOON.has(n) ? '月光的寶物，不收購' : '首領的寶物，不收購'}</small></div><button disabled>留著</button></div>`
       : `<div class="mat"><div class="mi">${itemIcon(n, 40)}</div><div class="n">${n} ×${q}<small>一個 💰 ${priceOf(n)}</small></div><button data-sell="${n}">賣 1 個</button>${q > 1 ? `<button data-sellall="${n}">全部賣（💰 ${priceOf(n) * q}）</button>` : ''}</div>`).join('')}</div>`
       : '<div class="empty">背包裡還沒有材料。去草原、森林打魔物，就會掉材料喔！</div>'}
     <button class="close">離開（Esc）</button></div>`;
+  el.querySelector('.box').scrollTop = y;
 }
 el.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) { if (e.target === el) close(); return; }
@@ -61,20 +64,20 @@ el.addEventListener('click', e => {
   }
   const all = b.dataset.sellall;   // 2026-12-23：一次賣掉同一種材料
   if (all) {
-    const S = readBag(), q = S.bag?.[all] || 0; if (!(q > 0) || BOSS_ONLY.has(all)) return;
+    const S = readBag(), q = S.bag?.[all] || 0; if (!(q > 0) || BOSS_ONLY.has(all) || gearOf(all)) return;
     delete S.bag[all]; writeBag(S); G.addGold(priceOf(all) * q);
     toast(`💰 賣出${all} ×${q}，+${priceOf(all) * q} 金幣`); return render(`${q} 個${all}全部收下了，謝謝你！`);
   }
   const n = b.dataset.sell;
   if (n) {
-    const S = readBag(); if (!S.bag || !(S.bag[n] > 0) || BOSS_ONLY.has(n)) return;
+    const S = readBag(); if (!S.bag || !(S.bag[n] > 0) || BOSS_ONLY.has(n) || gearOf(n)) return;
     S.bag[n]--; if (!S.bag[n]) delete S.bag[n]; writeBag(S); G.addGold(priceOf(n));
     toast(`💰 賣出${n}，+${priceOf(n)} 金幣`); render(`${n}收下了，謝謝你！`);
   }
 });
 
 let isOpen = false, wheat = null;
-function open() { isOpen = true; render(); el.style.display = 'flex'; }
+function open() { isOpen = true; shown = []; render(); el.style.display = 'flex'; }
 function close() { isOpen = false; el.style.display = 'none'; }
 addEventListener('keydown', e => { if (isOpen && e.code === 'Escape') { close(); e.stopImmediatePropagation(); } }, true);
 TICKS.push(() => { if (isOpen && wheat && Math.hypot(wheat.x - P.x, wheat.z - P.z) > 6) close(); });

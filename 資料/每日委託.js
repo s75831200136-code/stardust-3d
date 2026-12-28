@@ -145,7 +145,7 @@ export function openBoard(addGold, onChange, pause) {
     panel.querySelectorAll('[data-id]').forEach(b => b.onclick = () => { if (claim(b.dataset.id, addGold)) note(`🎁 領到 💰 ${POOL.find(p => p.id === b.dataset.id).gold}！`); draw(); });
     panel.querySelector('[data-chest]')?.addEventListener('click', () => { const r = openChest(addGold); if (r) note(`🎁 每日寶箱：${r}`); draw(); });
     panel.querySelectorAll('[data-req]').forEach(b => b.onclick = async () => { panel.style.display = 'none';   /* 答題面板打開時，告示板先收起來 */
-      const r = await REQ.give(b.dataset.req, addGold); panel.style.display = 'flex'; draw(); if (r) note(`📮 ${r.q.who.split('・')[1]}：謝謝你！💰 ${r.gold}${r.perfect ? '（全對，獎勵加倍！）' : ''}　🎖️ ${r.token} ×1`); });
+      const r = await REQ.give(b.dataset.req, addGold); panel.style.display = 'flex'; draw(); if (r?.late) note('🌙 請求剛剛換新了，材料沒有收走，看看新的請求吧！'); else if (r) note(`📮 ${r.q.who.split('・')[1]}：謝謝你！💰 ${r.gold}${r.perfect ? '（全對，獎勵加倍！）' : ''}　🎖️ ${r.token} ×1`); });
     panel.querySelector('[data-bonus]')?.addEventListener('click', () => { if (claimBonus(addGold)) note(`🌟 大獎：${BONUS.text}！`); draw(); });
   };
   draw(); pause?.(true); panel.style.display = 'flex'; panel.querySelector('.box').scrollTop = 0;

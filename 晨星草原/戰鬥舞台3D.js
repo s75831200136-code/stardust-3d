@@ -464,7 +464,7 @@ function fit(gl, height, rotY) {
   const g = new THREE.Group(); g.add(m); return g;
 }
 const charCache = {};
-const loadChar = f => charCache[f] ||= new Promise((ok, no) => loader.load(`../模型/角色/${f.split('/').map(encodeURIComponent).join('/')}.glb`, ok, undefined, no));
+const loadChar = f => charCache[f] ||= new Promise((ok, no) => loader.load(`../模型/角色/${f.split('/').map(encodeURIComponent).join('/')}.glb`, ok, undefined, no)).catch(e => { delete charCache[f]; throw e; });   // v440：沒抓到就不記住，下一場再抓一次（以前魔物會一直隱形）
 // v289：魔物 Tripo 骨架動作（預設動作名 → 待機／走路／攻擊／受擊／倒下）；沒有的動作照舊用程式演
 const CLIPK = [['idle', /idle/], ['walk', /walk|march/], ['attack', /box|slash|punch|attack/], ['hit', /hit|hurt/], ['die', /fall|defeat|die/]];
 const mskCtx = (onHit, onName) => ({ THREE, scene, FX, hero, mon, HX, onHit, onName, center, tween, wait, spark, flashRing, hopX, contactX, dashFX, hurt, hitStop, monClip, sfx, shake: v => { shake = Math.max(shake, v); },

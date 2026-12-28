@@ -31,7 +31,7 @@ const GOODS = [
 const RANK_COLOR = { '傳說': '#ffb020', '史詩': '#c07cff', '稀有': '#5ad0ff' };
 const nameOf = id => GOODS.find(q => q.id === id)?.name || id;
 const sellPrice = w => Math.floor(w.price / 2);   // 賣回：半價（2026-12-23，yi 定案要能賣回）
-let askSell = null;   // 第一次按「賣回」先問一次，再按才真的賣（防手滑）
+let askSell = null, askAt = 0;   // 第一次按「賣回」先問一次，再按才真的賣（防手滑）
 
 // ── 介面 ──
 const css = document.createElement('style');
@@ -95,7 +95,8 @@ shop.addEventListener('click', e => {
   if (b.dataset.eq) { askSell = null; equip(equipped === b.dataset.eq ? null : b.dataset.eq); persist(); render(); renderBag(); }
   if (b.dataset.sell) {
     const w = GOODS.find(q => q.id === b.dataset.sell); if (!w || !owned.has(w.id)) return;
-    if (askSell !== w.id) { askSell = w.id; return render(`真的要把${w.name}賣回給我嗎？我用 💰 ${sellPrice(w)} 收。想好了就再按一次「確定賣出」。`); }
+    if (askSell === w.id && performance.now() - askAt < 700) return;   // v440：連點兩下不算「再按一次」
+    if (askSell !== w.id) { askSell = w.id; askAt = performance.now(); return render(`真的要把${w.name}賣回給我嗎？我用 💰 ${sellPrice(w)} 收。想好了就再按一次「確定賣出」。`); }
     askSell = null; owned.delete(w.id); if (equipped === w.id) equip(null); G.addGold(sellPrice(w)); persist();
     toast(`💰 賣出${w.name}，+${sellPrice(w)} 金幣`); render(`${w.name}我先幫你收著。想要的時候，再來買回去吧！`); renderBag();
   }

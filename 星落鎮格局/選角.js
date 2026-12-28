@@ -710,7 +710,7 @@ function render() {
   $('.forms').onclick = e => { const cb = e.target.closest('.cineB'); if (cb) { const sl = slots.find(x => x.h === h); if (sl?.g && !CINE) { if (DEMO) { DEMO = null; demoCap.className = ''; } evoCine(sl, FORMS[h.id][+cb.dataset.c], +cb.dataset.c, true); } return; }
     const dm = e.target.closest('.demo'); if (dm) { const sl = slots.find(x => x.h === h); if (sl?.g) demoForm(sl, +dm.dataset.d); return; } const b = e.target.closest('.evo'); if (!b) return; const i = +b.dataset.f, fm = FORMS[h.id][i];
     import('./進化試煉.js').then(m => m.openTrial({ hero: h, form: fm, k: i, lv: prog(h.id).lv, needLv: fm.lv, onFail: render,
-      onPass: () => { S.evo[h.id] = i; S.form[h.id] = i; save(); if (h.id === S.cur && inGame) wearForm(h); const sl = slots.find(x => x.h === h); render(); if (sl?.g) evoCine(sl, fm, i); else { if (sl) loadSlot(sl); evoFx('✨ 形態進化！', `${h.name} → ${fm.name}`); } } })); };
+      onSave: () => { S.evo[h.id] = i; S.form[h.id] = i; save(); }, onPass: () => { S.evo[h.id] = i; S.form[h.id] = i; save(); if (h.id === S.cur && inGame) wearForm(h); const sl = slots.find(x => x.h === h); render(); if (sl?.g) evoCine(sl, fm, i); else { if (sl) loadSlot(sl); evoFx('✨ 形態進化！', `${h.name} → ${fm.name}`); } } })); };
   $('.stats').onclick = e => { const r = e.target.closest('.row'); if (!r) return; $('.stats').querySelectorAll('.row').forEach(x => x.classList.toggle('pk', x === r));
     $('.stip').innerHTML = `<b style="color:#ffe27a">${r.querySelector('span').textContent}</b>：${r.title}`; };
 }

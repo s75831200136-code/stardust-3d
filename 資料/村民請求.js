@@ -64,7 +64,7 @@ export function onKill(note) {
 export async function give(id, addGold, pause) {
   const q = byId(id); let s = load(); if (!q || s.c[id] || !s.ids.includes(id) || got(s, q) < q.n) return null;
   const r = await turnIn('req-' + s.d + id, { name: q.who.split('・')[1], pause }); if (!r.ok) return null;
-  s = load(); if (s.c[id] || !s.ids.includes(id) || got(s, q) < q.n) return null;   // 答題時過了半夜 12 點，或材料用掉了
+  s = load(); if (s.c[id] || !s.ids.includes(id) || got(s, q) < q.n) return { late: true };   // 答題時過了半夜 12 點，或材料用掉了
   if (q.mat) addToBag([[q.mat, -q.n]]);
   s.c[id] = 1; save(s); const g = q.gold * (r.perfect ? 2 : 1); addGold(g);
   const b = bag(), token = ['星落信物', '石語信物', '潮汐信物'].sort((x, y) => (b[x] | 0) - (b[y] | 0))[0]; addToBag([[token, 1]]);   /* v387：送最少的那一種信物，訂製裝備一定湊得齊 */

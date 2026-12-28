@@ -57,7 +57,7 @@ export function applyBooks(MD, gear) {   // gear：不填＝身上穿的；背�
 }
 // 書庫複習獎勵：每天最多 60 金
 export const LIB_DAILY = 60;
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => new Date().toLocaleDateString('sv');   // v440：用台灣的日期（以前早上 8 點才換日）
 export const libLeft = () => { const l = read(BK).lib || {}; return l.d === today() ? Math.max(0, LIB_DAILY - l.g) : LIB_DAILY; };
 export const libEarn = g => { const b = read(BK); const l = b.lib && b.lib.d === today() ? b.lib : { d: today(), g: 0 }; const got = Math.min(g, LIB_DAILY - l.g); l.g += got; b.lib = l; write(BK, b); return got; };
 

@@ -811,4 +811,13 @@ async function run({ type, lv, lv0, boss = false, first = false, why = '', rewar
   return result;
 }
 
-window.BATTLE = { run, maxHp };
+// v440 保險：戰鬥中途程式出錯，收好畫面、還原血量和能量、退回地圖（不算輸贏），不會卡在戰鬥畫面
+async function runSafe(a) {
+  const H = HERO(), hp = H.hp, en = localStorage.getItem('stardust3d-energy');
+  try { return await run(a); } catch (e) {
+    console.error('戰鬥中斷', e);
+    for (const f of [() => { if (hp != null) { H.hp = hp; setHpFrac(hp / maxHp()); } }, () => { if (en != null) localStorage.setItem('stardust3d-energy', en); }, () => { rbox.style.display = 'none'; bars.innerHTML = ''; PANEL.innerHTML = ''; PANEL.style.visibility = ''; }, () => STAGE.close(), () => BTL.classList.remove('bossfight', 'danger')]) try { f(); } catch { }
+    window.__BT = null; inBattle = false; return 'off';
+  }
+}
+window.BATTLE = { run: runSafe, maxHp };

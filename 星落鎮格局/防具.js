@@ -13,7 +13,7 @@ import { ARMORS, ARMOR_KEY } from '../資料/防具資料.js';
 const RANK_COLOR = { '稀有': '#5ad0ff', '史詩': '#c07cff', '傳說': '#ffb020', '星神': '#7cf0ff' };
 const byId = id => ARMORS.find(a => a.id === id);
 const sellPrice = a => Math.floor(a.price / 2);   // 賣回：半價（2026-12-23，yi 定案要能賣回）
-let askSell = null;   // 第一次按「賣回」先問一次，再按才真的賣（防手滑）
+let askSell = null, askAt = 0;   // 第一次按「賣回」先問一次，再按才真的賣（防手滑）
 
 // ── 存檔 ──
 const KEY = ARMOR_KEY;
@@ -121,7 +121,8 @@ box.addEventListener('click', e => {
   if (b.dataset.sell) {
     const a = byId(b.dataset.sell); if (!a || !A.owned.includes(a.id)) return;
     const wearers = Object.keys(A.worn).filter(h => A.worn[h] === a.id);
-    if (askSell !== a.id) { askSell = a.id; return render(`真的要把「${a.id}」賣回給我嗎？我用 💰 ${sellPrice(a)} 收。${wearers.length ? '穿著它的勇者會換回原本的衣服。' : ''}想好了就再按一次「確定賣出」。`); }
+    if (askSell === a.id && performance.now() - askAt < 700) return;   // v440：連點兩下不算「再按一次」
+    if (askSell !== a.id) { askSell = a.id; askAt = performance.now(); return render(`真的要把「${a.id}」賣回給我嗎？我用 💰 ${sellPrice(a)} 收。${wearers.length ? '穿著它的勇者會換回原本的衣服。' : ''}想好了就再按一次「確定賣出」。`); }
     askSell = null; A.owned = A.owned.filter(x => x !== a.id);
     for (const h of wearers) if (h !== cur()) { delete A.worn[h]; H.S.armor[h] = 0; syncForm(h, null); }   // 其他勇者：直接脫下
     if (wearers.includes(cur())) wear(null, true); else { saveA(); saveHeroes(); }
