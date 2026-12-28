@@ -192,7 +192,7 @@ export function meadowQuests(C) {
   const fisher = () => {
     if (Q.fisher === 'none') { Q.fisher = 'on'; save(); if (Q.apple < 3) return ['湖中央那座小島，以前有一排踏腳石可以走過去。', '可是湖裡的大魚肚子餓，就把石頭頂到水底下了……', '先幫我準備 3 顆蘋果，我再教你怎麼餵牠！', '蘋果樹在風車農地附近，走到樹旁邊按「搖樹」試試看！', `（任務：準備 3 顆蘋果 ${Q.apple}/3）`]; }
     if (Q.fisher === 'on' && Q.apple < 3) return [`蘋果還差 ${3 - Q.apple} 顆。果樹在東南邊的農地旁邊喔。`];
-    if (Q.fisher === 'on') { const L = [Q.feed ? `大魚已經吃了 ${Q.feed} 顆，再餵 ${3 - Q.feed} 顆就飽了！` : '蘋果準備好了！大魚躲在水裡，要看<b>漣漪</b>才知道牠在哪。', '看清楚牠往哪邊游，把蘋果丟到牠的<b>前面</b>！']; L.after = fishGame; return L; }
+    if (Q.fisher === 'on') { const L = [Q.feed ? `大魚已經吃了 ${Math.min(2, Q.feed)} 顆，再餵 ${Math.max(1, 3 - Q.feed)} 顆就飽了！` : '蘋果準備好了！大魚躲在水裡，要看<b>漣漪</b>才知道牠在哪。', '看清楚牠往哪邊游，把蘋果丟到牠的<b>前面</b>！']; L.after = fishGame; return L; }
     const L = ['湖裡的大魚吃飽了，心情很好。', '偶爾會看到魚跳出水面喔，仔細看！']; L.after = again('餵大魚', () => { RP.fish = true; fishGame(); }); return L;
   };
 

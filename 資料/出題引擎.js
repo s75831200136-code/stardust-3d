@@ -279,7 +279,8 @@ function report(now = Date.now()) {
   const qs = Object.entries(D.q);
   return {
     rate: { week: rate(wk(7 * DAY, 0)), total: rate(D.log) },
-    answered: D.log.length,
+    answered: Math.max(D.log.length, qs.reduce((a, [, s]) => a + (s.n | 0), 0)),   // v441：明細只留 5000 筆，總數另外加
+   
     mastered: qs.filter(([, s]) => s.box >= 4).length,
     toReview: qs.filter(([, s]) => s.box === 0 || (s.box >= 1 && now - s.last >= REVIEW[s.box])).length,
     hardBook: (D.rq || []).filter(e => e.q.dl).map(e => ({ id: e.q.id, text: e.q.q, answer: e.q.answer, unit: e.q.unit, dl: e.q.dl })),   // 英雄、傳說答錯、還沒補回來的題（只給家長看）
@@ -370,12 +371,14 @@ async function takeSub(sub, k, { diff = 3, seen, gen, min = 0, nw = false, fresh
 let HARD = null;
 async function hardSub(sub, m, dl, seen) {
   try { HARD ||= await import('./挑戰題型.js'); } catch (e) { HARD = null; return []; }   // 讀不到就全部用原本的題庫
-  const L = (await HARD.hardPool(sub, dl, QE)).filter(q => playable(q) && !seen.has(tkey(q)) && !hold(q)), kinds = new Set(), out = [];
+  let HP = []; try { HP = await HARD.hardPool(sub, dl, QE); } catch (e) { console.warn('挑戰題', e); return []; }   // v441：挑戰題檔讀不到，也改用原本的題庫
+  const L = HP.filter(q => playable(q) && !seen.has(tkey(q)) && !hold(q)), kinds = new Set(), out = [];
   for (const q of pick(L.filter(q => !q.gen), Math.ceil(m * (L.some(q => q.gen) && L.some(q => !q.gen) ? 0.4 : 1)), { any: true, newMin: 1, strict: true })) out.push(q);
   for (const q of L) if (q.gen && out.length < m && weight({ ...q, id: 'gen-x' }) > 0 && (!kinds.has(q.id) || kinds.size >= 9)) { kinds.add(q.id); out.push(q); }
   out.length = Math.min(out.length, m); for (const q of out) seen.add(tkey(q)); return out;
 }
 async function battle({ n = 8, theme, diff = 3, boss = false, lv = 1, gen, dl = 1 }) {
+  if (gen?.can && !gen.can()) gen = null;   // v441：開著的數學範圍自動出題做不出來 → 只用題庫
   const sub = await subjPicker(gen), R = retryTake(n, dl), seen = new Set(R.map(tkey)), cnt = {}, fr = {}, th = theme && grp(theme[0]), ks = []; let qs = [];
   for (let i = 0; i < n; i++) { const k = th && i < Math.ceil(n / 2) && subjOn(th) && sub.has(th) ? th : sub(); cnt[k] = (cnt[k] || 0) + 1; ks.push(k); }
   // 重考的錯題最後會換掉 R.length 題，所以舊題的名額要先扣掉，新題才夠
@@ -394,6 +397,7 @@ async function battle({ n = 8, theme, diff = 3, boss = false, lv = 1, gen, dl = 
 }
 // 首領變身後題目用完：再補 k 題（照比例、不重複）
 async function more(k, { diff = 3, used = [], gen }) {
+  if (gen?.can && !gen.can()) gen = null;
   const sub = await subjPicker(gen), seen = new Set(used.map(tkey)), out = []; for (let i = 0; i < k; i++) out.push(...await takeSub(sub(), 1, { diff, seen, gen, fresh: Math.random() < newRate() ? 1 : 0 })); return out;
 }
 // 戰鬥用：依家長設定算出這場的目標難度（lv 魔物目前等級、lv0 魔物原本等級）

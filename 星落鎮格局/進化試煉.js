@@ -88,8 +88,8 @@ async function drawGate(g, cnt, diff, used = new Set()) {   // used：前面的�
   const pool = await QE.draw(cnt * 6, { subj: g.s, diff, ok: free });
   let L = pool.filter(q => (q.diff ?? 3) >= diff);   // 先拿難度達標的題，不夠再往下補一級
   for (const q of pool) if (L.length < cnt && (q.diff ?? 3) === diff - 1 && !L.includes(q)) L.push(q);
-  L = L.slice(0, cnt); if (g.s[0] === 'math') L = L.slice(0, cnt - Math.ceil(cnt / 2)); L.forEach(q => used.add(qk(q)));   // 數學門一半用產生器（每次都不同）
-  while (L.length < cnt) { const q = g.s[0] === 'math' ? gen() : (await QE.draw(1, { subj: g.s, ok: free }))[0]; if (!q) throw QE.noBank(g.s[0]); used.add(qk(q)); L.push(q); }   // v431：國語、英文讀不到就提示，不改出數學
+  L = L.slice(0, cnt); const useGen = g.s[0] === 'math' && GEN.can(); if (useGen) L = L.slice(0, cnt - Math.ceil(cnt / 2)); L.forEach(q => used.add(qk(q)));   // 數學門一半用產生器（每次都不同）
+  while (L.length < cnt) { const q = useGen ? gen() : (await QE.draw(1, { subj: g.s, ok: free }))[0]; if (!q) throw QE.noBank(g.s[0]); used.add(qk(q)); L.push(q); }   // v431：國語、英文讀不到就提示，不改出數學
   return L.sort(() => Math.random() - 0.5);
 }
 

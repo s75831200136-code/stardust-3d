@@ -16,7 +16,7 @@ function opts(ans, wrongs, unit = '') {   // 湊滿 6 個不重複選項（2026-
 const T = {
   加法進位: d => { const big = d >= 3; let a = big ? R(128, 689) : R(27, 68); a += R(3, 9) - a % 10; let b = big ? R(115, 299) : R(15, 39); if (a % 10 + b % 10 < 10) b += 10 - (a % 10 + b % 10) + R(0, 2); const s = a + b;   // 一定要進位
     return { q: `${a} ＋ ${b} ＝ ？`, ...opts(s, [s - 10, s + 10, s - 1, s - 100 * (big ? 1 : 0) || s + 1, s + 1]), exp: `答案：${s}。個位相加滿十要進位到十位${big ? '，十位滿十再進位到百位' : ''}。` }; },
-  減法借位: d => { const big = d >= 3; let a = big ? R(402, 905) : R(42, 95), b = big ? R(128, a - 100) : R(16, a - 10); if (a % 10 >= b % 10) b = b - (b % 10) + Math.min(9, a % 10 + R(1, 3)); const s = a - b;
+  減法借位: d => { const big = d >= 3; let a = big ? R(402, 905) : R(42, 95); if (a % 10 === 9) a -= R(1, 4); let b = big ? R(128, a - 100) : R(16, a - 10); if (a % 10 >= b % 10) b = b - (b % 10) + Math.min(9, a % 10 + R(1, 3)); const s = a - b;
     const nob = Number(String(a).split('').map((x, i, A) => Math.abs(+x - +String(b).padStart(A.length, '0')[i])).join(''));
     return { q: `${a} － ${b} ＝ ？`, ...opts(s, [nob, s + 10, s - 10, s + 1, s - 1]), exp: `答案：${s}。個位不夠減，要向十位借 1（借來是 10），十位就少 1。` }; },
   乘法: d => { const a = R(3, 9), b = d >= 4 ? R(12, 39) : R(3, 9), s = a * b;
@@ -85,11 +85,15 @@ const GRADE_MIN = { 分數加減: 3, 分數的幾分之幾: 3, 小數加減: 3, 
 // 題型 → 數學範圍（出題設定「數學範圍」關掉的範圍，遊戲自動出題也不出）
 const CAT = { 加法進位: 'add', 減法借位: 'sub', 乘法: 'mul', 缺數: 'add', 單位換算: 'unit', 有餘數除法: 'div', 找錢: 'money', 時間: 'time', 先乘除後加減: 'mix', 數列規律: 'logic',
   位值: 'place', 分數加減: 'frac', 分數比大小: 'frac', 分數的幾分之幾: 'frac', 小數加減: 'dec', 小數比大小: 'dec', 百分率: 'pct', 比例: 'pct', 三角形內角: 'shape', 立體圖形: 'shape', 周長: 'area', 面積: 'area', 體積: 'area' };
-export function make(diff = 3) {
-  diff = Math.max(1, Math.min(5, Math.round(diff)));
+const okKind = () => {
   // 超出年級的題型（例：小二的小數、百分率）預設不出；家長把那個範圍設「加強」或「只練這個」才出（2026-12-23 yi：目前小二）
   const st = globalThis.QE?.settings?.() || {}, gr = st.grade || 2, mc = st.mathCat || {}, on = Object.keys(CAT).map(x => CAT[x]).filter((c, i, A) => A.indexOf(c) === i && mc[c] !== 'off');
-  const ok = k => (!globalThis.QE?.mathOK || globalThis.QE.mathOK(CAT[k])) && (gr >= (GRADE_MIN[k] || 1) || mc[CAT[k]] === 'focus' || (on.length === 1 && on[0] === CAT[k]));
+  return k => st.unitPri?.['心算挑戰・' + k] !== 'off' && (!globalThis.QE?.mathOK || globalThis.QE.mathOK(CAT[k])) && (gr >= (GRADE_MIN[k] || 1) || mc[CAT[k]] === 'focus' || (on.length === 1 && on[0] === CAT[k]));
+};
+// v441：家長開著的範圍裡，有沒有自動出題做得出來的（沒有就改用題庫，不硬出加法）
+export const can = () => Object.keys(LV).some(okKind());
+export function make(diff = 3) {
+  diff = Math.max(1, Math.min(5, Math.round(diff))); const ok = okKind();
   let kinds = Object.keys(LV).filter(k => diff >= LV[k][0] && diff <= LV[k][1] + 1 && ok(k));
   if (!kinds.length) kinds = Object.keys(LV).filter(ok);   // 這個難度沒有開著的範圍 → 不看難度，只挑開著的
   const k = pickOne(kinds.length ? kinds : ['加法進位']), g = T[k](diff);
@@ -97,4 +101,4 @@ export function make(diff = 3) {
   const has = o => /元|公分|度/.test(o), options = unit ? g.options.map(o => has(o) ? o : o + unit) : g.options, answer = unit && !has(g.answer) ? g.answer + unit : g.answer;
   return { id: 'gen-' + k, gen: true, subj: 'math', cat: CAT[k], unit: '心算挑戰・' + k, tag: '數學・' + k, diff, q: g.q, answer, options, exp: g.exp };
 }
-export default { make, kinds: Object.keys(T) };
+export default { make, can, kinds: Object.keys(T) };

@@ -280,14 +280,14 @@ MINIS.push((g, T) => {
     for (const [u, f] of Object.entries(GEN)) for (let i = 0; i < 4; i++) { const t = f(); if (!cands.some(c => c.text === t)) cands.push(mk(u, t)); }
     // 以前做過的石碑題（含錯題）也放進候選，錯過的就有機會再出現
     if (QE) for (const [id, st] of Object.entries(QE.data().q)) if (id.startsWith('tab:') && GEN[st.unit] && !cands.some(c => c.id === id)) cands.push(mk(st.unit, id.slice(4)));
-    const Q = (QE ? QE.pick(cands, 1, { any: true })[0] : null) || cands[0], ans = ansOf(Q.text);
+    const Q = QE ? QE.pick(cands, 1, { any: true })[0] : cands[0]; if (!Q) return null; const ans = ansOf(Q.text);   // v441：石碑的算術題都在「不出」的範圍 → 交給題庫
     return { ...Q, q: Q.text, ans, ch: choices(Q.text, ans), t0: performance.now() };
   }
   // v432：照家長的科目比例出題。抽到數學用石碑自己的算術題；英文、國語從題庫抽；數學 0% 又抽不到題 → 提示，不改出數學
   async function nextT() {
     const QE = window.QE; if (!QE) return makeQ();
     const q = (await QE.draw(1, { ok: q => Array.isArray(q.options) && q.options.length === 6 && q.options.includes(q.answer) && !q.words && !q.passage && !q.pic }))[0];
-    if (!q && !QE.subjOn('math')) throw QE.noBank(); if (!q || q.subj === 'math') return makeQ();
+    if (!q && !QE.subjOn('math')) throw QE.noBank(); if (!q || q.subj === 'math') { const m = makeQ(); if (m) return m; if (!q) throw QE.noBank(); }
     return { ...q, word: 1, ans: String(q.answer), ch: [...q.options].map(String).sort(() => Math.random() - .5), t0: performance.now() };
   }
   const escT = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));

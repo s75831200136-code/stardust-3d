@@ -120,7 +120,7 @@ export async function train({ name = '墨老', pause, gold, done } = {}) {
     css();
     const s0 = load(), id = `train-${s0.d}-${s0.n}`, old = turnLoad()[id], P = await plan(); let qs = P.qs, ks = P.W.map(w => w.k);
     if (old?.qs?.length && old.qs.every(q => QE.subjOn(q.subj))) { qs = old.qs; ks = old.ks || []; }   // 上次練到一半：接著練
-    if (!qs.length) return;
+    if (!qs.length) return void await new Promise(r => { const b = open('🎯 弱點特訓', { pause, leave: '知道了', shutCb: r }); b.innerHTML = '<div class="tq-sub" style="text-align:center;font-size:19px;padding:18px 6px">📡 題目還沒下載好，連上網路再試一次！</div>'; });   // v441
     const ex = {}; for (const k of new Set(qs.map(skill))) if (!CARD[k]) { const used = new Set(qs.map(q => q.id)); ex[k] = P.bank.filter(q => skill(q) === k && mc(q) && !q.passage && !q.pic && !used.has(q.id)).slice(0, 2); }
     const go = await new Promise(r => { let ok = false; const b = open('🎯 弱點特訓', { pause, page: `${N} 題`, leave: '先離開', key: k => { if (k === 'Enter') b.querySelector('.go').click(); }, shutCb: () => r(ok) });
       b.innerHTML = `<div class="tq-sub" style="text-align:center;font-size:19px;color:#9ae8ff">${ks.length ? '先看規則小卡，再來練習。答錯沒關係，不會扣血！' : '今天先綜合練習，多答幾題就會找出最需要練的題型。'}</div>${ks.map(k => cardHTML(k, ex[k])).join('')}<div class="ft" style="margin-top:10px"><button class="go">${old?.i ? `接著練 ▶ 第 ${old.i + 1} 題` : '我看懂了，開始 ▶'}</button></div>`;

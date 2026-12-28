@@ -137,7 +137,7 @@ function hardHTML(r, n) {   // v413：英雄、傳說首領答錯的題，另外
 function wrongHTML(r, n) {
   if (!r.wrongBook.length) return `<div class="empty">目前沒有錯題，太厲害了！</div>` + hardHTML(r, n);
   return `<table><tr><th>題目</th><th>單元</th><th>答錯次數</th></tr>${r.wrongBook.slice(0, n).map(w =>
-    `<tr><td>${w.text || w.id}</td><td>${w.unit}</td><td>${w.wrong}</td></tr>`).join('')}</table>` + hardHTML(r, n);
+    `<tr><td>${w.text || (String(w.id).startsWith('gen-') ? w.unit + '（數字每次不同）' : w.id)}</td><td>${w.unit}</td><td>${w.wrong}</td></tr>`).join('')}</table>` + hardHTML(r, n);
 }
 
 function renderPin() {
@@ -307,7 +307,7 @@ async function renderParent() {
     if (b.dataset.k === 'normal') delete p[b.dataset.u]; else p[b.dataset.u] = b.dataset.k; QE.setSettings({ unitPri: p }); render(); });
   $('#ex').onclick = () => { const save = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (GAME(k)) save[k] = localStorage.getItem(k); }
     const blob = new Blob([JSON.stringify({ learn: D, settings: QE.settings(), save, at: new Date().toISOString() })], { type: 'application/json' });
-    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `星塵勇者3D_備份_${new Date().toISOString().slice(0, 10)}.json`; a.click(); };
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `星塵勇者3D_備份_${new Date().toLocaleDateString('sv')}.json`; a.click(); };
   $('#im').onclick = () => $('#f').click();
   $('#f').onchange = async e => { const f = e.target.files[0]; if (!f) return; $('#dm').textContent = ''; $('#ip').innerHTML = '';
     let j = null; try { j = readBackup(await f.text()); } catch { /* 讀不出來就當格式不對 */ } e.target.value = '';   // 清掉，同一個檔才能再選一次

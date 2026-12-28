@@ -62,7 +62,7 @@ export function openDecode(ctx, bits, done) {
   run('📜 古代文字解讀', LEVEL_NAME.map((name, i) => () => ({ ...makeLevel(i), name, s: i === 3 || i === 4 ? 'math' : 'other' })), done, note);
 }
 // ── 魔物觀察報告：只考遇過的魔物（太少就用晨星草原的）──
-const MAPS = ['晨星草原', '迷霧森林', '風鳴山谷', '星落遺跡', '星落鎮', '石語城'];
+const MAPS = ['晨星草原', '迷霧森林', '風鳴山谷', '星落遺跡', '星砂海岸', '雷光高原', '星落鎮', '石語城'];   // v441：補上海岸、高原
 export const seenMons = () => { let s = {}; try { s = JSON.parse(localStorage.getItem('stardust3d-dex-v1'))?.seen || {}; } catch {} return DEX.filter(m => s[m.n]); };
 export function makeReport() {
   const ok = m => !m.boss && !m.icon, seen = seenMons().filter(ok), base = DEX.filter(m => ok(m) && /晨星草原/.test(m.where));
@@ -72,11 +72,11 @@ export function makeReport() {
   const shape = m => ({ name: '看影子', q: `這是誰的影子？${pic(m, true)}`, ans: m.n, opts: mix([m.n, ...names(m)]), hint: '看看牠的耳朵、尾巴，還有身體的形狀。' });
   const lore = m => ({ name: '讀筆記', q: `拓拓的筆記寫的是哪一隻魔物？<div class="lore">「${m.lore.split(m.n).join('牠')}」</div>`, ans: m.n, opts: mix([m.n, ...names(m)]), hint: '把筆記再讀一次，找找重要的詞。' });
   const mapsOf = m => MAPS.filter(p => m.where.includes(p));
-  const home = m => ({ name: '找住處', q: `牠住在哪一個地方？${pic(m)}<b>${m.n}</b>`, ans: mapsOf(m)[0], opts: mix(MAPS), hint: '想一想，你是在哪裡遇到牠的？' });
-  const a = mix(pool), h = mix(pool.filter(m => mapsOf(m).length === 1))[0], r = a.filter(m => m !== h);
+  const home = m => ({ name: '找住處', q: `牠住在哪一個地方？${pic(m)}<b>${m.n}</b>`, ans: mapsOf(m)[0], opts: mix([mapsOf(m)[0], ...mix(MAPS.filter(p => p !== mapsOf(m)[0])).slice(0, 5)]), hint: '想一想，你是在哪裡遇到牠的？' });
+  const one = L => mix(L.filter(m => mapsOf(m).length === 1))[0], a = mix(pool), h = one(pool) || one(base), r = a.filter(m => m !== h);
   return [shape(r[0]), lore(r[1]), home(h), shape(r[2]), lore(r[3 % r.length])];
 }
-export function openReport(ctx, done) { open(ctx); run('🐾 魔物觀察報告', makeReport().map(q => () => q), done); }
+export function openReport(ctx, done) { const L = makeReport(); open(ctx); run('🐾 魔物觀察報告', L.map(q => () => q), done); }
 // ── 貓頭鷹密碼鎖：4 個數字，每個從 6 個裡面選 ──
 export function openLock(ctx, code, heard, done) {
   open(ctx); const rows = code.map(c => { const o = [c]; while (o.length < 6) { const n = 1 + Math.floor(Math.random() * 9); if (!o.includes(n)) o.push(n); } return o.sort((a, b) => a - b); }), pick = [0, 0, 0, 0];

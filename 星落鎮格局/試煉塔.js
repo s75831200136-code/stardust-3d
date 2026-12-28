@@ -360,8 +360,9 @@ async function bankOf(n) { return window.QE ? (await window.QE.loadBank(n)).filt
 const used = new Set();
 async function drawQ(n, k) {
   let qs = await window.QE.draw(k, { grade: n, ok: q => usable(q) && !used.has(q.id) });
-  if (qs.length < k) qs = qs.concat((await bankOf(n)).filter(q => window.QE.subjOn(q.subj) && !qs.includes(q)).sort(() => Math.random() - .5));
+  if (qs.length < k) qs = qs.concat((await bankOf(n)).filter(q => window.QE.subjOn(q.subj) && window.QE.weight(q) > 0 && !qs.includes(q)).sort(() => Math.random() - .5));   // v441：「不出」的範圍不拿來補
   if (!qs.length) throw window.QE.noBank();
+  for (let i = 0, m = qs.length; qs.length < k; i++) qs.push(qs[i % m]);
   qs = qs.slice(0, k); qs.forEach(q => used.add(q.id)); return qs;
 }
 
