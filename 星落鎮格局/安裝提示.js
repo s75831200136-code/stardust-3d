@@ -68,6 +68,7 @@
       <button class="bt" data-ios>還沒有，教我安裝</button><button class="bt g" data-have>有，已經安裝過了</button>${never}`;
     else if (kind === 'ios') h = `${tag('n', '這台還沒安裝')}<p>跟著做三步，就能把遊戲放到主畫面：</p>
       <ol><li>點${iPad ? '右上角' : '畫面最下面'}的分享鈕 ${SHARE}</li><li>往下滑，點<b>「加入主畫面」</b></li><li>點右上角<b>「新增」</b>，完成！</li></ol>
+      ${ls.get('stardust3d-heroes-v1') || ls.get('stardust3d-learn-v1') ? '<p class="sm">⚠️ 已經在這裡玩過？主畫面的進度是分開存的，請家長先按小齒輪 ⚙ →「家長」→「匯出備份」，再到主畫面那邊匯入。</p>' : ''}
       ${iosOther ? '<p class="sm">找不到分享鈕？在網址列右邊。還是找不到的話，請改用 Safari 打開這個連結。</p>' : ''}
       <button class="bt g" data-done>我裝好了</button>${later}`;
     else if (kind === 'android') h = `${tag('n', '這台還沒安裝')}<p>裝到主畫面以後，點圖示就能全螢幕玩，不用每次找連結。</p>

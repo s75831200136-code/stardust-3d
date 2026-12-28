@@ -47,6 +47,9 @@
   .up { color: #ff8fa0; } .down { color: #6ee7a0; }
   #plink input[type=text] { width: 100%; max-width: 760px; font: 16.5px Consolas, Menlo, monospace; padding: 12px; border-radius: 12px; border: 2px solid var(--gold); background: #16204a; color: #fff; margin: 4px 0 12px; display: block; }
   #plink label.ck { display: flex; gap: 10px; align-items: center; margin: 12px 0; } #plink label.ck input { width: 24px; height: 24px; flex: none; }
+  #ip .box { border: 2px solid var(--gold); border-radius: 14px; background: #16204a; padding: 16px; margin-top: 14px; } #ip .t { overflow-x: auto; }
+  #ip label { display: flex; gap: 12px; align-items: flex-start; padding: 12px; margin: 10px 0; border: 1px solid #ffffff33; border-radius: 12px; cursor: pointer; } #ip label.off { opacity: .5; cursor: default; }
+  #ip label input { width: 24px; height: 24px; flex: none; accent-color: var(--gold); } #ip label small { display: block; color: #a9b4d6; font-size: 14.5px; } #ip .btn:disabled { opacity: .5; }
   #plink .ok { color: #6ee7a0; } #plink .no { color: #ff9aa8; } #plink .btn:disabled { opacity: .5; }
   .empty { color: #a9b4d6; padding: 14px; background: #16204a; border-radius: 10px; }
   @media (max-width: 720px) { .row { grid-template-columns: 1fr 70px; } .row b { grid-column: 1 / -1; } main { margin: 0 10px 20px; padding: 14px; } .tabs { padding: 0 10px; } }
@@ -61,7 +64,8 @@
 { const bk = new URLSearchParams(location.search).get('back'); if (bk && bk.startsWith('/')) { const a = document.getElementById('back'); a.href = bk; a.textContent = (n => n ? '← 回' + n[0] : '← 返回')(decodeURIComponent(bk).match(/晨星草原|迷霧森林|風鳴山谷|星落遺跡|雷光高原|星砂海岸|石語城|潮汐港/)); } }
 import QE from '../資料/出題引擎.js';
 const $ = s => document.querySelector(s), main = $('#main');
-const GAME = k => /^(stardust3d|starfall3d)-/.test(k) && k !== 'stardust3d-pin-v1', LOGK = k => /^stardust3d-(ans-|play-)/.test(k);   // 遊戲進度的存檔（安裝狀態、家長 PIN 不算）；LOGK＝學習紀錄：匯入沒有學習紀錄的舊備份時，保留這台原本的
+const GAME = k => /^(stardust3d|starfall3d)-/.test(k) && k !== 'stardust3d-pin-v1';   // 會放進備份的存檔（安裝狀態、家長 PIN 不算）
+const ANS = k => k.startsWith('stardust3d-ans-'), PLAY = 'stardust3d-play-v1', STUDY = k => k === QE.KEY || k === QE.SKEY || k === PLAY || ANS(k), PROG = k => GAME(k) && !STUDY(k);   // STUDY＝學習紀錄與出題設定；PROG＝遊戲進度（鏡之湖有獎勵裝備，算這邊）
 // 🪞 鏡之紀錄：每週錯題數、淨化數、哪一科錯最多（資料由 資料/鏡之湖.js 寫入）
 function mirHTML() {
   let m = {}; try { m = JSON.parse(localStorage.getItem('stardust3d-mirror-v1')) || {}; } catch { }
@@ -262,9 +266,9 @@ async function renderParent() {
   <section id="plink"><h2>📱 手機看答題狀況</h2><div class="empty">讀取中…</div></section>
 
   <section><h2>資料</h2>
-    <p class="hint">作答紀錄和遊戲進度（等級、裝備、任務、地圖）都存在這台裝置。換裝置或清瀏覽器前，先匯出備份。「手機看答題狀況」的網址和密碼不會放進備份，換裝置要重新貼一次。</p>
+    <p class="hint">作答紀錄和遊戲進度（等級、裝備、任務、地圖）都存在這台裝置。換裝置、重新安裝、清除瀏覽器資料，或改從 iPad 主畫面的圖示開始玩之前，先匯出備份。匯入時會先給您看內容，選好才會更換。「手機看答題狀況」的網址和密碼不會放進備份，換裝置要重新貼一次。</p>
     <button class="btn" id="ex">⬇️ 匯出備份</button> <button class="btn" id="im">⬆️ 匯入備份</button> <button class="btn" id="rd">↺ 設定恢復預設</button>
-    <input type="file" id="f" accept=".json" hidden><div class="msg" id="dm"></div>
+    <input type="file" id="f" accept=".json" hidden><div class="msg" id="dm" role="status"></div><div id="ip"></div>
   </section>`;
   bindPresets();
   main.querySelectorAll('[data-dm]').forEach(b => b.onclick = () => { QE.setSettings({ diffMode: b.dataset.dm }); render(); });
@@ -305,15 +309,58 @@ async function renderParent() {
     const blob = new Blob([JSON.stringify({ learn: D, settings: QE.settings(), save, at: new Date().toISOString() })], { type: 'application/json' });
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `星塵勇者3D_備份_${new Date().toISOString().slice(0, 10)}.json`; a.click(); };
   $('#im').onclick = () => $('#f').click();
-  $('#f').onchange = async e => { try { const j = JSON.parse(await e.target.files[0].text());
-      if (!j.learn || j.learn.v !== 1) throw 0; localStorage.setItem(QE.KEY, JSON.stringify(j.learn)); if (j.settings) QE.setSettings(j.settings); QE.reload(); await render(); const g = Object.entries(j.save || {}).filter(([k, v]) => GAME(k) && typeof v === 'string');
-      if (!g.length) { $('#dm').textContent = '作答紀錄匯入完成'; return; }
-      $('#dm').innerHTML = `作答紀錄匯入完成。這個備份（${String(j.at || '').slice(0, 10).replace(/[^0-9-]/g, '')}）還有遊戲進度，要一起換成備份裡的嗎？這台現在的等級、裝備、任務會被蓋掉。<br><br><button class="btn" id="gy">換成備份的進度</button> <button class="btn" id="gn">不用，保留現在的</button>`;
-      $('#gn').onclick = () => { $('#dm').textContent = '好的，遊戲進度沒有動'; };
-      $('#gy').onclick = async () => { for (const k of Object.keys(localStorage).filter(GAME)) if (!LOGK(k) || g.some(([x]) => LOGK(x))) localStorage.removeItem(k); g.forEach(([k, v]) => localStorage.setItem(k, v)); QE.reload(); await render(); $('#dm').textContent = '遊戲進度也換好了，回遊戲就會看到'; }; }
-    catch (err) { $('#dm').textContent = '檔案格式不對，沒有匯入'; } };
+  $('#f').onchange = async e => { const f = e.target.files[0]; if (!f) return; $('#dm').textContent = ''; $('#ip').innerHTML = '';
+    let j = null; try { j = readBackup(await f.text()); } catch { /* 讀不出來就當格式不對 */ } e.target.value = '';   // 清掉，同一個檔才能再選一次
+    if (j) importPreview(j); else $('#dm').textContent = '這個檔案不是星塵勇者的備份，或內容壞了。什麼都沒有改。'; };
   $('#rd').onclick = () => { QE.resetSettings(); render(); };
   import('../資料/傳送紀錄.js').then(plink).catch(() => { const e = $('#plink .empty'); if (e) e.textContent = '這一區沒有載入成功，請連上網路後再打開一次。'; });
+}
+
+// ⬆️ 匯入備份（v430）：選檔後只讀不寫，先給家長看內容；選好範圍、按「開始還原」才寫入，中途失敗就整個換回原本的
+const isObj = o => !!o && typeof o === 'object' && !Array.isArray(o);
+function readBackup(text) {   // 檢查格式；不對就回傳 null
+  const j = JSON.parse(text); if (!isObj(j) || !isObj(j.learn) || j.learn.v !== 1 || !isObj(j.learn.q) || !isObj(j.learn.u) || !Array.isArray(j.learn.log)) return null;
+  if ((j.settings != null && !isObj(j.settings)) || (j.save != null && !isObj(j.save))) return null;
+  const save = Object.fromEntries(Object.entries(j.save || {}).filter(([k, v]) => GAME(k) && typeof v === 'string'));
+  return { at: j.at, learn: j.learn, settings: j.settings || null, save, hasProg: Object.keys(save).some(PROG), hasAns: Object.keys(save).some(ANS), hasPlay: PLAY in save };
+}
+const nowSave = () => Object.fromEntries(Object.keys(localStorage).filter(GAME).map(k => [k, localStorage.getItem(k)]));
+function brief(learn, set, save) {   // 預覽表的一欄；內容壞掉的格子顯示「—」
+  const J = k => { try { return JSON.parse(save[k]) || {}; } catch { return {}; } }, tr = f => { try { return f() || '—'; } catch { return '—'; } }, day = t => t > 0 ? new Date(t).toLocaleDateString('sv') : '';
+  const WHO = { sword: '晨', mage: '法師', knight: '騎士', assassin: '刺客', archer: '弓手', berserker: '鬥士' }, SN = { english: '英文', chinese: '國語', math: '數學' };
+  return [
+    ['作答題數', tr(() => learn.log.length + ' 題')], ['最後一次作答', tr(() => day(learn.log.reduce((m, x) => Math.max(m, +x[0] || 0), 0)))],
+    ['出題設定', tr(() => { if (!set) return ''; const L = Object.entries(set.subj || {}).filter(([, v]) => v > 0), n = L.reduce((a, [, v]) => a + +v, 0); return `小${'零一二三四五六'[set.grade] || '？'}；` + (n ? L.map(([k, v]) => `${SN[k] || k} ${Math.round(v / n * 100)}%`).join('、') : '各科自動分配'); })],
+    ['勇者等級', tr(() => Object.entries(J('stardust3d-heroes-v1').lv || {}).filter(([k]) => WHO[k]).map(([k, v]) => [WHO[k], v.lv | 0]).sort((a, b) => b[1] - a[1]).map(([n, l]) => `${n} ${l} 級`).join('、'))],
+    ['金幣', tr(() => 'stardust3d-progress-v1' in save ? String(J('stardust3d-progress-v1').gold | 0) : '')],
+    ['打倒的地圖首領', tr(() => { const L = [['meadow', '草原'], ['forest-v1', '森林'], ['valley', '山谷'], ['ruins', '遺跡'], ['thunder', '高原'], ['shore', '海岸']]; return L.some(([k]) => 'stardust3d-' + k in save) ? L.filter(([k]) => J('stardust3d-' + k).boss).map(x => x[1]).join('、') || '還沒有' : ''; })]];
+}
+function importPreview(j) {
+  const box = $('#ip'); if (!box) return; const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]), t = new Date(j.at), A = brief(QE.data(), QE.settings(), nowSave()), B = brief(j.learn, j.settings, j.save);
+  const miss = [!j.settings && '出題設定', !j.hasAns && '每一題的詳細紀錄', !j.hasPlay && '每天玩多久'].filter(Boolean), opt = (v, name, d, ok = true) => `<label class="${ok ? '' : 'off'}"><input type="radio" name="ipm" value="${v}" ${ok ? '' : 'disabled'}><span><b>${name}</b><small>${d}</small></span></label>`, none = '這個備份裡沒有遊戲進度，不能選。';
+  box.innerHTML = `<div class="box"><h2>備份內容預覽</h2><p class="hint">還沒有更換任何東西。備份時間：${isNaN(t) ? '不知道' : esc(t.toLocaleString('zh-TW', { hour12: false }))}</p>
+    <div class="t"><table><tr><th>項目</th><th>這台現在</th><th>備份檔</th></tr>${A.map(([n, v], i) => `<tr><td>${n}</td><td>${esc(v)}</td><td>${esc(B[i][1])}</td></tr>`).join('')}</table></div>
+    <h2 style="margin-top:16px">要還原哪些？</h2>
+    ${opt('study', '只還原學習紀錄和出題設定', '作答紀錄、錯題本、每天玩多久、出題設定。等級和裝備不會動。' + (miss.length ? `<br>備份裡沒有「${miss.join('、')}」，這部分會保留這台的。` : ''))}
+    ${opt('prog', '只還原遊戲進度', j.hasProg ? '等級、裝備、金幣、任務、地圖、鏡之湖。作答紀錄和出題設定不會動。' : none, j.hasProg)}
+    ${opt('both', '兩者都還原', j.hasProg ? '全部換成備份檔的內容。' : none, j.hasProg)}
+    <p class="hint">選到的部分會被備份檔取代，不能復原。想留著現在的，請先按上面的「匯出備份」。</p>
+    <button class="btn" id="igo" disabled>開始還原</button> <button class="btn" id="ino">取消</button></div>`;
+  box.querySelectorAll('[name=ipm]').forEach(r => r.onchange = () => { $('#igo').disabled = false; });
+  $('#ino').onclick = () => { box.innerHTML = ''; $('#dm').textContent = '已取消，什麼都沒有改。'; };
+  $('#igo').onclick = async () => { const m = box.querySelector('[name=ipm]:checked')?.value; if (!m) return; $('#igo').disabled = true;
+    const r = restore(j, m); QE.reload(); await render(); const name = { study: '學習紀錄和出題設定', prog: '遊戲進度', both: '學習紀錄、出題設定和遊戲進度' }[m];
+    $('#dm').textContent = r === 'ok' ? `${name}已經還原完成。${m === 'study' ? '遊戲進度沒有動。' : '請按最上面的「← 回」回到遊戲。'}` : r === 'back' ? '沒有還原成功，可能是這台的儲存空間不夠。已經換回原本的資料。' : '還原失敗，而且原本的資料沒有完整換回來。請先不要關掉這一頁，改用另一份備份再匯入一次。'; };
+  box.scrollIntoView({ block: 'start' });
+}
+function restore(j, m) {
+  const was = nowSave(), to = { ...was };
+  if (m !== 'prog') { to[QE.KEY] = JSON.stringify(j.learn); if (j.settings) to[QE.SKEY] = j.save[QE.SKEY] || JSON.stringify(j.settings); if (j.hasPlay) to[PLAY] = j.save[PLAY];
+    if (j.hasAns) { Object.keys(to).filter(ANS).forEach(k => delete to[k]); Object.keys(j.save).filter(ANS).forEach(k => { to[k] = j.save[k]; }); } }
+  if (m !== 'study' && j.hasProg) { Object.keys(to).filter(PROG).forEach(k => delete to[k]); Object.keys(j.save).filter(PROG).forEach(k => { to[k] = j.save[k]; }); }
+  const put = o => { try { const cur = nowSave(), ch = Object.keys(o).filter(k => o[k] !== cur[k]); for (const k of Object.keys(cur)) if (!(k in o) || ch.includes(k)) localStorage.removeItem(k); for (const k of ch) localStorage.setItem(k, o[k]);
+      const now = nowSave(), K = Object.keys(o); return K.length === Object.keys(now).length && K.every(k => now[k] === o[k]); } catch { return false; } };   // 寫完再整個核對一次，少一格都算失敗
+  return put(to) ? 'ok' : put(was) ? 'back' : 'bad';
 }
 
 // 📱 手機看答題狀況：網址和密碼只存在這台裝置，不會寫進匯出的備份
