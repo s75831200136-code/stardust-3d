@@ -34,6 +34,7 @@ css.textContent = `
 .quizM .ch button.right{background:#2a8a5a;border-color:#7cffb0}
 .quizM .ch button.wrong{background:#8a2a3a;border-color:#ff8a9a}
 .quizM .msg{min-height:26px;text-align:center;margin-top:12px;font-size:17px;color:#cfe8ff}
+.quizM.wd .ch{grid-template-columns:1fr 1fr}.quizM.wd .q{font-size:23px;line-height:1.45}.quizM.wd .ch button{font-size:19px;padding:12px}
 .quizM .close{float:right;background:none;border:none;color:#aaa;font-size:15px;cursor:pointer}`;
 css.textContent += `
 .fbtn{margin-top:10px;margin-right:8px;font:bold 16px 'Microsoft JhengHei',sans-serif;padding:8px 14px;border-radius:10px;border:2px solid #c9a227;background:#16204a;color:#ffe27a;cursor:pointer}
@@ -282,29 +283,38 @@ MINIS.push((g, T) => {
     const Q = (QE ? QE.pick(cands, 1, { any: true })[0] : null) || cands[0], ans = ansOf(Q.text);
     return { ...Q, q: Q.text, ans, ch: choices(Q.text, ans), t0: performance.now() };
   }
-  window.__TABLET = { GENS, ansOf, choices, makeQ };   // 測試用
+  // v432：照家長的科目比例出題。抽到數學用石碑自己的算術題；英文、國語從題庫抽；數學 0% 又抽不到題 → 提示，不改出數學
+  async function nextT() {
+    const QE = window.QE; if (!QE) return makeQ();
+    const q = (await QE.draw(1, { ok: q => Array.isArray(q.options) && q.options.length === 6 && q.options.includes(q.answer) && !q.words && !q.passage && !q.pic }))[0];
+    if (!q && !QE.subjOn('math')) throw QE.noBank(); if (!q || q.subj === 'math') return makeQ();
+    return { ...q, word: 1, ans: String(q.answer), ch: [...q.options].map(String).sort(() => Math.random() - .5), t0: performance.now() };
+  }
+  const escT = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  window.__TABLET = { GENS, ansOf, choices, makeQ, nextT };   // 測試用
   const box = document.createElement('div'); box.className = 'quizM'; document.body.appendChild(box);
   let streak = 0;
   function open() {
     if (got.has('tablet')) { toast('🗿 石碑安靜地發著光。'); return; }
     streak = 0; box.style.display = 'flex'; ask('石碑上的文字亮了起來：「答對三題，智慧之門就會打開。」');
   }
-  function ask(msg = '') {
-    const Q = makeQ();
+  async function ask(msg = '') {
+    const Q0 = await (await import('../資料/缺題提示.js')).bankTry(nextT); if (!Q0) { box.style.display = 'none'; return; }
+    const { word, ...Q } = Q0; Q.t0 = performance.now(); box.classList.toggle('wd', !!word);
     box.innerHTML = `<div class="box"><button class="close">✕ 先離開</button><div class="hd">🗿 智慧之碑・${GNAME[gradeNow()]}</div>
       <div class="pr">${[0, 1, 2].map(i => `<i class="${i < streak ? 'ok' : ''}"></i>`).join('')}</div>
-      <div class="q">${Q.q}</div><div class="ch">${Q.ch.map(c => `<button>${c}</button>`).join('')}</div><div class="msg">${msg}</div></div>`;
+      <div class="q">${escT(Q.q)}</div><div class="ch">${Q.ch.map(c => `<button>${escT(c)}</button>`).join('')}</div><div class="msg">${escT(msg)}</div></div>`;
     box.querySelector('.close').onclick = () => { box.style.display = 'none'; };
     box.querySelectorAll('.ch button').forEach(b => b.onclick = () => {
-      const v = +b.textContent; box.querySelectorAll('.ch button').forEach(x => x.disabled = true);
-      window.QE?.record(Q, v === Q.ans, performance.now() - Q.t0, '古代石碑', b.textContent);
-      if (v === Q.ans) {
+      const v = b.textContent, A = String(Q.ans); box.querySelectorAll('.ch button').forEach(x => x.disabled = true);
+      window.QE?.record(Q, v === A, performance.now() - Q.t0, '古代石碑', b.textContent);
+      if (v === A) {
         b.classList.add('right'); streak++; SFX.ok();
         if (streak >= 3) { setTimeout(() => { box.style.display = 'none'; solveTablet(); }, 700); }
         else setTimeout(() => ask(['答對了！石碑的光更亮了。', '再一題就好！'][streak - 1]), 700);
       } else {
         b.classList.add('wrong'); SFX.wrong();
-        box.querySelectorAll('.ch button').forEach(x => { if (+x.textContent === Q.ans) x.classList.add('right'); });
+        box.querySelectorAll('.ch button').forEach(x => { if (x.textContent === A) x.classList.add('right'); });
         streak = 0; setTimeout(() => ask(`沒關係！答案是 ${Q.ans}。換一題，從頭再來～`), 1400);
       }
     });
@@ -589,7 +599,7 @@ window.__NIGHT = NIGHT;   // 測試用
     const gr = gradeNow();
     if (window.QE) {
       try {
-        const pool = await window.QE.draw(1, { grade: gr, ok: q => Array.isArray(q.options) && q.options.includes(q.answer) && !q.words });
+        const pool = await window.QE.draw(1, { grade: gr, ok: q => Array.isArray(q.options) && q.options.includes(q.answer) && !q.words && !q.passage && !q.pic });   // 這裡沒有放圖和短文的地方
         if (pool.length) { const q = pool[0]; return { src: q, q: q.q, a: String(q.answer), ch: [...q.options].map(String).sort(() => Math.random() - .5) }; }
       } catch (e) { }
     }

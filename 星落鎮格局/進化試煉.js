@@ -1,5 +1,5 @@
 // ════════ 勇者進化試煉：等級到了不會自動變身，要湊齊材料、通過「三道星門」才解鎖新形態 ════════
-// 智之門（數學）→ 文之門（國語／古詩）→ 語之門（英文）；每題限時 40 秒（超時算錯）
+// v432：三道門的科目和題數照家長的科目比例（0% 不出）；全部沒設：智之門（數學）→ 文之門（國語／古詩）→ 語之門（英文）；每題限時 40 秒（超時算錯）
 // 過關：總答對數達標，而且每道門至少答對一半（不能只靠拿手科目）
 // 成功才扣材料；失敗只扣報名費、材料保留。作答也會記進錯題本（出題引擎）
 import { picHTML } from '../資料/題圖.js';
@@ -69,16 +69,27 @@ css.textContent = `
 document.head.appendChild(css);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const wait = ms => new Promise(r => setTimeout(r, ms));
-const GATES = [{ n: '智之門', s: ['math'], ic: '🔷' }, { n: '文之門', s: ['chinese', 'poetry'], ic: '🔶' }, { n: '語之門', s: ['english'], ic: '🟢' }];
+const GATES0 = [{ n: '智之門', s: ['math'], ic: '🔷' }, { n: '文之門', s: ['chinese', 'poetry'], ic: '🔶' }, { n: '語之門', s: ['english'], ic: '🟢' }];
 const LIMIT = 40;
 
-async function drawGate(g, cnt, diff) {
-  const pool = (await QE.draw(cnt * 6, { subj: g.s, diff })).filter(q => !q.words && !q.passage);
+// 照科目比例分配三道門：每科一道門，題數照比例（有開的科目至少 2 題）；只開一、兩科時，把題數多的那科再分成兩道門
+let GATES = GATES0; const SUBJ_N = { math: '數學', chinese: '國語', english: '英文' };
+function planGates(n) {
+  const set = QE.settings().subj || {}, on = GATES0.filter(g => set[g.s[0]] > 0);
+  if (!on.length) { const a = Math.ceil(n * 0.4), b = Math.round(n * 0.3); GATES = GATES0; return [a, b, n - a - b]; }
+  const sum = on.reduce((t, g) => t + set[g.s[0]], 0), L = on.map(g => ({ s: g.s, c: Math.max(2, Math.round(n * set[g.s[0]] / sum)) })), big = () => L.reduce((a, b) => b.c > a.c ? b : a);
+  for (let d; (d = n - L.reduce((t, x) => t + x.c, 0));) big().c += Math.sign(d);
+  while (L.length < 3) { const x = big(), i = L.indexOf(x), k = L.filter(y => y.s === x.s).length; if (on.length === 1 && k === 1) { const a = Math.ceil(n * 0.4), b = Math.round(n * 0.3); L.splice(0, 1, { s: x.s, c: a }, { s: x.s, c: b }, { s: x.s, c: n - a - b }); } else L.splice(i, 1, { s: x.s, c: Math.ceil(x.c / 2) }, { s: x.s, c: Math.floor(x.c / 2) }); }
+  GATES = L.map((x, i) => ({ ...GATES0[i], s: x.s })); return L.map(x => x.c);
+}
+const qk = q => (q.q || '') + '|' + q.answer;
+async function drawGate(g, cnt, diff, used = new Set()) {   // used：前面的門出過的題，同一場不重複
+  const free = q => !q.words && !q.passage && !used.has(qk(q)), gen = () => { let q; for (let i = 0; i < 20; i++) { q = GEN.make(diff); if (!used.has(qk(q))) break; } used.add(qk(q)); return q; };
+  const pool = await QE.draw(cnt * 6, { subj: g.s, diff, ok: free });
   let L = pool.filter(q => (q.diff ?? 3) >= diff);   // 先拿難度達標的題，不夠再往下補一級
   for (const q of pool) if (L.length < cnt && (q.diff ?? 3) === diff - 1 && !L.includes(q)) L.push(q);
-  L = L.slice(0, cnt);
-  if (g.s[0] === 'math') { const ng = Math.ceil(cnt / 2); L = L.slice(0, cnt - ng); for (let i = 0; i < ng; i++) L.push(GEN.make(diff)); }   // 數學門一半用產生器（每次都不同）
-  while (L.length < cnt) { const q = g.s[0] === 'math' ? GEN.make(diff) : (await QE.draw(1, { subj: g.s, ok: q => !q.words && !q.passage }))[0]; if (!q) throw QE.noBank(g.s[0]); L.push(q); }   // v431：國語、英文讀不到就提示，不改出數學
+  L = L.slice(0, cnt); if (g.s[0] === 'math') L = L.slice(0, cnt - Math.ceil(cnt / 2)); L.forEach(q => used.add(qk(q)));   // 數學門一半用產生器（每次都不同）
+  while (L.length < cnt) { const q = g.s[0] === 'math' ? gen() : (await QE.draw(1, { subj: g.s, ok: free }))[0]; if (!q) throw QE.noBank(g.s[0]); used.add(qk(q)); L.push(q); }   // v431：國語、英文讀不到就提示，不改出數學
   return L.sort(() => Math.random() - 0.5);
 }
 
@@ -87,10 +98,10 @@ export function openTrial(o) {
   const el = document.createElement('div'); el.id = 'evoT'; document.body.appendChild(el);
   const close = () => el.remove();
   const intro = () => {
-    const C = reqCheck(o.k, o.lv, o.needLv), R = C.R, per = [Math.ceil(R.n * 0.4), Math.round(R.n * 0.3)]; per.push(R.n - per[0] - per[1]);
+    const C = reqCheck(o.k, o.lv, o.needLv), R = C.R, per = planGates(R.n);
     el.innerHTML = `<div class="box"><h2>⚔ 進化試煉</h2><div class="sub">${esc(o.hero.name)} → 「${esc(o.form.name)}」</div>
       <div class="req">${C.items.map(x => `<div class="${x.ok ? 'ok' : ''}">${x.ok ? '✔' : '✘'} ${x.t}<small>目前：${x.have}${x.tip && !x.ok ? '・' + x.tip : ''}</small></div>`).join('')}</div>
-      <div class="rules">🚪 依序通過三道星門：${GATES.map((g, i) => `${g.ic}${g.n}（${g.s[0] === 'math' ? '數學' : g.s[0] === 'english' ? '英文' : '國語'} ${per[i]} 題）`).join('、')}<br>
+      <div class="rules">🚪 依序通過三道星門：${GATES.map((g, i) => `${g.ic}${g.n}（${SUBJ_N[g.s[0]]} ${per[i]} 題）`).join('、')}<br>
       ⏱ 每題限時 ${LIMIT} 秒，超時算答錯・題目難度 ${R.diff}（最難是 5）<br>
       🏆 過關：${R.n} 題答對 <b>${R.pass}</b> 題以上，<b>而且每道門至少答對一半</b><br>
       💎 過關才扣材料；失敗只扣報名費，材料保留</div>
@@ -100,7 +111,7 @@ export function openTrial(o) {
   };
   async function run(R, per) {
     el.innerHTML = `<div class="box"><h2>⚔ 進化試煉</h2><div class="sub">星門開啟中…</div></div>`;
-    const sets = await bankTry(async () => { const a = []; for (let i = 0; i < 3; i++) a.push(await drawGate(GATES[i], per[i], R.diff)); return a; }); if (!sets) return intro();
+    const sets = await bankTry(async () => { const a = [], used = new Set(); for (let i = 0; i < 3; i++) a.push(await drawGate(GATES[i], per[i], R.diff, used)); return a; }); if (!sets) return intro();
     payGold(R.fee);   // v431：題目準備好了才收報名費
     const right = [0, 0, 0]; let total = 0;
     for (let gi = 0; gi < 3; gi++) for (let qi = 0; qi < sets[gi].length; qi++) {
@@ -146,5 +157,5 @@ export function openTrial(o) {
     el.querySelector('.ok').onclick = () => { close(); if (pass) o.onPass(); else o.onFail?.(); };
   }
   intro();
-  window.__EVOT = { el };   // 測試用
+  window.__EVOT = { el, planGates, drawGate, gates: () => GATES };   // 測試用
 }

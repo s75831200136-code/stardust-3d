@@ -329,7 +329,7 @@ async function draw(n = 1, opt = {}) {
   return pick(pool, n, opt);
 }
 // ════════ 科目比例（2026-12-25 yi：英文設 100% 就只能出英文）════════
-// 比例 0% 的科目，一般出題一律不出；全部沒設＝照題庫自然比例。指定科目的地方（進化試煉、石碑）不受影響
+// 比例 0% 的科目，一般出題一律不出；全部沒設＝照題庫自然比例。v432 起進化試煉、石碑也照比例
 const subjOn = s => { const t = S.subj || {}; return !Object.values(t).some(v => v > 0) || t[grp(s)] > 0; };
 const nearGrades = () => [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].filter(g => g !== S.grade).sort((a, b) => Math.abs(a - S.grade) - Math.abs(b - S.grade) || a - b);
 const ofSub = async (sub, g) => { const L = (await loadBank(g)).filter(q => grp(q.subj) === sub && playable(q)); return L.length || sub !== 'english' ? L : (await enPool()).filter(playable); };
