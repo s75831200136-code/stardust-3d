@@ -160,6 +160,12 @@ export function make({ sprite, ground, burst, strike }) {
     菇菇武士: [mv('菇菇重拳', 'dash', { c: 0xff6a50, punch: true, end: '孢子', es: 4, rocks: 6, gap: 0.3, heavy: true }), mv('孢子爆彈', 'orb', { c: 0xff7a5a, clip: true, img: '孢子', arc: 2.2, s: 1.5, rs: 5, es: 4.6 })],
     苔背野豬: [mv('苔原衝撞', 'dash', { c: 0x9ad860, rear: true, wind: 0.42, fol: '衝盾#9ad860', lead: 0.8, fs: 3, end: '落葉環', rocks: 9, heavy: true, hop: 0.2, pw: 1.6 }), mv('翻土獠牙', 'quake', { c: 0xb8d060, img: '地爆#a8c060', trail: '岩刺#a8b060', up: '岩刺' })],
     霧燈貓頭鷹: [mv('霧燈光束', 'pillar', { c: 0xffd86a, mark: '星盤', img: '天光#ffd86a', w: 2.8, h: 5 }), mv('夜霧迴旋', 'wave', { c: 0xffe0a0, img: '風環#ffe0a0', n: 2, s: 3, rs: 5, end: '光爆#ffd86a' })],
+    // ── 黑夜森林（v419）：第一招在 黑夜招式.js，這裡是第二招 ──
+    夜影狼: [mv('暗影突襲', 'blink', { c: 0xb890ff, img: '影輪#b890ff', end: '三爪#c8a8ff' })],
+    夜光菇武士: [mv('夜光重拳', 'dash', { c: 0x4affd0, punch: true, end: '孢子#5affd8', es: 4, rocks: 6, gap: 0.3, heavy: true })],
+    星夜算獸: [mv('星晶連射', 'orb', { c: 0x7cb8ff, img: '箭#8cc4ff', chg: '法陣#7cb8ff', n: 4, s: 2, gap: 110, my: 0.95, end: '星爆#8cc8ff' })],
+    月燈貓頭鷹: [mv('月羽迴旋', 'wave', { c: 0xdce8ff, img: '風環#dce8ff', n: 2, s: 3, rs: 5, end: '羽環#e8f0ff' })],
+    曇花精靈: [mv('花瓣輕舞', 'twist', { c: 0xf0e0ff, img: '羽環#e8d8ff', in: '蒲公英#ffe8b0', end: '月環#f0e0ff' })],
     月影豹: [mv('月牙連斬', 'dash', { c: 0xb8a0ff, aura: '月環', still: true, img: '新月#b8a0ff', n: 3, rots: [0.4, 2.2, -0.6], s: 3.2, end: '月環', es: 4.6, pw: 1.7 }), mv('月蝕領域', 'rain', { c: 0xa890ff, aura: '月蝕#b8a0ff', sky: '月蝕', sq: 1, ss: 3.4, img: '月環', n: 4, s: 1.4, end: '影輪', es: 4.8, pw: 1.7 })],
     // ════ 風鳴山谷 ════
     風鈴蛾: [mv('鈴粉飄舞', 'twist', { c: 0xbfe8ff, img: '砂旋#9ad8ff', in: '蒲公英#8ad0ff', end: '蒲公英#8ad0ff' }), mv('銀鈴音環', 'wave', { c: 0xd8f0ff, img: '音波#c0e4ff', n: 2, s: 2.8 })],

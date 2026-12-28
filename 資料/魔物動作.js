@@ -6,11 +6,11 @@
 // - 省 iPad 效能：只有 30 公尺內、看得到的魔物才更新動作，遠的停在原地不算
 import * as THREE from '../模型/three/build/three.module.js';
 
-export const ANIM = new Set(['裂影狼', '岩甲龜', '峭壁山羊', '裂晶算獸', '麥田影貓', '符紋石偶', '古樹守衛', '星砂蜥蜴', '古像守衛', '壁畫狐', '陶罐精', '星角鹿', '避雷偶', '雷鼓熊', '紫電白虎', '雷霆龍王', '椰殼猴', '旋星海星', '企鵝船長', '珍珠蝦騎士', '石斑山貓', '風車猴', '嵐雲麒麟', '菇菇武士', '苔背野豬', '月影豹', '蒲公英綿羊', '跳跳蘿蔔', '晨曦小馬']);   /* v299 星落遺跡 */
+export const ANIM = new Set(['裂影狼', '岩甲龜', '峭壁山羊', '裂晶算獸', '麥田影貓', '符紋石偶', '古樹守衛', '星砂蜥蜴', '古像守衛', '壁畫狐', '陶罐精', '星角鹿', '避雷偶', '雷鼓熊', '紫電白虎', '雷霆龍王', '椰殼猴', '旋星海星', '企鵝船長', '珍珠蝦騎士', '石斑山貓', '風車猴', '嵐雲麒麟', '菇菇武士', '苔背野豬', '月影豹', '曇花精靈', '蒲公英綿羊', '跳跳蘿蔔', '晨曦小馬']);   /* v299 星落遺跡 */
 export const file = t => ANIM.has(t) ? t + '_動作' : t;
 
 // 動作名稱（Tripo 預設動作名）→ 遊戲裡用的五種
-const KIND = [['idle', /idle/], ['walk', /walk|march/], ['attack', /box|slash|punch|attack/], ['hit', /hit|hurt/], ['die', /fall|defeat|die/]];
+const KIND = [['idle', /idle/], ['walk', /walk|march/], ['attack', /box|slash|punch|attack|cast/], ['hit', /hit|hurt/], ['die', /fall|defeat|die/]];
 export function kinds(clips) {
   const out = {}; for (const c of clips || []) for (const [k, re] of KIND) if (!out[k] && re.test(c.name)) { out[k] = c; break; } return out;
 }

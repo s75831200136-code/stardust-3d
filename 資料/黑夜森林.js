@@ -17,6 +17,7 @@ const SKIN = {
   夜影狼: { dark: 0x241450, mid: 0x6c42c4, light: 0xd8c4ff, keep: 0.12, glow: 0.36, pop: 0xff8af4, popK: 2.6, rim: 0xb890ff, rimK: 1.25 },
   夜光菇武士: { dark: 0x062a34, mid: 0x12a08e, light: 0xc8fff0, keep: 0.12, glow: 0.35, pop: 0x40ffd8, popK: 0.55, rim: 0x5affe0 },
   星夜算獸: { dark: 0x060c30, mid: 0x2448b8, light: 0xbcd8ff, keep: 0.1, glow: 0.3, pop: 0x7cc4ff, popK: 0.6, rim: 0x7cb0ff, stars: 1 },
+  曇花精靈: { dark: 0x3a3060, mid: 0xb0a0d8, light: 0xffffff, keep: 0.9, glow: 0.34, pop: 0xffe08a, popK: 0.25, rim: 0xe8d8ff, rimK: 0.8 },
   月燈貓頭鷹: { dark: 0x2a3350, mid: 0x9aabd0, light: 0xffffff, keep: 0.08, glow: 0.22, pop: 0xfff0a0, popK: 1.3, rim: 0xdce8ff },
 };
 const f = n => Number(n).toFixed(3), v3 = h => { const c = new THREE.Color(h); return `vec3(${f(c.r)},${f(c.g)},${f(c.b)})`; };
@@ -41,6 +42,7 @@ export const SPAWNS = [
   ['夜影狼', 66, -50, 3], ['夜影狼', 62, -72, 3], ['夜影狼', 44, -46, 4], ['夜影狼', 22, -30, 5], ['夜影狼', 10, -20, 5], ['夜影狼', -14, 40, 8],
   ['夜光菇武士', 80, -70, 3], ['夜光菇武士', 84, 0, 4], ['夜光菇武士', 6, -78, 5], ['夜光菇武士', 50, 30, 6], ['夜光菇武士', 36, 24, 6], ['夜光菇武士', -90, -6, 6],
   ['星夜算獸', -44, -36, 6], ['星夜算獸', -58, -24, 6], ['星夜算獸', -34, -42, 6], ['星夜算獸', 60, -12, 5], ['星夜算獸', -72, -96, 9],
+  ['曇花精靈', -10, -60, 8],
   ['月燈貓頭鷹', -60, 12, 7], ['月燈貓頭鷹', -72, 36, 7], ['月燈貓頭鷹', 18, 54, 7], ['月燈貓頭鷹', -30, 52, 9], ['月燈貓頭鷹', 56, 18, 6],
 ];
 

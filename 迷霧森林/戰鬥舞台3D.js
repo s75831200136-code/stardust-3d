@@ -30,7 +30,8 @@ const MON = {   // h＝高度、col＝招式顏色、melee＝近身撲擊（否�
   星焰獅王: { h: 3.6, col: 0xffa030, melee: true, glb: '星焰獅王_動作', rot: -Math.PI / 2, mx: 3.5 }
 };
 const ATK_STYLE = { 草露史萊姆: 'bounce', 裂影狼: 'claw', 岩甲龜: 'quake', 疾風翼獸: 'gust', 裂晶算獸: 'shard', 墨焰詩魄: 'lob', 幻音翼龍: 'sonic', 菇菇武士: 'quake', 苔背野豬: 'bounce', 霧燈貓頭鷹: 'sonic', 月影豹: 'claw' };   // 各魔物招式
-{ const C = { 夜影狼: 0xb48cff, 夜光菇武士: 0x4affd0, 星夜算獸: 0x7cb8ff, 月燈貓頭鷹: 0xe8f0ff }; for (const [k, s] of Object.entries(SRC)) { MON[k] = { ...MON[s], col: C[k], skin: k }; ATK_STYLE[k] = ATK_STYLE[s]; } }   // v416 黑夜森林
+{ const C = { 夜影狼: 0xb48cff, 夜光菇武士: 0x4affd0, 星夜算獸: 0x7cb8ff, 月燈貓頭鷹: 0xe8f0ff }; for (const [k, s] of Object.entries(SRC)) { MON[k] = { ...MON[s], col: C[k], skin: k }; ATK_STYLE[k] = ATK_STYLE[s]; } }
+MON.曇花精靈 = { h: 2.5, col: 0xf0e4ff, glb: '../怪物3D/曇花精靈_動作', rot: -Math.PI + 0.45, skin: '曇花精靈', ts: { attack: 1.7, hit: 2.4 } }; ATK_STYLE.曇花精靈 = 'lob';   // v419   // v416 黑夜森林
 const HX = -3.1, MX = 3.1;
 
 // ════════ 形態專屬招式（2026-12-23 yi 問卷：每個形態用自己的普攻、必殺技和特效）════════
@@ -485,13 +486,13 @@ function fit(gl, height, rotY) {
 const charCache = {};
 const loadChar = f => charCache[f] ||= new Promise((ok, no) => loader.load(`../模型/角色/${f.split('/').map(encodeURIComponent).join('/')}.glb`, ok, undefined, no));
 // v289：魔物 Tripo 骨架動作（預設動作名 → 待機／走路／攻擊／受擊／倒下）；沒有的動作照舊用程式演
-const CLIPK = [['idle', /idle/], ['walk', /walk|march/], ['attack', /box|slash|punch|attack/], ['hit', /hit|hurt/], ['die', /fall|defeat|die/]];
+const CLIPK = [['idle', /idle/], ['walk', /walk|march/], ['attack', /box|slash|punch|attack|cast/], ['hit', /hit|hurt/], ['die', /fall|defeat|die/]];
 const mskCtx = (onHit, onName) => ({ THREE, scene, FX, hero, mon, HX, onHit, onName, center, tween, wait, spark, flashRing, hopX, contactX, dashFX, hurt, hitStop, monClip, sfx, shake: v => { shake = Math.max(shake, v); },
   fl: FXL, fx: FXH, boss: isBoss, slowmo, cam: (z, x = 0) => { zoomAim = z * 1.4; camAim = x; }, ex: {} });   // 魔物招式.js 用的工具
 function inPlace(c) { if (c.userData?.inp) return; (c.userData ||= {}).inp = 1; for (const t of c.tracks) { if (!/Hip\.position$/.test(t.name)) continue; const v = t.values.slice(), T0 = t.times[0], D = t.times[t.times.length - 1] - T0 || 1, n = v.length - 3;
   const d = [0, 1, 2].map(i => v[n + i] - v[i]); for (let k = 0; k < t.times.length; k++) for (let i = 0; i < 3; i++) v[k * 3 + i] -= d[i] * (t.times[k] - T0) / D; t.values = v; } }
 function monClips(cl) { const o = {}; for (const c of cl || []) for (const [k, re] of CLIPK) if (!o[k] && re.test(c.name)) { o[k] = c; break; } if (!o.walk && !o.idle && cl?.[0]) o.walk = cl[0]; return o; }
-function monClip(k) { const U = mon?.userData, a = U?.acts?.[k]; if (!a || U.oneT > 1e8) return; a.reset(); a.setEffectiveWeight(1); a.fadeIn(0.08).play(); U.oneT = k === 'die' ? 1e9 : a.getClip().duration * 0.9; U.oneA = a; return a.getClip().duration; }
+function monClip(k) { const U = mon?.userData, a = U?.acts?.[k]; if (!a || U.oneT > 1e8) return; const ts = U.T?.ts?.[k] || 1; a.reset(); a.timeScale = ts; a.setEffectiveWeight(1); a.fadeIn(0.08).play(); U.oneT = k === 'die' ? 1e9 : a.getClip().duration * 0.9 / ts; U.oneA = a; return a.getClip().duration / ts; }
 const clone = gl => gl;   // 同一時間只有一場戰鬥，直接重複使用同一份模型
 
 // 6 位勇者各自的 3 招必殺（2026-12-24）：演出都在 資料/勇者必殺.js，這裡只把舞台的工具交過去
@@ -778,7 +779,7 @@ let introSkip = null;   // 首領出場：點畫面跳過
 const STAGE = {
   async open(type, opt = {}) {
     if (!R) init(); R.setPixelRatio(Math.min(window.__AQ?.pr ?? 1.25, 1.25)); size(); FX.forEach(f => f.o?.parent?.remove(f.o)); FX.length = 0; camX = camAim = 0; camHold = camHoldT = 0;   // 跟草原的自動畫質同步
-    isBoss = !!opt.boss; phaseN = 1; evoName = null; evoJob = null; camOv = null; shake = 0; zoom = zoomAim = 0; clearTimeout(slowT); slow = 1; FXL.reset(isBoss); FXH.reset(); WTR.reset(); MSK.preload(SRC[type] || type, THREE, R);
+    isBoss = !!opt.boss; phaseN = 1; evoName = null; evoJob = null; camOv = null; shake = 0; zoom = zoomAim = 0; clearTimeout(slowT); slow = 1; FXL.reset(isBoss); FXH.reset(); WTR.reset(); MSK.preload(type, THREE, R);
     if (isBoss) BOSSSET ||= bossArena();
     NORMAL.visible = !isBoss; if (BOSSSET) BOSSSET.visible = isBoss;
     scene.background = isBoss ? BOSSSET.userData.bg : bgNormal; scene.fog.color.set(isBoss ? 0x1a0c18 : 0x27525b); scene.fog.near = isBoss ? 18 : 20;
@@ -948,7 +949,7 @@ const STAGE = {
   // 魔物攻擊：近身撲擊或放飛彈
   async monAttack(onHit, onName) {
     const T = mon.userData.T || {}, nm = Object.keys(MON).find(k => MON[k] === T);
-    if (await MSK.play(SRC[nm] || nm, mskCtx(onHit, onName))) return;   // v324：每隻都有專屬招式（資料/魔物招式表.js）；下面是還沒寫招式的新魔物用的通用攻擊
+    if (await MSK.play(nm, mskCtx(onHit, onName))) return;   // v324：每隻都有專屬招式（資料/魔物招式表.js）；下面是還沒寫招式的新魔物用的通用攻擊
     monClip('attack');
     if (T.melee) {
       mon.userData.busy = true; const b = mon.userData.body, x0 = mon.position.x;
