@@ -110,6 +110,28 @@ export function area(x, z, { GLADE, HOLLOW, CRYS, INK, ALTAR, REST, high }) { co
   if (n(REST, 9)) return ['月光泉水', '月亮掉進水裡了'];
   if (high) return ['月光懸崖', '抬頭看看，滿天都是星星']; return ['', '']; }
 
+// ── 先把黑夜專用的檔案存起來（v421）：斷線時第一次進黑夜，祕密和寶箱也不會少 ──
+// 只在白天、石門已經亮了才做；畫面穩定後，趁閒置一次抓一個，只下載不執行、不解碼。存過的跳過，沒網路就等一下再試
+const FX = '模型/形態技能/', MO = '模型/魔物技能/';
+export const KEEP = ['資料/黑夜祕密.js', '資料/地標工具.js', '模型/星落鎮/遊戲用/寶箱.glb', '模型/迷霧森林/地標/大詩碑.glb', '模型/怪物3D/霧燈貓頭鷹.glb', '模型/怪物3D/曇花精靈_動作.glb',
+  ...['夜影狼_月牙斬', '夜光菇武士_螢光孢子', '星夜算獸_星座盤', '月燈貓頭鷹_滿月', '曇花精靈_曇花', '共用_三爪', '共用_孢子', '共用_羽環', '共用_蒲公英', '星角鹿_星月環', '石紋甲蟲_星甲爆'].map(n => MO + n + '.webp'),
+  ...['assassin_t3_ult_effect_晨星影襲', 'mage_t3_effect_晨星法陣', 'archer_t3_effect_晨星貫穿箭', 'mage_t3_ult_effect_晨星審判光', 'sword_t2_ult_effect_霧嶺旋風斬'].map(n => FX + n + '.webp')];
+let keeping = false;
+export async function keep(first = 15000) {
+  if (NIGHT || keeping || !open() || !('caches' in globalThis)) return; keeping = true;
+  const wait = ms => new Promise(k => setTimeout(k, ms)), idle = () => new Promise(k => globalThis.requestIdleCallback ? requestIdleCallback(() => k(), { timeout: 4000 }) : setTimeout(k, 600));
+  await wait(first); let miss = 0;
+  for (const f of KEEP) { const u = new URL('../' + f, import.meta.url).href;
+    while (miss < 20) { await idle(); if (document.hidden || !navigator.serviceWorker?.controller) { miss++; await wait(5000); continue; }
+      try { if (await caches.match(u)) break; const r = await fetch(u, { priority: 'low' }); if (r.ok) { await r.blob(); break; } if (r.status === 404) break; } catch { } miss++; await wait(15000); }
+    await wait(300); }
+  keeping = false;
+}
+// 夜裡真的少了檔案：說清楚，不要默默少東西
+let told = false;
+export function lack(toast) { if (told) return; told = true; let back = false; for (const ms of [4000, 9000]) setTimeout(() => back || toast('📶 連上網路後，祕密和寶箱才會出現。'), ms);
+  addEventListener('online', () => { back = true; setTimeout(() => toast('📶 連上網路了！再走一次月光石門，祕密和寶箱就會出現。'), 1500); }, { once: true }); }
+
 // ── 月光石門：白天暗的，打贏獅王（英雄）後亮起來；夜裡走進去回白天 ──
 export const GATE = { x: 0, z: 0, yaw: 0 };
 export function gate(ctx) {
@@ -126,6 +148,7 @@ export function gate(ctx) {
   let lit = open(), going = false; const go = () => { if (going) return; going = true; import('./過場.js').then(m => NIGHT ? m.go('../迷霧森林/?from=moon', 'forest') : m.go('../迷霧森林/?night=1', 'night')); setTimeout(() => going = false, 4000); };
   EXTRA.push({ x, z, r: 4.4, get txt() { return NIGHT ? '☀️ 回白天的森林' : lit ? '🌙 走進黑夜森林' : '🌙 看看石門'; }, ok: () => true, act: () => { if (NIGHT || lit) return go();
     say('🌙 月光石門', ['石門靜靜的，上面刻著一輪彎彎的月亮。', '先打贏<b>星焰獅王（英雄）</b>，月光才會亮起來。', '（到獅王巢穴挑戰獅王時，選「⚔️ 英雄」難度。還沒打贏普通的獅王，要先打贏普通的。）']); } });
+  if (lit) keep();
   const flip = () => { U.k.value = lit ? 1 : 0; halo.material.opacity = lit ? 0.8 : 0; halo.visible = lit; if (g.userData.m) g.userData.m.emissiveIntensity = lit ? (NIGHT ? 0.75 : 0.35) : 0; };
-  let acc = 0; return (t, dt) => { U.t.value = t; acc -= dt; if (acc > 0) return; acc = 0.5; if (!lit && open()) { lit = true; setTimeout(() => flash('🌙 月光石門亮起來了！就在空心老樹旁邊', '#cfe0ff'), 4500); } flip(); };
+  let acc = 0; return (t, dt) => { U.t.value = t; acc -= dt; if (acc > 0) return; acc = 0.5; if (!lit && open()) { lit = true; keep(5000); setTimeout(() => flash('🌙 月光石門亮起來了！就在空心老樹旁邊', '#cfe0ff'), 4500); } flip(); };
 }

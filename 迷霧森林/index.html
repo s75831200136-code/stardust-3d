@@ -1431,7 +1431,7 @@ let MA = null; const MAP3D = import('../資料/魔物動作.js').then(x => MA = 
       const g = new THREE.Group(), body = MA ? MA.cloneBody(proto) : proto.clone(); g.add(body); g.userData.body = body; m.anim = MA ? MA.rig(body, gl.animations) : null; body.traverse(o => { if (o.isMesh) o.castShadow = false; });   // 腳下已有圓形影子，省效能
       g.position.copy(m.sp.position); g.visible = m.sp.visible; scene.remove(m.sp); scene.add(g); m.sp = g; m.is3D = true;
       g.traverse(o => { if (o.isMesh) nearFade(o.material); }); }   // 3D 魔物貼近鏡頭或擋到勇者時溶掉
-  }).catch(e => console.warn('3D 魔物載入失敗，維持看板圖', type, e));
+  }).catch(e => { console.warn('3D 魔物載入失敗，維持看板圖', type, e); if (NIGHT) for (const m of MONS) if (m.type === type) { m.dead = true; m.respawn = Infinity; monVisible(m, false); } });
 }
 let heroAnim = null; window.__HAF = () => heroAnim;
 function heroPlay(n, fade = 0.2) { const A = heroAnim; if (!A || !A.act[n] || A.cur === n) return;
@@ -1864,7 +1864,7 @@ FM = window.__FM = forestQuests({ THREE, scene, Q, FQ, P, H, EXTRA, FX2, LAMPS, 
 setInterval(saveForest, 5000);   // 每 5 秒自動存一次（存檔石是「手動存＋回血」）
 addEventListener('pagehide', saveForest);
 if (NIGHT) { HERO.beaten = 5; NF.sky({ scene, renderer, sun, fill, terrMat }); NF.dress({ scene, H, NPCS, CHESTS, CIRCS, EXTRA, FRAG, NUM_CRYS, INK_CH, MUSH, LAMPS, lampOn, FOGS, BEAMS, BUTTERFLIES, SHROOMS, CRYS_ALL, PROPS, glowTex }); }
-if (NIGHT) Promise.all([import('../資料/黑夜祕密.js'), import('../資料/地標工具.js')]).then(([m, L]) => { NS = window.__NS = m.mount({ scene, P, H, EXTRA, FX2, label, relabel, glowTex, toast, flash, addPot, gold: n => { HERO.gold += n; hud(); saveForest(); }, NUM_CRYS, REST, camera, load: L.load, fit: L.fit, nearFade, skinAll: NF.skinAll, say: (name, lines, after) => { lines.after = after; talk = { name, lines, i: 0 }; showLine(); } }); }).catch(e => console.warn('黑夜祕密', e));
+if (NIGHT) Promise.all([import('../資料/黑夜祕密.js'), import('../資料/地標工具.js')]).then(([m, L]) => { NS = window.__NS = m.mount({ scene, P, H, EXTRA, FX2, label, relabel, glowTex, toast, flash, addPot, gold: n => { HERO.gold += n; hud(); saveForest(); }, NUM_CRYS, REST, camera, load: p => L.load(p).then(o => { if (!o) NF.lack(toast); return o; }), fit: L.fit, nearFade, skinAll: NF.skinAll, say: (name, lines, after) => { lines.after = after; talk = { name, lines, i: 0 }; showLine(); } }); }).catch(e => { console.warn('黑夜祕密', e); NF.lack(toast); });
 import('../資料/地標工具.js').then(L => FX2.push(NF.gate({ scene, H, x: 33, z: -70, yaw: 0, EXTRA, solidCirc, flash, label, glowTex, load: L.load, fit: m => L.fit(m, 0, 5.4, 0, -Math.PI / 2), say: (name, lines) => { talk = { name, lines, i: 0 }; showLine(); } }))).catch(e => console.warn('月光石門', e));
 mountFX(NIGHT ? '黑夜森林' : '迷霧森林', { scene, renderer, camera, sun, SUN_OFF, P, W, H, maskAt, terrMat, CIRCS, TRUNKS, BOXES, grassOK: (x, z) => Math.hypot(x - ALTAR.x, z - ALTAR.z) > 12.5 && Math.hypot(x - REST.x, z - REST.z) > 4.4, waters: [{ mesh: SPRING, level: 0, W: 3, cx: REST.x, cz: REST.z, H: (x, z) => -1.7 * (1 - Math.min(1, Math.hypot(x, z) / 2.62) ** 2) }] });   // v366：光影、地面、水面、遠近層次
 camYaw = Math.PI / 2; if (NIGHT || /[?&]from=moon/.test(location.search)) { P.x = 33.5; P.z = -64.5; camYaw = -0.6; P.yaw = camYaw + Math.PI; window.__safeT = 4; } window.__CY = v => { camYaw = v; if (v !== undefined) lastLook = performance.now(); };
