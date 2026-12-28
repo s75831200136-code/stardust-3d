@@ -3,7 +3,7 @@
 // 過關：總答對數達標，而且每道門至少答對一半（不能只靠拿手科目）
 // 成功才扣材料；失敗只扣報名費、材料保留。作答也會記進錯題本（出題引擎）
 import { picHTML } from '../資料/題圖.js';
-import QE from '../資料/出題引擎.js';
+import QE from '../資料/出題引擎.js'; import { bankTry } from '../資料/缺題提示.js';
 import GEN from '../資料/題目產生器.js';
 import { getGold as bagGold, setGold } from '../資料/背包.js';
 // 在星落鎮時金幣以城鎮記憶體為準（城鎮存檔會覆蓋 localStorage），所以一律走 __G
@@ -78,7 +78,7 @@ async function drawGate(g, cnt, diff) {
   for (const q of pool) if (L.length < cnt && (q.diff ?? 3) === diff - 1 && !L.includes(q)) L.push(q);
   L = L.slice(0, cnt);
   if (g.s[0] === 'math') { const ng = Math.ceil(cnt / 2); L = L.slice(0, cnt - ng); for (let i = 0; i < ng; i++) L.push(GEN.make(diff)); }   // 數學門一半用產生器（每次都不同）
-  while (L.length < cnt) L.push(g.s[0] === 'math' ? GEN.make(diff) : (await QE.draw(1, { subj: g.s }))[0] || GEN.make(diff));
+  while (L.length < cnt) { const q = g.s[0] === 'math' ? GEN.make(diff) : (await QE.draw(1, { subj: g.s, ok: q => !q.words && !q.passage }))[0]; if (!q) throw QE.noBank(g.s[0]); L.push(q); }   // v431：國語、英文讀不到就提示，不改出數學
   return L.sort(() => Math.random() - 0.5);
 }
 
@@ -96,11 +96,12 @@ export function openTrial(o) {
       💎 過關才扣材料；失敗只扣報名費，材料保留</div>
       <div class="row"><button class="bk">↩ 先不要</button><button class="go" ${C.ok ? '' : 'disabled'}>⚔ 開始試煉（報名費 ${R.fee} 金幣）</button></div></div>`;
     el.querySelector('.bk').onclick = close;
-    el.querySelector('.go').onclick = () => { if (!reqCheck(o.k, o.lv, o.needLv).ok) return intro(); payGold(R.fee); run(R, per); };
+    el.querySelector('.go').onclick = () => { if (!reqCheck(o.k, o.lv, o.needLv).ok) return intro(); run(R, per); };
   };
   async function run(R, per) {
     el.innerHTML = `<div class="box"><h2>⚔ 進化試煉</h2><div class="sub">星門開啟中…</div></div>`;
-    const sets = []; for (let i = 0; i < 3; i++) sets.push(await drawGate(GATES[i], per[i], R.diff));
+    const sets = await bankTry(async () => { const a = []; for (let i = 0; i < 3; i++) a.push(await drawGate(GATES[i], per[i], R.diff)); return a; }); if (!sets) return intro();
+    payGold(R.fee);   // v431：題目準備好了才收報名費
     const right = [0, 0, 0]; let total = 0;
     for (let gi = 0; gi < 3; gi++) for (let qi = 0; qi < sets[gi].length; qi++) {
       const q = sets[gi][qi], ok = await ask(q, gi, qi, sets, right, total, R);

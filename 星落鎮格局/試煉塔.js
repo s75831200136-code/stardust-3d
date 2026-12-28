@@ -2,6 +2,7 @@
 // 每層：5 道「星階題」（答對一題登上一階）→ 星階守衛戰（8 題＋必殺）→ 首次通關拿稱號、披風、經驗、星紋碎片線索
 // 自己一個全螢幕 3D 場景（自己的 renderer），由 碎片.js 的星門 import 進來：TOWER.open()
 // 存檔：stardust3d-tower-v1 = { cleared:[層數…], best }，不碰舊版 key
+import { bankTry } from '../資料/缺題提示.js';   // v431
 import { picHTML } from '../資料/題圖.js';
 import * as THREE from 'three';
 import { GLTFLoader } from '../模型/three/examples/jsm/loaders/GLTFLoader.js';
@@ -360,6 +361,7 @@ const used = new Set();
 async function drawQ(n, k) {
   let qs = await window.QE.draw(k, { grade: n, ok: q => usable(q) && !used.has(q.id) });
   if (qs.length < k) qs = qs.concat((await bankOf(n)).filter(q => window.QE.subjOn(q.subj) && !qs.includes(q)).sort(() => Math.random() - .5));
+  if (!qs.length) throw window.QE.noBank();
   qs = qs.slice(0, k); qs.forEach(q => used.add(q.id)); return qs;
 }
 
@@ -437,9 +439,9 @@ async function play(n) {
   await say(`第 ${n} 層・${GNAME[n]}的試煉`, '答對 5 題，登上星階', 1800);
 
   // ── 第一段：5 道星階題 ──
-  let lit = 0, pool = await drawQ(n, 12), qi = 0;
+  let lit = 0, pool = await bankTry(() => drawQ(n, 12)), qi = 0; if (!pool) return menu();   // v431：題庫沒下載到
   while (lit < 5) {
-    if (qi >= pool.length) { pool = await drawQ(n, 8); qi = 0; if (!pool.length) { used.clear(); pool = await drawQ(n, 8); } }
+    if (qi >= pool.length) { pool = await bankTry(() => drawQ(n, 8)); qi = 0; if (!pool) return menu(); }
     const q = pool[qi++];
     const r = await ask(q, { meta: `⭐ 星階 ${lit + 1} / 5`, hint });
     if (r.leave) return menu();
@@ -470,7 +472,7 @@ async function jumpTo(p) {
 
 // ── 第二段：星階守衛戰（8 題＋必殺） ──
 async function battle(n, info, hint) {
-  const qs = await drawQ(n, 8);
+  const qs = await bankTry(() => drawQ(n, 8)); if (!qs) return 'leave';
   const UNIT = 100, B = { ghp: UNIT * 7, gmax: UNIT * 7, hp: 100, en: 0, ult: false, combo: 0, dodge: info.id === 'assassin', i: 0, right: 0, wrong: 0 };
   const bars = () => {
     $('.bars').style.display = 'flex';

@@ -2,7 +2,7 @@
 // 一般進鎮：勇者之泉邊多一位小朋友和「看看水面」；加 ?mirror 進來：整座小鎮是左右翻面的倒影（畫面怎麼翻寫在 星落鎮格局/index.html 的 MIR）
 // 存檔 stardust3d-mirror-v1：{ found, cur:{ wk, list:[題目＋w＝真的錯過], done:[id] , boss }, hist:[每週紀錄], ... }，不動其他進度
 import * as THREE from 'three';
-import QE from './出題引擎.js';
+import QE from './出題引擎.js'; import { bankTry } from './缺題提示.js';
 import { picHTML } from './題圖.js';
 import { workOut, WS_CSS } from './直式步驟.js';
 import { open, shut, ask, isOpen, good, oops, pip, tone, mix, later } from './任務面板.js';
@@ -93,7 +93,7 @@ async function mirror() {
       d.innerHTML = `<span class="x">（再按一次關閉）</span><b>${REV(n.name)}</b><br>${k % 2 ? (pal ? `「${s}」<br>咦？倒過來念還是一樣！這種句子叫做<b style="font-size:inherit">回文</b>。` : `原來是在說：「${s}」！`) : `「${r}」<br><small style="color:#9ae8ff">倒過來念念看，猜猜他在說什麼？（再跟他說一次話看答案）</small>`}`; d.style.display = 'block'; k++; } }); }
 
   // ── 這一週的碎片 ──
-  await ready();
+  if (!await bankTry(async () => { await ready(); return true; }, { leave: '回星落鎮' })) return goTown();
   const C = S.cur, N = C.list.length, need = Math.ceil(N * 0.7), left = () => C.list.filter(q => !C.done.includes(q.id)).length;
   // 碎片位置：都在走得到的路邊（用 __blk 檢查過）；每週換起點，不會每次都在同一個地方
   const SPOT = [[7, 17], [-12, 3], [0, 26], [16, 2], [-4, -15], [-26, -2], [2, 44], [27, 1], [-20, 27], [10, -26], [-34, 8], [-12, 52]], off = [...C.wk].reduce((a, c) => a + c.charCodeAt(0), 0) % 4;
@@ -161,6 +161,7 @@ async function ready() {
   if (out.length < 8) { const T = out.length ? 8 : 10;
     for (const u of rep.units.filter(u => u.weak > 1).slice(0, 4)) for (const q of QE.pick(bank.filter(q => q.unit === u.unit && fit(q)), 2, { newMin: 0 })) if (out.length < T) add(q, 0);
     for (let i = 0; i < 4 && out.length < T; i++) for (const q of await QE.draw(12)) if (out.length < T) add(q, 0); }
+  if (!out.length) throw QE.noBank();   // v431：一題都沒有就不存，不然會變成「全部淨化」
   S.cur = { wk, list: mix(out), done: [], boss: 0 }; save();
 }
 

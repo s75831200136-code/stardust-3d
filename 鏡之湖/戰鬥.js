@@ -3,7 +3,7 @@
 // 對外：window.BATTLE.run({ type, lv, boss, first, why }) → Promise<'win' | 'lose' | 'run' | 'flee'>
 //   win＝打倒、lose＝勇者力竭、run＝勇者逃跑、flee＝題目用完魔物逃走
 import { picHTML } from '../資料/題圖.js';
-import QE from '../資料/出題引擎.js'; import { titleTag } from '../資料/三段難度.js';
+import QE from '../資料/出題引擎.js'; import { bankTry } from '../資料/缺題提示.js'; import { titleTag } from '../資料/三段難度.js';
 import { pickUlt, ultNote, ultReady, ultSpend, ultFail } from '../資料/必殺技.js';   // 答對才放得出來（共用）
 import GEN from '../資料/題目產生器.js';   // 數學題無限產生（挑戰題、補題）
 import STAGE from './戰鬥舞台3D.js';
@@ -434,7 +434,7 @@ let PASSAGES = null;
 async function passage(id) { PASSAGES ||= (await import('../資料/題庫/閱讀文章.js')).default; return PASSAGES[id] || ''; }
 
 // 出題：① 難度跟著魔物等級（Lv1~2→2、Lv3~4→3…首領 4）② 魔物主題科目占一半 ③ 題庫不夠用產生器補 ④ 每場埋 ⭐ 挑戰題（難度 +1）
-async function drawQuestions() { const L = (window.__MIRLIST?.() || []).filter(q => QE.subjOn(q.subj)).sort(() => Math.random() - 0.5); if (L.length < 8) L.push(...(await QE.draw(24)).filter(q => !L.some(x => x.id === q.id)).slice(0, 8 - L.length)); return QE.retryWeave(L); }   // 題目全部來自這一週的錯題碎片
+async function drawQuestions() { const L = (window.__MIRLIST?.() || []).filter(q => QE.subjOn(q.subj)).sort(() => Math.random() - 0.5); if (L.length < 8) L.push(...(await QE.draw(24)).filter(q => !L.some(x => x.id === q.id)).slice(0, 8 - L.length)); if (!L.length) throw QE.noBank(); return QE.retryWeave(L); }   // 題目全部來自這一週的錯題碎片
 // 同一題 12 小時內答過，再答對就不算「會了」（剛看過答案）；答錯一定記
 function recM(q, ok, ms, p) { const last = QE.data().q[q.id]?.last || 0, W = '鏡之湖・鏡像勇者'; if (ok && Date.now() - last < 432e5) { QE.retryClear(q); return QE.detail(q, ok, ms, W, p); } const { w, ...x } = q; QE.record(x, ok, ms, W, p); }
 const SAY_OK = ['好厲害！', '就是這樣！', '你真的學會了！', '哇，比昨天的我還快！'], SAY_NO = ['沒關係，我也想過這題。', '慢慢來，再想一次。', '答錯也是在練習喔！'];
@@ -457,7 +457,8 @@ async function run({ type, lv, lv0, boss = false, first = false, why = '', rewar
   const H = HERO(); if (H.hp == null) H.hp = maxHp() * hpFrac(); const hp0 = hpFrac(); H.hp = maxHp();   // 和自己對決：滿血開打，打完還原
   const N = boss ? 14 : 8;
   const encP = boss ? null : encounter(type, lv);
-  const [qs] = await Promise.all([drawQuestions(type, N, lv, boss, lv0 ?? lv), STAGE.open(boss ? BOSS_NAME : type, { boss })]);
+  const [qs] = await Promise.all([bankTry(() => drawQuestions(type, N, lv, boss, lv0 ?? lv)), STAGE.open(boss ? BOSS_NAME : type, { boss })]);
+  if (!qs) { await encP?.done(); STAGE.close(); H.hp = maxHp() * hp0; setHpFrac(hp0); inBattle = false; return 'off'; }   // v431：題庫沒下載到
   const N0 = qs.length; if (encP) { await encP.done(); STAGE.introCam?.(); }
   BTL.classList.toggle('bossfight', boss);
   const lvGap = Math.max(-3, Math.min(6, lv - H.lv));

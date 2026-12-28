@@ -593,6 +593,7 @@ window.__NIGHT = NIGHT;   // 測試用
         if (pool.length) { const q = pool[0]; return { src: q, q: q.q, a: String(q.answer), ch: [...q.options].map(String).sort(() => Math.random() - .5) }; }
       } catch (e) { }
     }
+    if (window.QE && !window.QE.subjOn('math')) throw window.QE.noBank();   // v431：數學 0% 就不用算術題頂替
     const a = R(2, 9), b = R(2, 9), ans = gr <= 1 ? a + b : a * b, ch = new Set([ans]);
     while (ch.size < 6) { const d = ans + [-3, -2, -1, 1, 2, 3][R(0, 5)]; if (d >= 0) ch.add(d); }
     return { src: null, q: gr <= 1 ? `${a} + ${b} = ?` : `${a} × ${b} = ?`, a: String(ans), ch: [...ch].map(String).sort(() => Math.random() - .5) };
@@ -605,7 +606,7 @@ window.__NIGHT = NIGHT;   // 測試用
   let streak = 0, busy = false;
   const close = () => { box.style.display = 'none'; };
   async function ask(msg = '') {
-    const Q = await nextQ(); Q.t0 = performance.now();
+    const Q = await (await import('../資料/缺題提示.js')).bankTry(nextQ); if (!Q) return close(); Q.t0 = performance.now();
     box.innerHTML = `<div class="box"><button class="close">✕ 先離開</button><div class="hd">✨ 星盤・${gradeNow()} 年級・連續答對 10 題</div>
       <div class="pr">${[...Array(10)].map((_, i) => `<i class="${i < streak ? 'ok' : ''}"></i>`).join('')}</div>
       <div class="q">${Q.q}</div><div class="ch">${Q.ch.map(c => `<button>${c}</button>`).join('')}</div><div class="msg">${msg}</div></div>`;

@@ -291,9 +291,20 @@ function report(now = Date.now()) {
 const GRADE_FILE = ['', '小一', '小二', '小三', '小四', '小五', '小六', '國一', '國二', '國三', '高一', '高二', '高三'];
 const BANKS = {};
 const BASE = typeof import.meta !== 'undefined' && import.meta.url ? new URL('./題庫/', import.meta.url).href : './題庫/';
+// v431：讀檔失敗時，瀏覽器會記住「失敗」，同一個網址不會再下載 → 重試要換網址（?r=次數）。剛失敗的 8 秒內不重抓；按「再試一次」（QE.again）馬上重抓。太久沒回應也當作沒讀到
+const HAVE = [2, 3, 4, 5, 6], TRY = {}, BADT = {};             // HAVE：真的有題庫檔的年級，沒有檔的不重抓
+function getFile(f) {
+  if (BADT[f] && Date.now() - BADT[f] < 8000) return Promise.reject(new Error('剛剛沒讀到：' + f));
+  const get = import(BASE + encodeURIComponent(f) + '.js' + (TRY[f] ? '?r=' + TRY[f] : '')).catch(e => { TRY[f] = (TRY[f] | 0) + 1; throw e; });
+  let t; return Promise.race([get, new Promise((_, no) => { t = setTimeout(() => no(new Error('下載太久：' + f)), 15000); })]).then(m => { delete BADT[f]; return m; }, e => { BADT[f] = Date.now(); throw e; }).finally(() => clearTimeout(t));
+}
+const again = () => { for (const f in BADT) delete BADT[f]; EN_POOL = null; };
+const SUBN = { english: '英文', chinese: '國語', math: '數學' };
+// 沒有可用的題目：丟出這個錯誤，畫面用 資料/缺題提示.js 的 bankTry 接
+function noBank(subs) { const L = [...new Set([].concat(subs || Object.keys(SUBN).filter(k => S.subj?.[k] > 0)))].map(k => SUBN[grp(k)]).filter(Boolean), e = new Error(`${L.join('、')}題庫尚未下載，請連網後再試`); e.nobank = L; return e; }
 function rawBank(grade) {
   const f = GRADE_FILE[grade]; if (!f) return Promise.resolve([]);
-  if (!BANKS[grade]) BANKS[grade] = import(BASE + encodeURIComponent(f) + '.js').then(m => { const L = m.default.filter(q => q.active !== false); for (const q of L) { const a = TW[tkey(q)] ||= []; if (!a.includes(q.id)) a.push(q.id); } return L; }).catch(() => { BANKS[grade] = null; EN_POOL = null; return []; });   // 沒讀到：下次再試，不要一直空著
+  if (!BANKS[grade]) BANKS[grade] = getFile(f).then(m => { const L = m.default.filter(q => q.active !== false); for (const q of L) { const a = TW[tkey(q)] ||= []; if (!a.includes(q.id)) a.push(q.id); } return L; }).catch(() => { if (HAVE.includes(grade)) { BANKS[grade] = null; EN_POOL = null; } return []; });   // 沒讀到：下次再試，不要一直空著
   return BANKS[grade];
 }
 // 英文不分年級（2026-12-23 yi：「國語跟數學可以分年級，英文直接就是英文，不用分國小幾年級」）
@@ -301,7 +312,7 @@ function rawBank(grade) {
 const EN_GRADES = [2, 3, 4, 5, 6];   // 2026-12-24：還沒有 小一.js（每次載入都 404）；之後有了再把 1 加回來
 let EN_POOL = null;
 // 弱點特訓的新題（v411）也算一般英文題
-const trainBank = () => import(BASE + encodeURIComponent('特訓題') + '.js').then(m => { for (const q of m.default) { const a = TW[tkey(q)] ||= []; if (!a.includes(q.id)) a.push(q.id); } return m.default; }).catch(() => []);
+const trainBank = () => getFile('特訓題').then(m => { for (const q of m.default) { const a = TW[tkey(q)] ||= []; if (!a.includes(q.id)) a.push(q.id); } return m.default; }).catch(() => { EN_POOL = null; return []; });
 const enPool = () => EN_POOL ||= Promise.all([...EN_GRADES.map(rawBank), trainBank()]).then(a => { const seen = new Set(); return a.flat().filter(q => q.subj === 'english' && !seen.has(q.id) && seen.add(q.id)); });
 async function loadBank(grade = S.grade) {
   const [own, en] = await Promise.all([rawBank(grade), grade >= 1 && grade <= 6 ? enPool() : Promise.resolve(null)]);
@@ -322,13 +333,17 @@ async function draw(n = 1, opt = {}) {
 const subjOn = s => { const t = S.subj || {}; return !Object.values(t).some(v => v > 0) || t[grp(s)] > 0; };
 const nearGrades = () => [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].filter(g => g !== S.grade).sort((a, b) => Math.abs(a - S.grade) - Math.abs(b - S.grade) || a - b);
 const ofSub = async (sub, g) => { const L = (await loadBank(g)).filter(q => grp(q.subj) === sub && playable(q)); return L.length || sub !== 'english' ? L : (await enPool()).filter(playable); };
+// 這科的題目：本年級沒有就找最近的年級
+const anyOf = async k => { let L = await ofSub(k, S.grade); if (k !== 'english') for (const g of nearGrades()) { if (L.length) break; L = await ofSub(k, g); } return L; };
 // 這場要出哪些科目：回傳一個「照比例抽一科」的函式。整科都被家長關掉的，換其他有開的科目
 async function subjPicker(gen) {
   const bank = await loadBank(), set = S.subj || {}, auto = !Object.values(set).some(v => v > 0), W = {};
   for (const q of bank) if (subjOn(q.subj)) { const k = grp(q.subj); W[k] ||= 0; if (weight(q) > 0) W[k]++; }
   if (!auto) for (const k in set) if (set[k] > 0) W[k] ||= 0;
   const has = k => W[k] > 0 || (k === 'math' && gen && MATH_CATS.some(c => mathOK(c[0]))) || (k === 'english' && !W[k]);
-  let L = Object.keys(W).filter(has); if (!L.length) L = Object.keys(W); if (!L.length) L = ['math'];
+  let L = Object.keys(W).filter(has); if (!L.length) L = Object.keys(W); if (!L.length) L = auto ? ['math'] : Object.keys(set).filter(k => set[k] > 0);
+  // v431：題庫檔沒讀到的科目先拿掉，由其他「有開的」科目補；全部都沒有 → 停下來提示，絕不改出 0% 的科目
+  const ok = []; for (const k of L) if ((k === 'math' && gen) || (await anyOf(k)).length) ok.push(k); if (!ok.length) throw noBank(auto ? L : null); L = ok;
   const v = k => auto ? Math.max(1, W[k]) : set[k], sum = L.reduce((a, k) => a + v(k), 0);
   const f = () => { let r = Math.random() * sum; for (const k of L) if ((r -= v(k)) <= 0) return k; return L[0]; };
   f.has = k => L.includes(k); return f;
@@ -342,8 +357,9 @@ async function takeSub(sub, k, { diff = 3, seen, gen, min = 0, nw = false, fresh
   if (sub === 'math' && gen) for (let i = 0; i < 40 && out.length < k; i++) { const q = gen.make(diff); if (ok(q) && !hold(q)) put([q]); }
   if (sub !== 'english') for (const g of nearGrades()) { if (out.length >= k) break; put(pick((await ofSub(sub, g)).filter(ok), k - out.length, O)); }
   if (out.length < k) put(pick(own.filter(ok), k - out.length, { ...O, strict: false }));   // 這科今天真的都出過了
-  for (let i = 0; i < 20 && out.length < k; i++) { const L = own.filter(q => !nw || !q.words), q = pick(L, 1, { ...O, strict: false })[0] || L[Math.floor(Math.random() * L.length)]; if (!q) break; out.push(q); }
-  if (out.length < k && gen) { console.warn('題庫沒有載入，先用自動出題', sub); while (out.length < k) out.push(gen.make(diff)); }   // 只有題庫檔完全讀不到才會走到這裡，不然戰鬥會卡住
+  const all = out.length < k ? await anyOf(sub) : own; for (let i = 0; i < 40 && out.length < k; i++) { const L = all.filter(q => !nw || !q.words), q = pick(L, 1, { ...O, strict: false })[0] || L[Math.floor(Math.random() * L.length)]; if (!q) break; out.push(q); }
+  if (sub === 'math' && gen) while (out.length < k) out.push(gen.make(diff));   // 自動出題只會出數學：只有這一題本來就是數學才能用（v431）
+  if (out.length < k) throw noBank(sub);
   return out;
 }
 // 六張地圖的戰鬥都呼叫這一個：主題科目佔一半（那科是 0% 就全部照比例）＋挑戰題也照比例選科目＋錯題必回
@@ -357,7 +373,7 @@ async function hardSub(sub, m, dl, seen) {
   out.length = Math.min(out.length, m); for (const q of out) seen.add(tkey(q)); return out;
 }
 async function battle({ n = 8, theme, diff = 3, boss = false, lv = 1, gen, dl = 1 }) {
-  const R = retryTake(n, dl), sub = await subjPicker(gen), seen = new Set(R.map(tkey)), cnt = {}, fr = {}, th = theme && grp(theme[0]), ks = []; let qs = [];
+  const sub = await subjPicker(gen), R = retryTake(n, dl), seen = new Set(R.map(tkey)), cnt = {}, fr = {}, th = theme && grp(theme[0]), ks = []; let qs = [];
   for (let i = 0; i < n; i++) { const k = th && i < Math.ceil(n / 2) && subjOn(th) && sub.has(th) ? th : sub(); cnt[k] = (cnt[k] || 0) + 1; ks.push(k); }
   // 重考的錯題最後會換掉 R.length 題，所以舊題的名額要先扣掉，新題才夠
   const old = Math.max(0, n - Math.ceil(n * newRate()) - R.length); ks.sort(() => Math.random() - 0.5).forEach((k, i) => { if (i >= old) fr[k] = (fr[k] || 0) + 1; });
@@ -387,6 +403,6 @@ function settings() { return JSON.parse(JSON.stringify(S)); }
 function setSettings(patch) { S = Object.assign({}, S, patch); applyS(); try { store.setItem(SKEY, JSON.stringify(S)); } catch (e) { } }
 function resetSettings() { S = { ...DEFAULTS }; applyS(); try { store.setItem(SKEY, JSON.stringify(S)); } catch (e) { } }
 const bossN = () => [14, 20, 26].includes(+S.bossN) ? +S.bossN : 20;
-const QE = { hint, pick, draw, doneToday, isNew, bossN, battle, more, subjOn, diffFor, retryTake, retryWeave, retryClear, missed, mathCat, mathOK, MATH_CATS, zhCat, zhOK, ZH_CATS, retryList: () => (D.rq || []).filter(e => !e.q.dl), battleNo: () => D.bn || 0, loadBank, GRADE_FILE, record, detail, report, weight, unitMult, settings, setSettings, resetSettings, DEFAULTS, KEY, SKEY, data: () => D, reset: () => { D = { v: 1, q: {}, u: {}, log: [] }; save(); }, reload: () => { D = load(); S = loadS(); applyS(); } };
+const QE = { again, noBank, hint, pick, draw, doneToday, isNew, bossN, battle, more, subjOn, diffFor, retryTake, retryWeave, retryClear, missed, mathCat, mathOK, MATH_CATS, zhCat, zhOK, ZH_CATS, retryList: () => (D.rq || []).filter(e => !e.q.dl), battleNo: () => D.bn || 0, loadBank, GRADE_FILE, record, detail, report, weight, unitMult, settings, setSettings, resetSettings, DEFAULTS, KEY, SKEY, data: () => D, reset: () => { D = { v: 1, q: {}, u: {}, log: [] }; save(); }, reload: () => { D = load(); S = loadS(); applyS(); } };
 if (typeof window !== 'undefined') window.QE = QE;
 export default QE;

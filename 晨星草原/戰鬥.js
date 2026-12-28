@@ -2,7 +2,7 @@
 // 對外：window.BATTLE.run({ type, lv, boss, first, why }) → Promise<'win' | 'lose' | 'run' | 'flee'>
 //   win＝打倒、lose＝勇者力竭、run＝勇者逃跑、flee＝題目用完魔物逃走
 import { picHTML } from '../資料/題圖.js';
-import QE from '../資料/出題引擎.js';
+import QE from '../資料/出題引擎.js'; import { bankTry } from '../資料/缺題提示.js';
 import { cast as castDuo, enter as duoEnter } from '../資料/合體技.js';   // 🤝 v426
 import { pickUlt, ultNote, ultReady, ultSpend, ultFail } from '../資料/必殺技.js';   // 答對才放得出來（共用）
 import { balance } from '../資料/戰鬥平衡.js';   // 魔物血量、攻擊力、補血上限（六張地圖共用）
@@ -454,11 +454,13 @@ function encounter(type, lv) {
 async function run({ type, lv, lv0, boss = false, first = false, why = '', reward = '' }) {   // reward：勝利畫面上先預告這場拿到什麼
   import('../資料/冒險手冊.js').then(m => m.dexSeen(type)).catch(() => {});   // 圖鑑：見過
   inBattle = true; const NEM = boss ? nemMul(type) : 1;   // v395：剋星勇者打這隻首領 ×1.25
-  const H = HERO(); if (H.hp == null) H.hp = maxHp() * hpFrac(); H.hp = Math.max(H.hp, maxHp() * 0.3);   // 至少帶 30% 血開打
+  const H = HERO(); if (H.hp == null) H.hp = maxHp() * hpFrac(); const hpWas = H.hp, enWas = localStorage.getItem('stardust3d-energy'); H.hp = Math.max(H.hp, maxHp() * 0.3);   // 至少帶 30% 血開打
   const DF = boss ? diffOf(type) : wildOf('古樹守衛'), HI = DF?.id > 1;   // v400：英雄、傳說
   const N = DF.n || QE.bossN();   /* v393：首領題數由家長設定（14／20／26） */
   const encP = boss ? null : encounter(type, lv);
-  const [qs] = await Promise.all([drawQuestions(type, N, lv, boss, lv0 ?? lv), STAGE.open(boss ? BOSS_NAME : type, { boss })]);
+  const [qs] = await Promise.all([bankTry(() => drawQuestions(type, N, lv, boss, lv0 ?? lv)), STAGE.open(boss ? BOSS_NAME : type, { boss })]);
+  const off = () => { H.hp = hpWas; setHpFrac(hpWas / maxHp()); if (enWas != null) localStorage.setItem('stardust3d-energy', enWas); window.__BT = null; STAGE.close(); BTL.classList.remove('bossfight', 'danger'); inBattle = false; return 'off'; };   // v431：題庫沒下載到就退開，血量和能量還原，不算輸贏
+  if (!qs) { await encP?.done(); return off(); }
   if (encP) { await encP.done(); STAGE.introCam?.(); }
   BTL.classList.toggle('bossfight', boss);
   const lvGap = Math.max(-3, Math.min(6, lv - H.lv));
@@ -705,7 +707,7 @@ async function run({ type, lv, lv0, boss = false, first = false, why = '', rewar
   }
   // 變身後題目用完還沒打倒：補題讓他能打完（一次補 3 題，不會變成首領逃走）
   async function moreQs() {
-    qs.push(...await QE.more(3, { diff: QE.diffFor(lv, lv0 ?? lv, true), used: qs, gen: GEN }));
+    const L = await bankTry(() => QE.more(3, { diff: QE.diffFor(lv, lv0 ?? lv, true), used: qs, gen: GEN })); if (L) qs.push(...L); return !!L;
   }
   // v403 看招應對：變身後的大招。大招＝答錯一題傷害的 55%、最多 25% 血（全部答對的人不會只因為猜錯就輸），選對再減半；有守護就整招擋掉；至少留 1 滴血，不會被這招打倒
   async function bigMove(k) {
@@ -738,7 +740,7 @@ async function run({ type, lv, lv0, boss = false, first = false, why = '', rewar
     if (H.hp > 0) await checkPhase();   // 反彈、灼燒也可能剛好打到變身的血量
     if (B.hp <= 0) { result = 'win'; break; }
     if (H.hp <= 0) { result = 'lose'; break; }
-    if (B.i >= qs.length && boss && B.evo && !HI) await moreQs();
+    if (B.i >= qs.length && boss && B.evo && !HI && !await moreQs()) { result = 'off'; break; }
     if (B.i >= qs.length) { result = 'flee'; break; }
     if (MX) await MX.before(); const q = qs[B.i]; B.curQ = q;
     if (!B.charge && B.i % 4 === 3) { B.charge = true; pop('mon', '💢 蓄力中！', '#ff7a3a'); STAGE.aura?.('mon', 0xff5a2a); drawBars(); await wait(450); }   // 魔物蓄力：答對打斷、答錯重擊
@@ -769,6 +771,7 @@ async function run({ type, lv, lv0, boss = false, first = false, why = '', rewar
     await tickBurn(); await tickSt();
   }
 
+  if (result === 'off') { PANEL.removeEventListener('click', onPot); cmbEl?.remove(); bars.innerHTML = ''; PANEL.innerHTML = ''; return off(); }
   // 結算畫面
   if (result === 'win') { import('../資料/每日委託.js').then(m => m.bump('kill', { type })).catch(() => {}); import('../資料/冒險手冊.js').then(m => m.dexKill(type)).catch(() => {}); SFX.win(); koStamp(boss ? '討伐成功！' : '擊破！'); await STAGE.defeat(); }   // 每日委託：打怪進度
   if (result === 'lose') await STAGE.heroDown();
