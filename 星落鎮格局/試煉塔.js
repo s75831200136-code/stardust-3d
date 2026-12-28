@@ -354,7 +354,7 @@ addEventListener('resize', resize);
 
 // ════════ 題目 ════════
 let PASSAGES = null;
-async function passage(id) { PASSAGES ||= (await import('../資料/題庫/閱讀文章.js')).default; return PASSAGES[id] || ''; }
+async function passage(id) { try { PASSAGES ||= await window.QE.passages(); return PASSAGES[id] || ''; } catch { return ''; } }   // v439：文章讀不到也不會卡住
 const usable = q => Array.isArray(q.options) && q.options.length >= 2 && q.options.map(String).includes(String(q.answer)) && !q.words;
 async function bankOf(n) { return window.QE ? (await window.QE.loadBank(n)).filter(usable) : []; }
 const used = new Set();

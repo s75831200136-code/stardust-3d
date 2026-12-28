@@ -1899,7 +1899,7 @@ function lootDrop(type, boss, at) {
 function endBattle(res) {
   const win = res === true || res === 'win';
   const { m } = battle; BTL.style.display = 'none'; window.__BGM_BATTLE?.(false); window.__BGM_FIELD?.(true);
-  if (win) {
+  if (win) { P.inv = Math.max(P.inv, 2);   /* v439：打贏也有 2 秒保護，旁邊的魔物不會馬上又抓進戰鬥 */
     if (m === BOSS) { const again = BOSS.rematch; BOSS.beaten = true; saveMeadow(); BARRIER.visible = false;
       const R = again ? [50, 80] : [105, 260], xt = (R[0] *= expMul(), xpTag()), up = gainExp(R[0]); HERO.gold += R[1]; hud(); flash(`🏆 打倒守護者！EXP +${R[0]}${xt}、💰 +${R[1]}${up ? `　⭐ 升到 Lv${HERO.lv}！` : ''}`, '#ffe27a'); lootDrop('古樹守衛', true, BOSS); }
     else { m.dead = true; m.respawn = performance.now() + 45000; monVisible(m, false); HERO.beaten++; saveMeadow();
@@ -2139,7 +2139,7 @@ function tick() {
 mountFX('晨星草原', { scene, renderer, camera, sun, SUN_OFF, P, W, H, maskAt, terrMat, CIRCS, TRUNKS, BOXES, waters: [{ mesh: water, level: WATER }], falls: [FALL, stream] });   // v366：光影、地面、水面、遠近層次
 P.y = ground(P.x, P.z); camYaw = 0; camera.position.set(P.x, 8, P.z + 11); hud();
 tick();
-window.__HA = () => heroAnim && { cur: heroAnim.cur, busy: heroAnim.busy, slash: !!heroAnim.act.slash, t: heroAnim.act.slash?.time, dur: heroAnim.act.slash?.getClip().duration, run: heroAnim.act.slash?.isRunning(), en: heroAnim.act.slash?.enabled, w: heroAnim.act.slash?.getEffectiveWeight() }; window.__near = () => findNear()?.txt; window.__TRUNKS = TRUNKS; window.__blk = blockedAt; window.__ITEMS = interactables; window.__act = doAct; window.__R = renderer; window.__S = scene; window.__C = camera; window.__P = P; window.__MONS = MONS; window.__Q = Q; window.__H = H; window.__HERO = HERO; window.__battle = () => battle; window.__end = endBattle; window.__CHESTS = CHESTS; import('../資料/卡住救援.js').then(m => m.mount({ P, blk: blockedAt, steep: steepUp, ground, busy: () => battle || paused || talk })).catch(e => console.warn('卡住救援', e));
+window.__HA = () => heroAnim && { cur: heroAnim.cur, busy: heroAnim.busy, slash: !!heroAnim.act.slash, t: heroAnim.act.slash?.time, dur: heroAnim.act.slash?.getClip().duration, run: heroAnim.act.slash?.isRunning(), en: heroAnim.act.slash?.enabled, w: heroAnim.act.slash?.getEffectiveWeight() }; window.__near = () => findNear()?.txt; window.__TRUNKS = TRUNKS; window.__blk = blockedAt; window.__steep = steepUp; window.__move = move; window.__ITEMS = interactables; window.__act = doAct; window.__R = renderer; window.__S = scene; window.__C = camera; window.__P = P; window.__MONS = MONS; window.__Q = Q; window.__H = H; window.__HERO = HERO; window.__battle = () => battle; window.__end = endBattle; window.__CHESTS = CHESTS; import('../資料/卡住救援.js').then(m => m.mount({ P, blk: blockedAt, steep: steepUp, ground, busy: () => battle || paused || talk })).catch(e => console.warn('卡住救援', e));
 
 // 冒險手冊（魔物圖鑑＋任務日誌）：按鈕放在左上金幣列下面，按 B 也能打開
 setTimeout(() => import('../資料/生活小知識.js').then(m => m.mount({ k: 'cricket', x: 4, z: 48, THREE, scene, loader, EXTRA, H, free: freeSpot, others: interactables, solid: solidCirc, label, where: () => P, pause: v => { paused = v; }, pay: g => { HERO.gold += g; hud(); } })).catch(e => console.warn('生活小知識', e)), 1500); import('../資料/冒險手冊.js').then(m => m.mountButton(() => document.getElementById('gold'))).catch(() => {});

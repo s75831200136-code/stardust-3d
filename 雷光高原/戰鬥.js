@@ -432,7 +432,7 @@ setInterval(() => { const H = HERO(); if (H.hp == null) H.hp = maxHp() * hpFrac(
   if (!inBattle && H.hp < maxHp()) H.hp = Math.min(maxHp(), H.hp + maxHp() * 0.01 * M().regen); setHpFrac(H.hp / maxHp()); }, 1000);   // 血量存起來：回星落鎮、換地圖都還在   // 野外回血：回復能力
 
 let PASSAGES = null;
-async function passage(id) { PASSAGES ||= (await import('../資料/題庫/閱讀文章.js')).default; return PASSAGES[id] || ''; }
+async function passage(id) { try { PASSAGES ||= await window.QE.passages(); return PASSAGES[id] || ''; } catch { return ''; } }   // v439：文章讀不到也不會卡住
 
 // 出題：難度跟著魔物等級；主題科目占一半、挑戰題、補題都照家長設定的科目比例
 async function drawQuestions(type, n, lv = 1, boss = false, lv0 = lv) {
@@ -788,7 +788,7 @@ async function run({ type, lv, lv0, boss = false, first = false, why = '', rewar
     <div class="bt-row"><button class="bt-go">回到高原 ▶</button></div></div>`;
   rbox.classList.toggle('side', result === 'win'); if (result === 'win') PANEL.style.visibility = 'hidden';   // 勝利時把題目面板收起來，左半邊只看勇者
   rbox.style.display = 'flex'; countUp(rbox); if (result === 'win' && expGain) expBarRun(rbox, HERO().lv, HERO().exp | 0, expGain);
-  await new Promise(r => rbox.querySelector('button').onclick = r);
+  await new Promise(r => { const go = () => { document.removeEventListener('visibilitychange', go); r(); }; rbox.querySelector('button').onclick = go; if (result === 'win') document.addEventListener('visibilitychange', go); });   // v439：贏了沒按按鈕就離開遊戲，也會先把獎勵存好
   PANEL.removeEventListener('click', onPot); setHpFrac(HERO().hp / maxHp());
   rbox.style.display = 'none'; BTL.classList.remove('danger'); cmbEl?.remove(); bars.innerHTML = ''; PANEL.innerHTML = ''; PANEL.style.visibility = ''; STAGE.close(); BTL.classList.remove('bossfight');
   if (result === 'lose') H.hp = maxHp() * 0.5;

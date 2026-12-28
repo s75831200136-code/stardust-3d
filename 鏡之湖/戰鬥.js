@@ -431,7 +431,7 @@ setInterval(() => { const H = HERO(); if (H.hp == null) H.hp = maxHp() * hpFrac(
   if (!inBattle && H.hp < maxHp()) H.hp = Math.min(maxHp(), H.hp + maxHp() * 0.01 * M().regen); setHpFrac(H.hp / maxHp()); }, 1000);   // 血量存起來：回星落鎮、換地圖都還在   // 野外回血：回復能力
 
 let PASSAGES = null;
-async function passage(id) { PASSAGES ||= (await import('../資料/題庫/閱讀文章.js')).default; return PASSAGES[id] || ''; }
+async function passage(id) { try { PASSAGES ||= await window.QE.passages(); return PASSAGES[id] || ''; } catch { return ''; } }   // v439：文章讀不到也不會卡住
 
 // 出題：① 難度跟著魔物等級（Lv1~2→2、Lv3~4→3…首領 4）② 魔物主題科目占一半 ③ 題庫不夠用產生器補 ④ 每場埋 ⭐ 挑戰題（難度 +1）
 async function drawQuestions() { const L = (window.__MIRLIST?.() || []).filter(q => QE.subjOn(q.subj)).sort(() => Math.random() - 0.5); if (L.length < 8) L.push(...(await QE.draw(24)).filter(q => !L.some(x => x.id === q.id)).slice(0, 8 - L.length)); if (!L.length) throw QE.noBank(); return QE.retryWeave(L); }   // 題目全部來自這一週的錯題碎片

@@ -44,7 +44,7 @@ async function readFirst(b, again) {
 // 閱讀題的短文（v411：以前村莊裡看不到短文）
 let PASS = null;
 async function passage(q) {
-  if (!q.passage) return ''; try { PASS ||= (await import('./題庫/閱讀文章.js')).default; } catch { return ''; }
+  if (!q.passage) return ''; try { PASS ||= await QE.passages(); } catch { return ''; }
   return PASS[q.passage] ? `<div class="tq-pass">📖 ${esc(PASS[q.passage])}</div>` : '';
 }
 const mc = q => q && q.q && Array.isArray(q.options) && q.options.length >= 2 && q.options.includes(q.answer);
@@ -64,7 +64,7 @@ export async function quizRun(id, { n, name = '', pause, lock = false, src = SRC
       if (!qs.length) return { ok: true, perfect: false, first: 0, total: 0 };   // 題庫載不到：不要卡住任務
       R = { qs, i: 0, bad: 0, n: 1, c: 0, ...extra };
     }
-    const put = () => { const a = load(); if (id.startsWith('train-')) for (const k in a) if (k !== id && k.startsWith('train-')) delete a[k]; for (const k in a) if (k !== id && k.startsWith('req-') && k.split('-').slice(1, 4).join() !== id.split('-').slice(1, 4).join() && id.startsWith('req-')) delete a[k]; a[id] = R; save(a); };   // 順便清掉前幾天沒交的請求
+    const put = () => { const a = load(); if (id.startsWith('train-')) for (const k in a) if (k !== id && k.startsWith('train-')) delete a[k]; for (const k in a) if (k !== id && k.startsWith('req-') && id.startsWith('req-') && k.match(/^req-\d+-\d+-\d+/)?.[0] !== id.match(/^req-\d+-\d+-\d+/)?.[0]) delete a[k]; a[id] = R; save(a); };   // 順便清掉前幾天沒交的請求
     put();
     if (!document.getElementById('tqCss')) { const s = document.createElement('style'); s.id = 'tqCss'; s.textContent = CSS; document.head.appendChild(s); }
     const ok = await new Promise(res => {

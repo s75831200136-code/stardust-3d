@@ -1421,7 +1421,7 @@ function lootDrop(type, boss, at) {
 function endBattle(res) {
   const win = res === true || res === 'win';
   const { m } = battle; BTL.style.display = 'none'; window.__BGM_BATTLE?.(false); window.__BGM_FIELD?.(true);
-  if (win) {
+  if (win) { P.inv = Math.max(P.inv, 2);   /* v439：打贏也有 2 秒保護，旁邊的魔物不會馬上又抓進戰鬥 */
     if (m === BOSS) { const again = BOSS.rematch; BOSS.beaten = true; saveValley();
       const R = again ? [50, 80] : [105, 260], xt = (R[0] *= expMul(), xpTag()), up = gainExp(R[0]); HERO.gold += R[1]; hud(); flash(`🏆 打倒嵐羽鷹王！EXP +${R[0]}${xt}、💰 +${R[1]}${up ? `　⭐ 升到 Lv${HERO.lv}！` : ''}`, '#ffe27a'); lootDrop('嵐羽鷹王', true, BOSS); }
     else { m.dead = true; m.respawn = performance.now() + 45000; monVisible(m, false); HERO.beaten++; saveValley();

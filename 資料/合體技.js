@@ -83,6 +83,7 @@ export async function trial(d = DUOS[0]) {
   try {
     css(); const [UI, TQ] = await Promise.all([import('./任務面板.js'), import('./交任務答題.js')]), S = rd(HK), pics = `<div class="duoP"><img alt="" src="${img(d.who[0], S)}"><i>🤝</i><img alt="" src="${img(d.who[1], S)}"></div>`, id = `duo-${d.id}`;
     const show = (title, html, btn, leave = '先離開') => new Promise(r => { let ok = false; const b = UI.open(title, { pause, leave, key: k => { if (k === 'Enter') b.querySelector('.go').click(); }, shutCb: () => r(ok) }); b.innerHTML = `${html}<div class="ft" style="margin-top:10px"><button class="go">${btn}</button></div>`; b.querySelector('.go').onclick = () => { ok = true; UI.shut(); }; });
+    if (TQ.load()[id]?.qs?.length === 5) { const a = TQ.load(); delete a[id]; try { localStorage.setItem('stardust3d-turnin-v1', JSON.stringify(a)); } catch {} }   // v437 以前做到一半的 5 題試煉：照新規則重來
     const old = TQ.load()[id];
     if (!await show('🤝 默契試煉', `${pics}<div class="q"><b>${short(d.who[0])}</b>和<b>${short(d.who[1])}</b>要一起練合體技了！<br>一共 ${QN} 題，第一次就答對 <b>${PASS} 題</b>就學會「<b>${d.name}</b>」。<br>不會扣血，沒過也能馬上再試！</div>`, old?.i ? `接著答 ▶ 第 ${old.i + 1} 題` : '開始試煉 ▶')) return;
     for (;;) {
@@ -110,18 +111,18 @@ export function wire(root, close) {
   root.querySelectorAll('[data-dt]').forEach(b => b.onclick = () => { close(); trial(DUOS.find(d => d.id === b.dataset.dt)); });
   root.querySelectorAll('[data-dv]').forEach(b => b.onclick = async () => { const d = DUOS.find(x => x.id === b.dataset.dv), v = await fetch(vidURL(d)).then(r => r.ok ? r.blob() : null).catch(() => null); if (v) play(v, d.name); else b.textContent = '連上網路才能看'; });
 }
-export const hasNew = () => { const s = rd(KEY); return DUOS.some(d => !s.got?.[d.id] && !s.page?.[d.id] && ready(d)); };   // 手冊上的紅點
-export function known() { const s = rd(KEY); s.page ||= {}; DUOS.forEach(d => { if (ready(d)) s.page[d.id] = 1; }); put(s); }
+export const hasNew = () => { const s = rd(KEY); return DUOS.some(d => !s.got?.[d.id] && !((s.page?.[d.id] | 0) >= NEED_LV) && ready(d)); };   // 手冊上的紅點
+export function known() { const s = rd(KEY); s.page ||= {}; DUOS.forEach(d => { if (ready(d)) s.page[d.id] = NEED_LV; }); put(s); }
 
-// ── 條件到了：跳一張大提示（每對只跳一次；舊存檔更新後第一次進地圖就會跳）──
+// ── 條件到了：跳一張大提示（每對只跳一次；記的是當時的門檻等級，門檻提高後達標會再跳一次；舊存檔更新後第一次進地圖就會跳）──
 export function mount(openPage) {
   const clear = () => { const b = document.getElementById('battle'); if (document.hidden || (b && getComputedStyle(b).display !== 'none') || !pauseFn()) return false;
     for (const y of [0.3, 0.5, 0.7]) { const e = document.elementFromPoint(innerWidth / 2, innerHeight * y); if (e?.id !== 'c') return false; } return true; };
   let ok = 0, later = 0;   // 按了「晚點再說」：這次開地圖先不再跳別組的，手冊的紅點還在
-  const t = setInterval(() => { if (later) return; const s = rd(KEY), d = DUOS.find(x => !s.got?.[x.id] && !s.told?.[x.id] && ready(x)); if (!d) return; ok = clear() ? ok + 1 : 0; if (ok < 3 || document.getElementById('duoTip')) return;
+  const t = setInterval(() => { if (later) return; const s = rd(KEY), d = DUOS.find(x => !s.got?.[x.id] && !((s.told?.[x.id] | 0) >= NEED_LV) && ready(x)); if (!d) return; ok = clear() ? ok + 1 : 0; if (ok < 3 || document.getElementById('duoTip')) return;
     css(); const S = rd(HK), pause = pauseFn(), el = document.createElement('div'); el.id = 'duoTip'; pause(true);
     el.innerHTML = `<b>🤝 默契試煉開放了！</b><div><img alt="" src="${img(d.who[0], S)}"><img alt="" src="${img(d.who[1], S)}"></div>${short(d.who[0])}和${short(d.who[1])}都 ${NEED_LV} 級了！<br>答對 ${PASS} 題，就能學會合體技「${d.name}」<br><button data-go>現在去 ▶</button><button class="b" data-no>晚點再說</button><div style="font-size:16px;color:#cfe0ff;margin-top:6px">之後打開「📖 冒險手冊 → 🤝 合體技」也能做</div>`;
-    const end = f => () => { const q = rd(KEY); (q.told ||= {})[d.id] = 1; put(q); el.remove(); pause(false); f?.(); };
+    const end = f => () => { const q = rd(KEY); (q.told ||= {})[d.id] = NEED_LV; put(q); el.remove(); pause(false); f?.(); };
     el.querySelector('[data-go]').onclick = end(() => trial(d)); el.querySelector('[data-no]').onclick = end(() => { later = 1; }); document.body.appendChild(el); }, 1000);
   return () => clearInterval(t);
 }

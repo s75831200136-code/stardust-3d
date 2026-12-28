@@ -48,10 +48,12 @@ function load() {
   s.ids = s.ids.map(id => { const q = POOL.find(p => p.id === id); if (!q?.subj || s.c[id] || (s.p[id] | 0) >= q.n || globalThis.QE?.subjOn?.(q.subj) !== false) return id; s.p.ans10 = s.p[id] | 0; return 'ans10'; });   // 家長把那科調成 0%：換成「什麼科目都可以」，不會做不完
   return s;
 }
-const save = s => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch {} };
+const save = s => { cAt = -1e9; try { localStorage.setItem(KEY, JSON.stringify(s)); } catch {} };
 export const state = load;
 export const tasks = () => { const s = load(); return s.ids.map(id => ({ ...POOL.find(p => p.id === id), got: Math.min(s.p[id] | 0, POOL.find(p => p.id === id).n), claimed: !!s.c[id] })); };
-export const claimable = () => { const t = tasks(); return t.some(x => !x.claimed && x.got >= x.n) || (t.every(x => x.claimed) && !load().b) || REQ.ready() || (() => { const c = chest(); return !c.open && c.got >= CHEST_N; })(); };
+let cAt = -1e9, cOn = false;   // v439：一秒查一次就好（告示板、小地圖每個畫面都在問，以前每次都重讀好幾份存檔）
+export const claimable = () => { const n = performance.now(); if (n - cAt > 1000) { cAt = n; cOn = check(); } return cOn; };
+const check = () => { const t = tasks(); return t.some(x => !x.claimed && x.got >= x.n) || (t.every(x => x.claimed) && !load().b) || REQ.ready() || (() => { const c = chest(); return !c.open && c.got >= CHEST_N; })(); };
 
 // ── 進度 ──
 function add(s, id, k) {

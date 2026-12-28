@@ -249,7 +249,7 @@ function retryClear(q) { setMiss(q, 0); retryMark(q, true); save(); }
 // dl：這場的難度。英雄、傳說答錯的題只在同樣或更高的難度再考，不會跑到普通、野外、村莊
 function retryTake(n = 8, dl = 1) {
   D.bn = (D.bn || 0) + 1; D.rq = (D.rq || []).filter(e => playable(e.q)); const g = S.retryGap | 0; let L = [];
-  const on = D.rq.filter(e => subjOn(e.q.subj) && (e.q.dl || 1) <= dl);   // 0% 科目的錯題先留在名單裡，比例調回來再考
+  const on = D.rq.filter(e => subjOn(e.q.subj) && weight(e.q) > 0 && (PASS_OK || !e.q.passage) && (e.q.dl || 1) <= dl);   // 0% 科目的錯題先留在名單裡，比例調回來再考
   if (g < 0) L = on.filter(e => e.due <= D.bn).slice(0, Math.max(1, Math.floor(n * Math.min(0.5, 1 - newRate()))));   // 下一隻就考：新題的份量先留好（專攻錯題最多 40%）
   else if (g > 0) { L = on.filter(e => e.due <= D.bn).slice(0, 1); for (const e of L) e.due = D.bn + 1; }   // 隔幾隻：每場 1 題
   save(); return L.map(e => ({ ...e.q, retry: true }));
@@ -302,9 +302,12 @@ const again = () => { for (const f in BADT) delete BADT[f]; EN_POOL = null; };
 const SUBN = { english: '英文', chinese: '國語', math: '數學' };
 // 沒有可用的題目：丟出這個錯誤，畫面用 資料/缺題提示.js 的 bankTry 接
 function noBank(subs) { const L = [...new Set([].concat(subs || Object.keys(SUBN).filter(k => S.subj?.[k] > 0)))].map(k => SUBN[grp(k)]).filter(Boolean), e = new Error(`${L.join('、')}題庫尚未下載，請連網後再試`); e.nobank = L; return e; }
+// v439：閱讀題的文章和題庫一起讀；文章沒讀到，那些閱讀題先不出（下次再試）
+let PASS = null, PASS_OK = false;
+const passages = () => PASS ||= getFile('閱讀文章').then(m => { PASS_OK = true; return m.default; }).catch(e => { PASS = null; throw e; });
 function rawBank(grade) {
   const f = GRADE_FILE[grade]; if (!f) return Promise.resolve([]);
-  if (!BANKS[grade]) BANKS[grade] = getFile(f).then(m => { const L = m.default.filter(q => q.active !== false); for (const q of L) { const a = TW[tkey(q)] ||= []; if (!a.includes(q.id)) a.push(q.id); } return L; }).catch(() => { if (HAVE.includes(grade)) { BANKS[grade] = null; EN_POOL = null; } return []; });   // 沒讀到：下次再試，不要一直空著
+  if (!BANKS[grade]) BANKS[grade] = Promise.all([getFile(f), passages().catch(() => null)]).then(([m, ps]) => { const L = m.default.filter(q => q.active !== false && (ps || !q.passage)); if (!ps && L.length < m.default.length) setTimeout(() => { BANKS[grade] = null; EN_POOL = null; }, 8000); for (const q of L) { const a = TW[tkey(q)] ||= []; if (!a.includes(q.id)) a.push(q.id); } return L; }).catch(() => { if (HAVE.includes(grade)) { BANKS[grade] = null; EN_POOL = null; } return []; });   // 沒讀到：下次再試，不要一直空著
   return BANKS[grade];
 }
 // 英文不分年級（2026-12-23 yi：「國語跟數學可以分年級，英文直接就是英文，不用分國小幾年級」）
@@ -403,6 +406,6 @@ function settings() { return JSON.parse(JSON.stringify(S)); }
 function setSettings(patch) { S = Object.assign({}, S, patch); applyS(); try { store.setItem(SKEY, JSON.stringify(S)); } catch (e) { } }
 function resetSettings() { S = { ...DEFAULTS }; applyS(); try { store.setItem(SKEY, JSON.stringify(S)); } catch (e) { } }
 const bossN = () => [14, 20, 26].includes(+S.bossN) ? +S.bossN : 20;
-const QE = { again, noBank, hint, pick, draw, doneToday, isNew, bossN, battle, more, subjOn, diffFor, retryTake, retryWeave, retryClear, missed, mathCat, mathOK, MATH_CATS, zhCat, zhOK, ZH_CATS, retryList: () => (D.rq || []).filter(e => !e.q.dl), battleNo: () => D.bn || 0, loadBank, GRADE_FILE, record, detail, report, weight, unitMult, settings, setSettings, resetSettings, DEFAULTS, KEY, SKEY, data: () => D, reset: () => { D = { v: 1, q: {}, u: {}, log: [] }; save(); }, reload: () => { D = load(); S = loadS(); applyS(); } };
+const QE = { passages, again, noBank, hint, pick, draw, doneToday, isNew, bossN, battle, more, subjOn, diffFor, retryTake, retryWeave, retryClear, missed, mathCat, mathOK, MATH_CATS, zhCat, zhOK, ZH_CATS, retryList: () => (D.rq || []).filter(e => !e.q.dl), battleNo: () => D.bn || 0, loadBank, GRADE_FILE, record, detail, report, weight, unitMult, settings, setSettings, resetSettings, DEFAULTS, KEY, SKEY, data: () => D, reset: () => { D = { v: 1, q: {}, u: {}, log: [] }; save(); }, reload: () => { D = load(); S = loadS(); applyS(); } };
 if (typeof window !== 'undefined') window.QE = QE;
 export default QE;

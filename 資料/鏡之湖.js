@@ -122,7 +122,7 @@ async function mirror() {
   const rec = (q, ok, ms, p) => { if (saw[q.id]) return QE.detail(q, ok, ms, '鏡之湖', p, ++saw[q.id]); const { w, ...qq } = q; if (!ok) saw[q.id] = 1; QE.record(qq, ok, ms, '鏡之湖', p); };   // 只記第一次作答：看過答案再答對，不算會了
   async function shard(s) {
     const q = s.q, b = open('🔮 鏡子碎片', { pause, page: SUBJ[q.subj] || '', leave: '離開' }), esc = x => String(x).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
-    let pass = ''; if (q.passage) try { pass = (await import('./題庫/閱讀文章.js')).default[q.passage] || ''; } catch { /* 沒文章照樣出題 */ }
+    let pass = ''; if (q.passage) try { pass = (await QE.passages())[q.passage] || ''; } catch { /* 沒文章照樣出題 */ }
     const draw = () => { const t0 = performance.now();
       b.innerHTML = `<div style="text-align:center"><span class="mrT ${q.w ? 'w' : ''}">${q.w ? '⭐ 以前答錯過，現在再挑戰一次' : '🌟 加強練習'}</span></div>${pass ? `<div class="mrP">${esc(pass)}</div>` : ''}<div class="q">${esc(q.q)}${picHTML(q)}</div><div class="in"></div>`; const I = b.querySelector('.in');
       const end = (ok, p) => { rec(q, ok, performance.now() - t0, p); if (ok) return clear(); oops();
@@ -132,8 +132,8 @@ async function mirror() {
           go.onclick = () => { const f = x => String(x).replace(/\s+/g, ' ').trim(); I.querySelectorAll('button').forEach(e => { e.disabled = true; }); const w = f(pk.map(i => q.words[i]).join(' ')); end(w === f(q.answer), w); }; }; dr(); return; }
       const ops = mix(q.options); I.innerHTML = `<div class="ops mr">${ops.map((o, i) => `<button data-o="${i}">${esc(o)}</button>`).join('')}</div>`; const B = [...I.querySelectorAll('[data-o]')];
       B.forEach((e, i) => e.onclick = () => { B.forEach((x, j) => { x.disabled = true; if (ops[j] === q.answer) x.classList.add('ok'); else x.classList.add('no'); }); end(ops[i] === q.answer, ops[i]); }); };
-    const clear = () => { good(); s.on = false; if (!C.done.includes(q.id)) C.done.push(q.id); log(); save(); hudUp(); tone0 = 1 - left() / N; const l = left();
-      later(() => { shut(); Object.assign(bu, { t: 0, x: s.x, y: s.y, z: s.z }); toast(l ? `✨ 鏡子碎片變回星光了！小鎮的顏色回來一點了（${N - l}/${N}）` : '🌈 全部淨化！倒影裡的小鎮，跟真的一樣漂亮！'); changed(); }, 900); };
+    const clear = () => { good(); s.on = false; if (!C.done.includes(q.id)) C.done.push(q.id); log(); save(); hudUp(); tone0 = 1 - left() / N; const l = left(); changed();   /* v439：馬上算進度，答對後立刻按離開也不會漏 */
+      later(() => { shut(); Object.assign(bu, { t: 0, x: s.x, y: s.y, z: s.z }); toast(l ? `✨ 鏡子碎片變回星光了！小鎮的顏色回來一點了（${N - l}/${N}）` : '🌈 全部淨化！倒影裡的小鎮，跟真的一樣漂亮！'); }, 900); };
     draw();
   }
   // 每週紀錄（家長頁「鏡之紀錄」用）
@@ -177,7 +177,7 @@ async function duel({ S, C, N, need, left, save, log, hudUp, hud }) {
   const show = first => { if (on || !ready()) return; let bone = 0; G.hero.traverse(o => { if (o.isBone) bone++; }); if (!bone) return void setTimeout(() => show(first), 700);   /* 勇者模型還沒載好 */ try { build(); } catch (e) { console.warn('倒影造型', e); } on = true; g.visible = true; g.scale.x = -1; if (first) { tone(700, 1400, 0.8, 'sine', 0.05); setTimeout(() => toast('🪞 噴泉前面出現了另一個你！去找他吧'), 2600); } };
   ACTS.push({ mir: 1, x: BX, z: BZ, r: 3.2, get off() { return !on; }, btn: '⚔️ 和自己對決', act: () => talk() }); MINIS.push((c, T) => { if (!on) return; c.fillStyle = '#ffe27a'; c.strokeStyle = '#1a2a6a'; c.lineWidth = 2; c.beginPath(); c.arc(T(BX), T(BZ), 6, 0, 7); c.fill(); c.stroke(); });
   addEventListener('mirror-change', e => { show(1); if (!e.detail.all || C.clr) return; C.clr = 1; S.clear = (S.clear | 0) + 1; save();   // 🏆 成就：錯題清零（一週一次）
-    setTimeout(() => { if (!isOpen() && window.__MIRP !== 2) { good(); ask('🏆 錯題清零', `這個星期的鏡子碎片<b>全部變回星光</b>了！<br>你把 ${N} 個不會，變成了 ${N} 個會。${S.clear > 1 ? `<br><br>這是第 <b>${S.clear}</b> 次清零，太厲害了！` : ''}${C.boss ? '' : '<br><br>噴泉前面，水裡的你在等你喔。'}`, [['太棒了！', null]], pause); } }, 2600); }); show(0);
+    setTimeout(() => { if (!isOpen() && window.__MIRP !== 2) { good(); ask('🏆 錯題清零', `這個星期的鏡子碎片<b>全部變回星光</b>了！<br>你把 ${N} 個不會，變成了 ${N} 個會。${S.clear > 1 ? `<br><br>這是第 <b>${S.clear}</b> 次清零，太厲害了！` : ''}${C.boss ? '' : '<br><br>噴泉前面，水裡的你在等你喔。'}`, [['太棒了！', null]], pause); } }, 2600); }); show(0); if (N && !left() && !C.clr) { C.clr = 1; S.clear = (S.clear | 0) + 1; save(); }   // v439：以前漏記的補上
   const talk = () => ask('🪞 水裡的自己', C.boss ? '「又來找我啦？我今天也變強了喔！」' : '「你好，我就是你！你會的招式，我全部都會。<br>想不想看看，今天的你能不能<b>超越昨天的自己</b>？」', [['來吧！', fight], ['等一下', null]], pause);
   // ── 戰鬥畫面：第一次才載入 ──
   let loaded = null; const load = () => loaded ||= (async () => { const st = document.createElement('style'); st.textContent = `#battle{position:fixed;inset:0;z-index:70;display:none;flex-direction:column;background:#0a1438}#battle .stage{flex:1;display:flex;align-items:flex-end;justify-content:space-between;padding:0 6vw 4vh}#battle canvas{width:34vw;height:52vh}#battle .top{text-align:center;color:#fff;padding-top:4vh;text-shadow:0 2px 8px #000}#btitle{font-size:32px;font-weight:bold;letter-spacing:3px}#bfirst{font-size:19px;margin-top:6px;font-weight:bold;color:#cfe9ff}
