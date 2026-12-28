@@ -57,11 +57,12 @@ export const MATERIAL_FAMILIES = {
   "獅王焰心",
   "鷹王嵐羽心",
   "傳說之印"
- ]
+ ],
+ "黑夜材料": ["月露"]
 };
 export const RECIPE_KINDS = { potion: '藥水', alchemy: '鍊金', equip: '裝備', material: '材料', quest: '任務道具' };
 // 星砂兌換：只能用「多出來」的材料換（保留身上所有未完成配方需要的量）
-export const STARSAND_EXCHANGE = { give: 3, get: ['蒼穹星砂', 1], sameFamily: true, exclude: ['蒼穹星砂', '地圖核心', '首領之心'] };
+export const STARSAND_EXCHANGE = { give: 3, get: ['蒼穹星砂', 1], sameFamily: true, exclude: ['蒼穹星砂', '地圖核心', '首領之心', '黑夜材料'] };
 export const RECIPES = [
   {"id":"r-p1","kind":"potion","out":"小草藥水","rate":1,"need":[["草藥",2],["晨露珠",1]]},
   {"id":"r-p2","kind":"potion","out":"清泉藥水","rate":1,"need":[["晨露珠",2],["河光貝殼",1]]},
@@ -125,5 +126,7 @@ export const RECIPES = [
   {"id":"v-6","kind":"equip","out":"賢者懷錶","rate":0.9,"need":[["石語信物",3],["機關齒輪",2],["遺跡星核",1]],"town":1},
   {"id":"v-7","kind":"equip","out":"小船長帽","rate":0.9,"need":[["潮汐信物",2],["霧海珍珠",2],["星語羽",1]],"town":1},
   {"id":"v-8","kind":"equip","out":"浪花靴","rate":0.9,"need":[["潮汐信物",3],["河光貝殼",2],["雲羽鱗片",2]],"town":1},
-  {"id":"v-9","kind":"equip","out":"珍珠潮汐墜","rate":0.9,"need":[["潮汐信物",3],["霧海珍珠",3],["嵐心晶片",1]],"town":1}
+  {"id":"v-9","kind":"equip","out":"珍珠潮汐墜","rate":0.9,"need":[["潮汐信物",3],["霧海珍珠",3],["嵐心晶片",1]],"town":1},
+  {"id":"n-1","kind":"equip","out":"夜行提燈","rate":1,"need":[["月露",6]],"night":1},
+  {"id":"n-2","kind":"equip","out":"月光披風","rate":1,"need":[["月露",12]],"night":1}
 ];

@@ -4,8 +4,8 @@
 import { wornArmor, curHeroId } from './防具資料.js';
 
 export const GEAR_KEY = 'stardust3d-gear-v1';
-export const SLOTS = { weapon: '⚔️ 武器', body: '🛡 身體', head: '👑 頭或腳', acc: '💍 飾品' };
-export const RANKS = { 稀有: { c: '#5ad0ff', s: 3, atk: 0.04, def: 12, hp: 0.03 }, 史詩: { c: '#c07cff', s: 4, atk: 0.07, def: 27, hp: 0.05 }, 訂製: { c: '#5fe0a0', s: 4, atk: 0.085, def: 36, hp: 0.06 }, 傳說: { c: '#ffb020', s: 5, atk: 0.10, def: 45, hp: 0.07 }, '星神・淬鍊': { c: '#ffd83a', s: 6 }, 星神: { c: '#ff7ab8', s: 6, atk: 0.15, def: 60, hp: 0.10 } };
+export const SLOTS = { weapon: '⚔️ 武器', body: '🛡 身體', head: '👑 頭或腳', acc: '💍 飾品', cape: '🌙 披風', lamp: '🏮 提燈' };   // v420：披風、提燈是另外兩格，不會占掉原本的飾品
+export const RANKS = { 稀有: { c: '#5ad0ff', s: 3, atk: 0.04, def: 12, hp: 0.03 }, 史詩: { c: '#c07cff', s: 4, atk: 0.07, def: 27, hp: 0.05 }, 訂製: { c: '#5fe0a0', s: 4, atk: 0.085, def: 36, hp: 0.06 }, 傳說: { c: '#ffb020', s: 5, atk: 0.10, def: 45, hp: 0.07 }, '星神・淬鍊': { c: '#ffd83a', s: 6 }, 月光: { c: '#bcd6ff', s: 4 }, 星神: { c: '#ff7ab8', s: 6, atk: 0.15, def: 60, hp: 0.10 } };
 const G = (id, slot, rank, lore, fx) => { const R = RANKS[rank], k = { weapon: 'atk', body: 'def', head: 'hp' }[slot]; return { id, slot, rank, lore, ...(k ? { [k]: R[k] } : {}), ...(fx || {}).hp ? { hp: fx.hp } : {}, ...(fx ? { fx: Object.fromEntries(Object.entries(fx).filter(([n]) => n !== 'hp')) } : {}) }; };
 export const GEAR = [
   G('星砂鍛造劍', 'weapon', '稀有', '劍身裡有星砂在流動，揮一下就會閃。'),
@@ -45,7 +45,11 @@ export const GEAR = [
   G('青蓮詩劍墜', 'acc', '傳說', '墜子會唸詩，聽了心情就變好，連錢包都變重。', { luck: 0.15 }),
   G('音波星神環', 'acc', '星神', '輕輕一敲，整片天空都跟著響。', { energy: 0.10 }),
   G('星塵星神墜', 'acc', '星神', '裝著一小片銀河，戰鬥時會變得很亮。', { crit: 0.10 }),
+  // v420 黑夜森林：提燈只有外觀；披風的閃避由 迷霧森林/戰鬥.js 在「黑夜森林的一般戰鬥」才加
+  { ...G('月光披風', 'cape', '月光', '月光織成的布，摸起來涼涼的，上面開著小小的曇花。'), note: '🌀 閃避 +5%（黑夜森林才有；白天和首領戰不算）' },
+  { ...G('夜行提燈', 'lamp', '月光', '裝著一小杯月光的燈，會自己跟著你走。'), note: '🏮 走路時身邊飄著一盞小燈（只有外觀，沒有能力）' },
 ];
+export const CAPE_DODGE = 0.05;
 const BY = Object.fromEntries(GEAR.map(g => [g.id, g]));
 // ── 淬鍊（v412）：3 個傳說之印，把 1 件星神裝備的主要數值再提高一點，名字變金色；每件一次。存在 stardust3d-gear-v1 的 tp ──
 export const TEMPER = { n: 3, item: '傳說之印', atk: 0.17, def: 66, hp: 0.12, fx: 1.2 };
@@ -58,7 +62,7 @@ export const markTemper = id => { const S = rd(GEAR_KEY); (S.tp ||= {})[id] = 1;
 export const isShoe = g => /靴/.test(g.id);
 const FX = { crit: ['💥', '爆擊率'], combo: ['📈', '連擊加成'], luck: ['💰', '多拿金幣的機會'], energy: ['✨', '必殺能量累積'], first: ['💨', '先攻機會'] };
 const pc = v => '+' + Math.round(v * 100) + '%';
-export const effText = g => g.atk ? `⚔ 攻擊 ${pc(g.atk)}` : g.def ? `🛡 防禦 +${g.def}%` : [...(g.hp ? [`❤️ 血量 ${pc(g.hp)}`] : []), ...Object.entries(g.fx || {}).map(([k, v]) => `${FX[k][0]} ${FX[k][1]} ${pc(v)}`)].join('、');
+export const effText = g => g.note ? g.note : g.atk ? `⚔ 攻擊 ${pc(g.atk)}` : g.def ? `🛡 防禦 +${g.def}%` : [...(g.hp ? [`❤️ 血量 ${pc(g.hp)}`] : []), ...Object.entries(g.fx || {}).map(([k, v]) => `${FX[k][0]} ${FX[k][1]} ${pc(v)}`)].join('、');
 
 const rd = k => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch { return {}; } };
 export const hasGear = id => (rd('stardust3d-craft-v1').bag?.[id] | 0) > 0;

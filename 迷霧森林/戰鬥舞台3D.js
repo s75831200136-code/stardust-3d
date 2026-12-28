@@ -526,7 +526,7 @@ async function makeHero() {
   const peak = act.slash ? attackPeak(gl.scene, act.slash) : null;
   heroAnim = { mixer, act, cur: null, hip, peak, raise: act.slash ? attackRaise(gl.scene, act.slash, peak) : null, fine: !!(fine && act.jog) }; play('idle', 0); if (heroAnim.fine) loadExtra(loader, fine, mixer, act);
   if ((!LOOK.id || LOOK.id === 'sword') && !/星君星冠鎧|天璇星神鎧/.test(LOOK.f || '') && !gearSword()) holdSword(gl.scene);   // 只有星落勇者要另外掛劍（第 4、5 階鎧甲模型本身就有劍，不再多掛一把）
-  dressGear(loader, gl.scene, { done: addRim });   // 自己做的裝備
+  dressGear(loader, gl.scene, { done: addRim, lampAt: [0.3, 0.42, 0.82] });   // 自己做的裝備
   return g;
 }
 // 勇者輪廓光（Fresnel）：越靠近邊緣越亮的淡青白光，只加在勇者和他的劍上；同一份材質只改一次

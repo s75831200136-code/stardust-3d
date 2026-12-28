@@ -9,6 +9,7 @@ import { takeWin, sealFirst, SEAL } from './三段難度.js';
 export const TIER_RATE = [0.45, 0.18, 0.08];   // 一般魔物：一階／二階／三階
 export const RARE_RATE = [1, 0.7, 0.4];         // 稀有魔物（v305）：難得遇到，掉落機率高很多
 export const RARE = new Set(['星角鹿', '紫電白虎', '珍珠蝦騎士', '嵐雲麒麟', '月影豹', '晨曦小馬', '曇花精靈']);
+export const NIGHT_MON = new Set(['夜影狼', '夜光菇武士', '星夜算獸', '月燈貓頭鷹', '曇花精靈']), DEW = '月露', DEW_RATE = 0.30;   // v420 月露：黑夜魔物約三成掉 1 個（連續 4 次沒有、第 5 次一定有），稀有必掉 2 個
 export const STARSAND_RATE = 0.10;             // 小怪也有機會掉蒼穹星砂（修正星砂卡關）
 
 // [材料, 階級]
@@ -118,7 +119,8 @@ export function rollDrops(type, { boss = false, rematch = false, rnd = Math.rand
     const R = RARE.has(type) ? RARE_RATE : TIER_RATE;
     for (const [n, t] of table) if (CORES.has(n) ? lucky(n, R[t] * (wild?.core || 1), rnd) : rnd() < R[t] * (wild?.drop || 1)) add(n);   // wild：野外難度（v415）
     if (rnd() < STARSAND_RATE * (RARE.has(type) ? 5 : 1)) add('蒼穹星砂');
-    if (!Object.keys(got).length) add(table.reduce((a, b) => b[1] < a[1] ? b : a)[0]);   // 保底：最常見的那一種
+    if (NIGHT_MON.has(type)) { if (RARE.has(type)) add(DEW, 2); else if (lucky(DEW, DEW_RATE, rnd)) add(DEW); }
+    if (!Object.keys(got).some(n => n !== DEW)) add(table.reduce((a, b) => b[1] < a[1] ? b : a)[0]);   // 保底：最常見的那一種
   }
   try { const S = JSON.parse(localStorage.getItem(CRAFT_SAVE_KEY)) || {};   // 掉落幸運符：打贏多 1 個材料
     if (S.lucky) { delete S.lucky; localStorage.setItem(CRAFT_SAVE_KEY, JSON.stringify(S)); const L = (boss ? BOSS_DROPS : DROP_TABLE)[type].filter(([n]) => !CORES.has(n)); add(L[Math.min(L.length - 1, Math.floor(rnd() * Math.max(1, boss ? L.length - 1 : L.length)))][0]); } } catch {}

@@ -11,6 +11,7 @@ const { NPCS, P, toast, TICKS } = G;
 // 收購價：依材料階級；首領掉的稀有材料（合成要用）不收
 const TIER = {}; for (const list of Object.values(DROP_TABLE)) for (const [n, t] of list) TIER[n] = Math.max(TIER[n] ?? 0, t);
 const BOSS_ONLY = new Set(Object.values(BOSS_DROPS).flat().map(([n]) => n).filter(n => TIER[n] == null)); BOSS_ONLY.add('傳說之印');
+const MOON = new Set(['月露', ...RECIPES.filter(r => r.night).map(r => r.out)]); for (const n of MOON) BOSS_ONLY.add(n);   // v420：月露和月露做的東西不收
 const PRICE = [6, 15, 35];
 const COST = {}; for (const r of RECIPES) COST[r.out] ??= r.need;
 const priceOf = n => TIER[n] != null ? PRICE[TIER[n]] : COST[n] ? Math.min(35, COST[n].reduce((a, [m, q]) => a + priceOf(m) * q, 0)) : 35;   // v414：自己合成的東西，賣價不超過材料的總價
@@ -46,7 +47,7 @@ function render(msg) {
       <button class="buy" data-buy="cookie" ${g < cookie.price ? 'disabled' : ''}>💰 ${cookie.price}</button></div>
     <h3>💰 賣材料</h3>
     ${mats.length ? `<div class="grid">${mats.map(([n, q]) => BOSS_ONLY.has(n)
-      ? `<div class="mat keep"><div class="mi">${itemIcon(n, 40)}</div><div class="n">${n} ×${q}<small>首領的寶物，不收購</small></div><button disabled>留著</button></div>`
+      ? `<div class="mat keep"><div class="mi">${itemIcon(n, 40)}</div><div class="n">${n} ×${q}<small>${MOON.has(n) ? '月光的寶物，不收購' : '首領的寶物，不收購'}</small></div><button disabled>留著</button></div>`
       : `<div class="mat"><div class="mi">${itemIcon(n, 40)}</div><div class="n">${n} ×${q}<small>一個 💰 ${priceOf(n)}</small></div><button data-sell="${n}">賣 1 個</button>${q > 1 ? `<button data-sellall="${n}">全部賣（💰 ${priceOf(n) * q}）</button>` : ''}</div>`).join('')}</div>`
       : '<div class="empty">背包裡還沒有材料。去草原、森林打魔物，就會掉材料喔！</div>'}
     <button class="close">離開（Esc）</button></div>`;

@@ -1618,7 +1618,7 @@ function startBattle(m, first, why = '') {
   loadBattle().then(() => window.BATTLE.run({ type: boss ? '星焰獅王' : m.type, lv: boss ? BOSS.lv : m.lv, lv0: boss ? 12 : m.lv0, boss, first, why, reward: boss ? bossXp(BOSS.rematch ? '⭐ EXP +50　💰 +80　🎒 首領材料（再戰）' : '⭐ EXP +105　💰 +260　🎒 首領材料') : `⭐ EXP +${monReward(m).e}${xpTag()}　💰 +${monReward(m).gld}` }), () => { toast('📡 網路不穩，戰鬥沒載入好，先退開，等一下再試！'); return 'run'; }).then(r => endBattle(r));
 }
 // ── 打倒魔物掉落合成材料（資料／材料掉落.js；放進鍛造坊共用的背包）──
-const FAM_COLOR = { 草藥類: '#7be06a', 水露類: '#5ab8ff', 礦石類: '#ff8a4a', 晶石類: '#c08bff', 星砂類: '#ffd84a', 獸羽類: '#f2f4ff', 地圖核心: '#9ff0ff', 首領之心: '#ff5a6a' };
+const FAM_COLOR = { 草藥類: '#7be06a', 水露類: '#5ab8ff', 礦石類: '#ff8a4a', 晶石類: '#c08bff', 星砂類: '#ffd84a', 獸羽類: '#f2f4ff', 地圖核心: '#9ff0ff', 首領之心: '#ff5a6a', 黑夜材料: '#bcd6ff' };
 const lootEl = document.createElement('div');
 lootEl.style.cssText = 'position:fixed;right:16px;top:38%;z-index:60;display:flex;flex-direction:column;gap:6px;pointer-events:none;font-family:Microsoft JhengHei,sans-serif';
 document.body.appendChild(lootEl);

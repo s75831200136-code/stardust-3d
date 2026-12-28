@@ -11,7 +11,7 @@ import { skillsOf, showName } from '../資料/勇者必殺.js';
 import { workOut, WS_CSS } from '../資料/直式步驟.js';   // 答錯時：直式一步一步算
 import { ST, MON_AIL, BOSS_AIL, AIL_RATE, WEAK, STRONG, STRONG_MUL } from '../資料/戰鬥狀態.js';   // 10 種戰鬥狀態
 import { install as installFinal } from '../資料/首領最終形態.js';   // v332 首領最終形態
-import { wornBody, wornGear, effText } from '../資料/合成裝備.js'; import { hasShield, REFLECT } from '../資料/鏡之獎勵.js';
+import { wornBody, wornGear, effText, CAPE_DODGE } from '../資料/合成裝備.js'; import { hasShield, REFLECT } from '../資料/鏡之獎勵.js';
 import { battleMods, curHero } from '../資料/勇者能力.js';
 import { itemIcon } from '../資料/道具圖示.js';   // 道具圖示（藥水選單用）
 import { battlePots } from '../資料/戰鬥道具.js'; import { nemMul, NEM_MUL } from '../資料/首領挑戰.js'; import { diffOf, wildOf, diffWin, winNote, titleTag } from '../資料/三段難度.js'; import { mech, guess } from '../資料/首領機制.js'; import { hpFrac, setHpFrac, applyBooks, relicAtk, relicHp } from '../資料/背包.js';   // 藥水、跨地圖血量   // 勇者 10 項能力
@@ -461,7 +461,8 @@ async function run({ type, lv, lv0, boss = false, first = false, why = '', rewar
   BTL.classList.toggle('bossfight', boss);
   const lvGap = Math.max(-3, Math.min(6, lv - H.lv));
   const MD = applyBooks({ ...M() });   // 開打時讀一次勇者能力（加上墨老的秘笈）
-  const GR = wornGear(), ARM = wornBody(), DEF = ARM ? ARM.def : 0;   // 開打時讀一次穿著的防具
+  const GR = wornGear(), CAPE = globalThis.__NIGHT && !boss ? GR.cape : null; if (CAPE) MD.dodge = (MD.dodge || 0) + CAPE_DODGE;   // v420 月光披風：黑夜森林的一般戰鬥才有
+  const ARM = wornBody(), DEF = ARM ? ARM.def : 0;   // 開打時讀一次穿著的防具
   const BAL = balance({ boss, lv0: lv0 ?? lv, lvGap, heroLv: H.lv, baseAtk: baseAtk(), baseHp: baseHp(), maxHp: maxHp(), MD, DEF, mode: QE.settings().monPow, n: N, df: DF }), monMax = BAL.monMax;
   if (!first && Math.random() < MD.first) { first = true; setTimeout(() => pop('hero', '💨 速度先攻！', '#ffe27a'), 600); }
   const B = { hp: monMax, max: monMax, combo: 0, wrongStreak: 0, ultUsed: false, burn: 0, i: 0, right: 0, wrong: 0, phase: 1, atkN: 0, st: { h: {}, m: {} } }; window.__BT = B;   /* 獵人三課（森林任務.js）讀這場的答題和必殺紀錄 */
@@ -486,7 +487,7 @@ async function run({ type, lv, lv0, boss = false, first = false, why = '', rewar
       ${so ? `<div class="bh-more"><span>⚡ 必殺能量 <b>${Math.min(100, Math.round(B.energy))}%</b></span><span>🔥 連續答對 <b>${B.combo}</b></span>
         <span>🛡 ${ARM ? `${ARM.id} <b>+${DEF}%</b>` : '沒穿防具'}</span><span>🧱 受傷共減少 <b>${pc(Math.max(0, BAL.saved))}</b></span>
         <span>💥 爆擊率 <b>${pc(MD.crit)}</b></span><span>🌀 閃避率 <b>${pc(MD.dodge)}</b></span>
-        <span>📈 連擊加成 <b>+${pc(MD.comboCap)}</b></span><span>✨ 每題能量 <b>+${Math.round(MD.energy)}</b></span>${[GR.weapon, GR.head, GR.acc].filter(Boolean).map(g => `<span style="grid-column:1/-1">🔨 ${g.id}：<b>${effText(g)}</b></span>`).join('')}</div>` : ''}</div>
+        <span>📈 連擊加成 <b>+${pc(MD.comboCap)}</b></span><span>✨ 每題能量 <b>+${Math.round(MD.energy)}</b></span>${[GR.weapon, GR.head, GR.acc, CAPE].filter(Boolean).map(g => `<span style="grid-column:1/-1">🔨 ${g.id}：<b>${effText(g).split('（')[0]}</b></span>`).join('')}</div>` : ''}</div>
       ${boss ? '' : `<div class="bt-bar bt-mon"><div class="bh-top"><b>${name}</b><span class="bh-lv">Lv${lv}</span>${HI ? `<b style="flex:none;color:${DF.color}">${DF.icon} ${DF.name}</b>` : ''}<span class="bh-hp">❤️ ${Math.max(0, Math.ceil(B.hp))}/${B.max}</span></div><div class="bt-hp"><i style="width:${Math.max(0, B.hp) / B.max * 100}%"></i></div></div>`}`;
     if (boss) bars.insertAdjacentHTML('beforeend', `<div class="bt-boss ${B.phase === 3 ? 'rage' : ''}"><b>👑 首領・${B.evo ? FN.name : name}</b> <span style="font-size:15px">Lv${lv}</span>${HI ? ` <b style="color:${DF.color}">${DF.icon} ${DF.name}</b>` : ''}<span class="ph">${PHASE_NAME[B.phase]}</span>
       <div class="bar"><i style="width:${Math.max(0, B.hp) / B.max * 100}%"></i><u style="left:33.3%"></u><u style="left:66.6%"></u></div>

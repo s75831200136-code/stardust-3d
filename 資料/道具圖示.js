@@ -277,6 +277,7 @@ export const ICONS = {
   星燈頭帶: T('crown', 'amber', { gem: '#fff7cc' }), 麥香旅行靴: T('boots', 'brown'), 鎮民謝禮章: T('badge', 'gold', { glyph: 'star', ribbon: P.red }),
   石語者頭環: T('crown', 'steel', { gem: '#7ef0ff' }), 石紋踏靴: T('boots', 'grey'), 賢者懷錶: T('pendant', 'gold', { glyph: 'gear' }),
   小船長帽: T('crown', 'blue', { gem: '#ffd34a' }), 浪花靴: T('boots', 'sea'), 珍珠潮汐墜: T('pendant', 'sea', { glyph: 'wave' }),
+  月露: T('drop', 'sky'),   // v420 黑夜森林
   星落信物: T('badge', 'amber', { glyph: 'star', ribbon: P.violet }), 石語信物: T('badge', 'grey', { glyph: 'rune', ribbon: P.jade }), 潮汐信物: T('badge', 'sea', { glyph: 'wave', ribbon: P.white }),
   // 材料合成
   // （星塵原石、形態進化石、強化石 已在上面）
@@ -308,7 +309,7 @@ function guess(n) {
 const cache = new Map();
 // 回傳一段 <svg>；同名同尺寸會快取（gradient id 每次重編，避免同頁多個圖示互相干擾）
 // 已經有 3D 模型的裝備：圖示直接用同一個模型拍的照片，跟身上穿的一樣
-const SHOT = new Set(['星砂鍛造劍', '遺跡星紋甲', '星塵星神墜']);
+const SHOT = new Set(['星砂鍛造劍', '遺跡星紋甲', '星塵星神墜', '夜行提燈', '月光披風']);
 export function itemIcon(name, size = 44, cls = 'item-ico') {
   if (SHOT.has(name)) return `<img class="${cls}" alt="" width="${size}" height="${size}" style="object-fit:contain" src="${new URL(`../模型/裝備/圖示/${encodeURIComponent(name)}_1.webp`, import.meta.url).href}">`;
   const key = name + '|' + size + '|' + cls;

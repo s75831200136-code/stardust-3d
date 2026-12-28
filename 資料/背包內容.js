@@ -2,7 +2,7 @@
 // 只讀寫原本的存檔：武器 stardust3d-shop-v1、防具 stardust3d-armor-v1＋stardust3d-heroes-v1、藥水 stardust3d-bag-v1、材料 stardust3d-craft-v1（只讀）
 import { ARMORS, ARMOR_KEY, wornArmor, curHeroId } from './防具資料.js';
 import { hpFrac, setHpFrac, relicAtk, relicHp, applyBooks } from './背包.js';
-import { wornGear, wearGear, clearSlot, wornBody, canTemper, gearOf, effText, SLOTS, RANKS, isShoe } from './合成裝備.js';
+import { wornGear, wearGear, clearSlot, wornBody, canTemper, hasGear, gearOf, effText, SLOTS, RANKS, isShoe } from './合成裝備.js';
 import { RECIPES } from './合成配方.js';
 import { counts, takeItem, luckyOn, setOf } from './合成道具.js';
 import { itemIcon } from './道具圖示.js';
@@ -111,8 +111,8 @@ function detail(x) {
   let s = `<div class="pi">${pic(x)}</div><h3>${nameOf(x)}</h3>`; const on = isOn(x);
   if (x.c === 'weapon') s += `<p>${x.o.eff}</p>${on ? '' : compare(wearNext(x))}<button class="go ${on ? 'off' : ''}" data-hold="${x.k}">${on ? '收起來' : '裝備'}</button>`;
   else if (x.c === 'armor') s += `<p>🛡 防禦 +${x.o.def}%，答錯時少扣一些血。</p>${on ? '' : compare(wearNext(x))}<button class="go ${on ? 'off' : ''}" data-wear="${x.k}">${on ? '脫下來' : '穿上'}</button>`;
-  else if (x.c === 'craft' && x.o) { const g = x.o; s += `<div style="color:${RANKS[g.rank].c};font-weight:bold">${g.rank} ${'★'.repeat(RANKS[g.rank].s)}・${SLOTS[g.slot]}</div><p><b>${effText(g)}</b><br>${g.lore}</p>${on ? '' : compare(wearNext(x))}${canTemper(g.id) ? '<div class="nt">🌟 找岩爺，用 3 個傳說之印可以淬鍊得更強</div>' : ''}`
-    + (g.slot === 'head' ? '<div class="nt">👑👢 頭和腳共用一格，一次只能穿一件</div>' : '') + `<button class="go ${on ? 'off' : ''}" data-gear="${g.id}">${on ? '脫下來' : g.slot === 'weapon' ? '拿起來' : '穿上'}</button>`; }
+  else if (x.c === 'craft' && x.o) { const g = x.o; s += `<div style="color:${RANKS[g.rank].c};font-weight:bold">${g.rank} ${'★'.repeat(RANKS[g.rank].s)}・${SLOTS[g.slot]}</div><p><b>${effText(g)}</b><br>${g.lore}</p>${on || g.note ? '' : compare(wearNext(x))}${canTemper(g.id) ? '<div class="nt">🌟 找岩爺，用 3 個傳說之印可以淬鍊得更強</div>' : ''}`
+    + (g.slot === 'head' ? '<div class="nt">👑👢 頭和腳共用一格，一次只能穿一件</div>' : '') + `<button class="go ${on ? 'off' : ''}" data-gear="${g.id}">${on ? (g.slot === 'lamp' ? '收起來' : '脫下來') : g.slot === 'weapon' ? '拿起來' : g.slot === 'lamp' ? '帶在身邊' : '穿上'}</button>`; }
   else if (x.c === 'pot' || x.c === 'brew') { const full = hpFrac() >= 0.999, p = x.o; s += `<p>${p.desc.replace(/的 HP/, '的血量').replace(/^HP /, '血量')}。<br>還有 <b>${x.n}</b> 個。</p>`
     + (p.lucky ? (luckyOn() ? '<div class="nt">🍀 已經有一張生效了，打贏一場後再用</div>' : `<button class="go" data-drink="${p.id}">現在使用</button>`) : !p.heal ? '<div class="nt">⚔️ 戰鬥中使用</div>' : full ? '<div class="nt">❤️ 血量是滿的，先留著吧！<br>戰鬥中也能用</div>' : `<p>❤️ 現在血量 <b>${Math.round(maxHp() * hpFrac())}／${maxHp()}</b></p><button class="go" data-drink="${p.id}">${p.id === 'cookie' ? '吃一個' : '喝一瓶'}</button>`);
     const r = x.c === 'brew' ? RECIPES.filter(q => q.need.some(a => a[0] === x.k)) : []; if (r.length) s += `<p><b>也能用來做：</b>${r.map(q => q.out).join('、')}</p>`; }
@@ -128,10 +128,10 @@ function me() {
   return `<div class="me"><div class="po"><img alt="" src="${img(`角色/立像/${L}.webp`)}"></div><div class="rt"><h3>${NAME[id]} ${titleTag()}</h3><div class="lv">⭐ 等級 ${lv()}・${FORM[t] || ''}</div>
     <button class="sl" data-to="${w ? w.id : ''}"><span class="pi">${!w ? '🗡️' : w.own ? itemIcon(w.id, 56) : `<img alt="" src="${img(`武器/${w.id}_預覽.png`)}">`}</span><span><small>武器</small>${w ? w.name : '沒有拿'}</span><i>換 ▶</i></button>
     <button class="sl" data-to="${a ? a.id : ''}"><span class="pi">${a ? itemIcon(a.id, 56) : '🧥'}</span><span><small>身體</small>${a ? a.id : '沒有穿'}</span><i>換 ▶</i></button>
-    ${[['head', '👑', '頭或腳（只能穿一件）'], ['acc', '💍', '飾品']].map(([s, ic, n]) => `<button class="sl" data-to="${G[s]?.id || ''}"><span class="pi">${G[s] ? itemIcon(G[s].id, 56) : ic}</span><span><small>${n}</small>${G[s] ? `${G[s].id}<small>${effText(G[s])}</small>` : '沒有穿'}</span><i>換 ▶</i></button>`).join('')}
+    ${[['head', '👑', '頭或腳（只能穿一件）'], ['acc', '💍', '飾品'], ...(hasGear('月光披風') ? [['cape', '🌙', '披風']] : []), ...(hasGear('夜行提燈') ? [['lamp', '🏮', '提燈']] : [])].map(([s, ic, n]) => `<button class="sl" data-to="${G[s]?.id || ''}"><span class="pi">${G[s] ? itemIcon(G[s].id, 56) : ic}</span><span><small>${n}</small>${G[s] ? `${G[s].id}<small>${effText(G[s])}</small>` : '沒有穿'}</span><i>換 ▶</i></button>`).join('')}
     <div class="st"><div>⚔ 攻擊<b>${atk()}</b></div><div>🛡 防禦<b>+${a ? a.def : 0}%</b></div><div>❤️ 血量<b>${Math.round(mh * hpFrac())}／${mh}</b></div></div></div></div>`;
 }
-const SEC = { weapon: '⚔️ 武器', armor: '🛡 防具', craft: '🔨 自己做的裝備', weapon2: '🔨 自己做的武器', body2: '🔨 自己做的鎧甲', head2: '🔨 頭或腳（一次只能穿一件）', acc2: '🔨 飾品', pot: '🧪 藥水和道具', brew: '⚗️ 自己做的藥水', mat: '', relic: '🎁 寶物', book: '📚 秘笈', quest: '🏅 自己做的紀念品' };
+const SEC = { weapon: '⚔️ 武器', armor: '🛡 防具', craft: '🔨 自己做的裝備', weapon2: '🔨 自己做的武器', body2: '🔨 自己做的鎧甲', head2: '🔨 頭或腳（一次只能穿一件）', acc2: '🔨 飾品', cape2: '🌙 披風', lamp2: '🏮 提燈', pot: '🧪 藥水和道具', brew: '⚗️ 自己做的藥水', mat: '', relic: '🎁 寶物', book: '📚 秘笈', quest: '🏅 自己做的紀念品' };
 function draw(keep) {
   const S = seen(), all = owned(), y = keep ? root.querySelector('.ls')?.scrollTop | 0 : 0, L = all.filter(x => x.t === tab), gold = rd('stardust3d-progress-v1').gold | 0;
   const x = L.find(q => q.k === sel); if (!x) sel = null;

@@ -1,7 +1,7 @@
 // ════════ 冒險手冊：魔物圖鑑＋任務日誌（星落鎮、迷霧森林、晨星草原共用；按 B 或左上「📖 冒險手冊」打開） ════════
 // 圖鑑存檔 stardust3d-dex-v1：{ seen:{魔物:1}, kill:{魔物:次數} }；戰鬥.js 開打時 seen、勝利時 kill
 // 任務日誌讀 stardust3d-townquest-v1（星落鎮）、stardust3d-forest-v1（迷霧森林）
-import { DROP_TABLE, BOSS_DROPS, TIER_RATE, RARE, STARSAND_RATE, REMATCH_CORE, VOID_CORE } from './材料掉落.js';
+import { DROP_TABLE, BOSS_DROPS, TIER_RATE, RARE, STARSAND_RATE, REMATCH_CORE, VOID_CORE, DEW } from './材料掉落.js';
 import { RECIPES, MATERIAL_FAMILIES } from './合成配方.js';
 import * as LG from './三段難度.js';   // v412 傳說稱號、傳說之印
 { const L = LG.sealBack(); if (L.length) { const t = setInterval(() => { const o = document.getElementById('opening'); if (document.hidden || document.getElementById('battle')?.style.display === 'flex' || (o && getComputedStyle(o).display !== 'none' && +getComputedStyle(o).opacity > 0.05)) return; clearInterval(t); alertBack(L); }, 1500); } }
@@ -409,6 +409,7 @@ const EXTRA_SRC = {   // 不是打怪掉的來源（寫死在各地圖的程式�
 };
 export function matSources(n) {
   const src = [];
+  if (n === DEW) return nOpen() ? ['🐾 黑夜森林的魔物（偶爾掉 1 個）', '🐾 曇花精靈（稀有魔物，一定掉 2 個）', '📦 黑夜森林・4 個月光寶箱（各 2 個，1 次）'] : [];
   if (n === LG.SEAL) return ['🌟 每一位首領・傳說難度（第一次一定有，之後有一半機會）'];
   for (const [mon, list] of Object.entries(DROP_TABLE)) for (const [m, t] of list) if (m === n && (!(NPIC[mon] || mon === '曇花精靈') || nOpen())) {
     const d = DEX.find(x => x.n === mon); src.push(`🐾 ${mon}（${RARE.has(mon) ? '稀有魔物，' + ['一定掉', '很容易掉', '有機會掉'][t] : RATE_TXT(TIER_RATE[t])}）${d ? '・' + d.where : ''}`); }
@@ -439,7 +440,7 @@ function matGuide() {
   let h = '', locked = [], total = 0;
   for (const [fam, list] of Object.entries(MATERIAL_FAMILIES)) {
     const rows = [];
-    for (const n of list) { if (!used.has(n) && !(bag[n] > 0)) continue; const src = matSources(n);
+    for (const n of list) { if (n === DEW ? !nOpen() : !used.has(n) && !(bag[n] > 0)) continue; const src = matSources(n);
       if (!src.length) { locked.push(n); continue; } total++; const have = bag[n] | 0;
       rows.push(`<div class="q"><div class="n"><b>${n}</b><small>${src.join('<br>')}</small></div><span class="tag ${have ? 't-done' : 't-none'}">${have ? `有 ${have} 個` : '還沒有'}</span></div>`); }
     if (rows.length) h += `<div class="sum">${fam}</div>` + rows.join('');

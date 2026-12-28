@@ -75,13 +75,15 @@ export function mount(ctx) {
   }
 
   // ── 寶箱 ──
+  // v420：每個月光寶箱都有 2 個月露；以前就打開過的，回來時補給（dew 記過幾個寶箱）
+  { const n = Object.keys(D.chests).length - (D.dew | 0); if (n > 0) { D.dew = Object.keys(D.chests).length; save(); import('./材料掉落.js').then(M => M.addToBag([['月露', n * 2]])); setTimeout(() => flash(`🌙 以前打開的月光寶箱，補給你月露 ×${n * 2}`, '#cfe0ff'), 6000); } }
   const CH = {}; let boxM = null; const waitBox = load('../模型/星落鎮/遊戲用/' + encodeURIComponent('寶箱') + '.glb').then(m => boxM = m);
   function chest(id, x, y, z, yaw, g, reward, ready = () => true) {
     const o = new THREE.Group(); o.position.set(x, y, z); o.rotation.y = yaw; g.add(o); const C = CH[id] = { id, x, y, z, o, open: !!D.chests[id], ready }; const gl = glow(g, x, y + 0.08, z, 4, 0xb8a0ff, 0.9), st = spr(g, x, y + 1.15, z, 1.9, 0xcfe0ff, 0.6);
     waitBox.then(() => { if (!boxM) return; const m = fit(boxM, 0, 1.25, 0, Math.PI / 2); m.traverse(q => { if (q.isMesh) { q.castShadow = false; q.material = q.material.clone(); q.material.color.setHex(0xe0d0ff); if (q.material.emissive) { q.material.emissive.setHex(0x8a70ff); q.material.emissiveMap = q.material.map; q.material.emissiveIntensity = 0.35; } C.mat = q.material; } }); o.add(m); look(); });
     const look = () => { gl.visible = st.visible = !C.open; if (C.mat && C.open) { C.mat.color.setHex(0x8088a8); C.mat.emissiveIntensity = 0.05; } }; look(); C.st = st; C.gl = gl;
-    EXTRA.push({ x, z, r: 2.6, txt: '📦 打開月光寶箱', ok: () => !C.open && C.ready() && Math.abs(P.y - y) < 1.4, act: () => { C.open = true; D.chests[id] = 1; save(); look(); puff(x, y + 1, z, 0xffe9b0, 46, 3.2);
-      gold(reward.gold || 0); if (reward.pot) addPot(...reward.pot); if (reward.mats) import('./材料掉落.js').then(M => M.addToBag(reward.mats)); const n = Object.keys(D.chests).length; toast(`🌙 月光寶箱！獲得 ${reward.text}（黑夜森林寶箱 ${n}/4）`); } });
+    EXTRA.push({ x, z, r: 2.6, txt: '📦 打開月光寶箱', ok: () => !C.open && C.ready() && Math.abs(P.y - y) < 1.4, act: () => { C.open = true; D.chests[id] = 1; D.dew = (D.dew | 0) + 1; save(); look(); puff(x, y + 1, z, 0xffe9b0, 46, 3.2);
+      gold(reward.gold || 0); if (reward.pot) addPot(...reward.pot); import('./材料掉落.js').then(M => M.addToBag([...(reward.mats || []), ['月露', 2]])); const n = Object.keys(D.chests).length; toast(`🌙 月光寶箱！獲得 ${reward.text}、月露 ×2（黑夜森林寶箱 ${n}/4）`); } });
     return C; }
 
   // ════ ① 懸崖外的發光蘑菇（一路跳到最遠的大蘑菇）════
