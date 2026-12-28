@@ -49,27 +49,28 @@ const S1 = [
   ['This flower is the ___ one in the garden.（花園裡最漂亮的花）', 'most beautiful', ['beautifulest', 'more beautiful', 'beautiful', 'most beautifulest', 'beautifullest']],
   ['I got the ___ score in my class. No one did better.（全班最好的分數）', 'best', ['goodest', 'better', 'good', 'bestest', 'most good']],
 ];
+// 代名詞：後面多兩格 → 文法類型（看下面 PRON_HINT）、這一題為什麼
 const PR = [
-  ['The cup is not mine. It is ___. She got it from her dad.（那是她的）', 'hers', ['her', 'she', "her's", 'herself', "she's"]],
-  ['The dog is looking for ___ bone.（狗在找牠的骨頭）', 'its', ["it's", 'it', "its'", 'itself', 'is']],
-  ['___ a sunny day today.（今天是晴天）', "It's", ['Its', 'It', "Its'", 'Is', 'It has']],
-  ['This is Amy. I sit next to ___.（我坐在她旁邊）', 'her', ['she', 'hers', "her's", 'herself', "she's"]],
-  ['My brother is at home. I will call ___.（我會打電話給他）', 'him', ['he', 'his', 'himself', "he's", 'hims']],
-  ['Tom and I are friends. ___ play ball every day.（我們每天打球）', 'We', ['Us', 'Our', 'Ours', 'My', 'Me']],
-  ["The twins are here. Let's play with ___.（我們跟他們玩吧）", 'them', ['they', 'their', 'theirs', 'themselves', "they're"]],
-  ['Look at these shoes. ___ are too big for me.（它們對我來說太大了）', 'They', ['Them', 'Their', 'There', 'It', "They're"]],
-  ['The bird hurt ___ wing.（小鳥弄傷了牠的翅膀）', 'its', ["it's", 'it', "its'", 'they', 'itself']],
-  ['My bag is red, but ___ is blue.（他的是藍色的）', 'his', ['he', 'him', "he's", 'himself', 'hims']],
-  ['Your kite is big. ___ is small.（我的很小）', 'Mine', ['My', 'Me', 'I', "Mine's", 'Myself']],
-  ['Our house is old. ___ is new.（他們的是新的）', 'Theirs', ['Their', 'They', 'Them', "Their's", "They're"]],
-  ['Your car is fast, but ___ is faster.（我們的更快）', 'ours', ['our', 'us', 'we', "our's", 'ourselves']],
-  ['Can you help ___? The box is too heavy.（你可以幫我嗎？）', 'me', ['I', 'my', 'mine', 'myself', "I'm"]],
-  ['We were very hungry. Mom made lunch for ___.（媽媽為我們做午餐）', 'us', ['we', 'our', 'ours', 'ourselves', "we're"]],
-  ['Look at the cat! ___ sleeping on my bed.（牠正在我床上睡覺）', "It's", ['Its', 'It', "Its'", 'Is', 'It has']],
-  ['Mia has a new bike. The red bike is ___.（紅色腳踏車是她的）', 'hers', ['her', 'she', "her's", 'herself', "she's"]],
-  ['The boy fell down, but he did not hurt ___.（他沒有弄傷自己）', 'himself', ['hisself', 'he', 'his', 'hiself', 'herself']],
-  ['I made this cake all by ___.（這蛋糕是我自己做的）', 'myself', ['my', 'mine', 'I', 'meself', 'yourself']],
-  ['Ben and Amy love ___ new school.（他們喜歡他們的新學校）', 'their', ['they', 'them', 'theirs', 'there', "they're"]],
+  ['The cup is not mine. It is ___. She got it from her dad.（那是她的）', 'hers', ['her', 'she', "her's", 'herself', "she's"], 'pos', '要說「她的（杯子）」，空格後面沒有東西的名字，用 hers。'],
+  ['The dog is looking for ___ bone.（狗在找牠的骨頭）', 'its', ["it's", 'it', "its'", 'itself', 'is'], 'its', '空格後面有 bone（骨頭），是「牠的」骨頭，用 its。'],
+  ['___ a sunny day today.（今天是晴天）', "It's", ['Its', 'It', "Its'", 'Is', 'It has'], 'its', '要說「It is 晴天」，It is 可以寫成 It\'s。'],
+  ['This is Amy. I sit next to ___.（我坐在她旁邊）', 'her', ['she', 'hers', "her's", 'herself', "she's"], 'obj', 'next to（旁邊）的後面，說的是「她」這個人，用 her。'],
+  ['My brother is at home. I will call ___.（我會打電話給他）', 'him', ['he', 'his', 'himself', "he's", 'hims'], 'obj', 'call（打電話給）的後面，說的是「他」這個人，用 him。'],
+  ['Tom and I are friends. ___ play ball every day.（我們每天打球）', 'We', ['Us', 'Our', 'Ours', 'My', 'Me'], 'sub', '誰在打球？「我們」。放在動作 play 的前面，用 We。'],
+  ["The twins are here. Let's play with ___.（我們跟他們玩吧）", 'them', ['they', 'their', 'theirs', 'themselves', "they're"], 'obj', 'with（跟）的後面，說的是「他們」，用 them。'],
+  ['Look at these shoes. ___ are too big for me.（它們對我來說太大了）', 'They', ['Them', 'Their', 'There', 'It', "They're"], 'sub', '誰太大？「它們」（鞋子）。放在 are 的前面，用 They。'],
+  ['The bird hurt ___ wing.（小鳥弄傷了牠的翅膀）', 'its', ["it's", 'it', "its'", 'they', 'itself'], 'its', '空格後面有 wing（翅膀），是「牠的」翅膀，用 its。'],
+  ['My bag is red, but ___ is blue.（他的是藍色的）', 'his', ['he', 'him', "he's", 'himself', 'hims'], 'pos', '要說「他的（書包）」，空格後面是 is，不是東西的名字，用 his。'],
+  ['Your kite is big. ___ is small.（我的很小）', 'Mine', ['My', 'Me', 'I', "Mine's", 'Myself'], 'pos', '要說「我的（風箏）」，空格後面是 is，不是東西的名字，用 Mine。My 後面一定要接東西，像 My kite。'],
+  ['Our house is old. ___ is new.（他們的是新的）', 'Theirs', ['Their', 'They', 'Them', "Their's", "They're"], 'pos', '要說「他們的（房子）」，空格後面是 is，不是東西的名字，用 Theirs。'],
+  ['Your car is fast, but ___ is faster.（我們的更快）', 'ours', ['our', 'us', 'we', "our's", 'ourselves'], 'pos', '要說「我們的（車子）」，空格後面是 is，不是東西的名字，用 ours。'],
+  ['Can you help ___? The box is too heavy.（你可以幫我嗎？）', 'me', ['I', 'my', 'mine', 'myself', "I'm"], 'obj', 'help（幫忙）的後面，說的是「我」，用 me。'],
+  ['We were very hungry. Mom made lunch for ___.（媽媽為我們做午餐）', 'us', ['we', 'our', 'ours', 'ourselves', "we're"], 'obj', 'for（為了）的後面，說的是「我們」，用 us。'],
+  ['Look at the cat! ___ sleeping on my bed.（牠正在我床上睡覺）', "It's", ['Its', 'It', "Its'", 'Is', 'It has'], 'its', '要說「It is sleeping」（牠正在睡覺），It is 可以寫成 It\'s。'],
+  ['Mia has a new bike. The red bike is ___.（紅色腳踏車是她的）', 'hers', ['her', 'she', "her's", 'herself', "she's"], 'pos', '要說「她的（腳踏車）」，空格後面沒有東西的名字，用 hers。'],
+  ['The boy fell down, but he did not hurt ___.（他沒有弄傷自己）', 'himself', ['hisself', 'he', 'his', 'hiself', 'herself'], 'self', '男孩沒有弄傷「他自己」，動作回到自己身上，用 himself。'],
+  ['I made this cake all by ___.（這蛋糕是我自己做的）', 'myself', ['my', 'mine', 'I', 'meself', 'yourself'], 'self', '「我自己」做的，by 後面用 myself。'],
+  ['Ben and Amy love ___ new school.（他們喜歡他們的新學校）', 'their', ['they', 'them', 'theirs', 'there', "they're"], 'pos', '空格後面有 new school（新學校），是「他們的」學校，用 their。'],
 ];
 const Y = [
   ['There are three ___ in the room.（三個寶寶）', 'babies', ['babys', 'baby', "baby's", 'babyes', 'babie']],
@@ -115,13 +116,21 @@ const IR = [
   ["I ___ my little sister's hand when we crossed the street yesterday.（我昨天牽著妹妹的手）", 'held', ['holded', 'hold', 'holds', 'holding', 'helded']],
   ['I ___ his name yesterday. I could not remember it.（我昨天忘了他的名字）', 'forgot', ['forgeted', 'forget', 'forgets', 'forgetting', 'forgotted']],
 ];
-const mk = (p, unit, unitId, tag, L, hint) => L.map(([q, answer, bad], i) => ({ id: `tr-${p}${String(i + 1).padStart(2, '0')}`, grade: 2, level: 2, diff: 4, subj: 'english', unit, unitId, tag: '英文・' + tag, q, text: q, answer, options: [answer, ...bad], hint, exp: `答案：${answer}。${hint}` }));
+// 代名詞的 5 種文法，提示分開寫（所有格的規則不能拿來解釋 We、her、himself）
+export const PRON_HINT = {
+  sub: '主格：「誰」做動作，放在動作前面，用 I、he、she、we、they。',
+  obj: '受格：放在動作後面，或 to、with、for、next to 的後面，用 me、him、her、us、them。',
+  pos: '所有格：說東西是誰的。後面有東西的名字用 my、her、their；後面沒有，用 mine、hers、theirs。',
+  self: '反身代名詞：動作回到自己身上，用 myself、himself、herself。',
+  its: 'its 是「牠的」，後面接東西；it\'s 就是 it is。'
+};
+const mk = (p, unit, unitId, tag, L, hint) => L.map(([q, answer, bad, pron, why = ''], i) => ({ id: `tr-${p}${String(i + 1).padStart(2, '0')}`, grade: 2, level: 2, diff: 4, subj: 'english', unit, unitId, tag: '英文・' + tag, q, text: q, answer, options: [answer, ...bad], ...(pron && { pron }), hint: pron ? PRON_HINT[pron] : hint, exp: `答案：${answer}。${why}${pron ? PRON_HINT[pron] : hint}` }));
 export default [
   ...mk('p1', '所有格（單數）', 'en-gp2-poss1', '所有格', P1, '「一個」人或動物的東西 → 後面加「\'s」。'),
   ...mk('p2', '所有格（複數）', 'en-gp2-poss2', '所有格', P2, '「很多個」的東西：字尾已經有 s，只加「\'」；children、women 這種沒有 s 的，才加「\'s」。'),
   ...mk('c', '比較級', 'en-gp2-comp', '比較級', C1, '兩個比：短的字加 er；字尾 y 要變 i 再加 er；長的字用 more。'),
   ...mk('s', '最高級', 'en-gp2-sup', '最高級', S1, '三個以上比第一名：the＋字尾 est；字尾 y 要變 i 再加 est；長的字用 most。'),
-  ...mk('n', '代名詞', 'en-tr-pron', '代名詞', PR, '後面有東西用 my／her／their，後面沒東西用 mine／hers／theirs；its＝牠的，it\'s＝it is。'),
+  ...mk('n', '代名詞', 'en-tr-pron', '代名詞', PR),
   ...mk('y', '字尾 y 變化', 'en-tr-y', '字尾 y 變化', Y, '子音＋y：把 y 變 i（baby → babies）；母音＋y：y 不變，直接加（play → played）。'),
   ...mk('i', '不規則過去式', 'en-tr-irr', '不規則過去式', IR, '有些動詞的過去式不加 ed，整個字會變，要記起來（have → had、go → went）。'),
 ];

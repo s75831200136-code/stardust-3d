@@ -33,7 +33,7 @@ const CARD = {
   '所有格（複數）': ['👧👧🎒', '「很多個」的東西：字尾有 s，只加 <b>\'</b>；字尾沒有 s，加 <b>\'s</b>。', 'two ladies → the ladies<b>\'</b> hats', 'children → the children<b>\'s</b> toys'],
   '比較級': ['🐘🐭', '兩個比一比：短的字加 <b>er</b>；字尾 y 變 i 再加 er；長的字前面放 <b>more</b>。', 'light → light<b>er</b>　happy → happ<b>ier</b>', 'beautiful → <b>more</b> beautiful'],
   '最高級': ['🥇', '三個以上的第一名：<b>the</b>＋字尾 <b>est</b>；字尾 y 變 i 再加 est；長的字前面放 <b>most</b>。', 'light → the light<b>est</b>（不用多加 i）', 'easy → the eas<b>iest</b>　good → the <b>best</b>'],
-  '代名詞': ['👉👧', '後面<b>有</b>東西：my、her、their；後面<b>沒有</b>東西：mine、hers、theirs。', 'It is <b>her</b> bag. → The bag is <b>hers</b>.', '<b>its</b> tail 牠的尾巴；<b>it\'s</b> ＝ it is'],
+  '代名詞': ['👉👧', '先看空格<b>在說什麼</b>，再選字：', '誰做動作：<b>They</b> run fast.', '動作或 to、with 的後面：Look at <b>me</b>.', '東西是誰的：<b>my</b> cup（後面有東西）／ It is <b>mine</b>.（後面沒有）', '動作回到自己：She saw <b>herself</b> in the mirror.', '<b>its</b> 牠的　<b>it\'s</b> ＝ it is'],
   '字尾 y 變化': ['🔤➡️ℹ️', 'y 前面是子音：y 變 <b>i</b>；y 前面是 a、e、i、o、u：y <b>不變</b>。', 'baby → bab<b>ies</b>　study → stud<b>ied</b>', 'play → pla<b>yed</b>　toy → to<b>ys</b>'],
   '不規則過去式': ['⏪', '有些動作的過去式不加 ed，<b>整個字會變</b>，要記起來。', 'have → <b>had</b>　go → <b>went</b>', 'see → <b>saw</b>　buy → <b>bought</b>'],
   '過去式（規則 -ed）': ['⏪', '昨天做的事：動作後面加 <b>ed</b>；字尾是 e 只加 <b>d</b>。', 'cook → cook<b>ed</b>', 'save → save<b>d</b>'],
@@ -53,9 +53,29 @@ const CARD = {
   '標點': ['✏️', '把句子唸一遍，看它是<b>說完、在問，還是很驚訝</b>。', '說完了用「。」　在問用「？」', '很驚訝、很高興用「！」'],
   '關聯詞': ['🔗', '先想兩句話的<b>關係</b>，再選詞。', '有原因：因為……所以……', '意思轉彎：雖然……但是……']
 };
+// 代名詞答錯時，照那一題的文法類型給小卡（成績和弱點統計仍然合在「代名詞」一項）
+const PCARD = {
+  sub: ['代名詞・主格（誰）', '🏃', '<b>「誰」</b>做動作，放在動作<b>前面</b>：I、he、she、we、they。', '<b>We</b> play ball.（誰打球？我們）', '<b>She</b> is happy.（誰很開心？她）'],
+  obj: ['代名詞・受格', '👉👧', '放在<b>動作後面</b>，或 to、with、for、next to 的<b>後面</b>：me、him、her、us、them。', 'I sit next to <b>her</b>.（next to 後面）', 'I will call <b>him</b>.（動作 call 後面）'],
+  pos: ['代名詞・所有格（誰的）', '🎒', '說東西是<b>誰的</b>。後面<b>有</b>東西的名字：my、her、their；<b>沒有</b>：mine、hers、theirs。', 'It is <b>her</b> bag. → The bag is <b>hers</b>.', '<b>My</b> kite is big. → <b>Mine</b> is big.（is 不是東西的名字）'],
+  self: ['代名詞・反身（自己）', '🪞', '動作<b>回到自己</b>身上：myself、himself、herself。', 'He did not hurt <b>himself</b>.（沒有弄傷他自己）', '男生用 <b>himself</b>，女生用 <b>herself</b>'],
+  its: ['its 和 it\'s', '🐶', '<b>its</b> 是「牠的」，後面接東西；<b>it\'s</b> 就是 <b>it is</b>。', 'The dog wags <b>its</b> tail.（牠的尾巴）', '把 <b>it is</b> 放進去唸得通，就用 <b>it\'s</b>：<b>It\'s</b> sunny.']
+};
+// 題目有標類型就照標的；其他單元的代名詞題，看答案和空格後面有沒有接字
+export function pronType(q) {
+  if (PCARD[q.pron]) return q.pron;
+  const a = String(q.answer || '').toLowerCase(), noun = /_{2,}\s+[a-z]/i.test(q.q || '');
+  if (/^it'?s$/.test(a)) return 'its';
+  if (/self$/.test(a)) return 'self';
+  if (/^(my|mine|your|yours|his|hers|our|ours|their|theirs)$/.test(a) || (a === 'her' && noun)) return 'pos';
+  if (/^(me|him|her|us|them)$/.test(a)) return 'obj';
+  return /^(you|it)$/.test(a) && !/^\s*_{2,}|[.!?]\s*_{2,}/.test(q.q || '') ? 'obj' : 'sub';
+}
 const fill = q => { const t = esc(q.q).replace(/\s+/g, ' '); return /_{2,}/.test(t) ? t.replace(/_{2,}/, `<b>${esc(q.answer)}</b>`) : `${t} → <b>${esc(q.answer)}</b>`; };
 const card = (k, ex = []) => CARD[k] || ['💡', '看清楚題目，把每個選項都放進去想一想。', ...ex.map(fill)];
-const cardHTML = (k, ex) => { const [ic, rule, ...e] = card(k, ex); return `<div class="tr-c"><div class="ic">${ic}</div><div><h4>${esc(k)}</h4><p>${rule}</p>${e.map(x => `<small>・${x}</small>`).join('')}</div></div>`; };
+const box = (k, [ic, rule, ...e]) => `<div class="tr-c"><div class="ic">${ic}</div><div><h4>${esc(k)}</h4><p>${rule}</p>${e.map(x => `<small>・${x}</small>`).join('')}</div></div>`;
+const cardHTML = (k, ex) => box(k, card(k, ex));
+const noteHTML = q => { const k = skill(q); if (k === '代名詞') { const [n, ...c] = PCARD[pronType(q)]; return box(n, c); } return CARD[k] ? cardHTML(k) : ''; };   // 答錯時的小卡
 
 // 每個題型最近的成績（照作答紀錄；題庫找不到的題，用紀錄裡的單元）
 async function stats() {
@@ -104,7 +124,7 @@ export async function train({ name = '墨老', pause, gold, done } = {}) {
       b.innerHTML = `<div class="tq-sub" style="text-align:center;font-size:19px;color:#9ae8ff">${ks.length ? '先看規則小卡，再來練習。答錯沒關係，不會扣血！' : '今天先綜合練習，多答幾題就會找出最需要練的題型。'}</div>${ks.map(k => cardHTML(k, ex[k])).join('')}<div class="ft" style="margin-top:10px"><button class="go">${old?.i ? `接著練 ▶ 第 ${old.i + 1} 題` : '我看懂了，開始 ▶'}</button></div>`;
       b.querySelector('.go').onclick = () => { ok = true; shut(); }; });
     if (!go) return;
-    const r = await quizRun(id, { qs, extra: { ks }, name, title: '🎯 弱點特訓', pause, src: SRC, sub: '慢慢想，答錯會再看一次規則', done: '看結果 ▶', note: q => CARD[skill(q)] ? cardHTML(skill(q)) : '' });
+    const r = await quizRun(id, { qs, extra: { ks }, name, title: '🎯 弱點特訓', pause, src: SRC, sub: '慢慢想，答錯會再看一次規則', done: '看結果 ▶', note: noteHTML });
     if (!r.ok || !r.total) return;
     const s = load(), now = {}, tot = [0, 0]; r.qs.forEach((q, i) => { const a = now[skill(q)] ||= [0, 0]; a[1]++; tot[1]++; if (r.fr[i]) { a[0]++; tot[0]++; } });
     const last = s.h.at(-1), lt = last && Object.values(last.s).reduce((a, x) => [a[0] + x[0], a[1] + x[1]], [0, 0]), first = !s.got;
@@ -126,4 +146,4 @@ export async function page() {
     <div class="q"><div class="n"><b>${can ? '現在就來練習' : '回到城鎮就能練習'}</b><small>${can ? `今天練完 ${t.n} 回合` : '星落鎮、石語城、潮汐港都可以，也可以找秘笈書庫的墨老'}</small></div>${can ? '<button class="tab on" style="flex:none;padding:11px 20px" data-tr>開始 ▶</button>' : ''}</div>`
     + (L.length ? L.slice(0, 5).map(s => `<div class="q"><div class="n"><b>${esc(s.k)}</b><small>最近 ${s.n} 題答對 ${s.ok} 題</small></div><span class="tag t-on">可以更好</span></div>`).join('') : '<div class="q"><div class="n"><b>還沒找到弱點</b><small>多答幾題，就會知道最需要練哪一種</small></div></div>');
 }
-if (typeof window !== 'undefined') window.__TRN = { train, weak, skill, plan, load, CARD };   // 測試用
+if (typeof window !== 'undefined') window.__TRN = { train, weak, skill, plan, load, CARD, PCARD, pronType, noteHTML };   // 測試用
