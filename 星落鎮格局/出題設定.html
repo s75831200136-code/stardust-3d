@@ -45,6 +45,9 @@
   .pin input { font-size: 30px; width: 180px; text-align: center; letter-spacing: 12px; border-radius: 12px; border: 2px solid var(--gold); background: #16204a; color: #fff; padding: 8px; }
   .msg { color: var(--cy); min-height: 22px; margin-top: 10px; }
   .up { color: #ff8fa0; } .down { color: #6ee7a0; }
+  #plink input[type=text] { width: 100%; max-width: 760px; font: 16.5px Consolas, Menlo, monospace; padding: 12px; border-radius: 12px; border: 2px solid var(--gold); background: #16204a; color: #fff; margin: 4px 0 12px; display: block; }
+  #plink label.ck { display: flex; gap: 10px; align-items: center; margin: 12px 0; } #plink label.ck input { width: 24px; height: 24px; flex: none; }
+  #plink .ok { color: #6ee7a0; } #plink .no { color: #ff9aa8; } #plink .btn:disabled { opacity: .5; }
   .empty { color: #a9b4d6; padding: 14px; background: #16204a; border-radius: 10px; }
   @media (max-width: 720px) { .row { grid-template-columns: 1fr 70px; } .row b { grid-column: 1 / -1; } main { margin: 0 10px 20px; padding: 14px; } .tabs { padding: 0 10px; } }
 </style>
@@ -256,8 +259,10 @@ async function renderParent() {
   <section><h2>🪞 鏡之紀錄（每週錯題複習）</h2>${mirHTML()}</section>
   <section><h2>錯題本（最常錯的前 20 題）</h2>${wrongHTML(r, 20)}</section>
 
+  <section id="plink"><h2>📱 手機看答題狀況</h2><div class="empty">讀取中…</div></section>
+
   <section><h2>資料</h2>
-    <p class="hint">作答紀錄和遊戲進度（等級、裝備、任務、地圖）都只存在這台裝置。換裝置或清瀏覽器前，先匯出備份。</p>
+    <p class="hint">作答紀錄和遊戲進度（等級、裝備、任務、地圖）都存在這台裝置。換裝置或清瀏覽器前，先匯出備份。「手機看答題狀況」的網址和密碼不會放進備份，換裝置要重新貼一次。</p>
     <button class="btn" id="ex">⬇️ 匯出備份</button> <button class="btn" id="im">⬆️ 匯入備份</button> <button class="btn" id="rd">↺ 設定恢復預設</button>
     <input type="file" id="f" accept=".json" hidden><div class="msg" id="dm"></div>
   </section>`;
@@ -308,6 +313,32 @@ async function renderParent() {
       $('#gy').onclick = async () => { for (const k of Object.keys(localStorage).filter(GAME)) if (!LOGK(k) || g.some(([x]) => LOGK(x))) localStorage.removeItem(k); g.forEach(([k, v]) => localStorage.setItem(k, v)); QE.reload(); await render(); $('#dm').textContent = '遊戲進度也換好了，回遊戲就會看到'; }; }
     catch (err) { $('#dm').textContent = '檔案格式不對，沒有匯入'; } };
   $('#rd').onclick = () => { QE.resetSettings(); render(); };
+  import('../資料/傳送紀錄.js').then(plink).catch(() => { const e = $('#plink .empty'); if (e) e.textContent = '這一區沒有載入成功，請連上網路後再打開一次。'; });
+}
+
+// 📱 手機看答題狀況：網址和密碼只存在這台裝置，不會寫進匯出的備份
+const when = t => { const d = new Date(t), z = n => String(n).padStart(2, '0'); return `${d.getMonth() + 1}/${d.getDate()} ${z(d.getHours())}:${z(d.getMinutes())}`; };
+function plink(M, note = '', good = false) {
+  const box = $('#plink'); if (!box) return; const s = M.status(), msg = `<div class="msg ${good ? 'ok' : 'no'}" id="pm" role="status">${note}</div>`, say = (t, g) => { const m = $('#pm'); if (m) { m.textContent = t; m.className = 'msg ' + (g ? 'ok' : 'no'); } };
+  const wait = async (b, f) => { const all = [...box.querySelectorAll('button')], t = b.textContent; all.forEach(x => { x.disabled = true; }); b.textContent = '連線中…'; try { return await f(); } finally { all.forEach(x => { x.disabled = false; }); b.textContent = t; } };
+  if (s.on) {
+    box.innerHTML = `<h2>📱 手機看答題狀況</h2><p class="hint">已經開啟。孩子玩的時候會自動在背景傳到您自己的試算表，沒有網路就先留著，之後補傳。</p>
+      <div class="cards"><div class="card">最後成功傳送<div class="num">${s.ok ? when(s.ok) : '還沒有'}</div></div><div class="card">還沒傳的<div class="num">${s.wait}</div>題</div></div>
+      ${s.err ? `<p class="no">上次沒有傳成功：${M.WHY[s.err] || M.WHY.err}</p>` : ''}
+      <p><button class="btn" id="pt">測試傳送</button> <button class="btn" id="ps">現在就傳</button> <button class="btn" id="pc">停止傳送並清除</button></p>${msg}`;
+    $('#pt').onclick = async e => { const c = M.config(), w = await wait(e.target, () => M.test(c.u, c.k)); say(w ? M.WHY[w] : '連線正常，密碼也對。', !w); };
+    $('#ps').onclick = async e => { const w = await wait(e.target, () => M.send({ all: true })); plink(M, w ? '' : '都傳好了。', true); };
+    $('#pc').onclick = () => { $('#pm').className = 'msg'; $('#pm').innerHTML = '確定要停止嗎？這台 iPad 上的網址和密碼會清掉。已經傳到試算表的不會刪除，遊戲進度也不受影響。<br><br><button class="btn" id="py">停止並清除</button> <button class="btn" id="pn">先不要</button>';
+      $('#py').onclick = () => { M.clear(); plink(M, '已經停止，網址和密碼也清掉了。', true); }; $('#pn').onclick = () => say('', true); };
+    return;
+  }
+  box.innerHTML = `<h2>📱 手機看答題狀況</h2><p class="hint">把答題紀錄傳到您自己的谷歌試算表，就能用手機看。沒有設定就不會傳任何東西。會傳的只有：編號、時間、科目、單元、題目、正確答案、選的答案、對錯、秒數、地點、每天玩幾分鐘。</p>
+    <label for="pu">網址</label><input type="text" id="pu" placeholder="https://script.google.com/macros/s/……/exec" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+    <label for="pk">傳送密碼</label><input type="text" id="pk" placeholder="24 個英文字母和數字" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+    <p><button class="btn" id="pt">測試傳送</button></p><div id="pg" hidden><label class="ck"><input type="checkbox" id="pp" checked><span>之前 35 天的紀錄也一起傳（不勾就從現在開始算）</span></label><button class="btn" id="pgo">開始傳送</button></div>${msg}`;
+  const val = () => [$('#pu').value.trim(), $('#pk').value.trim()], reset = () => { $('#pg').hidden = true; }; $('#pu').oninput = $('#pk').oninput = reset;
+  $('#pt').onclick = async e => { reset(); const [u, k] = val(), bad = M.check(u, k); if (bad) return say(bad); say('', true); const w = await wait(e.target, () => M.test(u, k)); if (!$('#pg')) return; if (w) return say(M.WHY[w]); say('連線成功，密碼也對！還沒有傳任何紀錄，按「開始傳送」才會開始。', true); $('#pg').hidden = false; };
+  $('#pgo').onclick = async e => { const [u, k] = val(); if (M.check(u, k)) return; try { M.save(u, k, $('#pp').checked); } catch { return say('這台裝置的空間滿了，沒有存成功。'); } const w = await wait(e.target, () => M.send({ all: true })); plink(M, w ? '' : '設定完成！之後會自動傳送。', true); };
 }
 
 document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { tab = b.dataset.t; render(); });

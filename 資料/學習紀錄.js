@@ -1,5 +1,5 @@
 // ════════ 學習紀錄（2026-12-25 v374）：每一題的題目、選了什麼、正確答案，和每天玩多久 ════════
-// 只存在這台裝置，不連任何網路。舊的作答存檔（stardust3d-learn-v1）格式完全不動，這裡另外存：
+// 只存在這台裝置。家長有設定「手機看答題狀況」才會載入 傳送紀錄.js 傳到家長自己的試算表，沒設定就不連任何網路。舊的作答存檔（stardust3d-learn-v1）格式完全不動，這裡另外存：
 //   stardust3d-ans-YYYY-MM-DD ＝ 那一天的作答，一行一題（壞掉一行不影響其他行；加一題只要接在後面，不用整份重寫）
 //   stardust3d-play-v1        ＝ { v: 1, d: { 'YYYY-MM-DD': 玩了幾秒 } }
 // 用法：LREC({ src 在哪裡, s 科目, u 單元, q 題目, a 正確答案, p 選的答案, ok, ms, n 第幾次作答, qid, h 用了鴉羽提示 })
@@ -22,7 +22,7 @@ const tries = new Map();   // 小活動答錯可以再試：同一題第幾次
 export function LREC(e) {
   if (!W) return;
   try {
-    const t = Date.now(), q = plain(e.q), a = plain(e.a, 80), p = e.p == null ? '' : plain(e.p, 80), k = e.src + '|' + q + '|' + a; let n = e.n;
+    const t = LREC.last = Date.now(), q = plain(e.q), a = plain(e.a, 80), p = e.p == null ? '' : plain(e.p, 80), k = e.src + '|' + q + '|' + a; let n = e.n;
     if (!n) { n = (tries.get(k) || 0) + 1; if (e.ok || tries.size > 60) tries.delete(k); if (!e.ok) tries.set(k, n); }
     buf.push([day(t), JSON.stringify([t.toString(36) + '-' + (seq++ % 1296).toString(36).padStart(2, '0') + Math.floor(Math.random() * 1296).toString(36).padStart(2, '0'), t, e.s || 'other', e.u || '', q, a, p, e.ok ? 1 : 0, Math.round(e.ms || 0), e.src || '', n, e.qid || '', e.h ? 1 : 0])]);
     if (buf.length > 300) buf.shift();   // 一直存不進去時，記憶體裡最多留 300 題
@@ -73,5 +73,7 @@ if (W && !Storage.prototype.__lrec) {
     } };
 }
 Object.assign(LREC, { flush, rows, play, plain, keys: W ? keys : () => [], PRE, PKEY });
-if (W) { globalThis.LREC = LREC; addEventListener('pagehide', flush); document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); }); }
+if (W) { globalThis.LREC = LREC; addEventListener('pagehide', flush); document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); });
+  let set = null; try { set = localStorage.getItem('parentlink-v1'); } catch { /* 沒有就算了 */ }
+  if (set) setTimeout(() => import('./傳送紀錄.js').then(m => m.start()).catch(() => {}), 8000); }   // 等畫面載完再說
 export default LREC;
