@@ -11,6 +11,7 @@ import { MeshoptDecoder } from '../模型/three/examples/jsm/libs/meshopt_decode
 import { create as makeFL } from '../資料/戰鬥光影.js';   // v304 招式打光、光暈、火花、碎石、刀光
 import { create as makeFXH, weaponTrail, elOf, HERO_EL, HERO_COL } from '../資料/華麗特效.js';   // v329 衝擊波、光彈、劍氣、聚氣、殘留、武器拖尾
 import { HERO_SKILL } from '../資料/勇者必殺.js';
+import { NIGHT, SRC, skin } from '../資料/黑夜森林.js';   // v416
 import * as MSK from '../資料/魔物招式.js';   // v301 魔物專屬招式（Kling 特效圖）
 
 const FL = -Math.PI / 2 + 0.45, FR = Math.PI / 2 + 0.45;   // 原圖頭朝左＝FL、朝右＝FR（轉成面向勇者、略朝鏡頭）
@@ -29,6 +30,7 @@ const MON = {   // h＝高度、col＝招式顏色、melee＝近身撲擊（否�
   星焰獅王: { h: 3.6, col: 0xffa030, melee: true, glb: '星焰獅王_動作', rot: -Math.PI / 2, mx: 3.5 }
 };
 const ATK_STYLE = { 草露史萊姆: 'bounce', 裂影狼: 'claw', 岩甲龜: 'quake', 疾風翼獸: 'gust', 裂晶算獸: 'shard', 墨焰詩魄: 'lob', 幻音翼龍: 'sonic', 菇菇武士: 'quake', 苔背野豬: 'bounce', 霧燈貓頭鷹: 'sonic', 月影豹: 'claw' };   // 各魔物招式
+{ const C = { 夜影狼: 0xb48cff, 夜光菇武士: 0x4affd0, 星夜算獸: 0x7cb8ff, 月燈貓頭鷹: 0xe8f0ff }; for (const [k, s] of Object.entries(SRC)) { MON[k] = { ...MON[s], col: C[k], skin: k }; ATK_STYLE[k] = ATK_STYLE[s]; } }   // v416 黑夜森林
 const HX = -3.1, MX = 3.1;
 
 // ════════ 形態專屬招式（2026-12-23 yi 問卷：每個形態用自己的普攻、必殺技和特效）════════
@@ -605,7 +607,7 @@ async function makeMon(type) {
     const gl = await clone(await loadChar(T.glb)); if (T.cutX != null && !gl.userData.cut) cutPlate(gl, T.cutX); const m = fit(gl, T.h, T.rot ?? 0); g.add(m); g.userData.body = m;
     const mx = new THREE.AnimationMixer(gl.scene), K = monClips(gl.animations); if (K.walk) { inPlace(K.walk); const a = mx.clipAction(K.walk); a.timeScale = 0; a.play(); g.userData.walk = a; } if (K.idle) { const a = mx.clipAction(K.idle); a.play(); g.userData.idle = a; } g.userData.mixer = mx;
     g.userData.acts = {}; g.userData.oneT = 0; for (const k of ['attack', 'hit', 'die']) if (K[k]) { const a = mx.clipAction(K[k]); a.setLoop(THREE.LoopOnce); a.clampWhenFinished = true; g.userData.acts[k] = a; }
-    g.userData.mats = []; m.traverse(o => { if (o.isMesh) { o.material = (o.userData.m0 ||= o.material).clone(); if (T.lum) monLift(o.material, T.lum); g.userData.mats.push(o.material); } });   // 每場重新 clone 材質沒關係（很少）
+    g.userData.mats = []; m.traverse(o => { if (o.isMesh) { o.material = (o.userData.m0 ||= o.material).clone(); if (T.lum) monLift(o.material, T.lum); if (T.skin) skin(o.material, T.skin); g.userData.mats.push(o.material); } });   // 每場重新 clone 材質沒關係（很少）
   } else {
     const tex = await new Promise(ok => texL.load(`../模型/晨星草原/怪物/${encodeURIComponent(type)}_待機.webp`, ok, undefined, () => ok(null)));
     if (tex) { tex.colorSpace = THREE.SRGBColorSpace; tex.repeat.set(1 / 6, 1 / 3); }
@@ -776,7 +778,7 @@ let introSkip = null;   // 首領出場：點畫面跳過
 const STAGE = {
   async open(type, opt = {}) {
     if (!R) init(); R.setPixelRatio(Math.min(window.__AQ?.pr ?? 1.25, 1.25)); size(); FX.forEach(f => f.o?.parent?.remove(f.o)); FX.length = 0; camX = camAim = 0; camHold = camHoldT = 0;   // 跟草原的自動畫質同步
-    isBoss = !!opt.boss; phaseN = 1; evoName = null; evoJob = null; camOv = null; shake = 0; zoom = zoomAim = 0; clearTimeout(slowT); slow = 1; FXL.reset(isBoss); FXH.reset(); WTR.reset(); MSK.preload(type, THREE, R);
+    isBoss = !!opt.boss; phaseN = 1; evoName = null; evoJob = null; camOv = null; shake = 0; zoom = zoomAim = 0; clearTimeout(slowT); slow = 1; FXL.reset(isBoss); FXH.reset(); WTR.reset(); MSK.preload(SRC[type] || type, THREE, R);
     if (isBoss) BOSSSET ||= bossArena();
     NORMAL.visible = !isBoss; if (BOSSSET) BOSSSET.visible = isBoss;
     scene.background = isBoss ? BOSSSET.userData.bg : bgNormal; scene.fog.color.set(isBoss ? 0x1a0c18 : 0x27525b); scene.fog.near = isBoss ? 18 : 20;
@@ -946,7 +948,7 @@ const STAGE = {
   // 魔物攻擊：近身撲擊或放飛彈
   async monAttack(onHit, onName) {
     const T = mon.userData.T || {}, nm = Object.keys(MON).find(k => MON[k] === T);
-    if (await MSK.play(nm, mskCtx(onHit, onName))) return;   // v324：每隻都有專屬招式（資料/魔物招式表.js）；下面是還沒寫招式的新魔物用的通用攻擊
+    if (await MSK.play(SRC[nm] || nm, mskCtx(onHit, onName))) return;   // v324：每隻都有專屬招式（資料/魔物招式表.js）；下面是還沒寫招式的新魔物用的通用攻擊
     monClip('attack');
     if (T.melee) {
       mon.userData.busy = true; const b = mon.userData.body, x0 = mon.position.x;

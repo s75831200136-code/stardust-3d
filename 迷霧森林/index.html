@@ -70,7 +70,7 @@
 <script type="importmap">{ "imports": { "three": "../模型/three/build/three.module.js" } }</script>
 <script type="module">
 import * as THREE from 'three';
-import { mountFX } from '../資料/畫面效果.js'; import { bossGate, expMul, xpTag, bossXp } from '../資料/首領挑戰.js'; import { wildOf } from '../資料/三段難度.js';
+import { mountFX } from '../資料/畫面效果.js'; import { bossGate, expMul, xpTag, bossXp } from '../資料/首領挑戰.js'; import { wildOf } from '../資料/三段難度.js'; import * as NF from '../資料/黑夜森林.js'; const NIGHT = NF.NIGHT;   /* v416 黑夜森林 */
 import { GLTFLoader } from '../模型/three/examples/jsm/loaders/GLTFLoader.js';
 import { heroURL, setupMap } from '../資料/勇者動作.js';   // 勇者精緻版：檔案對照＋動作控制（v375）
 import { MeshoptDecoder } from '../模型/three/examples/jsm/libs/meshopt_decoder.module.js';
@@ -477,7 +477,7 @@ label('墨色詩碑林', INK.x, H(INK.x, INK.z) + 11, INK.z, '#ffc8a0', 1.0);
 { const y = H(VIEW.x, VIEW.z), n0 = scene.children.length;
   for (let i = -2; i <= 2; i++) box(0.25, 1.1, 0.25, MAT.wood, VIEW.x + 3 + i * 0.3, y + 0.55, VIEW.z - 3 + i * 1.4);
   box(0.15, 0.15, 6, MAT.wood, VIEW.x + 3.6, y + 1.05, VIEW.z - 3); LM.rail = { x: VIEW.x + 3.4, y, z: VIEW.z - 3, old: scene.children.slice(n0) }; }
-{ const far = new THREE.MeshBasicMaterial({ color: 0x8a9aa8, fog: false, transparent: true, opacity: 0.55 });
+{ const far = new THREE.MeshBasicMaterial({ color: NIGHT ? 0x2c4070 : 0x8a9aa8, fog: false, transparent: true, opacity: 0.55 });
   const RX = 150, RZ = -230;
   for (let i = 0; i < 7; i++) { const h = 18 + (i % 3) * 10, m = new THREE.Mesh(new THREE.BoxGeometry(5, h, 5), far); m.position.set(RX + (i - 3) * 11, h / 2 - 2, RZ + Math.sin(i) * 6); m.rotation.z = (i % 2 ? 0.08 : -0.05); scene.add(m); }
   const arch = new THREE.Mesh(new THREE.BoxGeometry(40, 5, 5), far); arch.position.set(RX, 30, RZ); arch.rotation.z = 0.12; scene.add(arch); }
@@ -543,7 +543,7 @@ sign(4, -15, '📜 分岔路的木牌', ['← 西：裂晶石林（水晶會回�
 sign(88, -66, '📜 森林入口', ['歡迎來到迷霧森林！', '霧濃的時候，魔物會突然從霧裡衝出來。', '走路慢慢靠近，就能從背後偷襲。']);
 sign(-54, 2, '📜 西坡道', ['往上走就是「迷霧深處」。', '高處有幻音翼龍盤旋，小心！']);
 sign(VIEW.x - 2, VIEW.z + 2, '📜 懸崖邊的刻字', ['「從這裡往東北看——', '霧散的時候，看得到很遠很遠的星落遺跡。」', '（那是小四要去的地方）']);
-sign(-48, 66, '📜 焦黑的木牌', ['前面就是獅王巢穴。', '先在泉水邊休息一下吧。']); setTimeout(() => import('../資料/森林地標.js').then(m => m.default({ THREE, scene, H, LM, SIGNS, SAVE, CRYS_ALL, NUM_CRYS, CRYS_MAT, SHROOMS, LAMPS, FRAG, nearFade })).catch(e => console.warn('森林地標', e)), 1500); setTimeout(() => import('../資料/精緻擺設.js').then(m => m.default('迷霧森林', { scene, H, P, nearFade, solidCirc, freeSpot, PATHS, SPRING, REST, ALTAR })).catch(e => console.warn('精緻擺設', e)), 3000); setTimeout(() => import('../資料/野外山壁.js').then(m => m.default({ scene, H, W, nearFade, SKYC, seed: 2, tint: 0xd8e0d0, excl: [[EXIT.x, EXIT.z, 9]], far: { R: 200, h: 130, y: -6, fog: false, mix: 0.6, at: [[-1.6, 1], [2.6, 0]] } })).catch(e => console.warn('野外山壁', e)), 2500);
+sign(-48, 66, '📜 焦黑的木牌', ['前面就是獅王巢穴。', '先在泉水邊休息一下吧。']); setTimeout(() => import('../資料/森林地標.js').then(m => m.default({ THREE, scene, H, LM, SIGNS, SAVE, CRYS_ALL, NUM_CRYS, CRYS_MAT, SHROOMS, LAMPS, FRAG, nearFade })).catch(e => console.warn('森林地標', e)), 1500); setTimeout(() => import('../資料/精緻擺設.js').then(m => m.default('迷霧森林', { scene, H, P, nearFade, solidCirc, freeSpot, PATHS, SPRING, REST, ALTAR })).catch(e => console.warn('精緻擺設', e)), 3000); setTimeout(() => import('../資料/野外山壁.js').then(m => m.default({ scene, H, W, nearFade, SKYC: NIGHT ? 0x2c4278 : SKYC, seed: 2, tint: NIGHT ? 0x9ab0e0 : 0xd8e0d0, excl: [[EXIT.x, EXIT.z, 9]], far: { R: 200, h: 130, y: -6, fog: false, mix: NIGHT ? 0.9 : 0.6, at: [[-1.6, 1], [2.6, 0]] } })).catch(e => console.warn('野外山壁', e)), 2500);
 
 // ════════ 會說話的 NPC＋小任務 ════════
 const NPCS = [];
@@ -718,7 +718,7 @@ function nearFade(mat) { (Array.isArray(mat) ? mat : [mat]).forEach(m => { if (!
 nearFade([MAT.wall, STELE, STELE_SIDE, CRYS_MAT]);   // 詩碑、水晶、城牆擋住勇者時也會溶掉
 function placeInstanced(kind, gl, list) {
   if (!list.length) return;
-  const { root, norm } = instancesFor(kind, gl), meshes = []; root.traverse(o => { if (o.isMesh) meshes.push(o); });
+  const { root, norm } = instancesFor(kind, gl), meshes = []; root.traverse(o => { if (o.isMesh) { meshes.push(o); NF.prop(kind, o.material); } });
   if (kind === '大樹') meshes.forEach(o => { if (kind === '大樹') o.material.userData.tree = 1; nearFade(o.material); });
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
   // 依 36 公尺一格分區：鏡頭看不到的區塊整塊不畫（原本全地圖一整包，背後的樹也每格都在畫）
@@ -836,7 +836,8 @@ const MON_TYPES = {
   裂晶算獸: { h: 2.2, hover: 0, sp: 3.6, asp: 0.793, see: 8 }, 墨焰詩魄: { h: 2.4, hover: 0.9, sp: 3.8, asp: 0.867, see: 9 },
   幻音翼龍: { h: 3.2, hover: 1.8, sp: 4.8, asp: 0.953, see: 11 }, 菇菇武士: { h: 2.1, hover: 0, sp: 3.2, asp: 0.793, see: 8, noSprite: 1 }, 苔背野豬: { h: 1.8, hover: 0, sp: 4.6, asp: 0.793, see: 9, noSprite: 1 }, 霧燈貓頭鷹: { h: 2.1, hover: 1.3, sp: 4.0, asp: 0.793, see: 9, noSprite: 1 }, 月影豹: { h: 2.2, hover: 0, sp: 6.0, asp: 0.793, see: 10, noSprite: 1, rare: 0.35 }   /* v307 新魔物 */
 };
-const MON_SPAWNS = [
+if (NIGHT) for (const [k, s] of Object.entries(NF.SRC)) MON_TYPES[k] = { ...MON_TYPES[s], noSprite: 1 };
+const MON_SPAWNS = NIGHT ? NF.SPAWNS : [
   ['草露史萊姆', 80, -70, 1], ['草露史萊姆', 66, -50, 1], ['草露史萊姆', 62, -72, 2],      // 森林入口・草地
   ['岩甲龜', 84, -82, 2], ['岩甲龜', 56, -66, 3],
   ['裂影狼', 44, -46, 3], ['裂影狼', 22, -30, 4],                                          // 霧之林道
@@ -883,6 +884,7 @@ const BOSS = { lv: 12, lv0: 12, name: '首領・星焰獅王', x: ALTAR.x, z: AL
 
 // ════════ 區域名稱 ════════
 function forestArea(x, z) {
+  if (NIGHT) { const r = NF.area(x, z, { GLADE, HOLLOW, CRYS, INK, ALTAR, REST, high: H(x, z) > BASE + 6 }); if (r) return r; }
   if (x > 88 && Math.abs(z - ENT.z) < 14) return ['迷霧森林', '從星落鎮西門出發'];
   if (Math.hypot(x - GLADE.x, z - GLADE.z) < GLADE.r + 2) return ['森林入口・草地', '史萊姆和岩甲龜在曬太陽'];
   if (Math.hypot(x - HOLLOW.x, z - HOLLOW.z) < 9) return ['空心老樹', '樹洞裡好像有光……'];
@@ -1290,7 +1292,7 @@ setInterval(() => MUSH.forEach(m => m.lb.visible = FQ.mush.s === 'on' && m.g.vis
 window.__FQ = { FQ, LAMPS, MUSH, NPCS, PATH };   // 測試用
 
 // ════════ 每日委託告示板（存檔石旁）＋連鎖任務：小麥的金麥穗、霧生的霧中小路 ════════
-import('../資料/每日委託.js').then(DAILY => {
+if (!NIGHT) import('../資料/每日委託.js').then(DAILY => {
   const [bx, bz] = fqSpot(REST.x + 7, REST.z - 5), B = DAILY.makeBoard(THREE);
   B.position.set(bx, H(bx, bz), bz); B.rotation.y = Math.atan2(REST.x - bx, REST.z - bz); scene.add(B); solidCirc(bx, bz, 1.3);
   label('📋 每日委託', bx, H(bx, bz) + 4.1, bz, '#ffe27a', 0.75);
@@ -1348,7 +1350,7 @@ try { HERO.gold = Math.max(0, (JSON.parse(localStorage.getItem(WALLET_KEY)) || {
 const saveGold = () => { try { const p = JSON.parse(localStorage.getItem(WALLET_KEY)) || {}; if (p.gold !== HERO.gold) { p.gold = HERO.gold; localStorage.setItem(WALLET_KEY, JSON.stringify(p)); } } catch {} };
 const expNeed = lv => 12 + lv * 8;
 const hudEl = document.getElementById('gold');
-function hud() { saveGold(); hudEl.innerHTML = `⭐ Lv${HERO.lv}　EXP ${HERO.exp}/${expNeed(HERO.lv)}　💰 ${HERO.gold}<br>📦 寶箱 ${HERO.opened}/${TOTAL_CHESTS}　✨ 星紋碎片 ${HERO.frag}/1　⚔ 擊敗 ${HERO.beaten}`; }
+function hud() { saveGold(); if (NIGHT) { hudEl.innerHTML = `⭐ Lv${HERO.lv}　EXP ${HERO.exp}/${expNeed(HERO.lv)}　💰 ${HERO.gold}<br>🌙 黑夜森林　⚔ 擊敗 ${Math.max(0, HERO.beaten - 5)}`; return; } hudEl.innerHTML = `⭐ Lv${HERO.lv}　EXP ${HERO.exp}/${expNeed(HERO.lv)}　💰 ${HERO.gold}<br>📦 寶箱 ${HERO.opened}/${TOTAL_CHESTS}　✨ 星紋碎片 ${HERO.frag}/1　⚔ 擊敗 ${HERO.beaten}`; }
 function gainExp(n) { HERO.exp += n; let up = false; while (HERO.exp >= expNeed(HERO.lv)) { HERO.exp -= expNeed(HERO.lv); HERO.lv++; up = true; } saveLv(); hud(); return up; }
 // 等級和經驗：跟選角殿堂同一份（stardust3d-heroes-v1 的 lv[目前勇者]），換地圖、回城鎮都還在
 const HEROES_KEY = 'stardust3d-heroes-v1';
@@ -1420,9 +1422,10 @@ function cutPlate3D(gl, cutX) {
     for (let i = 0; i < idx.length; i += 3) if ((wx(idx[i]) + wx(idx[i + 1]) + wx(idx[i + 2])) / 3 <= cutX) keep.push(idx[i], idx[i + 1], idx[i + 2]);
     g.setIndex(keep); });
 }
+if (NIGHT) { const D = { ...MON3D }; for (const k in MON3D) delete MON3D[k]; for (const [k, s] of Object.entries(NF.SRC)) MON3D[k] = { ...D[s], src: s }; }
 let MA = null; const MAP3D = import('../資料/魔物動作.js').then(x => MA = x, () => null);   /* v289：魔物 Tripo 骨架動作 */ for (const [type, C] of Object.entries(MON3D)) {
-  MAP3D.then(() => new Promise((ok, no) => loader.load(`../模型/怪物3D/${encodeURIComponent(MA ? MA.file(type) : type)}.glb`, ok, undefined, no))).then(gl => {   /* v289：有骨架版就讀「名字_動作」 */
-    if (C.cutX != null) cutPlate3D(gl, C.cutX);
+  MAP3D.then(() => new Promise((ok, no) => loader.load(`../模型/怪物3D/${encodeURIComponent(MA ? MA.file(C.src || type) : C.src || type)}.glb`, ok, undefined, no))).then(gl => {   /* v289：有骨架版就讀「名字_動作」 */
+    if (C.cutX != null) cutPlate3D(gl, C.cutX); if (C.src) NF.skinAll(gl.scene, type);
     const proto = fitChar(gl, MON_TYPES[type].h * 0.85, C.face || 0, 'S');   // 'S'＝不另外轉
     for (const m of MONS) { if (m.type !== type) continue;
       const g = new THREE.Group(), body = MA ? MA.cloneBody(proto) : proto.clone(); g.add(body); g.userData.body = body; m.anim = MA ? MA.rig(body, gl.animations) : null; body.traverse(o => { if (o.isMesh) o.castShadow = false; });   // 腳下已有圓形影子，省效能
@@ -1454,7 +1457,7 @@ import('../資料/防具資料.js').then(m => { if (LOOK.id && LOOK.id !== 'swor
   .then(wearHero).catch(() => wearHero('勇者_動作')).catch(e => console.warn('勇者模型載入失敗，維持方塊人', e));
 window.__WEAR = () => { let L = {}; try { L = JSON.parse(localStorage.getItem('stardust3d-look')) || {}; } catch {} for (const k in LOOK) delete LOOK[k]; Object.assign(LOOK, L); const old = [...hero.children]; return wearHero(LOOK.f || '勇者_動作').then(() => old.forEach(o => { let sk = false; o.traverse(q => { if (q.isSkinnedMesh) sk = true; }); if (sk) hero.remove(o); })).catch(e => console.warn('換裝', e)); };   // v381：在背包換防具，馬上換外觀
 
-loadChar('星焰獅王_動作').then(gl => {
+if (!NIGHT) loadChar('星焰獅王_動作').then(gl => {
   const g = fitChar(gl, 4.6, 0, 'S'); scene.add(g); BOSS.g = g;
   const mx = new THREE.AnimationMixer(gl.scene); if (gl.animations[0]) mx.clipAction(gl.animations[0]).play(); ANIM_MIXERS.push(mx);
   BOSS.lb = label(`首領・星焰獅王 Lv${BOSS.lv}`, ALTAR.x, ALTAR_Y + 6, ALTAR.z, '#ffb27a', 0.75);
@@ -1470,7 +1473,7 @@ const NPC_FILES = {
   '迷路的旅人・霧生': ['村民_旅人霧生', 2.5],
   '採菇少女・小苔': ['村民_採菇小苔', 1.85],
 };
-for (const [nm, [f, h]] of Object.entries(NPC_FILES)) lazyNpcModel(NPCS.find(q => q.name === nm), f, { h, load: loadChar, fade: nearFade });
+if (!NIGHT) for (const [nm, [f, h]] of Object.entries(NPC_FILES)) lazyNpcModel(NPCS.find(q => q.name === nm), f, { h, load: loadChar, fade: nearFade });
 
 
 // ════════ 輸入：鍵盤／滑鼠／觸控 ════════
@@ -1840,13 +1843,14 @@ function tick() {
 const FOREST_KEY = 'stardust3d-forest-v1';
 function addPot(id, n) { try { const b = JSON.parse(localStorage.getItem('stardust3d-bag-v1')) || {}; b.pot ||= {}; b.pot[id] = (b.pot[id] || 0) + n; localStorage.setItem('stardust3d-bag-v1', JSON.stringify(b)); } catch {} }
 function saveForest() {
+  if (NIGHT) return saveLv();   // v416：夜裡不動白天的森林存檔
   const d = { beaten: HERO.beaten, frag: HERO.frag, chests: CHESTS.map((c, i) => c.open ? i : -1).filter(i => i >= 0), items: HERO.items,
     hen: Q.hen, crys: CRYS_Q.done, ink: INK_Q.done, boss: BOSS.beaten, seen: NPCS.filter(n => n.seen).map(n => n.name), fq: FQ };
   try { localStorage.setItem(FOREST_KEY, JSON.stringify(d)); } catch {}
   saveLv();
 }
 FM = window.__FM = forestQuests({ THREE, scene, Q, FQ, P, H, EXTRA, FX2, LAMPS, lampOn, toast, LITE, label, addPot, granny: GRANNY, spot: fqSpot, save: () => saveForest(), pause: v => { paused = v; }, pay: g => { HERO.gold += g; hud(); }, say: (name, lines) => { talk = { name, lines, i: 0 }; showLine(); } }); (function loadForest() {
-  let d; try { d = JSON.parse(localStorage.getItem(FOREST_KEY)); } catch {} if (!d) return;
+  let d; try { d = JSON.parse(localStorage.getItem(FOREST_KEY)); } catch {} if (!d) return; if (NIGHT) { HERO.items = d.items || []; HERO.frag = d.frag | 0; BOSS.beaten = !!d.boss; return; }
   HERO.beaten = d.beaten | 0; HERO.items = d.items || [];
   (d.chests || []).forEach(i => { const C = CHESTS[i]; if (!C) return; C.open = true; C.locked = false; C.glow.intensity = 0; C.lid.rotation.x = -1.1; HERO.opened++; });
   if (d.frag) { HERO.frag = 1; FRAG.visible = false; FRAG.userData.light.intensity = 0; }
@@ -1859,18 +1863,21 @@ FM = window.__FM = forestQuests({ THREE, scene, Q, FQ, P, H, EXTRA, FX2, LAMPS, 
 })();
 setInterval(saveForest, 5000);   // 每 5 秒自動存一次（存檔石是「手動存＋回血」）
 addEventListener('pagehide', saveForest);
-mountFX('迷霧森林', { scene, renderer, camera, sun, SUN_OFF, P, W, H, maskAt, terrMat, CIRCS, TRUNKS, BOXES, grassOK: (x, z) => Math.hypot(x - ALTAR.x, z - ALTAR.z) > 12.5 && Math.hypot(x - REST.x, z - REST.z) > 4.4, waters: [{ mesh: SPRING, level: 0, W: 3, cx: REST.x, cz: REST.z, H: (x, z) => -1.7 * (1 - Math.min(1, Math.hypot(x, z) / 2.62) ** 2) }] });   // v366：光影、地面、水面、遠近層次
-P.y = ground(P.x, P.z); camYaw = Math.PI / 2; camera.position.set(P.x + 11, 8, P.z); hud();
+if (NIGHT) { HERO.beaten = 5; NF.sky({ scene, renderer, sun, fill, terrMat }); NF.dress({ scene, H, NPCS, CHESTS, CIRCS, EXTRA, FRAG, NUM_CRYS, INK_CH, MUSH, LAMPS, lampOn, FOGS, BEAMS, BUTTERFLIES, SHROOMS, CRYS_ALL, PROPS, glowTex }); }
+import('../資料/地標工具.js').then(L => FX2.push(NF.gate({ scene, H, x: 33, z: -70, yaw: 0, EXTRA, solidCirc, flash, label, glowTex, load: L.load, fit: m => L.fit(m, 0, 5.4, 0, -Math.PI / 2), say: (name, lines) => { talk = { name, lines, i: 0 }; showLine(); } }))).catch(e => console.warn('月光石門', e));
+mountFX(NIGHT ? '黑夜森林' : '迷霧森林', { scene, renderer, camera, sun, SUN_OFF, P, W, H, maskAt, terrMat, CIRCS, TRUNKS, BOXES, grassOK: (x, z) => Math.hypot(x - ALTAR.x, z - ALTAR.z) > 12.5 && Math.hypot(x - REST.x, z - REST.z) > 4.4, waters: [{ mesh: SPRING, level: 0, W: 3, cx: REST.x, cz: REST.z, H: (x, z) => -1.7 * (1 - Math.min(1, Math.hypot(x, z) / 2.62) ** 2) }] });   // v366：光影、地面、水面、遠近層次
+camYaw = Math.PI / 2; if (NIGHT || /[?&]from=moon/.test(location.search)) { P.x = 33.5; P.z = -64.5; camYaw = -0.6; P.yaw = camYaw + Math.PI; window.__safeT = 4; } window.__CY = v => { camYaw = v; if (v !== undefined) lastLook = performance.now(); };
+P.y = ground(P.x, P.z); camera.position.set(P.x + Math.sin(camYaw) * 11, P.y + 5.7, P.z + Math.cos(camYaw) * 11); hud();
 tick();
 window.__near = () => findNear()?.txt; window.__TRUNKS = TRUNKS; window.__TREES = PROPS.大樹; window.__move = move; window.__ITEMS = interactables; window.__blk = blockedAt; window.__act = doAct; window.__R = renderer; window.__S = scene; window.__C = camera; window.__P = P; window.__MONS = MONS; window.__Q = Q; window.__H = H; window.__HERO = HERO; window.__battle = () => battle; window.__end = endBattle; window.__CHESTS = CHESTS; import('../資料/卡住救援.js').then(m => m.mount({ P, blk: blockedAt, steep: steepUp, ground, busy: () => battle || paused || talk })).catch(e => console.warn('卡住救援', e));
 
 // 冒險手冊（魔物圖鑑＋任務日誌）：按鈕放在左上金幣列下面，按 B 也能打開
-setTimeout(() => import('../資料/生活小知識.js').then(m => m.mount({ k: 'rings', x: 59, z: -54, THREE, scene, loader, EXTRA, H, free: freeSpot, others: interactables, solid: solidCirc, label, where: () => P, pause: v => { paused = v; }, pay: g => { HERO.gold += g; hud(); } })).catch(e => console.warn('生活小知識', e)), 1500); import('../資料/冒險手冊.js').then(m => { m.mountButton(() => document.getElementById('gold')); m.mountTracker(() => ({ fq: window.__FQ?.FQ, q: window.__Q })); }).catch(() => {});   // ＋任務追蹤小卡（含星落鎮交代的森林任務）
+if (!NIGHT) setTimeout(() => import('../資料/生活小知識.js').then(m => m.mount({ k: 'rings', x: 59, z: -54, THREE, scene, loader, EXTRA, H, free: freeSpot, others: interactables, solid: solidCirc, label, where: () => P, pause: v => { paused = v; }, pay: g => { HERO.gold += g; hud(); } })).catch(e => console.warn('生活小知識', e)), 1500); import('../資料/冒險手冊.js').then(m => { m.mountButton(() => document.getElementById('gold')); m.mountTracker(() => ({ fq: window.__FQ?.FQ, q: window.__Q })); }).catch(() => {});   // ＋任務追蹤小卡（含星落鎮交代的森林任務）
 
 // 地圖切換過場：從星落鎮走過來的話，黑幕淡出＋地名；5 秒後先偷偷載入星落鎮
-import('../資料/過場.js').then(m => { m.arrive('forest'); setTimeout(() => m.prefetch('../星落鎮格局/?from=west'), 5000); }).catch(() => {});
-import('../資料/主線故事.js').then(m => m.mount({ place: 'forest', pause: v => { paused = v; }, free: () => !battle && !paused && !talk })).catch(e => console.warn('主線故事', e));   // v351 📖 星星的故事
-import('../資料/星門傳送.js').then(m => m.mount('forest')).catch(() => {});   // 2026-12-24 v283：🌀 星門傳送按鈕（小地圖下方）
+import('../資料/過場.js').then(m => { m.arrive(NIGHT ? 'night' : 'forest'); setTimeout(() => m.prefetch('../星落鎮格局/?from=west'), 5000); }).catch(() => {});
+if (!NIGHT) import('../資料/主線故事.js').then(m => m.mount({ place: 'forest', pause: v => { paused = v; }, free: () => !battle && !paused && !talk })).catch(e => console.warn('主線故事', e));   // v351 📖 星星的故事
+import('../資料/星門傳送.js').then(m => m.mount(NIGHT ? 'night' : 'forest')).catch(() => {});   // 2026-12-24 v283：🌀 星門傳送按鈕（小地圖下方）
 
 </script>
 <script type="module" src="戰鬥.js" onerror="setTimeout(() => window.loadBattle?.().catch(() => {}), 500)"></script>

@@ -21,7 +21,7 @@ export const MON_AIL = {
   風鈴蛾: ['para', 2], 峭壁山羊: ['brk', 2], 旋風蝠: ['fog', 2], 嵐石獸: ['weak', 2],   // 風鳴山谷（2026-12-24）
   石紋甲蟲: ['brk', 2], 遺跡幽燈: ['fog', 2], 星砂蜥蜴: ['burn', 2], 古像守衛: ['weak', 2],   // 星落遺跡（v299）
   蒲公英綿羊: ['fog', 2], 跳跳蘿蔔: ['brk', 2], 蜜糖蜂: ['para', 2], 晨曦小馬: ['fog', 2],   // 晨星草原（v306）
-  菇菇武士: ['poison', 3], 苔背野豬: ['brk', 2], 霧燈貓頭鷹: ['fog', 2], 月影豹: ['weak', 2],   // 迷霧森林（v307）
+  菇菇武士: ['poison', 3], 苔背野豬: ['brk', 2], 霧燈貓頭鷹: ['fog', 2], 月影豹: ['weak', 2], 夜影狼: ['brk', 2], 夜光菇武士: ['poison', 3], 星夜算獸: ['freeze', 3], 月燈貓頭鷹: ['fog', 2],   // 迷霧森林（v307）
   石斑山貓: ['brk', 2], 風車猴: ['fog', 2], 風箏魟: ['para', 2], 嵐雲麒麟: ['weak', 2],   // 風鳴山谷（v308）
   雷絨鼠: ['para', 2], 磁石刺蝟: ['brk', 2], 雷角犀: ['brk', 2], 避雷偶: ['para', 2], 雲絮水母: ['fog', 2], 雷鼓熊: ['weak', 2], 電光鰻: ['para', 2], 紫電白虎: ['para', 2],   // 雷光高原（v313）
   寄居星蟹: ['brk', 2], 泡泡海馬: ['fog', 2], 椰殼猴: ['weak', 2], 鼓氣河豚: ['poison', 3], 旋星海星: ['para', 2], 企鵝船長: ['brk', 2], 章魚墨客: ['fog', 2], 珍珠蝦騎士: ['weak', 2],   // 星砂海岸（v317）
@@ -41,7 +41,7 @@ export const WEAK = {
   風鈴蛾: ['math'], 峭壁山羊: ['chinese'], 旋風蝠: ['math'], 嵐石獸: ['english'], 嵐羽鷹王: ['chinese'],   // 風鳴山谷
   石紋甲蟲: ['chinese'], 遺跡幽燈: ['math'], 星砂蜥蜴: ['english'], 古像守衛: ['english'], 星核巨像: ['math'],   // 星落遺跡（v299）
   蒲公英綿羊: ['math'], 跳跳蘿蔔: ['english'], 蜜糖蜂: ['chinese'], 晨曦小馬: ['math'],   // 晨星草原（v306）
-  菇菇武士: ['math'], 苔背野豬: ['english'], 霧燈貓頭鷹: ['chinese'], 月影豹: ['chinese'],   // 迷霧森林（v307）
+  菇菇武士: ['math'], 苔背野豬: ['english'], 霧燈貓頭鷹: ['chinese'], 月影豹: ['chinese'], 夜影狼: ['math'], 夜光菇武士: ['math'], 星夜算獸: ['chinese'], 月燈貓頭鷹: ['chinese'],   // 迷霧森林（v307）
   石斑山貓: ['chinese'], 風車猴: ['math'], 風箏魟: ['english'], 嵐雲麒麟: ['english'],   // 風鳴山谷（v308）
   雷絨鼠: ['math'], 磁石刺蝟: ['english'], 雷角犀: ['math'], 避雷偶: ['chinese'], 雲絮水母: ['english'], 雷鼓熊: ['chinese'], 電光鰻: ['chinese'], 紫電白虎: ['english'], 雷霆龍王: ['english'],   // 雷光高原（v313）
   寄居星蟹: ['english'], 泡泡海馬: ['chinese'], 椰殼猴: ['chinese'], 鼓氣河豚: ['math'], 旋星海星: ['math'], 企鵝船長: ['english'], 章魚墨客: ['english'], 珍珠蝦騎士: ['chinese'], 星潮鯨皇: ['math'],   // 星砂海岸（v317）
@@ -55,7 +55,7 @@ export const STRONG = {
   風鈴蛾: ['english'], 峭壁山羊: ['math'], 旋風蝠: ['english'], 嵐石獸: ['chinese'], 嵐羽鷹王: ['english'],   // 風鳴山谷
   石紋甲蟲: ['math'], 遺跡幽燈: ['english'], 星砂蜥蜴: ['math'], 古像守衛: ['chinese'], 星核巨像: ['chinese'],   // 星落遺跡（v299）
   蒲公英綿羊: ['english'], 跳跳蘿蔔: ['math'], 蜜糖蜂: ['english'], 晨曦小馬: ['chinese'],   // 晨星草原（v306）
-  菇菇武士: ['chinese'], 苔背野豬: ['math'], 霧燈貓頭鷹: ['english'], 月影豹: ['math'],   // 迷霧森林（v307）
+  菇菇武士: ['chinese'], 苔背野豬: ['math'], 霧燈貓頭鷹: ['english'], 月影豹: ['math'], 夜影狼: ['english'], 夜光菇武士: ['chinese'], 星夜算獸: ['math'], 月燈貓頭鷹: ['english'],   // 迷霧森林（v307）
   石斑山貓: ['math'], 風車猴: ['english'], 風箏魟: ['chinese'], 嵐雲麒麟: ['chinese'],   // 風鳴山谷（v308）
   雷絨鼠: ['english'], 磁石刺蝟: ['math'], 雷角犀: ['chinese'], 避雷偶: ['math'], 雲絮水母: ['chinese'], 雷鼓熊: ['english'], 電光鰻: ['math'], 紫電白虎: ['chinese'], 雷霆龍王: ['math'],   // 雷光高原（v313）
   寄居星蟹: ['math'], 泡泡海馬: ['english'], 椰殼猴: ['math'], 鼓氣河豚: ['chinese'], 旋星海星: ['english'], 企鵝船長: ['chinese'], 章魚墨客: ['chinese'], 珍珠蝦騎士: ['math'], 星潮鯨皇: ['chinese'],   // 星砂海岸（v317）

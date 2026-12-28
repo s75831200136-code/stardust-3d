@@ -16,7 +16,10 @@ export function dexSeen(type) { const d = rd(DK); d.seen = { ...(d.seen || {}), 
 export function dexKill(type) { const d = rd(DK); d.seen = { ...(d.seen || {}), [type]: 1 }; d.kill = d.kill || {}; d.kill[type] = (d.kill[type] | 0) + 1; localStorage.setItem(DK, JSON.stringify(d)); }
 
 const RUIN = new Set(['石紋甲蟲', '遺跡幽燈', '星砂蜥蜴', '古像守衛', '星核巨像', '星盤蝸牛', '壁畫狐', '陶罐精', '星角鹿', '雷絨鼠', '磁石刺蝟', '雷角犀', '避雷偶', '雲絮水母', '雷鼓熊', '電光鰻', '紫電白虎', '雷霆龍王', '寄居星蟹', '泡泡海馬', '椰殼猴', '鼓氣河豚', '旋星海星', '企鵝船長', '章魚墨客', '珍珠蝦騎士', '星潮鯨皇', '石斑山貓', '風車猴', '風箏魟', '嵐雲麒麟', '菇菇武士', '苔背野豬', '霧燈貓頭鷹', '月影豹', '蒲公英綿羊', '跳跳蘿蔔', '蜜糖蜂', '晨曦小馬']);   // 遺跡魔物只有 3D 模型：圖鑑用模型拍的照片（v303）
-export const IMG = n => RUIN.has(n) ? `../模型/圖鑑/${encodeURIComponent(n)}.webp` : `../模型/晨星草原/怪物/${encodeURIComponent(n)}_待機.webp`;
+// v416 黑夜森林：跟白天同一隻的圖，換顏色；石門亮了（打贏星焰獅王英雄）才列出來
+const NPIC = { 夜影狼: ['裂影狼', 'hue-rotate(-25deg) saturate(1.3) brightness(1.15)'], 夜光菇武士: ['菇菇武士', 'hue-rotate(168deg) saturate(1.1) brightness(1.1)'], 星夜算獸: ['裂晶算獸', 'grayscale(1) sepia(1) hue-rotate(185deg) saturate(3.4) brightness(.9)'], 月燈貓頭鷹: ['霧燈貓頭鷹', 'grayscale(.85) sepia(.3) hue-rotate(185deg) brightness(1.35)'] };
+const nOpen = () => { try { return (JSON.parse(localStorage.getItem('stardust3d-diff-v1')).won?.['星焰獅王']?.[0] | 0) > 0; } catch { return false; } }, dexList = () => DEX.filter(m => !NPIC[m.n] || nOpen()), nCss = n => NPIC[n] ? `;filter:${NPIC[n][1]}` : '';
+export const IMG = n => NPIC[n] ? IMG(NPIC[n][0]) : RUIN.has(n) ? `../模型/圖鑑/${encodeURIComponent(n)}.webp` : `../模型/晨星草原/怪物/${encodeURIComponent(n)}_待機.webp`;
 export const DEX = [
   { n: '草露史萊姆', where: '晨星草原・迷霧森林入口', subj: '什麼題目都有', lore: '清晨的露水和草葉黏在一起變成的小傢伙。最喜歡在草地上曬太陽，偶爾會偷吃小麥的金麥穗。', tip: '動作慢，偷偷從背後靠近就能先攻！' },
   { n: '裂影狼', where: '迷霧森林・霧之林道', subj: '什麼題目都有', lore: '深淵惡魔醒來後，影子裂成一匹匹的狼。跑得很快，眼睛在霧裡會發出紫光。', tip: '看得很遠，要從側邊繞過去。' },
@@ -29,6 +32,10 @@ export const DEX = [
   { n: '苔背野豬', where: '迷霧森林・東邊的樹林', subj: '數學題特別多', lore: '在同一個地方睡了好幾年，背上長滿青苔和小花，還有一隻小鳥想在上面築巢。', tip: '會直直衝過來，撞到會破甲。' },
   { n: '霧燈貓頭鷹', where: '迷霧森林・迷霧深處', subj: '英文題特別多', lore: '眼睛亮得像兩盞燈。在霧裡迷路的人，跟著牠的眼睛走，就會走到……更深的地方。', tip: '叫聲會捲起濃霧，讓選項變模糊。' },
   { n: '月影豹', where: '迷霧森林・西北邊最深的角落', subj: '什麼題目都有', lore: '毛色和夜晚一模一樣，只有身上的月亮花紋會發光。聽說每過一個晚上，花紋就會變一點點。', tip: '✨ 稀有魔物！不是每次都遇得到。經驗和金幣加倍，也更容易掉稀有材料。' },
+  { n: '夜影狼', where: '黑夜森林・林道', subj: '什麼題目都有', lore: '白天躲在樹影裡睡覺，月亮出來才肯走動。身上的紫光是月光染上去的，牠自己覺得很帥。', tip: '夜裡的魔物比較強，出的題目常常要想兩步。' },
+  { n: '夜光菇武士', where: '黑夜森林・入口草地和北邊樹林', subj: '國語、古詩題特別多', lore: '太陽下山以後，香菇武士的帽子會亮起來。牠說這樣巡邏的時候，才不會踩到別人的腳。', tip: '孢子會讓人中毒，先把血補滿再挑戰。' },
+  { n: '星夜算獸', where: '黑夜森林・星光石林', subj: '數學題特別多', lore: '每天晚上都在數星星，數到一半就忘記數到哪裡，只好從頭再數。', tip: '把題目的兩個步驟分開算，就不容易錯。' },
+  { n: '月燈貓頭鷹', where: '黑夜森林・深處和懸崖下', subj: '英文題特別多', lore: '羽毛像月光一樣白。眼睛一亮，整條小路都看得見，迷路的小動物最喜歡牠。', tip: '叫聲會捲起濃霧，讓選項變模糊。' },
   { n: '星焰獅王', where: '迷霧森林・獅王巢穴', subj: '首領：各科都有', lore: '守護森林星紋碎片的首領。鬃毛燒著星焰，一聲咆哮就能讓整片森林安靜下來。', tip: '打倒 4 隻魔物後牠才會注意到你。', boss: true, icon: '🦁' },
   { n: '星粉蛾', where: '晨星草原・晨光花海', subj: '英文題特別多', lore: '花海的夜晚，星光落在花瓣上，被一隻蛾吃下去之後，翅膀就開始發光。拍一下翅膀，會灑下閃閃的星塵幻粉。', tip: '星粉會讓人麻麻的，答錯要小心被麻痺。' },
   { n: '麥田影貓', where: '晨星草原・風車農地', subj: '數學題特別多', lore: '躲在麥穗間的影子貓，尾巴長得像一串麥穗。最愛偷吃阿穗的麥子，還會跟風車的影子玩捉迷藏。', tip: '跑得超快！數學練熟一點再去追牠。' },
@@ -394,7 +401,7 @@ const EXTRA_SRC = {   // 不是打怪掉的來源（寫死在各地圖的程式�
 export function matSources(n) {
   const src = [];
   if (n === LG.SEAL) return ['🌟 每一位首領・傳說難度（第一次一定有，之後有一半機會）'];
-  for (const [mon, list] of Object.entries(DROP_TABLE)) for (const [m, t] of list) if (m === n) {
+  for (const [mon, list] of Object.entries(DROP_TABLE)) for (const [m, t] of list) if (m === n && (!NPIC[mon] || nOpen())) {
     const d = DEX.find(x => x.n === mon); src.push(`🐾 ${mon}（${RARE.has(mon) ? '稀有魔物，' + ['一定掉', '很容易掉', '有機會掉'][t] : RATE_TXT(TIER_RATE[t])}）${d ? '・' + d.where : ''}`); }
   if (n === '蒼穹星砂') src.push(`🐾 所有小怪（${RATE_TXT(STARSAND_RATE)}）`);
   for (const [b, list] of Object.entries(BOSS_DROPS)) for (const [m, q] of list) if (m === n) src.push(`👑 ${b}・${m === list[list.length - 1][0] ? '第一次必掉，再戰有機會' : `每打一次都給（第一次 ${q} 個）`}`);
@@ -449,14 +456,14 @@ function draw(detail) {
   let body = '';
   if (tab === 'dex' && detail) {
     const m = DEX.find(x => x.n === detail), k = kill[m.n] | 0, drops = (DROP_TABLE[m.n] || BOSS_DROPS[m.n] || []).map(x => x[0]).join('、') + (DROP_TABLE[m.n] ? '、蒼穹星砂（稀有）' : '');
-    body = `<button class="back">◀ 回圖鑑</button><div class="det">${m.icon ? `<div class="pic ico">${m.icon}</div>` : `<div class="pic" style="background-image:url('${IMG(m.n)}')${RUIN.has(m.n) ? ';background-size:contain;background-position:center bottom' : ''}"></div>`}
+    body = `<button class="back">◀ 回圖鑑</button><div class="det">${m.icon ? `<div class="pic ico">${m.icon}</div>` : `<div class="pic" style="background-image:url('${IMG(m.n)}')${RUIN.has(NPIC[m.n]?.[0] || m.n) ? ';background-size:contain;background-position:center bottom' : ''}${nCss(m.n)}"></div>`}
       <div><h3>${m.n} <span class="st">${stars(k)}</span></h3>
       <p>📍 出沒：${m.where}</p><p>📝 題目：${/^(數學|國語|英文)/.test(m.subj) && window.QE?.subjOn?.({ 數: 'math', 國: 'chinese', 英: 'english' }[m.subj[0]]) === false ? '什麼題目都有' : m.subj}</p><p>⚔️ 打倒：${k} 次${k < 10 ? `（再 ${k < 1 ? 1 : k < 5 ? 5 - k : 10 - k} 次升一顆星）` : '（全星達成！）'}</p>
       <p>🎒 掉落：${drops}</p><p>📖 ${m.lore}</p><p>💡 ${m.tip}</p></div></div>`;
   } else if (tab === 'dex') {
-    const got = DEX.filter(m => seen[m.n]).length;
-    body = `<div class="sum">已發現 <b>${got} / ${DEX.length}</b> 種魔物・打倒 1／5／10 次會升星，點卡片看詳細資料</div><div class="grid">${DEX.map(m => {
-      const s = seen[m.n]; return `<div class="card" data-m="${s ? m.n : ''}">${m.icon ? `<div class="pic ico" style="${s ? '' : 'filter:brightness(0) opacity(.45)'}">${m.icon}</div>` : `<div class="pic ${s ? '' : 'unk'}" style="background-image:url('${IMG(m.n)}')${RUIN.has(m.n) ? ';background-size:contain;background-position:center bottom' : ''}"></div>`}
+    const LS = dexList(), got = LS.filter(m => seen[m.n]).length;
+    body = `<div class="sum">已發現 <b>${got} / ${LS.length}</b> 種魔物・打倒 1／5／10 次會升星，點卡片看詳細資料</div><div class="grid">${LS.map(m => {
+      const s = seen[m.n]; return `<div class="card" data-m="${s ? m.n : ''}">${m.icon ? `<div class="pic ico" style="${s ? '' : 'filter:brightness(0) opacity(.45)'}">${m.icon}</div>` : `<div class="pic ${s ? '' : 'unk'}" style="background-image:url('${IMG(m.n)}')${RUIN.has(NPIC[m.n]?.[0] || m.n) ? ';background-size:contain;background-position:center bottom' : ''}${s ? nCss(m.n) : ''}"></div>`}
         <b>${s ? m.n : '？？？'}</b><span class="st">${s ? stars(kill[m.n] | 0) : ''}</span></div>`; }).join('')}</div>`;
   } else if (tab === 'mat') {
     body = matGuide();

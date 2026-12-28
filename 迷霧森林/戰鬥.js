@@ -23,7 +23,7 @@ const LION_VIDEOS = ['星焰獅王_全畫面_咆哮', '星焰獅王_全畫面_�
 // 首領每次出招都播全畫面招式影片（2026-12-23 yi）
 const LION_KIND_VID = { roar: [LION_VIDEOS[0], '📢 咆哮衝擊波！'], pounce: [LION_VIDEOS[1], '🦁 烈焰飛撲！'], meteor: [LION_VIDEOS[2], '☄️ 星焰流星雨！'] };
 // 主題怪：一場裡有一半題目出自己的科目（舊版：今日怪物 數理／詩詞／語言）
-const THEME = { 裂晶算獸: ['math'], 墨焰詩魄: ['chinese', 'poetry'], 幻音翼龍: ['english'], 菇菇武士: ['chinese', 'poetry'], 苔背野豬: ['math'], 霧燈貓頭鷹: ['english'] };
+const THEME = { 裂晶算獸: ['math'], 墨焰詩魄: ['chinese', 'poetry'], 幻音翼龍: ['english'], 菇菇武士: ['chinese', 'poetry'], 苔背野豬: ['math'], 霧燈貓頭鷹: ['english'], 夜光菇武士: ['chinese', 'poetry'], 星夜算獸: ['math'], 月燈貓頭鷹: ['english'] };
 // 必殺三招（舊版數值）
 let SKILLS = skillsOf(curHero().id);   // 每位勇者自己的三招，名稱和數值都在 資料/勇者必殺.js
 const SUBJ = { math: '數學', chinese: '國語', english: '英文', poetry: '古詩' };

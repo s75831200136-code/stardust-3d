@@ -4,6 +4,7 @@
 export const PLACES = {
   town: { name: '星落鎮', sub: '勇者們的家・星核最後的光落下的地方', icon: '🏰', bg: 'linear-gradient(#1a2a5a,#0a1028)' },
   forest: { name: '迷霧森林', sub: '霧裡藏著星紋碎片和獅王的咆哮', icon: '🌲', bg: 'linear-gradient(#123a2a,#06140e)' },
+  night: { name: '黑夜森林', sub: '月光照進森林，躲起來的朋友都出來了', icon: '🌙', bg: 'linear-gradient(#1a2a66,#060a20)' },   /* v416 */
   meadow: { name: '晨星草原', sub: '清晨的露水和史萊姆在草地上閃閃發光', icon: '🌾', bg: 'linear-gradient(#2a4a2a,#0e1a0a)' },
   valley: { name: '風鳴山谷', sub: '風聲在峽谷裡迴盪，吊橋和風車都在唱歌', icon: '⛰️', bg: 'linear-gradient(#2a3a5a,#0a1222)' },
   ruins: { name: '星落遺跡', sub: '古城廢墟裡，落下的星石還在發光', icon: '🏛️', bg: 'linear-gradient(#3a2a5a,#120a22)' },   /* v298 */

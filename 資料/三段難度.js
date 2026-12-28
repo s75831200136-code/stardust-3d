@@ -25,7 +25,7 @@ export const WILD = [null,
   { id: 1, name: '普通', icon: '🌱', n: 8, gold: 1, drop: 1, core: 1 },
   { id: 2, name: '英雄', icon: '⚔️', hp: 1.6, hit: 1.1, backCut: 0.25, backMin: 0.15, ail: 0.5, n: 12, gold: 1.5, drop: 1.5, core: 1.25, color: '#ffb02a' },
   { id: 3, name: '傳說', icon: '🌟', hp: 1.8, hit: 1.05, backCut: 0.2, backMin: 0.2, ail: 0.5, n: 12, gold: 2, drop: 2, core: 1.5, noItems: true, color: '#d78bff' }];
-export const wildOf = boss => { const d = rd().wild?.[boss] | 0; return WILD[d === 2 || d === 3 && wins(boss)[2] > 0 ? d : 1]; };
+export const wildOf = boss => { if (globalThis.__NIGHT) return WILD[2]; const d = rd().wild?.[boss] | 0; return WILD[d === 2 || d === 3 && wins(boss)[2] > 0 ? d : 1]; };
 export const setWild = (boss, d) => { const S = rd(); (S.wild ||= {})[boss] = d; wr(S); };
 export function wildRow(boss, beaten) {
   const cur = wildOf(boss).id;

@@ -24,6 +24,13 @@ export const PRESET = {
     ground: { cool: [0.72, 0.9, 0.84], dry: [1.26, 1.1, 0.74], cloud: 0.12, ao: 0.6 }, water: { shallow: 0x74d8d0, deep: 0x0f5670, skyLow: 0xbcd6cc, skyHigh: 0x6fa8a8, wave: 0.55, dens: 1.5 },
     grass: { n: 4600, h: 0.46, min: -5, root: 0x244a2a, tipCool: 0x4f8a48, tipDry: 0x93a452 }, motes: { color: 0xf4ffb8, n: 80, size: 0.1, a: 0.7, blink: 1.3 },
   },
+  // v416 黑夜森林：冷色月光。暗部留在深藍（不要全黑），路面和魔物要看得清楚
+  黑夜森林: {
+    sun: { color: 0xa4c2ff, k: 2.3, off: [36, 62, -43] }, hemi: { sky: 0x86a6f4, ground: 0x2c3866, k: 1.25 }, env: 1.3, fill: { color: 0x6a88e8, k: 0.5 },
+    air: { k: 0.22, start: 24, len: 90, low: 0.6, scatter: 0.35, sun: 0x8ab0ff }, rim: { color: 0xa8c4ff, k: 1.1 }, grade: { exp: 1.12, sat: 1.04, con: 1.0, shadow: [0.9, 0.98, 1.16], light: [0.98, 1.0, 1.05] },
+    ground: { cool: [0.7, 0.88, 1.0], dry: [1.05, 1.05, 0.95], cloud: 0.1, ao: 0.5 }, water: { shallow: 0x3a90c0, deep: 0x0a2050, skyLow: 0x2c4078, skyHigh: 0x1a2a66, wave: 0.55, dens: 1.5 },
+    grass: { n: 4600, h: 0.46, min: -5, root: 0x16323a, tipCool: 0x3a7a78, tipDry: 0x5f8a80 }, motes: { color: 0xd8ff8a, n: 80, size: 0.13, a: 0.9, blink: 1.3 },
+  },
   // 高山正午：乾淨的藍天、清楚的影子、遠處偏藍
   風鳴山谷: {
     sun: { color: 0xffecc8, k: 3.7, off: [60, 66, 30] }, hemi: { sky: 0xb8d4ff, ground: 0x6a6048, k: 0.95 }, env: 1.05, fill: { color: 0xa8c4ff, k: 0.4 },
