@@ -157,6 +157,144 @@ const IR2 = [
   ['I ___ an umbrella with me yesterday because it rained.（昨天下雨，所以我帶了雨傘）', 'took', ['taked', 'take', 'takes', 'taking', 'tooked']],
   ['My friend ___ some cookies to the party last Sunday.（我朋友上星期天帶餅乾來派對）', 'brought', ['bringed', 'bring', 'brings', 'bringing', 'broughted']],
 ];
+// v436：12/24 文法複習、動詞變化、單字複習、Week 17 過去式背面（只能往後加，不可以插在中間，題號才不會變）
+const B1 = [], O1 = [], V1 = [];
+P1.push(
+  ['___ bag is new.（貝兒的書包）', 'Belle\'s', ['Belles\'', 'Belles', 'Belle', 'Belle\'', 'Belle is']],
+  ['___ car is blue.（尼克先生的車）', 'Mr. Nick\'s', ['Mr. Nick', 'Mr. Nick\'', 'Mr.\'s Nick', 'Mr. Nickes', 'Mr. Nick is']],
+  ['The ___ teeth are sharp. It is a big fish.（一隻鯊魚的牙齒）', 'shark\'s', ['sharks\'', 'sharks', 'shark\'', 'sharkes', 'sharks\'s']],
+  ['___ cake is the best.（我媽媽的蛋糕）', 'My mom\'s', ['My moms\'', 'My moms', 'My mom', 'Mine mom\'s', 'My\'s mom']],
+  ['Look at ___ red hat!（聖誕老人的紅帽子）', 'Santa\'s', ['Santas\'', 'Santas', 'Santa', 'Santa\'', 'Santa is']],
+  ['The ___ toy is lost. He is sad.（一個孩子的玩具）', 'child\'s', ['childs\'', 'childs', 'children\'s', 'childrens\'', 'childs\'s']],
+  ['My ___ friend is Hank.（我一個姊姊的朋友）', 'sister\'s', ['sisters', 'sister', 'sister\'', 'sisteres', 'sisters\'s']],
+  ['___ grandfather is a doctor.（彼得的爺爺）', 'Peter\'s', ['Peter', 'Peters', 'Peter\'', 'Peteres', 'Peter is']],
+  ['The ___ eyes are big and round. It can see at night.（一隻貓頭鷹的眼睛）', 'owl\'s', ['owls\'', 'owls', 'owl\'', 'owles', 'owls\'s']],
+  ['That ___ toy guns are in the box.（那個男孩的玩具槍）', 'boy\'s', ['boys\'', 'boys', 'boy', 'boys\'s', 'boyes']]);
+P2.push(
+  ['The three teachers are in one room. The ___ room is big.（三位老師的房間）', 'teachers\'', ['teacher\'s', 'teachers', 'teachers\'s', 'teacher\'', 'teacheres']],
+  ['The ___ tails are long and thin.（很多隻老鼠的尾巴）', 'mice\'s', ['mices\'', 'mices', 'mice', 'mouses\'', 'mouses']],
+  ['The ___ ears are big. There are five elephants.（五隻大象的耳朵）', 'elephants\'', ['elephant\'s', 'elephants', 'elephants\'s', 'elephant\'', 'elephantes']],
+  ['All the ___ evening gowns are very fancy.（所有女士的晚禮服）', 'women\'s', ['womens\'', 'womens', 'woman\'s', 'womans\'', 'womans']],
+  ['Ten ___ pictures are hung on the wall.（十個女孩的圖畫）', 'girls\'', ['girl\'s', 'girls', 'girls\'s', 'girl\'', 'girles']],
+  ['Those ___ claws are sharp.（那些熊的爪子）', 'bears\'', ['bear\'s', 'bears', 'bears\'s', 'bear\'', 'beares']]);
+C1.push(
+  ['兩個東西比一比，「careful」要變成哪一個？', 'more careful', ['carefuler', 'carefuller', 'most careful', 'carefulest', 'more carefuler']],
+  ['兩個東西比一比，「clever」要變成哪一個？', 'more clever', ['most clever', 'clever', 'more cleverer', 'cleverest', 'the most clever'], '', '（cleverer 也是對的，考卷上教 more clever。）'],
+  ['兩個東西比一比，「delicious」要變成哪一個？', 'more delicious', ['deliciouser', 'most delicious', 'deliciousest', 'more deliciouser', 'deliciousier']],
+  ['兩個東西比一比，「funny」要變成哪一個？', 'funnier', ['funnyer', 'funier', 'funniest', 'funnyier', 'more funnier']],
+  ['兩個東西比一比，「fat」要變成哪一個？', 'fatter', ['fater', 'fattest', 'fatest', 'fattier', 'more fatter'], '', '短的字，最後的 t 要多寫一次。'],
+  ['兩個東西比一比，「easy」要變成哪一個？', 'easier', ['easyer', 'easyier', 'easiest', 'easer', 'more easier']],
+  ['兩個東西比一比，「low」要變成哪一個？', 'lower', ['lowwer', 'lowest', 'lowier', 'lowr', 'more lower']],
+  ['兩個東西比一比，「safe」要變成哪一個？', 'safer', ['safeer', 'safier', 'safest', 'saffer', 'more safer'], '', '字尾已經有 e，只加 r。'],
+  ['My father is ___ than my mother.（我爸爸比我媽媽高）', 'taller', ['tall', 'tallest', 'taler', 'tallier', 'more taller']],
+  ['You are ___ than he is.（你比他年紀大）', 'older', ['old', 'oldest', 'oldder', 'oldier', 'more older']],
+  ['My pencil case is ___ than his.（我的鉛筆盒比他的大）', 'larger', ['large', 'largest', 'largeer', 'largger', 'more larger']],
+  ['My dress is ___ Sarah\'s dress.（我的洋裝比莎拉的漂亮）', 'prettier than', ['the prettiest', 'prettyer than', 'prettier', 'prettiest than', 'pretty than']],
+  ['Diamonds are ___ plastic.（鑽石比塑膠貴）', 'more expensive than', ['the most expensive', 'expensiver than', 'more expensive', 'expensive than', 'most expensive than']],
+  ['Health is ___ other things in our lives.（健康比生活中其他東西重要）', 'more important than', ['the most important', 'importanter than', 'more important', 'most important than', 'important than']],
+  ['This river is ___ than that one.（這條河比那條窄）', 'narrower', ['the most narrow', 'narrow', 'the narrowest', 'narrowwer', 'narrowest']]);
+S1.push(
+  ['三個以上比第一名，「cheap」要變成哪一個？', 'the cheapest', ['the cheaper', 'the cheappest', 'the cheapiest', 'the cheapst', 'the most cheapest']],
+  ['三個以上比第一名，「careful」要變成哪一個？', 'the most careful', ['the carefulest', 'the more careful', 'the carefullest', 'the careful', 'the most carefulest']],
+  ['三個以上比第一名，「clever」要變成哪一個？', 'the most clever', ['the more clever', 'the most cleverest', 'the clever', 'the cleverst', 'the cleveriest'], '', '（the cleverest 也是對的，考卷上教 the most clever。）'],
+  ['三個以上比第一名，「delicious」要變成哪一個？', 'the most delicious', ['the deliciousest', 'the more delicious', 'the delicious', 'the deliciousiest', 'the most deliciousest']],
+  ['三個以上比第一名，「funny」要變成哪一個？', 'the funniest', ['the funnyest', 'the funiest', 'the funnier', 'the funnyiest', 'the most funniest']],
+  ['三個以上比第一名，「fat」要變成哪一個？', 'the fattest', ['the fatest', 'the fatter', 'the fattiest', 'the fater', 'the most fattest'], '', '短的字，最後的 t 要多寫一次。'],
+  ['三個以上比第一名，「easy」要變成哪一個？', 'the easiest', ['the easyest', 'the easier', 'the easyiest', 'the easest', 'the most easiest']],
+  ['三個以上比第一名，「low」要變成哪一個？', 'the lowest', ['the lowwest', 'the lower', 'the lowiest', 'the lowst', 'the most lowest']],
+  ['My brother is the ___ in my family.（我哥哥是全家最懶的）', 'laziest', ['lazyer', 'lazier', 'lazyest', 'lazyiest', 'most laziest']],
+  ['Yesterday was the ___ day of the year.（昨天是一年中最熱的一天）', 'hottest', ['hotest', 'hotter', 'hot', 'hottiest', 'most hottest']],
+  ['It\'s the ___ restaurant of all in this city.（這是全市最棒的餐廳）', 'nicest', ['nicer', 'niceest', 'nice', 'niciest', 'most nicest']],
+  ['Sushi is ___ food in Japan.（壽司是日本最受歡迎的食物）', 'the most popular', ['the more popular', 'the popularest', 'more popular than', 'the popular', 'the most popularest']],
+  ['He is ___ salesperson in his company.（他是公司裡最忙的業務員）', 'the busiest', ['the busyest', 'the busier', 'busier than', 'the busyiest', 'the most busiest']],
+  ['Mark is stronger than Adam. Sam is stronger than Mark. Sam is ___ person of the three.（山姆是三個人裡最強壯的）', 'the strongest', ['the stronger', 'stronger than', 'the strong', 'the strongiest', 'the most strongest']],
+  ['Jupiter is bigger than Earth. Earth is bigger than Venus. Among these three planets, Jupiter is ___.（木星是三顆行星裡最大的）', 'the biggest', ['the bigest', 'the bigger', 'bigger than', 'the biggiest', 'the most biggest']]);
+B1.push(
+  ['My new couch is very ___.（我的新沙發很舒服）', 'comfortable', ['more comfortable', 'most comfortable', 'comfortabler', 'comfortablest', 'the most comfortable']],
+  ['Susan is a very ___ girl.（蘇珊是很有禮貌的女孩）', 'polite', ['more polite', 'politer', 'politest', 'most polite', 'the most polite']]);
+O1.push(
+  ['Sandy is older than Claire. Lucy is older than Sandy.（從年紀最大排到最小）', 'Lucy, Sandy, Claire', ['Lucy, Claire, Sandy', 'Sandy, Lucy, Claire', 'Sandy, Claire, Lucy', 'Claire, Lucy, Sandy', 'Claire, Sandy, Lucy']],
+  ['Mark is stronger than Adam. Sam is stronger than Mark.（從最強壯排到最不強壯）', 'Sam, Mark, Adam', ['Sam, Adam, Mark', 'Mark, Sam, Adam', 'Mark, Adam, Sam', 'Adam, Sam, Mark', 'Adam, Mark, Sam']],
+  ['Jupiter is bigger than Earth. Earth is bigger than Venus.（從最小排到最大）', 'Venus, Earth, Jupiter', ['Venus, Jupiter, Earth', 'Earth, Venus, Jupiter', 'Earth, Jupiter, Venus', 'Jupiter, Venus, Earth', 'Jupiter, Earth, Venus']]);
+DB.push(
+  ['動詞 clap 的過去式是哪一個？', 'clapped', ['claped', 'claping', 'claps', 'clapd', 'clapping']],
+  ['動詞 drop 的過去式是哪一個？', 'dropped', ['droped', 'droping', 'drops', 'dropd', 'dropping']],
+  ['動詞 skip 的過去式是哪一個？', 'skipped', ['skiped', 'skiping', 'skips', 'skipd', 'skipping']],
+  ['動詞 stop 的過去式是哪一個？', 'stopped', ['stoped', 'stoping', 'stops', 'stopd', 'stopping']],
+  ['動詞 chop 的過去式是哪一個？', 'chopped', ['choped', 'choping', 'chops', 'chopd', 'chopping']],
+  ['動詞 wrap 的過去式是哪一個？', 'wrapped', ['wraped', 'wraping', 'wraps', 'wrapd', 'wrapping']]);
+RG.push(
+  ['動詞 move 的過去式是哪一個？', 'moved', ['moveed', 'movd', 'moves', 'movved', 'moving']],
+  ['動詞 fix 的過去式是哪一個？', 'fixed', ['fixxed', 'fixd', 'fixes', 'fixied', 'fixing']],
+  ['動詞 kick 的過去式是哪一個？', 'kicked', ['kickked', 'kickd', 'kicks', 'kickied', 'kicking']],
+  ['動詞 wash 的過去式是哪一個？', 'washed', ['washhed', 'washd', 'washes', 'washied', 'washing']],
+  ['動詞 mix 的過去式是哪一個？', 'mixed', ['mixxed', 'mixd', 'mixes', 'mixied', 'mixing']],
+  ['動詞 start 的過去式是哪一個？', 'started', ['startted', 'startd', 'starts', 'startied', 'starting']],
+  ['Sarah ___ her little brother with his homework last Sunday.（莎拉上星期天幫弟弟寫功課）', 'helped', ['helpped', 'help', 'helps', 'helpd', 'helping']],
+  ['The train ___ at 8:30 yesterday morning.（火車昨天早上八點半到站）', 'arrived', ['arriveed', 'arrive', 'arrives', 'arrivd', 'arriving']],
+  ['Last Saturday, Jack and his sister ___ an old house near the forest.（傑克和妹妹上星期六去看森林旁的老房子）', 'visited', ['visitted', 'visit', 'visits', 'visitd', 'visiting']],
+  ['Jack ___ to go inside the old house last Saturday.（傑克上星期六決定走進老房子）', 'decided', ['decideed', 'decide', 'decides', 'decidd', 'deciding']],
+  ['They slowly ___ up the stairs last Saturday.（他們上星期六慢慢走上樓梯）', 'walked', ['walkked', 'walk', 'walks', 'walkd', 'walking']]);
+Y2.push(
+  ['動詞 carry 的過去式是哪一個？', 'carried', ['carryed', 'carryied', 'carries', 'carrid', 'carrying']],
+  ['動詞 study 的過去式是哪一個？', 'studied', ['studyed', 'studyied', 'studies', 'studid', 'studying']],
+  ['動詞 dry 的過去式是哪一個？', 'dried', ['dryed', 'dryied', 'dries', 'drid', 'drying']],
+  ['動詞 marry 的過去式是哪一個？', 'married', ['marryed', 'marryied', 'marries', 'marrid', 'marrying']],
+  ['The baby ___ loudly when he was hungry yesterday.（寶寶昨天肚子餓，哭得很大聲）', 'cried', ['cryed', 'cry', 'cries', 'crid', 'crying']],
+  ['Jack ___ his room without being asked last Friday.（傑克上星期五沒人叫就自己整理房間）', 'tidied', ['tidyed', 'tidy', 'tidies', 'tidid', 'tidying']],
+  ['Emily ___ English with her friends two days ago.（艾蜜莉兩天前和朋友一起讀英文）', 'studied', ['studyed', 'study', 'studies', 'studid', 'studying']]);
+IR2.push(
+  ['be 動詞的過去式，跟 I、he、she、it 一起用的是哪一個？', 'was', ['were', 'is', 'are', 'been', 'am']],
+  ['be 動詞的過去式，跟 we、you、they 一起用的是哪一個？', 'were', ['was', 'is', 'are', 'been', 'am']],
+  ['動詞 have 的過去式是哪一個？', 'had', ['haved', 'has', 'having', 'hadded', 'haves']],
+  ['動詞 do 的過去式是哪一個？', 'did', ['doed', 'does', 'done', 'doing', 'dided']],
+  ['動詞 bite 的過去式是哪一個？', 'bit', ['bited', 'bites', 'bitten', 'biting', 'bitted']],
+  ['動詞 lie（躺下） 的過去式是哪一個？', 'lay', ['lied', 'laid', 'lain', 'lies', 'lying'], '', '躺下的 lie → lay；說謊的 lie → lied。'],
+  ['Amy ___ her lunch to school yesterday.（艾咪昨天帶午餐去學校）', 'brought', ['bringed', 'bring', 'brings', 'bringing', 'broughted']],
+  ['The students ___ a science project last week.（學生們上星期做了科學作業）', 'made', ['maked', 'make', 'makes', 'making', 'maded']],
+  ['Our teacher ___ us a funny story yesterday.（老師昨天跟我們說了好笑的故事）', 'told', ['telled', 'tell', 'tells', 'telling', 'tolded']],
+  ['The bird ___ away when the cat came closer yesterday.（昨天貓靠近時，小鳥飛走了）', 'flew', ['flied', 'fly', 'flies', 'flying', 'flewed']],
+  ['My parents ___ a new sofa two days ago.（爸媽兩天前買了新沙發）', 'bought', ['buyed', 'buy', 'buys', 'buying', 'boughted']],
+  ['We ___ many photos during our school trip yesterday.（我們昨天校外教學拍了很多照片）', 'took', ['taked', 'take', 'takes', 'taking', 'tooked']],
+  ['Lisa ___ her keys on the way home yesterday.（麗莎昨天回家路上弄丟鑰匙）', 'lost', ['losed', 'lose', 'loses', 'losing', 'losted']],
+  ['They ___ a strange light coming from a window last Saturday.（他們上星期六看見窗戶透出奇怪的光）', 'saw', ['seed', 'see', 'sees', 'seeing', 'sawed']],
+  ['Jack ___ a little scared in the old house last Saturday.（傑克上星期六在老房子裡有點害怕）', 'felt', ['feeled', 'feel', 'feels', 'feeling', 'felted']],
+  ['They ___ a loud noise upstairs last Saturday.（他們上星期六聽見樓上很大的聲音）', 'heard', ['heared', 'hear', 'hears', 'hearing', 'hearded']],
+  ['They ___ a small bird in a box last Saturday.（他們上星期六在箱子裡發現一隻小鳥）', 'found', ['finded', 'find', 'finds', 'finding', 'foundet']],
+  ['The bird ___ hurt yesterday, so they helped it.（小鳥昨天受傷了，所以他們幫助牠）', 'was', ['were', 'is', 'are', 'be', 'been']],
+  ['They ___ the bird home and cared for it last Saturday.（他們上星期六帶小鳥回家照顧）', 'took', ['taked', 'take', 'takes', 'taking', 'tooked']],
+  ['Tim ___ a picture of a cat in Art class yesterday.（提姆昨天在美術課畫了一隻貓）', 'drew', ['drawed', 'draw', 'draws', 'drawing', 'drewed']],
+  ['We ___ a movie at the theater last Sunday.（我們上星期天在戲院看電影）', 'saw', ['seed', 'see', 'sees', 'seeing', 'sawed']],
+  ['The coach ___ the ball to me on the playground yesterday.（教練昨天在操場把球丟給我）', 'threw', ['throwed', 'throw', 'throws', 'throwing', 'threwed']],
+  ['My uncle ___ me a postcard from Japan last week.（叔叔上星期從日本寄明信片給我）', 'sent', ['sended', 'send', 'sends', 'sending', 'sented']],
+  ['Kevin ___ in the swimming pool for one hour yesterday.（凱文昨天在游泳池游了一小時）', 'swam', ['swimmed', 'swim', 'swims', 'swimming', 'swammed']],
+  ['She ___ me a funny joke during lunch time yesterday.（她昨天午餐時跟我說笑話）', 'told', ['telled', 'tell', 'tells', 'telling', 'tolded']],
+  ['Dad ___ a new bicycle for my brother yesterday.（爸爸昨天買了新腳踏車給弟弟）', 'bought', ['buyed', 'buy', 'buys', 'buying', 'boughted']],
+  ['The little girl ___ her mother\'s hand when they crossed the street yesterday.（小女孩昨天過馬路時牽著媽媽的手）', 'held', ['holded', 'hold', 'holds', 'holding', 'helded']],
+  ['My sister ___ an old friend at the park yesterday.（姊姊昨天在公園遇見老朋友）', 'met', ['meeted', 'meet', 'meets', 'meeting', 'metted']],
+  ['The teacher ___ into the classroom with some books this morning.（老師今天早上帶著書走進教室）', 'came', ['comed', 'come', 'comes', 'coming', 'camed']],
+  ['My sister ___ behind the sofa this morning.（妹妹今天早上躲在沙發後面）', 'hid', ['hided', 'hide', 'hides', 'hiding', 'hidded']],
+  ['Tom ___ his homework before dinner last night.（湯姆昨晚在晚餐前寫完功課）', 'did', ['doed', 'do', 'does', 'doing', 'dided']],
+  ['The birds ___ to the south last winter.（鳥兒去年冬天飛去南方）', 'flew', ['flied', 'fly', 'flies', 'flying', 'flewed']],
+  ['We ___ a great picnic in the park yesterday.（我們昨天在公園野餐很開心）', 'had', ['haved', 'have', 'has', 'having', 'hadded']],
+  ['Dad ___ me a new watch on my birthday last week.（爸爸上星期在我生日送我新手錶）', 'gave', ['gived', 'give', 'gives', 'giving', 'gaved']],
+  ['The school bell ___ five minutes ago.（學校的鐘五分鐘前響了）', 'rang', ['ringed', 'ring', 'rings', 'ringing', 'ranged']],
+  ['I ___ a strange sound outside the door just now.（我剛剛聽見門外有奇怪的聲音）', 'heard', ['heared', 'hear', 'hears', 'hearing', 'hearded']]);
+V1.push(
+  ['哪個單字的意思是：「to make a loud shout, or yell」？', 'cry out', ['make up', 'pay back', 'turn on', 'add on', 'watch over'], '', 'cry out 是大聲喊叫。'],
+  ['哪個單字的意思是：「from one side to another」？', 'across', ['above', 'under', 'acros', 'behind', 'inside'], '', 'across 是從這邊到那邊。'],
+  ['哪個單字的意思是：「to turn something over quickly」？', 'flip', ['borrow', 'lamp', 'build', 'lie', 'insist'], '', 'flip 是快速翻面。'],
+  ['哪個單字的意思是：「to make something start working」？', 'turn on', ['turn off', 'turn over', 'make up', 'pay back', 'cry out'], '', 'turn on 是打開（電燈、電器）。'],
+  ['In the movie, the funny ___ makes everyone laugh.', 'character', ['charactor', 'solution', 'countryside', 'electricity', 'village'], '', 'character 是故事或電影裡的角色。'],
+  ['The ___ grows vegetables and sells them at the local market.', 'villager', ['lamp', 'vilager', 'building', 'countryside', 'solution'], '', 'villager 是村民；village 是村莊。'],
+  ['After trying many ways, we finally found a ___ to the problem.', 'solution', ['solve', 'solusion', 'villager', 'building', 'character'], '', 'solution 是解決辦法。'],
+  ['There are many farms and green fields in the ___.', 'countryside', ['contryside', 'villager', 'solution', 'lamp', 'character'], '', 'countryside 是鄉下。'],
+  ['Dad ___ on carrying the heavy bags himself.', 'insisted', ['insist', 'solved', 'borrowed', 'flipped', 'insisting'], '', 'insist on 是堅持。'],
+  ['The ___ of the new school uniform is higher than I expected.', 'cost', ['coast', 'costed', 'solve', 'lamp', 'meal'], '', 'cost 是要花的錢。'],
+  ['The children were very ___ about the coming holidays.', 'excited', ['exciting', 'excite', 'exited', 'recently', 'softly'], '', 'excited 是覺得很興奮；exciting 是讓人興奮的。'],
+  ['My family moved to a new apartment ___.', 'recently', ['recent', 'recenty', 'solution', 'electricity', 'villager'], '', 'recently 是最近。'],
+  ['Can you ___ this math problem without using a calculator?', 'solve', ['solution', 'solv', 'borrow', 'insist', 'village'], '', 'solve 是解出答案。'],
+  ['We use ___ to make the lights and fans work.', 'electricity', ['electric', 'electrisity', 'countryside', 'character', 'village'], '', 'electricity 是電。']);
 // 代名詞的 5 種文法，提示分開寫（所有格的規則不能拿來解釋 We、her、himself）
 export const PRON_HINT = {
   sub: '主格：「誰」做動作，放在動作前面，用 I、he、she、we、they。',
@@ -178,4 +316,7 @@ export default [
   ...mk('r', '過去式（規則 -ed）', 'en-tr-reg', '過去式（規則 -ed）', RG, '動作後面加 ed；字尾已經有 e，只加 d（cook → cooked、like → liked）。'),
   ...mk('z', '字尾 y 變化', 'en-tr-y', '字尾 y 變化', Y2, '子音＋y：把 y 變 i 再加 ed（fry → fried、cry → cried）。'),
   ...mk('x', '不規則過去式', 'en-tr-irr', '不規則過去式', IR2, '有些動詞的過去式不加 ed，整個字會變，要記起來（say → said、go → went）。'),
+  ...mk('b', '比較級', 'en-gp2-comp', '比較級', B1, '前面有 very，又沒有跟別人比：用原來的字，不用變。'),
+  ...mk('o', '最高級', 'en-gp2-sup', '最高級', O1, '一句一句看誰比誰更……，在紙上排成一排，再看題目要從哪一邊開始。'),
+  ...mk('v', '閱讀單字（Wonders 2.2～2.3）', 'en-voc-wonders2', '閱讀單字', V1, '先想想每個單字的意思，再看拼字有沒有怪怪的。'),
 ];
