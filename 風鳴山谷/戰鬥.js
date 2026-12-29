@@ -10,7 +10,7 @@ import { balance } from '../資料/戰鬥平衡.js';   // 魔物血量、攻擊�
 import GEN from '../資料/題目產生器.js';   // 數學題無限產生（挑戰題、補題）
 import STAGE from './戰鬥舞台3D.js';
 import { skillsOf, showName } from '../資料/勇者必殺.js';
-import { workOut, WS_CSS } from '../資料/直式步驟.js';   // 答錯時：直式一步一步算
+import { workOut, WS_CSS } from '../資料/直式步驟.js'; import { expHTML } from '../資料/英文小祕訣.js';   // 答錯時：直式一步一步算
 import { ST, MON_AIL, BOSS_AIL, AIL_RATE, WEAK, STRONG, STRONG_MUL } from '../資料/戰鬥狀態.js';   // 10 種戰鬥狀態
 import { install as installFinal } from '../資料/首領最終形態.js';   // v332 首領最終形態
 import { wornBody, wornGear, effText } from '../資料/合成裝備.js'; import { hasShield, REFLECT } from '../資料/鏡之獎勵.js';
@@ -674,7 +674,7 @@ async function run({ type, lv, lv0, boss = false, first = false, why = '', rewar
       PANEL.querySelector('[data-run]').onclick = () => res({ run: true });
       PANEL.querySelector('[data-ult]')?.addEventListener('click', () => res({ ult: true })); SL?.wire(res);
       PANEL.querySelector('[data-go]').onclick = () => {
-        const ok = opts[sel] === q.answer;
+        const ok = opts[sel] === q.answer; B.pick = opts[sel];
         PANEL.querySelectorAll('[data-o]').forEach((b, i) => { b.disabled = true; if (opts[i] === q.answer) b.classList.add('ok'); else if (i === sel) b.classList.add('no'); });
         PANEL.querySelectorAll('.bt-row button').forEach(b => b.disabled = true);
         PANEL.insertAdjacentHTML('beforeend', ok ? '<div class="bt-judge ok">⭕ 答對了！</div>' : '<div class="bt-judge no">❌ 再想想</div>');
@@ -685,7 +685,7 @@ async function run({ type, lv, lv0, boss = false, first = false, why = '', rewar
   async function showExp(q) {   // 答錯：看解說再繼續
     return new Promise(res => {
       const box = document.createElement('div'); box.className = 'bt-exp';
-      box.innerHTML = `<b>正確答案：${esc(q.answer)}</b><br>${q.exp || q.hint || ''}${workOut(q.q)}<div class="bt-row"><button class="bt-go">我懂了，繼續 ▶</button></div>`;
+      box.innerHTML = `<b>正確答案：${esc(q.answer)}</b><br>${expHTML(q, B.pick)}${workOut(q.q)}<div class="bt-row"><button class="bt-go">我懂了，繼續 ▶</button></div>`;
       PANEL.appendChild(box); box.querySelector('button').onclick = res; PANEL.scrollTop = PANEL.scrollHeight;
     });
   }

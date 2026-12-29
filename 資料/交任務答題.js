@@ -6,7 +6,7 @@
 import QE from './出題引擎.js';
 import { open, shut, good, oops, mix } from './任務面板.js';
 import { picHTML } from './題圖.js';
-import { workOut, WS_CSS } from './直式步驟.js';
+import { workOut, WS_CSS } from './直式步驟.js'; import { expHTML } from './英文小祕訣.js';
 
 const KEY = 'stardust3d-turnin-v1';   // { 任務代號: { qs: [題目], i: 第幾題, bad: 有沒有答錯過, n: 這題答第幾次 } }
 export const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
@@ -82,7 +82,7 @@ export async function quizRun(id, { n, name = '', pause, lock = false, src = SRC
           put();
           const end = b.querySelector('.end'), last = R.i >= R.qs.length;
           end.innerHTML = right ? `<div class="msg"><b>⭕ 答對了！</b></div><div class="ft"><button class="go">${last ? done : '下一題 ▶'}</button></div>`
-            : `<div class="tq-exp"><b>正確答案：${esc(q.answer)}</b><br>${q.exp || q.hint || ''}${workOut(q.q)}</div>${note?.(q) || ''}<div class="ft"><button class="go">我懂了，再答一次 ▶</button></div>`;
+            : `<div class="tq-exp"><b>正確答案：${esc(q.answer)}</b><br>${expHTML(q, o)}${workOut(q.q)}</div>${note?.(q) || ''}<div class="ft"><button class="go">我懂了，再答一次 ▶</button></div>`;
           const go = end.querySelector('.go'); go.onclick = () => { step = true; shut(); if (last) res(true); else ask(); }; go.scrollIntoView({ block: 'nearest' }); if (auto && right && !last) setTimeout(() => { if (go.isConnected) go.click(); }, 900);
         });
         t0 = performance.now(); readFirst(b, R.n > 1, () => { t0 = performance.now(); });   // v447：作答時間從選項能按的那一刻算，不含圖片、短文載入和「先看題目」

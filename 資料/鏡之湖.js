@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import QE from './出題引擎.js'; import { bankTry } from './缺題提示.js';
 import { picHTML } from './題圖.js';
-import { workOut, WS_CSS } from './直式步驟.js';
+import { workOut, WS_CSS } from './直式步驟.js'; import { expHTML } from './英文小祕訣.js';
 import { open, shut, ask, isOpen, good, oops, pip, tone, mix, later } from './任務面板.js';
 import { cloneBody, silverMat } from './鏡之獎勵.js';
 
@@ -126,7 +126,7 @@ async function mirror() {
     const draw = () => { const t0 = performance.now();
       b.innerHTML = `<div style="text-align:center"><span class="mrT ${q.w ? 'w' : ''}">${q.w ? '⭐ 以前答錯過，現在再挑戰一次' : '🌟 加強練習'}</span></div>${pass ? `<div class="mrP">${esc(pass)}</div>` : ''}<div class="q">${esc(q.q)}${picHTML(q)}</div><div class="in"></div>`; const I = b.querySelector('.in');
       const end = (ok, p) => { rec(q, ok, performance.now() - t0, p); if (ok) return clear(); oops();
-        I.insertAdjacentHTML('beforeend', `<div class="mrE">沒關係，看看怎麼想：<br><b style="color:#ffe27a">正確答案：${esc(q.answer)}</b><br>${q.exp || q.hint || ''}${workOut(q.q)}</div><div class="ft"><button class="go">我懂了，再試一次</button></div>`); const g = I.querySelector('.go'); g.onclick = draw; g.scrollIntoView({ block: 'nearest' }); };
+        I.insertAdjacentHTML('beforeend', `<div class="mrE">沒關係，看看怎麼想：<br><b style="color:#ffe27a">正確答案：${esc(q.answer)}</b><br>${expHTML(q, p)}${workOut(q.q)}</div><div class="ft"><button class="go">我懂了，再試一次</button></div>`); const g = I.querySelector('.go'); g.onclick = draw; g.scrollIntoView({ block: 'nearest' }); };
       if (q.words) { const pk = []; const dr = () => { I.innerHTML = `<div class="mrA">${pk.map(i => esc(q.words[i])).join(' ') || '　'}</div><div class="mrW2">${q.words.map((w, i) => `<button data-i="${i}" ${pk.includes(i) ? 'disabled' : ''}>${esc(w)}</button>`).join('')}</div><div class="ft"><button class="go" ${pk.length === q.words.length ? '' : 'disabled'}>確定</button><button class="go b">重排</button></div>`;
           I.querySelectorAll('[data-i]').forEach(e => e.onclick = () => { pip(); pk.push(+e.dataset.i); dr(); }); const [go, cl] = I.querySelectorAll('.go'); cl.onclick = () => { pk.length = 0; dr(); };
           go.onclick = () => { const f = x => String(x).replace(/\s+/g, ' ').trim(); I.querySelectorAll('button').forEach(e => { e.disabled = true; }); const w = f(pk.map(i => q.words[i]).join(' ')); end(w === f(q.answer), w); }; }; dr(); return; }
