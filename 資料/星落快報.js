@@ -3,7 +3,8 @@
 // 下次要出新的一期：改 ID 和 pages()，每則一句標題＋一兩句話，寫孩子看得到、玩得到的事
 import { DUOS, learned, ready as duoReady, clear, pauseFn, img, lvOf } from './合體技.js';
 import * as LION from './月蝕獅王.js';
-const ID = 'n451', KEY = 'stardust3d-news-v1';
+import { learned as souls } from './首領型態.js';
+const ID = 'n452', KEY = 'stardust3d-news-v1';
 const rd = k => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch { return {}; } };
 const seen = () => rd(KEY).id === ID, mark = was => { try { localStorage.setItem(KEY, JSON.stringify({ id: ID, was })); } catch {} };
 const U = p => new URL('../模型/' + p.split('/').map(encodeURIComponent).join('/') + '.webp', import.meta.url).href;
@@ -13,6 +14,10 @@ function pages(was) {
   const open = (rd('stardust3d-diff-v1').won?.['星焰獅王']?.[0] | 0) > 0, n = LION.found(), w = LION.winN(), got = DUOS.filter(learned).length, S = rd('stardust3d-heroes-v1');
   const d = DUOS.find(x => !learned(x) && duoReady(x)) || DUOS.find(x => x.who.includes(S.cur || 'sword')) || DUOS[0], P = [], eng = rd('stardust3d-qsettings-v1').subj?.english;
   const pets = Object.keys(rd('stardust3d-pet-v1').own || {}).length;
+  const sl = souls();
+  P.push({ bg: '#c0451a,#2a1040 72%', t: '你可以變身成首領！', pic: `<img class="big" alt="" src="${U('圖鑑/' + (sl[0]?.n || '星焰獅王'))}"><i class="fl a">👻</i><i class="fl b">⚡</i><i class="fl c">🔥</i>`,
+    p: '打贏同一隻首領 3 次，就能吸收牠的力量。<br>首領戰<b>連續答對 3 題</b>，按「👻 首領變身」！', s: sl.length ? `🎉 你已經學會 ${sl.length} 種了！第一種是「${sl[0].f}」` : '👻 打開冒險手冊的「首領變身」，看看還差幾次' });
+  if (was === 'n451') return P;
   P.push({ bg: '#f0a860,#8a3a5a 72%', t: '可以養寵物了！', pic: ['蒲公英綿羊', '雷霆龍王', '企鵝船長'].map((n, i) => `<img class="hero h${i % 2}" style="width:30%;height:82%" alt="" src="${U('圖鑑/' + n)}">`).join(''),
     p: '答對一題，就有一顆星星果 🍎<br>餵牠長大，連 <b>7 隻首領</b>都有迷你版！', s: pets ? `💛 你有 ${pets} 隻夥伴了，一共有 58 種喔！` : '💛 打開冒險手冊的「寵物」，選你的第一隻' });
   if (was === 'n449' || was === 'n450') return P;
