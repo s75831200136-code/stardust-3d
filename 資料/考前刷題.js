@@ -47,8 +47,9 @@ const CSS = `
 @media (max-width:600px){#qPan .cr-g{grid-template-columns:repeat(2,1fr);gap:6px}#qPan .cr-g button{min-height:78px;font-size:16px}#qPan .cr-g .ic{font-size:20px}#qPan .cr-g small{font-size:14px}#qPan .cr-s{font-size:15px}#qPan .cr-s button{min-width:70px;font-size:16px}#qPan .cr-w{font-size:15px}}`;
 const fill = q => /_{2,}/.test(q.q) ? esc(q.q).replace(/_{2,}/, `<b>${esc(q.answer)}</b>`) : `${esc(q.q)} → <b>${esc(q.answer)}</b>`;
 let busy = false, last = 'exam';
-export async function cram({ pause, gold, done } = {}) {
-  if (busy) return; busy = true;
+// scope：先選好的範圍、exp(第一次就答對幾題)：時光屋用，回傳要顯示的字
+export async function cram({ pause, gold, done, scope, exp } = {}) {
+  if (busy) return; busy = true; if (scope) last = scope;
   try {
     css(); if (!document.getElementById('crCss')) { const s = document.createElement('style'); s.id = 'crCss'; s.textContent = CSS; document.head.appendChild(s); }
     for (let again = null; ;) {
@@ -71,11 +72,11 @@ export async function cram({ pause, gold, done } = {}) {
       const r = await quizRun(id, { qs, extra: { base }, title: `📚 考前刷題・${g.n}`, pause, src: SRC, sub: '看清楚題目，再選答案', done: '看結果 ▶', note: noteHTML, redo: true, auto: true });
       if (!r.ok || !r.total) return;
       const B = r.qs.slice(0, base), ok = B.filter((_, i) => r.fr[i]).length, bad = B.filter((_, i) => !r.fr[i]), s = load(); s.n += base;
-      const pay = s.r < MAXR ? base * 2 : 0; if (pay) { s.r++; gold?.(pay); } save(s);
+      const pay = s.r < MAXR ? base * 2 : 0; if (pay) { s.r++; gold?.(pay); } save(s); const xp = exp?.(ok);
       const K = {}; B.forEach((q, i) => { const a = K[kind(q)] ||= [0, 0]; a[1]++; if (r.fr[i]) a[0]++; });
       const kinds = Object.keys(K).length > 1 ? `<div class="cr-k">${Object.entries(K).map(([k, [a, n]]) => `<span class="${a === n ? 'ok' : ''}">${esc(k)} ${a}/${n}</span>`).join('')}</div>` : '';
       const go = await new Promise(res => { let v = false; const pc = Math.round(ok / base * 100), b = open('📚 這回合完成！', { pause, page: `今天刷了 ${s.n} 題`, leave: '休息', key: k => { if (k === 'Enter') b.querySelector('.go').click(); }, shutCb: () => res(v) });
-        b.innerHTML = `<div class="q">第一次就答對 <b>${ok} / ${base}</b> 題（<b>${pc} 分</b>）${pc === 100 ? ' 🎉 滿分！' : pc >= 90 ? ' 👏 好厲害！' : ''}<br>${pay ? `得到 <b>💰 ${pay}</b>` : '今天的金幣領滿了，你的努力都有記下來！'}${s.n >= 100 ? '<br>👀 已經刷很多題了，先讓眼睛休息一下再繼續' : ''}</div>
+        b.innerHTML = `<div class="q">第一次就答對 <b>${ok} / ${base}</b> 題（<b>${pc} 分</b>）${pc === 100 ? ' 🎉 滿分！' : pc >= 90 ? ' 👏 好厲害！' : ''}<br>${pay ? `得到 <b>${xp ? xp + '　' : ''}💰 ${pay}</b>` : xp ? `得到 <b>${xp}</b>（今天的金幣領滿了）` : '今天的金幣領滿了，你的努力都有記下來！'}${s.n >= 100 ? '<br>👀 已經刷很多題了，先讓眼睛休息一下再繼續' : ''}</div>
           ${kinds}
           ${bad.length ? `<div class="cr-w">考試前再看一次：${bad.map(q => `<div>・${fill(q)}</div>`).join('')}</div>` : ''}<div class="ft" style="margin-top:12px"><button class="go">再刷一回合 ▶</button><button class="go b">換範圍</button></div>`;
         const [a, c] = b.querySelectorAll('.go'); a.onclick = () => { v = 'same'; shut(); }; c.onclick = () => { v = 'menu'; shut(); }; });

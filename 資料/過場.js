@@ -12,6 +12,7 @@ export const PLACES = {
   thunder: { name: '雷光高原', sub: '雲裡一直在打雷，最高的岩柱頂端好像有什麼', icon: '⚡', bg: 'linear-gradient(#4a3a8a,#120e30)' },   /* v312 */
   shore: { name: '星砂海岸', sub: '沙子裡藏著小小的星星，海浪一波一波唱著歌', icon: '🏖️', bg: 'linear-gradient(#1a7a9a,#06283c)' },   /* v316 */
   mirror: { name: '鏡之湖', sub: '水面底下，有另一座星落鎮', icon: '🪞', bg: 'linear-gradient(#3a6a9a,#0a1a34)' },   /* v345 */
+  chamber: { name: '精神時光屋', sub: '屋子裡過一年，外面只過一下下', icon: '⏳', bg: 'linear-gradient(#5f7ec4,#1a2a5a)' },   /* v449 */
   harbor: { name: '潮汐港', sub: '全世界的船，都會在這裡停一停', icon: '⚓', bg: 'linear-gradient(#1f6fa8,#0a1f3a)' },   /* v320 */
 };
 const KEY = 'stardust3d-arrive';

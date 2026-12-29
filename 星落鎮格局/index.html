@@ -1094,6 +1094,7 @@ const hero = new THREE.Group();
 scene.add(hero);
 const P = { x: 0, z: 56, y: 0, vy: 0, yaw: Math.PI, onGround: true, R: 0.6 };
 if (/from=mirror/.test(location.search)) { P.x = 1.9; P.z = 11.4; }   // 進出鏡之湖都站在勇者之泉前
+if (/from=chamber/.test(location.search)) { P.x = -52; P.z = -31.5; P.yaw = -Math.PI / 2; }   // v449 從精神時光屋出來
 if (/from=west/.test(location.search)) { P.x = -62; P.z = 0; P.yaw = Math.PI / 2; }
 if (/from=north/.test(location.search)) { P.x = 0; P.z = -30; P.yaw = 0; }   // 北門內側正中間是星門紀念碑：站到碑的南邊（鎮內這側），鏡頭才不會卡在拱門或碑裡   // 從晨星草原回來：站在北門內   // 從迷霧森林回來：站在西門內
 
@@ -1103,6 +1104,7 @@ addEventListener('keydown', e => { keys[e.code] = true; if (e.code === 'KeyE' ||
 addEventListener('keyup', e => keys[e.code] = false);
 let camYaw = 0, camPitch = 0.32, camDist = 11;
 if (/from=west/.test(location.search)) camYaw = -Math.PI / 2;
+if (/from=chamber/.test(location.search)) camYaw = Math.PI / 2;
 if (/from=north/.test(location.search)) camYaw = Math.PI;   // 從草原回來：鏡頭朝鎮內（南）
 const joyEl = document.getElementById('joy'), knob = document.getElementById('knob');
 let joy = { id: null, x: 0, y: 0, cx: 0, cy: 0 }, look = { id: null, lx: 0, ly: 0 };
@@ -3419,6 +3421,7 @@ mountButton(() => [...document.querySelectorAll('body *')].find(e => /防具[：
 <script type="module" src="選角.js"></script>
 <script type="module" src="防具.js"></script>
 <script type="module" src="../資料/鏡之湖.js"></script>
+<script type="module">if (!window.__MIR) import('../資料/時光屋入口.js').then(m => m.mount(window.__G)).catch(e => console.warn('時光屋入口', e));</script>
 <button id="fsBtn" title="全螢幕（F 鍵）" style="position:fixed;right:14px;top:auto;bottom:170px;z-index:50;width:52px;height:52px;border:2px solid #c9a227;border-radius:50%;background:#16204aD9;color:#ffe27a;font:bold 24px sans-serif;cursor:pointer">⛶</button>
 <button id="installBtn" style="display:none;position:fixed;left:14px;top:96px;z-index:50;padding:9px 16px;border:2px solid #c9a227;border-radius:12px;background:#16204aE6;color:#ffe27a;font:bold 15px 'Microsoft JhengHei',sans-serif;cursor:pointer">⬇ 安裝成 App</button>
 <script>

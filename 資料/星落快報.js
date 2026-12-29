@@ -3,21 +3,27 @@
 // 下次要出新的一期：改 ID 和 pages()，每則一句標題＋一兩句話，寫孩子看得到、玩得到的事
 import { DUOS, learned, ready as duoReady, clear, pauseFn, img, lvOf } from './合體技.js';
 import * as LION from './月蝕獅王.js';
-const ID = 'n444', KEY = 'stardust3d-news-v1';
+const ID = 'n449', KEY = 'stardust3d-news-v1';
 const rd = k => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch { return {}; } };
-const seen = () => rd(KEY).id === ID, mark = () => { try { localStorage.setItem(KEY, JSON.stringify({ id: ID })); } catch {} };
+const seen = () => rd(KEY).id === ID, mark = was => { try { localStorage.setItem(KEY, JSON.stringify({ id: ID, was })); } catch {} };
 const U = p => new URL('../模型/' + p.split('/').map(encodeURIComponent).join('/') + '.webp', import.meta.url).href;
 
-function pages() {
+// was：上次看過哪一期；看過 n444 的只看新的兩則，沒看過的接著看上一期
+function pages(was) {
   const open = (rd('stardust3d-diff-v1').won?.['星焰獅王']?.[0] | 0) > 0, n = LION.found(), w = LION.winN(), got = DUOS.filter(learned).length, S = rd('stardust3d-heroes-v1');
-  const d = DUOS.find(x => !learned(x) && duoReady(x)) || DUOS.find(x => x.who.includes(S.cur || 'sword')) || DUOS[0], P = [];
+  const d = DUOS.find(x => !learned(x) && duoReady(x)) || DUOS.find(x => x.who.includes(S.cur || 'sword')) || DUOS[0], P = [], eng = rd('stardust3d-qsettings-v1').subj?.english;
+  if (eng === undefined || +eng > 0) P.push({ bg: '#5f8ae0,#1a2a66 72%', t: '精神時光屋開門了！', pic: `<img class="big" alt="" src="${U('圖鑑/嵐羽鷹王')}"><i class="fl a">⏳</i><i class="fl b">📚</i><i class="fl c">⚔️</i>`,
+    p: '屋子裡過一年，外面只過一下下。<br>選考試範圍、選首領，邊打邊刷題！', s: '⭐ 有經驗和金幣。星落鎮的秘笈書庫旁邊，找發光的大時鐘' });
+  P.push({ bg: '#2b4fae,#141a4a 70%', t: '合體技可以打月蝕獅王了！', pic: d.who.map((id, i) => `<img class="hero h${i}" alt="" src="${img(id)}">`).join('<i class="plus">🤝</i>'),
+    p: '在黑夜森林打獅王的時候，<br>也能叫夥伴一起放合體技。', s: got ? `✨ 你學會 ${got}／3 招了，快去試試看` : '先在冒險手冊的「🤝 合體技」學會一招' });
+  if (was === 'n444') return P;
   P.push({ bg: '#2b4fae,#141a4a 70%', t: '月蝕獅王變強了！', pic: `<img class="ring" alt="" src="${U('魔物技能/月蝕獅王_月蝕光環')}"><img class="big" alt="" src="${U('圖鑑/月蝕獅王')}">`,
     p: '牠的血變多，爪子也更痛了。<br>先補滿血，再去黑夜森林找牠！',
     s: !open ? '🔒 先打贏「英雄」難度的星焰獅王，黑夜森林才會開門' : w ? `🏆 你打贏過牠 ${w} 次，敢再來一次嗎？` : n >= 6 ? '🌘 6 個祕密都找到了，牠在巢穴等你！' : `🔍 找到 6 個祕密，牠才會出現（現在 ${n}／6）` });
   P.push({ bg: '#7a3fc0,#2a1660 70%', t: '合體技的新試煉！', pic: d.who.map((id, i) => `<img class="hero h${i}" alt="" src="${img(id)}">`).join('<i class="plus">🤝</i>'),
     p: '兩位夥伴都要 <b>15 級</b>，<br>10 題答對 <b>8 題</b>，就能學會合體技。',
     s: got >= DUOS.length ? '🎉 3 招你全都學會了！' : got ? `✨ 你學會 ${got}／3 招了，學會的不會不見` : duoReady(d) ? '⭐ 你可以挑戰了！打開冒險手冊的「🤝 合體技」' : '💪 ' + d.who.map(id => `${{ sword: '勇者', mage: '法師', knight: '騎士', berserker: '鬥士', assassin: '刺客', archer: '弓手' }[id]} ${lvOf(id)} 級`).join('、') });
-  const e = rd('stardust3d-qsettings-v1').subj?.english; if (e === undefined || +e > 0) P.push({ bg: '#1f8a6a,#0d3a4a 70%', t: '墨老的刷題挑戰！', pic: `<img class="big" alt="" src="${U('圖鑑/霧燈貓頭鷹')}"><i class="fl a">A</i><i class="fl b">B</i><i class="fl c">C</i>`,
+  if (eng === undefined || +eng > 0) P.push({ bg: '#1f8a6a,#0d3a4a 70%', t: '墨老的刷題挑戰！', pic: `<img class="big" alt="" src="${U('圖鑑/霧燈貓頭鷹')}"><i class="fl a">A</i><i class="fl b">B</i><i class="fl c">C</i>`,
     p: '考試快到了！選 10、20 或 40 題來練功。<br>答錯沒關係，最後會再考你一次。', s: '💰 每天前 5 回合都有金幣，去秘笈書庫找墨老' });
   P.push({ bg: '#e08a2a,#7a2a1a 72%', t: '抓到 30 多隻搗蛋蟲！', pic: `<img class="big" alt="" src="${U('圖鑑/跳跳蘿蔔')}"><i class="fl a">🐛</i><i class="fl b">🔍</i><i class="fl c">🐛</i>`,
     p: '🛡️ 打贏魔物後，有 2 秒保護<br>🦸 一直換勇者，也不會越玩越卡<br>📶 去過的地圖，沒網路也能玩', s: '遊戲裡的小毛病，都叫「蟲」喔！' });
@@ -36,9 +42,9 @@ const CSS = `#news{position:fixed;inset:0;z-index:220;display:flex;align-items:c
 @media (prefers-reduced-motion:reduce){#news *{animation:none!important}}`;
 
 export function show() {
-  if (document.getElementById('news')) return; mark();
+  if (document.getElementById('news')) return; const was = seen() ? rd(KEY).was : rd(KEY).id; mark(was);
   if (!document.getElementById('newsCss')) { const s = document.createElement('style'); s.id = 'newsCss'; s.textContent = CSS; document.head.appendChild(s); }
-  const P = pages(), pause = pauseFn(), el = document.createElement('div'); el.id = 'news'; pause?.(true); let i = 0;
+  const P = pages(was), pause = pauseFn(), el = document.createElement('div'); el.id = 'news'; pause?.(true); let i = 0;
   const end = () => { el.remove(); removeEventListener('keydown', key, true); pause?.(false); }, go = k => { i += k; i >= P.length ? end() : draw(); };
   const key = e => { e.stopPropagation(); if (e.repeat) return; if (e.code === 'Escape') end(); else if (e.code === 'ArrowLeft' && i) go(-1); else if (['ArrowRight', 'Enter', 'Space'].includes(e.code)) { e.preventDefault(); go(1); } };
   const draw = () => { const p = P[i], last = i === P.length - 1;
