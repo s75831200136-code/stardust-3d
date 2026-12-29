@@ -4,7 +4,7 @@
 import { DUOS, learned, ready as duoReady, clear, pauseFn, img, lvOf } from './合體技.js';
 import * as LION from './月蝕獅王.js';
 import { learned as souls } from './首領型態.js';
-const ID = 'n453', KEY = 'stardust3d-news-v1';
+const ID = 'n454', KEY = 'stardust3d-news-v1';
 const rd = k => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch { return {}; } };
 const seen = () => rd(KEY).id === ID, mark = was => { try { localStorage.setItem(KEY, JSON.stringify({ id: ID, was })); } catch {} };
 const U = p => new URL('../模型/' + p.split('/').map(encodeURIComponent).join('/') + '.webp', import.meta.url).href;
@@ -15,6 +15,9 @@ function pages(was) {
   const d = DUOS.find(x => !learned(x) && duoReady(x)) || DUOS.find(x => x.who.includes(S.cur || 'sword')) || DUOS[0], P = [], eng = rd('stardust3d-qsettings-v1').subj?.english;
   const pets = Object.keys(rd('stardust3d-pet-v1').own || {}).length;
   const sl = souls();
+  P.push({ bg: '#2b4fae,#141a4a 70%', t: '月蝕獅王更好找了！', pic: `<img class="ring" alt="" src="${U('魔物技能/月蝕獅王_月蝕光環')}"><img class="big" alt="" src="${U('圖鑑/月蝕獅王')}">`,
+    p: '不用找 6 個祕密了，<b>2 個就好</b>！<br>在黑夜森林，跟著金色光柱走。', s: !open ? '🔒 先打贏「英雄」難度的星焰獅王，黑夜森林才會開門' : w ? `🏆 你打贏過牠 ${w} 次，敢再來一次嗎？` : LION.ready() ? '🌘 你已經找到了，牠在巢穴等你！' : `🔍 你現在找到 ${n}／${LION.NEED} 個` });
+  if (was === 'n453') return P;
   P.push({ bg: '#2a7fc0,#152a66 72%', t: '答錯了，會告訴你為什麼！', pic: `<img class="big" alt="" src="${U('圖鑑/霧燈貓頭鷹')}"><i class="fl a">✏️</i><i class="fl b">💡</i><i class="fl c">🔤</i>`,
     p: '英文答錯時，會說<b>你選的</b>哪裡不對，<br>還有一張小祕訣，看一下就懂！', s: '📖 冒險手冊多了「🔤 英文小祕訣」，隨時可以看' });
   if (was === 'n452') return P;
@@ -31,7 +34,7 @@ function pages(was) {
   if (was === 'n444') return P;
   P.push({ bg: '#2b4fae,#141a4a 70%', t: '月蝕獅王變強了！', pic: `<img class="ring" alt="" src="${U('魔物技能/月蝕獅王_月蝕光環')}"><img class="big" alt="" src="${U('圖鑑/月蝕獅王')}">`,
     p: '牠的血變多，爪子也更痛了。<br>先補滿血，再去黑夜森林找牠！',
-    s: !open ? '🔒 先打贏「英雄」難度的星焰獅王，黑夜森林才會開門' : w ? `🏆 你打贏過牠 ${w} 次，敢再來一次嗎？` : n >= 6 ? '🌘 6 個祕密都找到了，牠在巢穴等你！' : `🔍 找到 6 個祕密，牠才會出現（現在 ${n}／6）` });
+    s: !open ? '🔒 先打贏「英雄」難度的星焰獅王，黑夜森林才會開門' : w ? `🏆 你打贏過牠 ${w} 次，敢再來一次嗎？` : LION.ready() ? '🌘 祕密找到了，牠在巢穴等你！' : `🔍 找到 ${LION.NEED} 個祕密，牠就會出現（現在 ${n}／${LION.NEED}）` });
   P.push({ bg: '#7a3fc0,#2a1660 70%', t: '合體技的新試煉！', pic: d.who.map((id, i) => `<img class="hero h${i}" alt="" src="${img(id)}">`).join('<i class="plus">🤝</i>'),
     p: '兩位夥伴都要 <b>15 級</b>，<br>10 題答對 <b>8 題</b>，就能學會合體技。',
     s: got >= DUOS.length ? '🎉 3 招你全都學會了！' : got ? `✨ 你學會 ${got}／3 招了，學會的不會不見` : duoReady(d) ? '⭐ 你可以挑戰了！打開冒險手冊的「🤝 合體技」' : '💪 ' + d.who.map(id => `${{ sword: '勇者', mage: '法師', knight: '騎士', berserker: '鬥士', assassin: '刺客', archer: '弓手' }[id]} ${lvOf(id)} 級`).join('、') });

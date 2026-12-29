@@ -1,5 +1,5 @@
 // ════════ 🌘 月蝕獅王（v422）：黑夜森林首領的規則、強度、月亮圖、獎勵存檔 ════════
-// 開啟：找到黑夜森林 6 個祕密。地點：獅王巢穴（只有夜裡）。玩法在 首領機制.js 的 moon()，招式在 月蝕招式.js，模型換色在 黑夜森林.js
+// 開啟：黑夜森林 6 個祕密裡，任選 NEED 個（v454，12/29 yi：孩子覺得找 6 個太麻煩，改成 2 個）。地點：獅王巢穴（只有夜裡）。玩法在 首領機制.js 的 moon()，招式在 月蝕招式.js，模型換色在 黑夜森林.js
 export const NAME = '月蝕獅王', TITLE = '追月的勇者';
 
 // ── 強度：只有一種，介於英雄和傳說之間 ──
@@ -42,7 +42,7 @@ export const moonURL = n => URLS[n] ||= (() => { const c = document.createElemen
 const KEY = 'stardust3d-eclipse-v1', rd = k => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch { return {}; } };
 export const SECRETS = ['n_cereus', 'n_owl', 'n_firefly', 'n_polaris', 'n_crystal', 'n_stele'];
 export const found = () => { const f = rd('stardust3d-finds'); return SECRETS.filter(k => f[k]).length; };
-export const ready = () => found() >= SECRETS.length;
+export const NEED = 2, ready = () => found() >= NEED;
 export const winN = () => rd(KEY).win | 0;
 const today = () => new Date().toLocaleDateString('sv');
 export const REWARD = { first: { e: 105, g: 260, dew: 6 }, again: { e: 50, g: 60, dew: 1 } };   // 再戰：每天第一次打贏才有月露

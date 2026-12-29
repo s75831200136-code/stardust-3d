@@ -1458,7 +1458,7 @@ import('../資料/防具資料.js').then(m => { if (LOOK.id && LOOK.id !== 'swor
   .then(wearHero).catch(() => wearHero('勇者_動作')).catch(e => console.warn('勇者模型載入失敗，維持方塊人', e));
 window.__WEAR = () => window.__WQ = (window.__WQ || Promise.resolve()).then(() => { let L = {}; try { L = JSON.parse(localStorage.getItem('stardust3d-look')) || {}; } catch {} for (const k in LOOK) delete LOOK[k]; Object.assign(LOOK, L); return wearHero(LOOK.f || '勇者_動作').then(() => { const old = hero.children.filter(o => { let sk = false; o.traverse(q => { if (q.isSkinnedMesh) sk = true; }); return sk; }); old.pop(); old.forEach(o => { hero.remove(o); freeHero(o); }); }).catch(e => console.warn('換裝', e)); });   /* v440：一套換好再換下一套，連換兩套不會停在前一套 */   // v381：在背包換防具，馬上換外觀
 
-const lionIn = () => BOSS.load ||= loadChar('星焰獅王_動作').then(gl => {   // v422：夜裡找到 6 個祕密，換上月光毛色的獅王就會回到巢穴
+const lionIn = () => BOSS.load ||= loadChar('星焰獅王_動作').then(gl => {   // v422：夜裡找到 2 個祕密，換上月光毛色的獅王就會回到巢穴
   const g = fitChar(gl, 4.6, 0, 'S'); if (NIGHT) NF.skinAll(gl.scene, EM.NAME); scene.add(g); BOSS.g = g;
   const mx = new THREE.AnimationMixer(gl.scene); if (gl.animations[0]) mx.clipAction(gl.animations[0]).play(); ANIM_MIXERS.push(mx);
   BOSS.lb = label(`${BOSS.name} Lv${BOSS.lv}`, ALTAR.x, ALTAR_Y + 6, ALTAR.z, BCOL, 0.75);
@@ -1867,7 +1867,7 @@ FM = window.__FM = forestQuests({ THREE, scene, Q, FQ, P, H, EXTRA, FX2, LAMPS, 
 })();
 setInterval(saveForest, 5000);   // 每 5 秒自動存一次（存檔石是「手動存＋回血」）
 addEventListener('pagehide', saveForest);
-if (NIGHT) { const s = SIGNS.find(s => s.name === '📜 焦黑的木牌'); if (s) { s.name = '🐾 獅王的腳印'; Object.defineProperty(s, 'lines', { get: () => EM.ready() ? ['腳印一直走到巢穴中間，就停下來了。', '獅王回來了！牠正抬頭看著月亮。'] : [`獅王的腳印 ${EM.found()}／6`, '月光下有大大的腳印，走到一半就不見了。', '找到黑夜森林的 6 個祕密，獅王就會回來。'] }); }
+if (NIGHT) { const s = SIGNS.find(s => s.name === '📜 焦黑的木牌'); if (s) { s.name = '🐾 獅王的腳印'; Object.defineProperty(s, 'lines', { get: () => EM.ready() ? ['腳印一直走到巢穴中間，就停下來了。', '獅王回來了！牠正抬頭看著月亮。'] : [`獅王的腳印 ${EM.found()}／${EM.NEED}`, '月光下有大大的腳印，走到一半就不見了。', `找到 ${EM.NEED} 個祕密，獅王就會回來。金色光柱下面就有！`] }); }
   HERO.beaten = 5; NF.sky({ scene, renderer, sun, fill, terrMat }); NF.dress({ scene, H, NPCS, CHESTS, CIRCS, EXTRA, FRAG, NUM_CRYS, INK_CH, MUSH, LAMPS, lampOn, FOGS, BEAMS, BUTTERFLIES, SHROOMS, CRYS_ALL, PROPS, glowTex }); }
 if (NIGHT) Promise.all([import('../資料/黑夜祕密.js'), import('../資料/地標工具.js')]).then(([m, L]) => { NS = window.__NS = m.mount({ onAll: () => { lionIn(); setTimeout(() => flash('🦁 遠遠傳來獅子的吼聲……獅王回到巢穴了！', '#dfeaff'), 3600); }, scene, P, H, EXTRA, FX2, label, relabel, glowTex, toast, flash, addPot, gold: n => { HERO.gold += n; hud(); saveForest(); }, NUM_CRYS, REST, camera, load: p => L.load(p).then(o => { if (!o) NF.lack(toast); return o; }), fit: L.fit, nearFade, skinAll: NF.skinAll, say: (name, lines, after) => { lines.after = after; talk = { name, lines, i: 0 }; showLine(); } }); }).catch(e => { console.warn('黑夜祕密', e); NF.lack(toast); });
 import('../資料/地標工具.js').then(L => FX2.push(NF.gate({ scene, H, x: 33, z: -70, yaw: 0, EXTRA, solidCirc, flash, label, glowTex, load: L.load, fit: m => L.fit(m, 0, 5.4, 0, -Math.PI / 2), say: (name, lines) => { talk = { name, lines, i: 0 }; showLine(); } }))).catch(e => console.warn('月光石門', e));

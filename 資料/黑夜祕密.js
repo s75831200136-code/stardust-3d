@@ -3,7 +3,7 @@
 // - 石林和詩碑的謎題照家長設定的科目比例出（0% 的科目不出）；全英文時就是英文謎題
 // - 會掉下去的地方（懸崖外的蘑菇）一掉下去就送回起點；不多開即時光源，離遠了整組不畫
 import * as THREE from '../模型/three/build/three.module.js';
-import QE from './出題引擎.js';
+import QE from './出題引擎.js'; import { NEED } from './月蝕獅王.js';
 const KEY = 'stardust3d-night-v1', V3 = THREE.Vector3, NK = ['n_cereus', 'n_owl', 'n_firefly', 'n_polaris', 'n_crystal', 'n_stele'];
 const rd = k => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch { return {}; } };
 const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -45,8 +45,8 @@ export function mount(ctx) {
   const D = rd(KEY); D.chests ||= {}; const save = () => { try { localStorage.setItem(KEY, JSON.stringify(D)); } catch {} };
   const dist = (x, z) => Math.hypot(P.x - x, P.z - z), safe = () => { window.__safeT = 2; }, zones = [], PL = [];
   const zone = (x, z, R = 48) => { const g = new THREE.Group(); scene.add(g); zones.push({ g, x, z, R }); return g; };
-  const find = k => { const f = rd('stardust3d-finds'); if (f[k]) return; f[k] = 1; try { localStorage.setItem('stardust3d-finds', JSON.stringify(f)); } catch {} const n = NK.filter(x => f[x]).length; if (n >= NK.length) ctx.onAll?.();
-    setTimeout(() => toast(n >= NK.length ? '🏅 黑夜森林的小發現全部找到了！（冒險手冊裡看得到）' : `✨ 新的小發現！黑夜森林 ${n} / ${NK.length}・冒險手冊裡看得到`), 300); };
+  const find = k => { const f = rd('stardust3d-finds'); if (f[k]) return; f[k] = 1; try { localStorage.setItem('stardust3d-finds', JSON.stringify(f)); } catch {} const n = NK.filter(x => f[x]).length; if (n === NEED) ctx.onAll?.();
+    setTimeout(() => toast(n >= NK.length ? '🏅 黑夜森林的小發現全部找到了！（冒險手冊裡看得到）' : n < NEED ? `✨ 找到祕密了！再找 ${NEED - n} 個，獅王就會回來` : `✨ 新的小發現！黑夜森林 ${n} / ${NK.length}・冒險手冊裡看得到`), 300); };
   const GT = glowTex('rgba(255,255,255,.95)', 'rgba(255,255,255,.3)');
   const glow = (g, x, y, z, s, col, op = 0.8) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(s, s).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: GT, color: col, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })); m.position.set(x, y, z); m.renderOrder = 2; g.add(m); return m; };
   const spr = (g, x, y, z, s, col, op = 0.8) => { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: GT, color: col, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false })); m.position.set(x, y, z); m.scale.setScalar(s); g.add(m); return m; };
@@ -200,6 +200,12 @@ export function mount(ctx) {
       el.querySelectorAll('[data-s]').forEach(s => s.onclick = () => { if (el.done) return; if (s.dataset.s === '0') { el.done = 1; ext.innerHTML = ln(B[1], PS, '#ffd84a', 'stroke-dasharray="7 7"'); const d = s.querySelector('.d'); d.setAttribute('r', 12); d.setAttribute('fill', '#ffe98a'); msg.innerHTML = '⭐ 找到了！它就是<b>北極星</b>。'; setTimeout(() => { el.remove(); find('n_polaris'); say('🔭 北極星', ['北極星一整晚幾乎<b>不會動</b>，別的星星都繞著它轉。', '面向北極星，前面就是<b>北方</b>。沒有指南針的時候，古時候的船長就靠它認路。', '在台灣找它，要往北邊、離地平線大約 <b>25 度</b>的高度看（手伸直，大約兩個半拳頭高）。']); }, 1500); }
         else { s.querySelector('.d').setAttribute('fill', '#5a6a98'); miss++; msg.innerHTML = miss > 1 ? '再看一次：沿著黃色虛線一直走，就會碰到它。' : '不是這顆。從下面的黃星走到上面的黃星，再<b>照同一個方向</b>一直走。'; if (miss > 1) ext.innerHTML = ln(B[1], [B[1][0] + (PS[0] - B[1][0]) * 0.7, B[1][1] + (PS[1] - B[1][1]) * 0.7], '#ffd84a', 'stroke-dasharray="7 7"'); } });
       document.body.appendChild(el); const keep = setInterval(() => el.isConnected ? safe() : clearInterval(keep), 200); } }
+
+  // ── v454：最簡單的 3 個祕密上面有金色光柱，遠遠就看得到；獅王回來以後就收起來（3 個薄片，不多開光源）──
+  { const cnt = f => NK.filter(k => f[k]).length, f0 = rd('stardust3d-finds'); if (cnt(f0) < NEED) { const c = document.createElement('canvas'); c.width = 64; c.height = 128; const q = c.getContext('2d'), I = q.createImageData(64, 128); for (let y = 0; y < 128; y++) for (let x = 0; x < 64; x++) { const i = (y * 64 + x) * 4, e = Math.max(0, 1 - Math.abs(x - 31.5) / 32) ** 2; I.data[i] = 255; I.data[i + 1] = 226; I.data[i + 2] = 138; I.data[i + 3] = 255 * e * Math.min(1, y / 70); } q.putImageData(I, 0, 0); const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace;
+    const L = [['n_cereus', 20, -73], ['n_firefly', 18, -1], ['n_owl', 22, 48]].filter(a => !f0[a[0]]).map(([k, x, z]) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 34), new THREE.MeshBasicMaterial({ map: tx, transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.DoubleSide })); m.position.set(x, H(x, z) + 17, z); m.name = '祕密光柱'; scene.add(m); return { k, m }; });
+    let w = 0; FX2.push((t, dt) => { if (!L.length) return; for (const { m } of L) { m.rotation.y = Math.atan2(ctx.camera.position.x - m.position.x, ctx.camera.position.z - m.position.z); m.material.opacity = 0.55 + Math.sin(t * 1.8) * 0.15; } if ((w -= dt) > 0) return; w = 0.5; const f = rd('stardust3d-finds'), all = cnt(f) >= NEED; for (let i = L.length - 1; i >= 0; i--) if (all || f[L[i].k]) { scene.remove(L[i].m); L[i].m.geometry.dispose(); L[i].m.material.dispose(); L.splice(i, 1); } });
+    setTimeout(() => toast(`🌟 走到金色光柱那裡！找到 ${NEED - cnt(f0)} 個祕密，獅王就會回來`), 5000); } }
 
   let acc = 0; FX2.push((t, dt) => { for (let i = puffs.length - 1; i >= 0; i--) { const q = puffs[i]; q.t += dt; for (let j = 0; j < q.p.length; j += 3) { q.v[j + 1] -= 3.4 * dt; q.p[j] += q.v[j] * dt; q.p[j + 1] += q.v[j + 1] * dt; q.p[j + 2] += q.v[j + 2] * dt; } q.o.geometry.attributes.position.needsUpdate = true; q.o.material.opacity = 1 - q.t / 1.3; if (q.t > 1.3) { scene.remove(q.o); q.o.geometry.dispose(); q.o.material.dispose(); puffs.splice(i, 1); } }
     acc -= dt; if (acc > 0) return; acc = 0.4; for (const q of zones) q.g.visible = Math.hypot(P.x - q.x, P.z - q.z) < q.R; });

@@ -110,7 +110,7 @@ export function area(x, z, { GLADE, HOLLOW, CRYS, INK, ALTAR, REST, high, lion, 
   if (n(CRYS, CRYS.r + 4)) return ['星光石林', '水晶裡好像有星星'];
   if (n(INK, INK.r + 4)) return ['夜之詩碑林', '石碑安安靜靜的'];
   if (lion && n(ALTAR, 16)) return ['月光獅王巢穴', '首領・月蝕獅王'];
-  if (n(ALTAR, 16)) return ['安靜的獅王巢穴', n6 < 6 ? `獅王去散步了，找到 6 個祕密牠就會回來（現在 ${n6}／6，提示在冒險手冊）` : '獅王快回來了……'];
+  if (n(ALTAR, 16)) return ['安靜的獅王巢穴', n6 < 2 ? `獅王去散步了，找到 2 個祕密牠就會回來（現在 ${n6}／2，跟著金色光柱走）` : '獅王快回來了……'];
   if (n(REST, 9)) return ['月光泉水', '月亮掉進水裡了'];
   if (high) return ['月光懸崖', '抬頭看看，滿天都是星星']; return ['', '']; }
 
