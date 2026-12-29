@@ -14,12 +14,16 @@ export const PETS = [
   { n: '蒲公英綿羊', face: -Q }, { n: '蜜糖蜂', face: -Math.PI / 4, fly: 0.7 }, { n: '菇菇武士', face: -Q }, { n: '霧燈貓頭鷹', face: -Q, fly: 0.7 },
   { n: '石斑山貓', face: Math.PI }, { n: '風車猴', face: -Q }, { n: '星盤蝸牛', face: Math.PI }, { n: '雷絨鼠', face: -Q }, { n: '磁石刺蝟', face: -Q },
   { n: '雲絮水母', face: -Q, fly: 0.7 }, { n: '寄居星蟹', face: -Q }, { n: '泡泡海馬', face: 0, fly: 0.6 }, { n: '椰殼猴', face: -Q }, { n: '企鵝船長', face: -Q },
-  { n: '晨曦小馬', face: 0, rare: 1 }, { n: '月影豹', face: 0, rare: 1 }, { n: '嵐雲麒麟', face: Math.PI, rare: 1 }, { n: '星角鹿', face: Math.PI, rare: 1 }, { n: '紫電白虎', face: -Q, rare: 1 }];
+  { n: '晨曦小馬', face: 0, rare: 1 }, { n: '月影豹', face: 0, rare: 1 }, { n: '嵐雲麒麟', face: Math.PI, rare: 1 }, { n: '星角鹿', face: Math.PI, rare: 1 }, { n: '紫電白虎', face: -Q, rare: 1 },
+  // v451：其他魔物
+  { n: '裂影狼', face: 0 }, { n: '岩甲龜', face: 0 }, { n: '裂晶算獸', face: 0 }, { n: '墨焰詩魄', face: 0, fly: 0.5 }, { n: '疾風翼獸', face: -Q, fly: 0.7 }, { n: '苔背野豬', face: -Q }, { n: '星粉蛾', face: -Q * 0.7, fly: 0.7 }, { n: '麥田影貓', face: -Q * 1.5 }, { n: '湖光泡泡魚', face: -Q, fly: 0.6 }, { n: '符紋石偶', face: -Q }, { n: '風鈴雀', face: 0, fly: 0.6 }, { n: '風鈴蛾', face: 0, fly: 0.7 }, { n: '峭壁山羊', face: 0 }, { n: '旋風蝠', face: -Q, fly: 0.7 }, { n: '嵐石獸', face: -Q }, { n: '風箏魟', face: -Q, fly: 0.7 }, { n: '石紋甲蟲', face: Math.PI }, { n: '遺跡幽燈', face: -Q, fly: 0.5 }, { n: '星砂蜥蜴', face: Math.PI }, { n: '古像守衛', face: -Q }, { n: '陶罐精', face: -Q }, { n: '雷角犀', face: Math.PI }, { n: '避雷偶', face: -Q }, { n: '雷鼓熊', face: -Q }, { n: '電光鰻', face: -Math.PI * 0.75, fly: 0.6 }, { n: '鼓氣河豚', face: -Q, fly: 0.6 }, { n: '旋星海星', face: -Q }, { n: '章魚墨客', face: -Q }, { n: '珍珠蝦騎士', face: -Q },
+  // v451：迷你首領（src＝模型不在 怪物3D；skin＝套月光毛色）
+  { n: '古樹守衛', face: -Q, boss: 1 }, { n: '星焰獅王', face: 0, boss: 1, src: '角色/星焰獅王_動作' }, { n: '嵐羽鷹王', face: -Q, fly: 0.7, boss: 1 }, { n: '星核巨像', face: -Q, boss: 1, src: '怪物3D/星核巨像_動作' }, { n: '雷霆龍王', face: 0, boss: 1 }, { n: '星潮鯨皇', face: -Q, fly: 0.7, boss: 1 }, { n: '月蝕獅王', face: 0, boss: 1, src: '角色/星焰獅王_動作', skin: 1 }];
 export const petOf = n => PETS.find(p => p.n === n);
 export const STAGES = [{ at: 0, n: '寶寶', h: 0.8, g: 10 }, { at: 30, n: '小夥伴', h: 1.1, g: 15 }, { at: 80, n: '大夥伴', h: 1.45, g: 20 }, { at: 150, n: '閃亮夥伴', h: 1.7, g: 30 }];
 export const MAX = STAGES.at(-1).at, GIFT_EVERY = 20, GIFT_MAX = 5;
 export const stageOf = x => { let i = 0; STAGES.forEach((s, k) => { if (x >= s.at) i = k; }); return i; };
-export const need = p => p.rare ? { kill: 3, fruit: 40 } : { kill: 5, fruit: 20 };
+export const need = p => p.boss ? { kill: 3, fruit: 80 } : p.rare ? { kill: 3, fruit: 40 } : { kill: 5, fruit: 20 };
 const kills = n => rd(DEX).kill?.[n] | 0;
 const changed = (type = 'pet-change', detail) => { try { window.dispatchEvent(new CustomEvent(type, { detail })); } catch {} };
 
@@ -40,6 +44,7 @@ export const hasNew = () => { const s = state(); return !Object.keys(s.own).leng
 // ── 冒險手冊「🐾 寵物」這一頁 ──
 let msg = '';
 export function page(IMG) {
+  const I0 = IMG; IMG = n => petOf(n)?.boss ? `../模型/圖鑑/${encodeURIComponent(n)}.webp` : I0(n);
   const s = state(), ids = Object.keys(s.own), pic = (n, css = '') => { const one = /怪物\//.test(IMG(n)); return `<div class="pic" style="background-image:url('${IMG(n)}')${one ? '' : ';background-size:contain;background-position:center bottom'}${css}"></div>`; };
   const bag = `<div class="sum">🍎 星星果 <b style="font-size:19px">${s.fruit}</b> 顆・答對一題就有一顆，在哪裡答題都算</div>`, m = msg ? `<div class="q" style="background:#fff3c4;border-color:#e0a020"><div class="n"><b>${msg}</b></div></div>` : ''; msg = '';
   if (!ids.length) return `${bag}<div class="q"><div class="n"><b>🎉 選一隻當你的第一個夥伴！</b><small>牠會跟著你到處走。答對題目、餵牠星星果，牠就會長大</small></div></div>
@@ -53,11 +58,11 @@ export function page(IMG) {
       <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:9px">${full ? '' : b(5, '🍎 餵 5 顆') + b(999, '🍎 餵到升級')}<button class="tab" style="padding:11px 18px" data-on="">🏠 讓牠休息</button></div></div></div>
       <div class="q"><div class="n"><b>🎁 牠找到的禮物 ${s.gift} / ${GIFT_MAX} 份</b><small>${s.gift ? (window.__TRAIN?.gold ? `打開可以拿到 💰 ${giftGold(s)}` : '回到城鎮就能打開') : `帶著牠再答對 ${GIFT_EVERY - s.c} 題，牠就會找到一份禮物`}</small></div>${s.gift && window.__TRAIN?.gold ? '<button class="tab on" style="flex:none;padding:11px 20px" data-gift>打開 🎁</button>' : ''}</div>`;
   } else top = '<div class="q"><div class="n"><b>🏠 夥伴都在休息</b><small>點下面的夥伴，請牠出來一起走</small></div></div>';
-  const own = PETS.filter(p => s.own[p.n]), rest = PETS.filter(p => !s.own[p.n]), sn = rd(DEX).seen || {};
-  const cards = own.map(p => `<div class="card">${pic(p.n)}<b>${p.n}</b><span class="st">${'⭐'.repeat(stageOf(s.own[p.n].x | 0) + 1)}</span><button class="tab ${p.n === n ? '' : 'on'}" style="display:block;width:100%;margin-top:6px;padding:10px 4px" data-on="${p.n}" ${p.n === n ? 'disabled' : ''}>${p.n === n ? '正跟著你' : '帶牠出門'}</button></div>`)
-    .concat(rest.map(p => { const d = need(p), k = kills(p.n), known = sn[p.n] || k > 0, can = k >= d.kill, ok = can && s.fruit >= d.fruit;
-      return `<div class="card">${pic(p.n, known ? '' : ';filter:brightness(0) opacity(.45)')}<b>${known ? p.n : '？？？'}${p.rare ? ' ✨' : ''}</b>${can ? `<button class="tab ${ok ? 'on' : ''}" style="display:block;width:100%;margin-top:6px;padding:10px 4px" data-friend="${p.n}" ${ok ? '' : 'disabled'}>${ok ? '做朋友' : '果子不夠'} 🍎${d.fruit}</button>` : `<small style="display:block;margin-top:8px;line-height:1.5;font-size:13.5px;color:#7a5a30">${known ? `打贏牠 ${k} / ${d.kill} 次` : '還沒遇過牠'}</small>`}</div>`; }));
-  return bag + m + top + `<div class="sum" style="margin-top:12px">夥伴 <b>${own.length} / ${PETS.length}</b>・打贏一種魔物幾次，再送牠星星果，就能做朋友（✨ 是稀有的）</div><div class="grid">${cards.join('')}</div>`;
+  const own = PETS.filter(p => s.own[p.n]), sn = rd(DEX).seen || {}, rank = p => { const k = kills(p.n), d = need(p); return k >= d.kill ? 0 : k || sn[p.n] ? 1 : 2; }, rest = PETS.filter(p => !s.own[p.n]).sort((a, b) => rank(a) - rank(b));   // 可以做朋友的排前面，沒遇過的排最後
+  const cards = f => own.filter(f).map(p => `<div class="card">${pic(p.n)}<b>${p.n}</b><span class="st">${'⭐'.repeat(stageOf(s.own[p.n].x | 0) + 1)}</span><button class="tab ${p.n === n ? '' : 'on'}" style="display:block;width:100%;margin-top:6px;padding:10px 4px" data-on="${p.n}" ${p.n === n ? 'disabled' : ''}>${p.n === n ? '正跟著你' : '帶牠出門'}</button></div>`)
+    .concat(rest.filter(f).map(p => { const d = need(p), k = kills(p.n), known = sn[p.n] || k > 0, can = k >= d.kill, ok = can && s.fruit >= d.fruit;
+      return `<div class="card">${pic(p.n, known ? '' : ';filter:brightness(0) opacity(.45)')}<b>${known ? p.n : '？？？'}${p.rare ? ' ✨' : p.boss ? ' 👑' : ''}</b>${can ? `<button class="tab ${ok ? 'on' : ''}" style="display:block;width:100%;margin-top:6px;padding:10px 4px" data-friend="${p.n}" ${ok ? '' : 'disabled'}>${ok ? '做朋友' : '果子不夠'} 🍎${d.fruit}</button>` : `<small style="display:block;margin-top:8px;line-height:1.5;font-size:13.5px;color:#7a5a30">${known ? `打贏牠 ${k} / ${d.kill} 次` : '還沒遇過牠'}</small>`}</div>`; })).join('');
+  return bag + m + top + `<div class="sum" style="margin-top:12px">夥伴 <b>${own.length} / ${PETS.length}</b>・打贏一種魔物幾次，再送牠星星果，就能做朋友（✨ 是稀有的）</div><div class="grid">${cards(p => !p.boss)}</div><div class="sum" style="margin-top:14px">👑 <b>迷你首領</b>・打贏首領 3 次，再送 80 顆星星果，牠就會變成小小隻跟著你</div><div class="grid">${cards(p => p.boss)}</div>`;
 }
 export function wire(el, redraw) {
   const on = (q, f) => el.querySelectorAll(q).forEach(b => b.addEventListener('click', () => { f(b); redraw(); }));

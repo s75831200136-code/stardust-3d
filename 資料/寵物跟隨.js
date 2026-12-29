@@ -21,11 +21,11 @@ export function mount({ scene, camera, P, H }) {
   async function load() {
     const st = state(), n = st.on && st.own[st.on] ? st.on : ''; if (n === S.name) { if (n) size(); return; }
     S.name = n; const id = ++seq; drop(); root.visible = false; if (!n) return; spec = petOf(n); if (!spec) return;
-    let g; try { g = await loader.loadAsync(`../模型/怪物3D/${encodeURIComponent(file(n))}.glb`); } catch (e) { if (id === seq) { S.name = ''; S.err = String(e); } return; }   // 沒網路又沒存過：先不出現，下次再試
-    if (id !== seq) return;
+    let g; try { g = await loader.loadAsync('../模型/' + (spec.src || '怪物3D/' + file(n)).split('/').map(encodeURIComponent).join('/') + '.glb'); } catch (e) { if (id === seq) { S.name = ''; S.err = String(e); } return; }   // 沒網路又沒存過：先不出現，下次再試
+    if (id !== seq) return; if (spec.skin) try { (await import('./黑夜森林.js')).skinAll(g.scene, n); } catch {} if (id !== seq) return;
     const m = g.scene; m.rotation.y = spec.face; const w = new THREE.Group(); w.add(m); w.updateMatrixWorld(true); m.traverse(o => { if (o.isSkinnedMesh) { o.skeleton.update(); o.computeBoundingBox(); } if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.frustumCulled = !o.isSkinnedMesh; } });
     const b = new THREE.Box3().setFromObject(w), sz = b.getSize(new THREE.Vector3()), c = b.getCenter(new THREE.Vector3()), k = 1 / Math.max(sz.y, 0.75 * Math.max(sz.x, sz.z));   // 統一成 1 公尺高；身體很長的用長度算
-    w.scale.setScalar(k); w.position.set(-c.x * k, -b.min.y * k, -c.z * k); model = new THREE.Group(); model.add(w); body.add(model); S.A = ANIM.has(n) ? rig(m, g.animations) : null; fly = spec.fly || 0; size(); pose = null; root.visible = true; say('💛', 2.2);
+    w.scale.setScalar(k); w.position.set(-c.x * k, -b.min.y * k, -c.z * k); model = new THREE.Group(); model.add(w); body.add(model); S.A = ANIM.has(n) || spec.src ? rig(m, g.animations) : null; fly = spec.fly || 0; size(); pose = null; root.visible = true; say('💛', 2.2);
   }
   const busy = () => document.hidden || document.getElementById('battle')?.style.display === 'flex';
   let last = performance.now();

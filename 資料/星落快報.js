@@ -3,7 +3,7 @@
 // 下次要出新的一期：改 ID 和 pages()，每則一句標題＋一兩句話，寫孩子看得到、玩得到的事
 import { DUOS, learned, ready as duoReady, clear, pauseFn, img, lvOf } from './合體技.js';
 import * as LION from './月蝕獅王.js';
-const ID = 'n450', KEY = 'stardust3d-news-v1';
+const ID = 'n451', KEY = 'stardust3d-news-v1';
 const rd = k => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch { return {}; } };
 const seen = () => rd(KEY).id === ID, mark = was => { try { localStorage.setItem(KEY, JSON.stringify({ id: ID, was })); } catch {} };
 const U = p => new URL('../模型/' + p.split('/').map(encodeURIComponent).join('/') + '.webp', import.meta.url).href;
@@ -13,9 +13,9 @@ function pages(was) {
   const open = (rd('stardust3d-diff-v1').won?.['星焰獅王']?.[0] | 0) > 0, n = LION.found(), w = LION.winN(), got = DUOS.filter(learned).length, S = rd('stardust3d-heroes-v1');
   const d = DUOS.find(x => !learned(x) && duoReady(x)) || DUOS.find(x => x.who.includes(S.cur || 'sword')) || DUOS[0], P = [], eng = rd('stardust3d-qsettings-v1').subj?.english;
   const pets = Object.keys(rd('stardust3d-pet-v1').own || {}).length;
-  P.push({ bg: '#f0a860,#8a3a5a 72%', t: '可以養寵物了！', pic: ['蒲公英綿羊', '壁畫狐', '企鵝船長'].map((n, i) => `<img class="hero h${i % 2}" style="width:30%;height:82%" alt="" src="${U('圖鑑/' + n)}">`).join(''),
-    p: '答對一題，就有一顆星星果 🍎<br>餵牠吃，牠會長大，還會跟著你走！', s: pets ? `💛 你有 ${pets} 隻夥伴了，一共有 22 種喔！` : '💛 打開冒險手冊的「寵物」，選你的第一隻' });
-  if (was === 'n449') return P;
+  P.push({ bg: '#f0a860,#8a3a5a 72%', t: '可以養寵物了！', pic: ['蒲公英綿羊', '雷霆龍王', '企鵝船長'].map((n, i) => `<img class="hero h${i % 2}" style="width:30%;height:82%" alt="" src="${U('圖鑑/' + n)}">`).join(''),
+    p: '答對一題，就有一顆星星果 🍎<br>餵牠長大，連 <b>7 隻首領</b>都有迷你版！', s: pets ? `💛 你有 ${pets} 隻夥伴了，一共有 58 種喔！` : '💛 打開冒險手冊的「寵物」，選你的第一隻' });
+  if (was === 'n449' || was === 'n450') return P;
   if (eng === undefined || +eng > 0) P.push({ bg: '#5f8ae0,#1a2a66 72%', t: '精神時光屋開門了！', pic: `<img class="big" alt="" src="${U('圖鑑/嵐羽鷹王')}"><i class="fl a">⏳</i><i class="fl b">📚</i><i class="fl c">⚔️</i>`,
     p: '屋子裡過一年，外面只過一下下。<br>選考試範圍、選首領，邊打邊刷題！', s: '⭐ 有經驗和金幣。星落鎮的秘笈書庫旁邊，找發光的大時鐘' });
   P.push({ bg: '#2b4fae,#141a4a 70%', t: '合體技可以打月蝕獅王了！', pic: d.who.map((id, i) => `<img class="hero h${i}" alt="" src="${img(id)}">`).join('<i class="plus">🤝</i>'),
