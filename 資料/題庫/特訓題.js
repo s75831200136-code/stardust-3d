@@ -225,10 +225,10 @@ DB.push(
   ['動詞 wrap 的過去式是哪一個？', 'wrapped', ['wraped', 'wraping', 'wraps', 'wrapd', 'wrapping']]);
 RG.push(
   ['動詞 move 的過去式是哪一個？', 'moved', ['moveed', 'movd', 'moves', 'movved', 'moving']],
-  ['動詞 fix 的過去式是哪一個？', 'fixed', ['fixxed', 'fixd', 'fixes', 'fixied', 'fixing']],
+  ['動詞 fix 的過去式是哪一個？', 'fixed', ['fixxed', 'fixd', 'fixes', 'fixied', 'fixing'], '', '最後是 x，不用雙寫。'],
   ['動詞 kick 的過去式是哪一個？', 'kicked', ['kickked', 'kickd', 'kicks', 'kickied', 'kicking']],
   ['動詞 wash 的過去式是哪一個？', 'washed', ['washhed', 'washd', 'washes', 'washied', 'washing']],
-  ['動詞 mix 的過去式是哪一個？', 'mixed', ['mixxed', 'mixd', 'mixes', 'mixied', 'mixing']],
+  ['動詞 mix 的過去式是哪一個？', 'mixed', ['mixxed', 'mixd', 'mixes', 'mixied', 'mixing'], '', '最後是 x，不用雙寫。'],
   ['動詞 start 的過去式是哪一個？', 'started', ['startted', 'startd', 'starts', 'startied', 'starting']],
   ['Sarah ___ her little brother with his homework last Sunday.（莎拉上星期天幫弟弟寫功課）', 'helped', ['helpped', 'help', 'helps', 'helpd', 'helping']],
   ['The train ___ at 8:30 yesterday morning.（火車昨天早上八點半到站）', 'arrived', ['arriveed', 'arrive', 'arrives', 'arrivd', 'arriving']],
@@ -312,7 +312,7 @@ export default [
   ...mk('n', '代名詞', 'en-tr-pron', '代名詞', PR),
   ...mk('y', '字尾 y 變化', 'en-tr-y', '字尾 y 變化', Y, '子音＋y：把 y 變 i（baby → babies）；母音＋y：y 不變，直接加（play → played）。'),
   ...mk('i', '不規則過去式', 'en-tr-irr', '不規則過去式', IR, '有些動詞的過去式不加 ed，整個字會變，要記起來（have → had、go → went）。'),
-  ...mk('d', '字尾雙寫過去式', 'en-tr-dbl', '過去式（字尾雙寫）', DB, '短的字，最後是「子音＋母音＋子音」：最後一個字母多寫一次，再加 ed（hop → hopped、stop → stopped）。'),
+  ...mk('d', '字尾雙寫過去式', 'en-tr-dbl', '過去式（字尾雙寫）', DB, '短的字，最後是「子音＋母音＋子音」：最後一個字母多寫一次，再加 ed（hop → hopped、stop → stopped）。最後是 x、w、y 不用雙寫（fix → fixed）。'),
   ...mk('r', '過去式（規則 -ed）', 'en-tr-reg', '過去式（規則 -ed）', RG, '動作後面加 ed；字尾已經有 e，只加 d（cook → cooked、like → liked）。'),
   ...mk('z', '字尾 y 變化', 'en-tr-y', '字尾 y 變化', Y2, '子音＋y：把 y 變 i 再加 ed（fry → fried、cry → cried）。'),
   ...mk('x', '不規則過去式', 'en-tr-irr', '不規則過去式', IR2, '有些動詞的過去式不加 ed，整個字會變，要記起來（say → said、go → went）。'),

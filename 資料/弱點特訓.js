@@ -36,7 +36,7 @@ const CARD = {
   '代名詞': ['👉👧', '先看空格<b>在說什麼</b>，再選字：', '誰做動作：<b>They</b> run fast.', '動作或 to、with 的後面：Look at <b>me</b>.', '東西是誰的：<b>my</b> cup（後面有東西）／ It is <b>mine</b>.（後面沒有）', '動作回到自己：She saw <b>herself</b> in the mirror.', '<b>its</b> 牠的　<b>it\'s</b> ＝ it is'],
   '字尾 y 變化': ['🔤➡️ℹ️', 'y 前面是子音：y 變 <b>i</b>；y 前面是 a、e、i、o、u：y <b>不變</b>。', 'baby → bab<b>ies</b>　study → stud<b>ied</b>', 'play → pla<b>yed</b>　toy → to<b>ys</b>'],
   '不規則過去式': ['⏪', '有些動作的過去式不加 ed，<b>整個字會變</b>，要記起來。', 'have → <b>had</b>　go → <b>went</b>', 'see → <b>saw</b>　buy → <b>bought</b>'],
-  '字尾雙寫過去式': ['👯', '短的字，最後是「<b>子音＋母音＋子音</b>」：最後一個字母<b>多寫一次</b>，再加 ed。', 'hop → hop<b>ped</b>　stop → stop<b>ped</b>', '兩個母音就不用：cook → cook<b>ed</b>'],
+  '字尾雙寫過去式': ['👯', '短的字，最後是「<b>子音＋母音＋子音</b>」：最後一個字母<b>多寫一次</b>，再加 ed。', 'hop → hop<b>ped</b>　stop → stop<b>ped</b>', '兩個母音就不用：cook → cook<b>ed</b>', '最後是 <b>x、w、y</b> 也不用：fix → fix<b>ed</b>　snow → snow<b>ed</b>　play → play<b>ed</b>'],
   '過去式（規則 -ed）': ['⏪', '昨天做的事：動作後面加 <b>ed</b>；字尾是 e 只加 <b>d</b>。', 'cook → cook<b>ed</b>', 'save → save<b>d</b>'],
   '自然發音・短母音': ['🗣️', '兩個子音夾一個母音，母音通常唸<b>短短的音</b>。', 'c<b>a</b>t　b<b>e</b>d　p<b>i</b>g', 'd<b>o</b>g　s<b>u</b>n'],
   '自然發音・長母音（magic e）': ['🪄', '字尾有魔法 <b>e</b>：e 不出聲，前面的母音唸<b>自己的名字</b>。', 'cap → c<b>a</b>p<b>e</b>', 'kit → k<b>i</b>t<b>e</b>'],
@@ -72,11 +72,23 @@ export function pronType(q) {
   if (/^(me|him|her|us|them)$/.test(a)) return 'obj';
   return /^(you|it)$/.test(a) && !/^\s*_{2,}|[.!?]\s*_{2,}/.test(q.q || '') ? 'obj' : 'sub';
 }
+// 比較級、最高級、過去式單元裡，規則不一樣的題目另外給小卡（v445；成績和弱點統計仍合在原本的題型）
+const XCARD = {
+  very: ['very＋原來的字', '👍', '前面有 <b>very</b>，又沒有跟別人比：用<b>原來的字</b>，不加 er、est，也不加 more、most。', 'very <b>tall</b>（✘ very taller）', 'very <b>beautiful</b>（✘ very more beautiful）'],
+  order: ['排順序', '📏', '一句一句看<b>誰比誰更……</b>，在紙上排成一排，再看題目要<b>從哪一邊開始</b>。', 'Ben is taller than Amy. → Ben ＞ Amy', 'Tom is taller than Ben. → Tom ＞ Ben ＞ Amy', '從最高排到最矮：Tom, Ben, Amy；從最矮開始就<b>反過來</b>'],
+  xwy: ['過去式・字尾 x、w、y', '✋', '最後是「母音＋<b>x、w、y</b>」：<b>不用雙寫</b>，直接加 <b>ed</b>。', 'fix → fix<b>ed</b>（✘ fixxed）', 'snow → snow<b>ed</b>　play → play<b>ed</b>']
+};
+export function ruleType(q) {
+  if (q.subj !== 'english') return '';
+  const t = q.q || '', a = String(q.answer || ''), k = skill(q);
+  if (/^(比較級|最高級)$/.test(k)) return /\bvery _{2,}/i.test(t) && !/ than /i.test(t) && !/^(more|most|the) |(er|est)$/i.test(a) ? 'very' : a.split(',').length >= 3 && / than /i.test(t) ? 'order' : '';
+  return k === '過去式（規則 -ed）' && /[aeiou][xwy]ed$/i.test(a) ? 'xwy' : '';
+}
 const fill = q => { const t = esc(q.q).replace(/\s+/g, ' '); return /_{2,}/.test(t) ? t.replace(/_{2,}/, `<b>${esc(q.answer)}</b>`) : `${t} → <b>${esc(q.answer)}</b>`; };
 const card = (k, ex = []) => CARD[k] || ['💡', '看清楚題目，把每個選項都放進去想一想。', ...ex.map(fill)];
 const box = (k, [ic, rule, ...e]) => `<div class="tr-c"><div class="ic">${ic}</div><div><h4>${esc(k)}</h4><p>${rule}</p>${e.map(x => `<small>・${x}</small>`).join('')}</div></div>`;
 const cardHTML = (k, ex) => box(k, card(k, ex));
-export const noteHTML = q => { const k = skill(q); if (k === '代名詞') { const [n, ...c] = PCARD[pronType(q)]; return box(n, c); } return CARD[k] ? cardHTML(k) : ''; };   // 答錯時的小卡
+export const noteHTML = q => { const k = skill(q); if (k === '代名詞') { const [n, ...c] = PCARD[pronType(q)]; return box(n, c); } const x = XCARD[ruleType(q)]; if (x) return box(x[0], x.slice(1)); return CARD[k] ? cardHTML(k) : ''; };   // 答錯時的小卡
 
 // 每個題型最近的成績（照作答紀錄；題庫找不到的題，用紀錄裡的單元）
 async function stats() {

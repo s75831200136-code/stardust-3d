@@ -90,9 +90,11 @@ async function drawGate(g, cnt, diff, used = new Set()) {   // used：前面的�
   let L = pool.filter(q => (q.diff ?? 3) >= diff);   // 先拿難度達標的題，不夠再往下補一級
   for (const q of pool) if (L.length < cnt && (q.diff ?? 3) === diff - 1 && !L.includes(q)) L.push(q);
   L = L.slice(0, cnt); const useGen = g.s[0] === 'math' && GEN.can(); if (useGen) L = L.slice(0, cnt - Math.ceil(cnt / 2)); L.forEach(q => used.add(qk(q)));   // 數學門一半用產生器（每次都不同）
-  while (L.length < cnt) { const q = useGen ? gen() : pool.find(q => free(q) && !L.includes(q)) || (await QE.draw(1, { subj: g.s, ok: free }))[0] || (math ? gen() : null); if (!q) throw QE.noBank(g.s[0]); used.add(qk(q)); L.push(q); }   // v431：國語、英文讀不到就提示，不改出數學
+  while (L.length < cnt) { const q = useGen ? gen() : pool.find(q => free(q) && !L.includes(q)) || (await QE.draw(1, { subj: g.s, ok: free }))[0] || (math && GEN.can() ? gen() : null); if (!q) throw await lack(g); used.add(qk(q)); L.push(q); }   // v431：國語、英文讀不到就提示，不改出數學；v445：自動出題做不出家長開的範圍時，也不硬出
   return L.sort(() => Math.random() - 0.5);
 }
+// v445：題目不夠時，分清楚是題庫沒下載到，還是家長開的範圍裡沒有題目
+async function lack(g) { for (const y of [undefined, 2, 3, 4, 5, 6]) if ((await QE.loadBank(y)).some(q => g.s.includes(q.subj))) return QE.noFit(g.s[0]); return QE.noBank(g.s[0]); }
 
 // opts = { hero, form, k, lv, needLv, onPass }
 export function openTrial(o) {

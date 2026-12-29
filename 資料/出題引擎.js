@@ -303,6 +303,8 @@ const again = () => { for (const f in BADT) delete BADT[f]; EN_POOL = null; };
 const SUBN = { english: '英文', chinese: '國語', math: '數學' };
 // 沒有可用的題目：丟出這個錯誤，畫面用 資料/缺題提示.js 的 bankTry 接
 function noBank(subs) { const L = [...new Set([].concat(subs || Object.keys(SUBN).filter(k => S.subj?.[k] > 0)))].map(k => SUBN[grp(k)]).filter(Boolean), e = new Error(`${L.join('、')}題庫尚未下載，請連網後再試`); e.nobank = L; return e; }
+// v445：題庫有讀到，但家長開的範圍裡沒有題目（或不夠）：也走同一個提示，只是說法不同
+function noFit(sub) { const n = SUBN[grp(sub)], e = new Error(`家長開放的${n}範圍，現在找不到足夠的題目。請爸爸媽媽到出題設定多開幾個範圍`); e.nobank = [n]; return e; }
 // v439：閱讀題的文章和題庫一起讀；文章沒讀到，那些閱讀題先不出（下次再試）
 let PASS = null, PASS_OK = false;
 const passages = () => PASS ||= getFile('閱讀文章').then(m => { PASS_OK = true; return m.default; }).catch(e => { PASS = null; throw e; });
@@ -410,6 +412,6 @@ function settings() { return JSON.parse(JSON.stringify(S)); }
 function setSettings(patch) { S = Object.assign({}, S, patch); applyS(); try { store.setItem(SKEY, JSON.stringify(S)); } catch (e) { } }
 function resetSettings() { S = { ...DEFAULTS }; applyS(); try { store.setItem(SKEY, JSON.stringify(S)); } catch (e) { } }
 const bossN = () => [14, 20, 26].includes(+S.bossN) ? +S.bossN : 20;
-const QE = { passages, again, noBank, hint, pick, draw, doneToday, isNew, bossN, battle, more, subjOn, diffFor, retryTake, retryWeave, retryClear, missed, mathCat, mathOK, MATH_CATS, zhCat, zhOK, ZH_CATS, retryList: () => (D.rq || []).filter(e => !e.q.dl), battleNo: () => D.bn || 0, loadBank, GRADE_FILE, record, detail, report, weight, unitMult, settings, setSettings, resetSettings, DEFAULTS, KEY, SKEY, data: () => D, reset: () => { D = { v: 1, q: {}, u: {}, log: [] }; save(); }, reload: () => { D = load(); S = loadS(); applyS(); } };
+const QE = { passages, again, noBank, noFit, hint, pick, draw, doneToday, isNew, bossN, battle, more, subjOn, diffFor, retryTake, retryWeave, retryClear, missed, mathCat, mathOK, MATH_CATS, zhCat, zhOK, ZH_CATS, retryList: () => (D.rq || []).filter(e => !e.q.dl), battleNo: () => D.bn || 0, loadBank, GRADE_FILE, record, detail, report, weight, unitMult, settings, setSettings, resetSettings, DEFAULTS, KEY, SKEY, data: () => D, reset: () => { D = { v: 1, q: {}, u: {}, log: [] }; save(); }, reload: () => { D = load(); S = loadS(); applyS(); } };
 if (typeof window !== 'undefined') window.QE = QE;
 export default QE;
