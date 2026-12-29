@@ -195,15 +195,16 @@ function pick(pool, n = 1, opt = {}) {
 // 鴉羽提示（v409）：戰鬥用了就先記住那題的答案，作答時一起寫進紀錄
 let HINT = null; const hint = a => { HINT = a == null ? null : String(a); }, tookHint = q => { const h = HINT != null && HINT === String(q.answer ?? q.ans) ? 1 : 0; HINT = null; return h; };
 const detail = (q, ok, ms, src, pick, n = 1, h = tookHint(q)) => LREC({ src, s: q.subj, u: q.unit, q: q.q || q.text, a: q.answer ?? q.ans, p: pick, ok, ms, n, qid: q.id, h });
-function record(q, ok, ms = 0, src = '', pick = null, n = 1) {
+// waited（v447）：作答前先強制看過題目，時間不含讀題 → 平常速度另外記在 mw，不和要邊讀邊答的 ms（戰鬥等）混在一起；3 秒內答對一律不算想很久
+function record(q, ok, ms = 0, src = '', pick = null, n = 1, waited = false) {
   const h = tookHint(q); detail(q, ok, ms, src, pick, n, h);
   const now = Date.now();
-  const miss = missed(q);                                                // 這次作答之前，已經連續答錯幾次
+  const mk = waited ? 'mw' : 'ms', miss = missed(q);                                                // 這次作答之前，已經連續答錯幾次
   const s = D.q[q.id] ||= { n: 0, c: 0, w: 0, box: 0, last: 0, unit: q.unit, subj: q.subj, text: q.text || '' }; if (q.dl) s.dl = q.dl; else delete s.dl;
   s.n++; s.last = now;
   if (ok) {
     s.c++;
-    const u = D.u[q.unit], slow = u && u.ms && ms > u.ms * 3;          // 答對但想很久（超過平常 3 倍）→ 不升盒，再練一次
+    const u = D.u[q.unit], slow = u && u[mk] && ms > Math.max(u[mk] * 3, waited ? 3000 : 0);          // 答對但想很久（超過平常 3 倍）→ 不升盒，再練一次
     if (!slow) s.box = Math.min(5, s.box + 1);
   } else { s.w++; s.box = 0; }
   { const d = dayOf(now); if (D.td?.d !== d) D.td = { d, ok: {} }; if (ok) D.td.ok[tkey(q)] = 1; else delete D.td.ok[tkey(q)]; }   // 今天答對過的題
@@ -212,7 +213,7 @@ function record(q, ok, ms = 0, src = '', pick = null, n = 1) {
   const u = D.u[q.unit] ||= { subj: q.subj, n: 0, c: 0, r: [], ms: 0 };
   u.n++; if (ok) u.c++;
   u.r.push(ok ? 1 : 0); if (u.r.length > UNIT_WINDOW) u.r.shift();
-  if (ok && ms > 0) u.ms = u.ms ? u.ms * 0.8 + ms * 0.2 : ms;            // 平常答對速度（移動平均）
+  if (ok && ms > 0) u[mk] = u[mk] ? u[mk] * 0.8 + ms * 0.2 : ms;            // 平常答對速度（移動平均）
   D.log.push([now, q.id, q.unit, q.subj, ok ? 1 : 0, Math.round(ms), src, h]);   // 最後一格：1＝用了鴉羽、0＝沒用、沒有這格＝v409 以前，不知道
   if (D.log.length > LOG_MAX) D.log.splice(0, D.log.length - LOG_MAX);
   save();

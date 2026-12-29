@@ -31,7 +31,7 @@ const CSS = `
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 // 先看題目（v410）：題目出現幾秒後選項才能按，圖片載入完才開始算；看過解說再答等 1.5 秒。家長可選 關／3／5 秒
 export const waitSec = () => { const v = QE.settings().quizWait ?? 3; return [0, 3, 5].includes(v) ? v : 3; };
-async function readFirst(b, again) {
+async function readFirst(b, again, opened) {
   const s = waitSec() && (again ? 1.5 : waitSec()); if (!s) return;
   const ops = b.querySelector('.tq-ops'), bs = [...ops.querySelectorAll('button')], end = b.querySelector('.end'), nap = ms => new Promise(r => setTimeout(r, ms));
   bs.forEach(x => { x.disabled = true; }); ops.classList.add('wait');
@@ -39,7 +39,7 @@ async function readFirst(b, again) {
   const im = [...b.querySelectorAll('img')].map(i => i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r; }));
   await Promise.race([Promise.all(im), nap(10000)]);   // 圖真的載不到，10 秒後也讓他作答
   const w = end.querySelector('.tq-wait'); if (!w?.isConnected) return; w.querySelector('.r').style.animationDuration = s + 's'; w.classList.add('on');
-  await nap(s * 1000); if (!ops.isConnected) return; bs.forEach(x => { x.disabled = false; }); ops.classList.remove('wait'); end.innerHTML = '';
+  await nap(s * 1000); if (!ops.isConnected) return; bs.forEach(x => { x.disabled = false; }); ops.classList.remove('wait'); end.innerHTML = ''; opened();
 }
 // 閱讀題的短文（v411：以前村莊裡看不到短文）
 let PASS = null;
@@ -69,7 +69,7 @@ export async function quizRun(id, { n, name = '', pause, lock = false, src = SRC
     if (!document.getElementById('tqCss')) { const s = document.createElement('style'); s.id = 'tqCss'; s.textContent = CSS; document.head.appendChild(s); }
     const ok = await new Promise(res => {
       const ask = async () => {
-        const q = R.qs[R.i], opts = mix(q.options), t0 = performance.now(); let step = false; const pass = await passage(q);
+        const q = R.qs[R.i], opts = mix(q.options), waited = waitSec() > 0; let step = false, t0 = 0; const pass = await passage(q);
         const b = open(title || `📝 ${esc(name || '交任務')}的問題`, { pause, page: `第 ${R.i + 1} / ${R.qs.length} 題`, leave: '先離開', lock, shutCb: () => { if (!step) res(R.i >= R.qs.length); },
           key: k => { const i = +k - 1; if (i >= 0 && i < opts.length) b.querySelectorAll('.tq-ops button')[i]?.click(); else if (k === 'Enter') b.querySelector('.go')?.click(); } });
         b.innerHTML = `<div class="tq-sub">${R.n > 1 ? '剛剛看過解說了，再答一次看看！' : sub ? sub : R.bad ? '慢慢想，答對就能交任務' : '✨ 第一次全部答對，獎勵加倍！'}</div>${pass}<div class="q">${esc(q.q)}${picHTML(q)}</div>
@@ -77,7 +77,7 @@ export async function quizRun(id, { n, name = '', pause, lock = false, src = SRC
         b.querySelectorAll('.tq-ops button').forEach(e => e.onclick = () => {
           const o = opts[+e.dataset.i], right = o === q.answer, ms = performance.now() - t0;
           b.querySelectorAll('.tq-ops button').forEach((x, i) => { x.disabled = true; if (opts[i] === q.answer) x.classList.add('ok'); else if (x === e) x.classList.add('no'); });
-          if (R.n === 1) QE.record(q, right, ms, src, o, 1); else QE.detail(q, right, ms, src, o, R.n);   // 看過解說再答對，不算學會：錯題照樣留在名單
+          if (R.n === 1) QE.record(q, right, ms, src, o, 1, waited); else QE.detail(q, right, ms, src, o, R.n);   // 看過解說再答對，不算學會：錯題照樣留在名單
           if (right) { if (R.n === 1) R.c = (R.c | 0) + 1; (R.fr ||= [])[R.i] ??= R.n === 1 ? 1 : 0; good(); R.i++; R.n = 1; } else { oops(); R.bad = 1; if (redo && R.n === 1 && R.i < (R.base ?? R.qs.length)) R.qs.push(q); R.n++; }   // redo（考前刷題）：答錯的排到最後再考一次；auto：答對自動下一題
           put();
           const end = b.querySelector('.end'), last = R.i >= R.qs.length;
@@ -85,7 +85,7 @@ export async function quizRun(id, { n, name = '', pause, lock = false, src = SRC
             : `<div class="tq-exp"><b>正確答案：${esc(q.answer)}</b><br>${q.exp || q.hint || ''}${workOut(q.q)}</div>${note?.(q) || ''}<div class="ft"><button class="go">我懂了，再答一次 ▶</button></div>`;
           const go = end.querySelector('.go'); go.onclick = () => { step = true; shut(); if (last) res(true); else ask(); }; go.scrollIntoView({ block: 'nearest' }); if (auto && right && !last) setTimeout(() => { if (go.isConnected) go.click(); }, 900);
         });
-        readFirst(b, R.n > 1);
+        t0 = performance.now(); readFirst(b, R.n > 1, () => { t0 = performance.now(); });   // v447：作答時間從選項能按的那一刻算，不含圖片、短文載入和「先看題目」
       };
       if (R.i >= R.qs.length) res(true); else ask();
     });
