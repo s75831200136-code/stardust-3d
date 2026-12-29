@@ -156,7 +156,7 @@ function sunGlow(S, dir) { const u = { uD: { value: new THREE.Vector3() }, uK: {
 
 // 效果名稱：從最吃力（先關）到最便宜（最後關）
 const ORDER = ['陽光光暈', '近處草叢', '微粒', '精緻水面', '遠山'];
-export function mountFX(map, ctx) { const S = merge(BASE, PRESET[map] || {}), { scene, renderer, camera, sun, P } = ctx, W = ctx.W, mir = !!ctx.mirror; if (!FX_ON) { window.__FX = { on: false, names: () => '標準（沒有開）' }; return null; }
+export function mountFX(map, ctx) { const S = merge(BASE, PRESET[map] || {}), { scene, renderer, camera, sun, P } = ctx, W = ctx.W, mir = !!ctx.mirror; if (!mir) import('./寵物跟隨.js').then(m => m.mount(ctx)).catch(e => console.warn('寵物', e)); if (!FX_ON) { window.__FX = { on: false, names: () => '標準（沒有開）' }; return null; }
   const t0 = performance.now(), U = { uNz: { value: noiseTex() }, uT: { value: 0 }, uAO: { value: null }, uDay: { value: 1 } }, dir = new THREE.Vector3(...S.sun.off).normalize(), parts = {}, set = (n, on, off) => { parts[n] = { on, off, v: true }; on(); };
   patchChunks(S, mir);
   // 光線：太陽為主、環境光退後，明暗才有層次

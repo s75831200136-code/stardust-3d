@@ -218,6 +218,7 @@ function record(q, ok, ms = 0, src = '', pick = null, n = 1, waited = false) {
   if (D.log.length > LOG_MAX) D.log.splice(0, D.log.length - LOG_MAX);
   save();
   import('./每日委託.js').then(m => m.onAnswer(q, ok, src)).catch(() => {});   // 每日委託：答題進度
+  import('./寵物.js').then(m => m.onAnswer(ok)).catch(() => {});   // 🐾 寵物：答對一題一顆星星果（v450）
 }
 // ── 同一題連續答錯幾次（中間答對一次就歸零）──
 // D.ws = { 題目: 次數 }。心算題同一類共用一個 id，所以要連題目文字一起認
