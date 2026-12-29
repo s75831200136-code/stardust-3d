@@ -693,7 +693,7 @@ async function run({ type, lv, lv0, boss = false, first = false, why = '', rewar
       PANEL.appendChild(box); box.querySelector('button').onclick = res; PANEL.scrollTop = PANEL.scrollHeight;
     });
   }
-  const ult = () => { SKILLS = skillsOf(curHero().id); return pickUlt({ B, PANEL, SKILLS, form: STAGE.formUltName?.(), duo: boss && !EC ? { id: curHero().id, stage: STAGE.duo } : null }); };   // 選招 → 蓄力，回到同一題
+  const ult = () => { SKILLS = skillsOf(curHero().id); return pickUlt({ B, PANEL, SKILLS, form: STAGE.formUltName?.(), duo: boss ? { id: curHero().id, stage: STAGE.duo } : null }); };   // 選招 → 蓄力，回到同一題
   async function castUlt(pick, mult) { if (pick.duo) { await castDuo({ pick, PANEL, STAGE, dealer }); return checkPhase(); }   // 答對：放出蓄力的那一招，取代普通攻擊；這題的加成（連擊、弱點、挑戰題…）加在威力上
     PANEL.innerHTML = `<div class="bt-q" style="text-align:center;color:#9ae8ff">✨ ${pick.name}！<br><small style="font-size:16px;color:#dfe8ff">${pick.sub}</small></div>`;
     await STAGE.skill(SKILLS.indexOf(pick), dealer(pick.mult + Math.max(0, mult - 1), pick.hits || 1, '#9ae8ff'), pick.hits || 1); if (pick.burn) B.burn = 2; { const si = SKILLS.indexOf(pick); if (si === 0) addSt('m', 'freeze', 3); if (si === 1) addSt('m', 'brk', 2); } await checkPhase();

@@ -1,8 +1,8 @@
-// ════════ 🤝 合體技（v426）：兩位勇者一起放的大招。六張野外地圖的首領戰用（月蝕獅王、鏡之湖先不用）════════
+// ════════ 🤝 合體技（v426）：兩位勇者一起放的大招。六張野外地圖的首領戰和月蝕獅王（v448）用；鏡之湖是和自己對決，不用════════
 // 學會：兩位都 15 級 → 默契試煉 10 題，第一次就答對 8 題（沒過可以馬上再試）
 // 使用：能量集滿 → 「✨ 必殺技」選招畫面多一張合體技，一場和必殺技二選一、只能用一次
 //   第 1 題答對：照常攻擊，夥伴進場；第 2 題答對：放出合體技；任一題答錯：取消、能量歸零、照一般答錯受傷
-// 傷害固定＝普通攻擊 × 6：不附加狀態，連擊、弱點、挑戰題也不再加成。放在「首領 1/3 血先變身」的規則裡面算
+// 傷害固定＝普通攻擊 × 6：不附加狀態，連擊、弱點、挑戰題、月蝕獅王的滿月也不再加成。放在「首領 1/3 血先變身」的規則裡面算
 import { lookOf, HERO_LIST } from './首領挑戰.js';
 
 export const DUOS = [
@@ -103,7 +103,7 @@ export async function trial(d = DUOS[0]) {
 // ── 冒險手冊的一頁 ──
 export function page() {
   css(); const S = rd(HK), can = !!pauseFn();
-  return `<div class="sum">🤝 合體技：兩位勇者一起放的大招，打首領時用。連續答對 2 題就放出來！</div>` + DUOS.map(d => { const got = learned(d), ok = ready(d, S);
+  return `<div class="sum">🤝 合體技：兩位勇者一起放的大招，打首領時用，<b>月蝕獅王也可以</b>。連續答對 2 題就放出來！（鏡之湖是和自己對決，夥伴不能幫忙）</div>` + DUOS.map(d => { const got = learned(d), ok = ready(d, S);
     return `<div class="q"><div class="duoB">${d.who.map(id => `<img alt="" src="${img(id, S)}">`).join('')}</div><div class="n"><b>${d.name}</b><small>${d.sub}</small><small>${got ? '✔ 學會了！首領戰能量集滿，按「✨ 必殺技」就能選。一場和必殺技二選一' : `${d.who.map(id => `${short(id)} Lv${lvOf(id, S)}${lvOf(id, S) >= NEED_LV ? ' ✔' : `（再升 ${NEED_LV - lvOf(id, S)} 級）`}`).join('・')}${ok ? `・默契試煉：${QN} 題答對 ${PASS} 題` : `・兩位都到 ${NEED_LV} 級，就能做默契試煉`}`}</small>${ok && !got && !can ? '<small>這裡不能做試煉，回到城鎮或白天的地圖再打開這一頁</small>' : ''}</div>${got ? `<button class="tab on" style="flex:none;padding:11px 16px" data-dv="${d.id}">▶ 看影片</button>` : ok && can ? `<button class="tab on" style="flex:none;padding:11px 20px" data-dt="${d.id}">開始試煉 ▶</button>` : `<span class="tag t-none">${ok ? '可以試煉' : '還沒開放'}</span>`}</div>`; }).join('')
     + (HERO_LIST.every(h => duoOf(h[0])) ? '' : `<div class="q"><div class="n"><b>其他勇者</b><small>${HERO_LIST.filter(h => !duoOf(h[0])).map(h => short(h[0])).join('、')}還沒有默契夥伴</small></div></div>`);
 }

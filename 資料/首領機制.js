@@ -251,7 +251,7 @@ function moon({ B, PANEL, pop, STAGE, wait, drawBars, eclipse, alive }) {
       if (!B.i || B.i % MOON.ROAR || roar === B.i || !n) return; roar = B.i; n--; show(); pop('mon', `🦁 獅王吼了一聲！月亮 ${n}／6`, '#bcd6ff'); STAGE.aura?.('mon', 0xbcd6ff); await wait(700); if (!n) await dark();
     },
     text: () => null, open: () => false,
-    tag: () => n >= MOON.FULL ? `<span class="mx-tag mo">🌕 <b>滿月</b>：這題答對，傷害 ×${MOON.BRIGHT}！</span>` : n <= MOON.WRONG ? '<span class="mx-tag mo">🌘 <b>月亮快要全黑了</b>：答對就會亮回來！</span>' : '',
+    tag: () => n >= MOON.FULL ? B.ulting?.duo && B.ulting.step === 2 ? '' : `<span class="mx-tag mo">🌕 <b>滿月</b>：這題答對，傷害 ×${MOON.BRIGHT}！</span>` : n <= MOON.WRONG ? '<span class="mx-tag mo">🌘 <b>月亮快要全黑了</b>：答對就會亮回來！</span>' : '',
     ok() { const full = n >= MOON.FULL; if (!full) { n++; show(); } else pop('hero', '🌕 滿月的力量！', '#fff4c8'); return full ? MOON.BRIGHT : 1; },
     async after(q, ok) { if (ok || !alive()) return; n = Math.max(0, n - MOON.WRONG); show(); pop('mon', `🌘 月亮被遮住了 ${n}／6`, '#bcd6ff'); await wait(450); if (!n) await dark(); },
     evolve() { n = Math.max(n, MOON.BACK); show(); },
