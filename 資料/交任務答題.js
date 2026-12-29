@@ -59,7 +59,7 @@ export async function quizRun(id, { n, name = '', pause, lock = false, src = SRC
   if (busy) return { ok: false }; busy = true;
   try {
     const all = load(); let R = all[id];
-    if (!R || !R.qs?.length || !R.qs.every(mc) || R.qs.slice(R.i).some(q => !QE.subjOn(q.subj))) {   // 家長把那科調成 0%：重新抽題
+    if (!R || !R.qs?.length || !R.qs.every(mc) || R.qs.slice(R.i).some(q => !QE.askOK(q))) {   // 家長把那科調成 0%：重新抽題
       const qs = given || await QE.draw(n, { ok: six ? q => mc(q) && q.options.length === 6 : mc });
       if (!qs.length) return { ok: true, perfect: false, first: 0, total: 0 };   // 題庫載不到：不要卡住任務
       R = { qs, i: 0, bad: 0, n: 1, c: 0, ...extra };

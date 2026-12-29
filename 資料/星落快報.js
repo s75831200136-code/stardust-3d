@@ -4,7 +4,7 @@
 import { DUOS, learned, ready as duoReady, clear, pauseFn, img, lvOf } from './合體技.js';
 import * as LION from './月蝕獅王.js';
 import { learned as souls } from './首領型態.js';
-const ID = 'n454', KEY = 'stardust3d-news-v1';
+const ID = 'n455', KEY = 'stardust3d-news-v1';
 const rd = k => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch { return {}; } };
 const seen = () => rd(KEY).id === ID, mark = was => { try { localStorage.setItem(KEY, JSON.stringify({ id: ID, was })); } catch {} };
 const U = p => new URL('../模型/' + p.split('/').map(encodeURIComponent).join('/') + '.webp', import.meta.url).href;
@@ -15,6 +15,9 @@ function pages(was) {
   const d = DUOS.find(x => !learned(x) && duoReady(x)) || DUOS.find(x => x.who.includes(S.cur || 'sword')) || DUOS[0], P = [], eng = rd('stardust3d-qsettings-v1').subj?.english;
   const pets = Object.keys(rd('stardust3d-pet-v1').own || {}).length;
   const sl = souls();
+  if (eng === undefined || +eng > 0) P.push({ bg: '#1f8a6a,#0d3a4a 70%', t: '考試特訓開始！', pic: `<img class="big" alt="" src="${U('圖鑑/霧燈貓頭鷹')}"><i class="fl a">📄</i><i class="fl b">✏️</i><i class="fl c">💯</i>`,
+    p: '這幾天打魔物，都會考<b>考卷上的題目</b>。<br>沒考過的先出，全部打敗它們！', s: '📚 冒險手冊的「考前刷題」，可以看你已經練過幾題' });
+  if (was === 'n454') return P;
   P.push({ bg: '#2b4fae,#141a4a 70%', t: '月蝕獅王更好找了！', pic: `<img class="ring" alt="" src="${U('魔物技能/月蝕獅王_月蝕光環')}"><img class="big" alt="" src="${U('圖鑑/月蝕獅王')}">`,
     p: '不用找 6 個祕密了，<b>2 個就好</b>！<br>在黑夜森林，跟著金色光柱走。', s: !open ? '🔒 先打贏「英雄」難度的星焰獅王，黑夜森林才會開門' : w ? `🏆 你打贏過牠 ${w} 次，敢再來一次嗎？` : LION.ready() ? '🌘 你已經找到了，牠在巢穴等你！' : `🔍 你現在找到 ${n}／${LION.NEED} 個` });
   if (was === 'n453') return P;

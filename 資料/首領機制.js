@@ -32,6 +32,8 @@ function card(PANEL, k, title, svg, html) {
   return new Promise(r => { PANEL.innerHTML = `<div class="mx-card"><h3>${title}</h3>${svg}<div>${html}</div><div class="bt-row"><button class="bt-go" data-next>我知道了，開始 ▶</button></div></div>`; PANEL.querySelector('[data-next]').onclick = () => { PANEL.innerHTML = ''; r(); }; });
 }
 
+// v455：家長開「只出考卷題」時，自己寫的英文機關題（年輪、風捲、符文）先不出，機關照樣有，改考考卷題（練最少次的先出）
+async function examQ(QE, k, qs) { const had = new Set(qs.map(q => q.id)); return QE.pick((await QE.loadBank()).filter(q => QE.isExam(q) && !had.has(q.id) && q.q && !q.words && q.options?.length === 6), k, { any: true, newMin: 0 }).map(q => ({ ...q, plain: 1 })); }
 // ── 🌳 年輪連環題 ──
 // 科目照家長比例抽（比例 0 的不出）；英文＝連環短文.js、國語＝題庫裡同一篇文章的題、數學＝自動出題的兩步驟
 const shuf = a => a.map(x => [Math.random(), x]).sort((p, q) => p[0] - q[0]).map(p => p[1]), rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
@@ -44,9 +46,9 @@ export function ringMath(k = 2) {
     mk(2, `樹上有 ${left} 隻鳥。後來又飛來一些鳥，現在有 ${now} 隻。飛來幾隻？`, `後來又飛來一些鳥，現在有 ${now} 隻。飛來幾隻？`, b, [now, now + left, b + 1, b + 10, a], `${now} － ${left} ＝ ${b}。`),
     mk(3, `樹上有 ${now} 隻鳥。又有 ${c} 隻去找蟲吃，樹上還有幾隻？`, `現在又有 ${c} 隻去找蟲吃，樹上還有幾隻？`, end, [now, now + c, end + 1, end - 1, c], `${now} － ${c} ＝ ${end}。`)].slice(0, k);
 }
-async function ringSet(QE, k, used) {
+async function ringSet(QE, k, used, qs) {
   const D = QE.data().q || {}, last = L => Math.max(...L.map(q => D[q.id]?.last || 0)), W = QE.settings().subj || {}, on = ['english', 'chinese', 'math'].filter(s => QE.subjOn(s)), src = {};
-  if (on.includes('english')) src.english = (await import('./題庫/連環短文.js')).RING_EN;
+  if (on.includes('english') && QE.examOn()) { const L = await examQ(QE, k, qs); if (L.length === k) src.english = [L]; } else if (on.includes('english')) src.english = (await import('./題庫/連環短文.js')).RING_EN;
   if (on.includes('chinese')) { const g = {}; for (const q of await QE.loadBank()) if (q.subj === 'chinese' && q.passage && q.options?.length >= 6 && QE.zhOK(QE.zhCat(q))) (g[q.passage] ||= []).push(q); src.chinese = Object.values(g).filter(L => L.length >= k).map(L => L.sort((a, b) => (a.passageOrder | 0) - (b.passageOrder | 0))); }
   const pick = s => { const L = shuf((src[s] || []).filter(x => !used.has(x[0].id))).sort((a, b) => last(a.slice(0, k)) - last(b.slice(0, k)))[0]; if (L) used.add(L[0].id); return L?.slice(0, k); };   // 最久沒做過的先出
   const order = on.map(s => [Math.random() * (W[s] ?? 1), s]).sort((a, b) => b[0] - a[0]).map(a => a[1]), T = on.reduce((t, s) => t + (+W[s] || 0), 0);
@@ -60,15 +62,15 @@ function ring({ DF, B, qs, QE, N, PANEL, pop, STAGE, drawBars, wait }) {
   return {
     async before() {
       if (!at.length || B.i < at[0] || cur) return; at.shift(); if (B.i + k > N) return;
-      const L = await ringSet(QE, k, used).catch(() => null); if (!L) return;
+      const L = await ringSet(QE, k, used, qs).catch(() => null); if (!L) return;
       cur = L; bad = 0; qs.splice(B.i, 0, ...L);   // 插進來，後面拿掉一樣多題（錯題、挑戰題留著）
       for (let n = L.length; n--;) { let i = qs.length - 1; while (i > B.i + k - 1 && (qs[i].retry || qs[i].challenge)) i--; if (i < B.i + k) i = qs.length - 1; qs.splice(i, 1); }
-      await card(PANEL, 'ring', '🌳 年輪連環題', RING_SVG, `${k} 題連在一起，<b>後面的題要用到前面的答案</b>。<br>全部答對：最後一下傷害 <b>×2</b>！有答錯：首領會回一點血。`);
+      await card(PANEL, 'ring', '🌳 年輪連環題', RING_SVG, `${L[0].plain ? `${k} 題連在一起，<b>要一題接一題都答對</b>。` : `${k} 題連在一起，<b>後面的題要用到前面的答案</b>。`}<br>全部答對：最後一下傷害 <b>×2</b>！有答錯：首領會回一點血。`);
       pop('mon', '🌳 年輪連環題！', '#9be07a'); STAGE.aura?.('mon', 0x9be07a); await wait(450);
     },
-    text: q => cur?.includes(q) ? q.ringQ : null, open: q => !!cur?.includes(q),
+    text: q => cur?.includes(q) && !q.plain ? q.ringQ : null, open: q => !!cur?.includes(q) && !q.plain,
     tag(q) { const i = cur ? cur.indexOf(q) : -1; if (i < 0) return ''; const p = cur[i - 1];
-      return `<span class="mx-tag">🌳 <b>年輪 ${i + 1}／${k}</b>　${p ? `上一題的答案：<b>${esc(p.answer)}</b>` : `${k} 題都答對，傷害 ×2！`}</span>`; },
+      return `<span class="mx-tag">🌳 <b>年輪 ${i + 1}／${k}</b>　${p && !p.plain ? `上一題的答案：<b>${esc(p.answer)}</b>` : `${k} 題都答對，傷害 ×2！`}</span>`; },
     ok(q) { if (!cur || q !== cur[k - 1] || bad) return 1; pop('hero', '🌳 年輪全部答對！×2', '#ffe27a'); STAGE.aura?.('hero', 0xffe27a); return 2; },
     async after(q, ok) { if (!cur?.includes(q)) return; if (!ok) bad++; if (q !== cur[k - 1]) return; cur = null;
       if (bad && B.hp > 0) { const h = Math.min(B.max - B.hp, Math.round(B.max * 0.05)); if (h > 0) { B.hp += h; pop('mon', '🌳 年輪癒合 +' + h, '#9be07a'); STAGE.aura?.('mon', 0x9be07a); drawBars(); await wait(600); } } },
@@ -88,7 +90,7 @@ function flames({ DF, B, qs, QE, PANEL, pop, STAGE, wait, addSt }) {
   const kindOf = q => { const s = sj(q); return SN[s] + '・' + (s === 'english' ? enKind(q) : s === 'math' ? catName(QE.MATH_CATS, QE.mathCat(q)) || '應用題' : catName(QE.ZH_CATS, QE.zhCat(q)) || '語文'); };
   async function deal() {
     if (!kinds) { const L = (await QE.loadBank()).filter(q => SN[sj(q)] && QE.subjOn(q.subj) && !q.words && q.options?.length >= 6 && (q.subj !== 'math' || QE.mathOK(QE.mathCat(q))) && (sj(q) !== 'chinese' || QE.zhOK(QE.zhCat(q))));
-      if (QE.subjOn('english')) L.push(...(await import('./題庫/連環短文.js')).RING_EN.flat()); kinds = L.map(q => ({ q, k: kindOf(q), s: sj(q), star: starOf(q) })); }
+      if (QE.subjOn('english') && !QE.examOn()) L.push(...(await import('./題庫/連環短文.js')).RING_EN.flat()); kinds = L.map(q => ({ q, k: kindOf(q), s: sj(q), star: starOf(q) })); }
     const W = QE.settings().subj || {}, had = new Set(qs.map(q => q.id)), use = new Set([last]), out = [], pool = kinds.filter(c => !had.has(c.q.id) && !QE.doneToday(c.q));
     const get = (star, subj) => { const f = pool.filter(c => !use.has(c.k) && (!star || c.star === star) && (!subj || c.s === subj)); if (!f.length) return false;
       const ks = [...new Set(f.map(c => c.k))], k = ks[Math.floor(Math.random() * ks.length)], q = QE.pick(f.filter(c => c.k === k).map(c => c.q), 1)[0]; if (!q) return false; use.add(k); out.push(f.find(c => c.q === q || c.q.id === q.id)); return true; };
@@ -135,8 +137,10 @@ function wind({ DF, B, qs, QE, PANEL, pop, STAGE, wait, addSt }) {
   return {
     async before() {
       if (!at.length || B.i < at[0] || cur) return; at.shift(); if (B.i + 1 >= qs.length) return;
-      if (!src) { const m = await import('./題庫/線索題.js').catch(() => null); if (!m) return; src = { english: m.WIND_EN, chinese: m.WIND_ZH, math: 1 }; }
-      const s = subjBy(QE, src), q0 = s === 'math' ? windMath() : s && oldest(QE, src[s], used); if (!q0) return; const q = { ...q0, dl: 2 };
+      if (!src) { const m = await import('./題庫/線索題.js').catch(() => null); if (!m) return; src = { english: QE.examOn() ? 1 : m.WIND_EN, chinese: m.WIND_ZH, math: 1 }; }
+      const s = subjBy(QE, src), ex = s === 'english' && QE.examOn();
+      if (ex) { const [x] = await examQ(QE, 1, qs); if (!x) return; await card(PANEL, 'wind-ex', '🦅 狂風挑戰', '', '大風越吹越強！<b>站穩腳步，答對下一題</b>。<br>答對：傷害 <b>×2</b>！答錯：<b>破甲 2 回合</b>。'); pop('mon', '🌪️ 狂風挑戰！', '#9ae8ff'); STAGE.aura?.('mon', 0x9ae8ff); await wait(300); cur = { q: x, ok: true }; return putQ(B, qs, x); }
+      const q0 = s === 'math' ? windMath() : s && oldest(QE, src[s], used); if (!q0) return; const q = { ...q0, dl: 2 };
       await card(PANEL, 'wind', '🦅 風捲線索', WIND_SVG, `大風把<b>用不到的句子</b>吹進題目裡了！先看問題，<b>找出用不到的${n > 1 ? '兩' : '那一'}句</b>，再作答。<br>都對：傷害 <b>×2</b>！有錯：<b>破甲 2 回合</b>。`);
       pop('mon', '🌪️ 風捲線索！', '#9ae8ff'); STAGE.aura?.('mon', 0x9ae8ff); await wait(300);
       const junk = shuf(q.junk).slice(0, n), L = shuf([...q.need, ...junk]), got = new Set();
@@ -145,8 +149,8 @@ function wind({ DF, B, qs, QE, PANEL, pop, STAGE, wait, addSt }) {
       const ok = [...got].every(i => junk.includes(L[i])); PANEL.innerHTML = `<div class="mx-card"><h3>${ok ? '✅ 找對了！' : '❌ 用不到的是這' + (n > 1 ? '兩' : '一') + '句：'}</h3><div class="mx-wind show">${junk.map(t => `<div class="out">🌪️ ${esc(t)}</div>`).join('')}</div></div>`;
       if (!ok) addSt('h', 'brk', 2); await wait(ok ? 900 : 2400); PANEL.innerHTML = ''; cur = { q, ok }; putQ(B, qs, q);
     },
-    text: () => null, open: q => q === cur?.q,
-    tag: q => q === cur?.q ? `<span class="mx-tag wd">🦅 <b>風捲線索</b>　${cur.ok ? '線索找對了！答對傷害 ×2' : '用剩下的線索作答'}，答錯破甲 2 回合</span>` : '',
+    text: () => null, open: q => q === cur?.q && !q.plain,
+    tag: q => q === cur?.q ? q.plain ? '<span class="mx-tag wd">🦅 <b>狂風挑戰</b>　答對傷害 ×2，答錯破甲 2 回合</span>' : `<span class="mx-tag wd">🦅 <b>風捲線索</b>　${cur.ok ? '線索找對了！答對傷害 ×2' : '用剩下的線索作答'}，答錯破甲 2 回合</span>` : '',
     ok(q) { if (q !== cur?.q || !cur.ok) return 1; pop('hero', '🌪️ 看穿大風！×2', '#ffe27a'); STAGE.aura?.('hero', 0x9ae8ff); return 2; },
     async after(q, ok) { if (q !== cur?.q) return; cur = null; if (!ok && B.hp > 0) { addSt('h', 'brk', 2); await wait(400); } },
   };
@@ -165,12 +169,12 @@ function rune({ DF, B, qs, QE, PANEL, pop, STAGE, wait, addSt }) {
   return {
     async before() {
       if (!at.length || B.i < at[0] || cur) return; at.shift(); if (B.i + 1 >= qs.length) return;
-      if (!src) { const m = await import('./題庫/符文題.js').catch(() => null); if (!m) return; src = { english: m.RUNE_EN, chinese: m.RUNE_ZH, math: 1 }; }
-      const s = subjBy(QE, src), q0 = s === 'math' ? runeMath(hard) : s && oldest(QE, src[s], used); if (!q0) return;
-      await card(PANEL, 'rune', '🗿 符文密碼', RUNE_SVG, `巨像的胸口上了鎖。<b>把線索合在一起想</b>，猜出密碼！<br>答對：護盾打開，巨像<b>破甲 3 回合</b>。答錯：接下來 <b>4 題傷害減半</b>。`);
-      pop('mon', '🗿 符文密碼！', '#c9a6ff'); STAGE.aura?.('mon', 0xc9a6ff); await wait(300); cur = { ...q0, dl: s === 'math' && hard ? 3 : 2 }; seal = 0; putQ(B, qs, cur);
+      if (!src) { const m = await import('./題庫/符文題.js').catch(() => null); if (!m) return; src = { english: QE.examOn() ? 1 : m.RUNE_EN, chinese: m.RUNE_ZH, math: 1 }; }
+      const s = subjBy(QE, src), ex = s === 'english' && QE.examOn(), q0 = ex ? (await examQ(QE, 1, qs))[0] : s === 'math' ? runeMath(hard) : s && oldest(QE, src[s], used); if (!q0) return;
+      await card(PANEL, ex ? 'rune-ex' : 'rune', '🗿 符文密碼', RUNE_SVG, `巨像的胸口上了鎖。${ex ? '<b>答對下一題</b>就能開鎖！' : '<b>把線索合在一起想</b>，猜出密碼！'}<br>答對：護盾打開，巨像<b>破甲 3 回合</b>。答錯：接下來 <b>4 題傷害減半</b>。`);
+      pop('mon', '🗿 符文密碼！', '#c9a6ff'); STAGE.aura?.('mon', 0xc9a6ff); await wait(300); cur = ex ? q0 : { ...q0, dl: s === 'math' && hard ? 3 : 2 }; seal = 0; putQ(B, qs, cur);
     },
-    text: q => q === cur && q.clues ? q.clues.slice(0, hard ? 2 : 3).map((c, i) => '①②③'[i] + ' ' + c).join('　') + '　' + q.ask : null, open: q => q === cur,
+    text: q => q === cur && q.clues ? q.clues.slice(0, hard ? 2 : 3).map((c, i) => '①②③'[i] + ' ' + c).join('　') + '　' + q.ask : null, open: q => q === cur && !q.plain,
     tag: q => q === cur ? '<span class="mx-tag rn">🗿 <b>符文密碼</b>　答對：巨像破甲 3 回合　答錯：4 題傷害減半</span>' : seal > 0 ? `<span class="mx-tag rn">🔒 護盾關著，傷害減半（還有 ${seal} 題）</span>` : '',
     ok(q) { if (q === cur) { addSt('m', 'brk', 3); pop('hero', '🔓 護盾打開了！', '#ffe27a'); STAGE.aura?.('hero', 0xc9a6ff); return 1; } return seal > 0 ? 0.5 : 1; },
     async after(q, ok) { if (q === cur) { cur = null; if (!ok && B.hp > 0) { seal = 4; pop('mon', '🔒 護盾關上了', '#c9a6ff'); STAGE.aura?.('mon', 0xc9a6ff); await wait(500); } } else if (seal > 0) seal--; },

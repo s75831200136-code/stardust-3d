@@ -19,22 +19,22 @@ export const SCOPE = [   // [代號, 圖, 名字, 哪些題]
   ['past', '⏪', '過去式', q => PAST.has(skill(q)) && (skill(q) !== '字尾 y 變化' || /ied$/.test(q.answer))],
   ['comp', '📏', '比較級、最高級', q => /^(比較級|最高級)$/.test(skill(q))],
   ['poss', '🎒', '所有格', q => /所有格/.test(skill(q) + (q.tag || ''))],
-  ['pron', '👉', '代名詞', q => skill(q) === '代名詞'],
   ['voc', '📖', '單字', q => /單字/.test(q.unit || '')],
   ['ph', '🔤', '自然發音', q => /^en-ph/.test(q.unitId || '')],
   ['miss', '❗', '我的錯題', wrong]
 ];
-export async function pool() { const has = new Set(), L = await QE.loadBank(); return L.filter(q => { if (!/^en-(gp2|ph|tr|voc-wonders2)/.test(q.unitId || '') || q.subj !== 'english' || !q.q || q.options?.length !== 6 || !q.options.includes(q.answer) || q.passage) return false; const k = q.q + '|' + q.answer; if (has.has(k)) return false; has.add(k); return true; }); }
-// 分類輪流出題（12/28 yi）：一類一題照順序輪，下一回合從上次停的下一類開始；每一類裡先出錯過的 → 沒做過的 → 答對但想很久的 → 最久沒做的 → 今天答對過的
+export async function pool() { const has = new Set(), L = await QE.loadBank(); return L.filter(q => { if (!QE.isExam(q) || !q.q || q.options?.length !== 6 || !q.options.includes(q.answer) || q.passage) return false; const k = q.q + '|' + q.answer; if (has.has(k)) return false; has.add(k); return true; }); }
+// 分類輪流出題（12/28 yi）：一類一題照順序輪，下一回合從上次停的下一類開始；v455（12/29 yi：沒考過的優先、每題平均練到）：練最少次的先出，全部練過一輪才出第二次；次數一樣多時，錯過的 → 想很久的 → 最久沒做的；今天答對過的放最後
 const ORDER = ['所有格', '比較級', '最高級', '過去式（規則 -ed）', '不規則過去式', '代名詞', '閱讀單字', '自然發音', '字尾雙寫過去式', '字尾 y 變化'];
 export const kind = q => { const u = q.unitId || ''; return /^en-ph/.test(u) ? '自然發音' : /^en-voc/.test(u) ? '閱讀單字' : /poss/.test(u) ? '所有格' : skill(q); };
 export function pickQ(L, n, scope = 'exam') {
   const old = a => a.sort((x, y) => (st(x)?.last || 0) - (st(y)?.last || 0)), G = {};
   for (const q of L) (G[scope === 'exam' || scope === 'miss' || scope === 'past' || scope === 'comp' ? kind(q) : q.unit] ||= []).push(q);   // 只刷一類時，照單元再細分輪流
   const ks = Object.keys(G).sort((a, b) => (ORDER.indexOf(a) + 99) % 99 - (ORDER.indexOf(b) + 99) % 99 || (a < b ? -1 : 1)), s = load(), T = s.turn ||= {};
-  for (const k of ks) { const done = G[k].filter(q => QE.doneToday(q)), rest = G[k].filter(q => !QE.doneToday(q)); G[k] = { a: [...mix(rest.filter(wrong)), ...mix(rest.filter(q => !st(q))), ...old(rest.filter(slow)), ...old(rest.filter(known))], b: old(done) }; }
+  const lvl = q => (QE.doneToday(q) ? 1e4 : 0) + QE.practiced(q), parts = [...new Set(L.map(lvl))].sort((a, b) => a - b);
+  for (const k of ks) { const g = {}; for (const q of G[k]) (g[lvl(q)] ||= []).push(q); for (const p in g) g[p] = [...mix(g[p].filter(q => !st(q))), ...mix(g[p].filter(wrong)), ...old(g[p].filter(slow)), ...old(g[p].filter(known))]; G[k] = g; }
   const out = []; let i = Math.max(0, ks.indexOf(T[scope]) + 1);
-  for (const part of ['a', 'b']) for (let miss = 0; out.length < n && miss < ks.length; i++) { const q = G[ks[i % ks.length]][part].shift(); if (q) { out.push(q); miss = 0; T[scope] = ks[i % ks.length]; } else miss++; }
+  for (const part of parts) for (let miss = 0; out.length < n && miss < ks.length; i++) { const q = G[ks[i % ks.length]][part]?.shift(); if (q) { out.push(q); miss = 0; T[scope] = ks[i % ks.length]; } else miss++; }
   save(s); return out;
 }
 const CSS = `
@@ -57,8 +57,8 @@ export async function cram({ pause, gold, done, scope, exp } = {}) {
       const G = SCOPE.map(([id, ic, n, f]) => { const a = L.filter(f); return { id, ic, n, a, k: a.filter(known).length, old: turnLoad()['cram-' + id] }; });
       const pick = again || await new Promise(r => { let v = null; if (!G.find(g => g.id === last)?.a.length) last = 'exam';
         const b = open('📚 考前刷題', { pause, page: `今天刷了 ${s0.n} 題`, leave: '先離開', key: k => { if (k === 'Enter') b.querySelector('.go')?.click(); }, shutCb: () => r(v) });
-        const draw = () => { const g = G.find(x => x.id === last), m = Math.min(size, g.a.length), go = g.old?.i < g.old?.qs?.length;
-          b.innerHTML = L.length ? `<div class="tq-sub" style="text-align:center;font-size:18px;color:#9ae8ff">各種題型輪流出，想刷幾回合都可以。答錯不扣血，最後會再考一次！</div>
+        const draw = () => { const g = G.find(x => x.id === last), m = Math.min(size, g.a.length), go = g.old?.i < g.old?.qs?.length && g.old.qs.every(QE.isExam);
+          b.innerHTML = L.length ? `<div class="tq-sub" style="text-align:center;font-size:18px;color:#9ae8ff">沒考過的先出，每一題都會輪到。答錯不扣血，最後會再考一次！<br>考試題已經練過 <b style="color:#ffe27a">${L.filter(q => QE.practiced(q)).length}／${L.length}</b> 題</div>
             <div class="cr-g">${G.map(x => `<button data-s="${x.id}" class="${x.id === last ? 'on' : ''}" ${x.a.length ? '' : 'disabled'}><span class="ic">${x.ic}</span>${x.n}<small>${x.id === 'miss' ? (x.a.length ? `${x.a.length} 題等你打敗` : '沒有錯題，好棒！') : `學會 ${x.k}／${x.a.length}`}</small>${x.id === 'miss' ? '' : `<span class="cr-bar"><i style="width:${x.a.length ? Math.round(x.k / x.a.length * 100) : 0}%"></i></span>`}</button>`).join('')}</div>
             <div class="cr-s">一回合 ${SIZES.map(n => `<button data-n="${n}" class="${n === size ? 'on' : ''}">${n} 題</button>`).join('')}</div>
             <div class="ft" style="margin-top:10px"><button class="go">${go ? `接著刷 ▶ 第 ${g.old.i + 1} 題` : `開始刷 ${m} 題 ▶`}</button></div>`
@@ -67,8 +67,8 @@ export async function cram({ pause, gold, done, scope, exp } = {}) {
           const g0 = b.querySelector('.go'); if (g0) g0.onclick = () => { v = { id: last, size }; shut(); }; };
         draw(); });
       again = null; if (!pick) return;
-      const g = G.find(x => x.id === pick.id), id = 'cram-' + g.id, old = g.old, qs = old?.i < old?.qs?.length ? old.qs : pickQ(g.a, pick.size, g.id); if (!qs.length) return;
-      const base = old?.i < old?.qs?.length && old.base || qs.length;
+      const g = G.find(x => x.id === pick.id), id = 'cram-' + g.id, old = g.old, qs = old?.i < old?.qs?.length && old.qs.every(QE.isExam) ? old.qs : pickQ(g.a, pick.size, g.id); if (!qs.length) return;
+      const base = qs === old?.qs && old.base || qs.length;
       const r = await quizRun(id, { qs, extra: { base }, title: `📚 考前刷題・${g.n}`, pause, src: SRC, sub: '看清楚題目，再選答案', done: '看結果 ▶', note: noteHTML, redo: true, auto: true });
       if (!r.ok || !r.total) return;
       const B = r.qs.slice(0, base), ok = B.filter((_, i) => r.fr[i]).length, bad = B.filter((_, i) => !r.fr[i]), s = load(); s.n += base;
@@ -85,5 +85,5 @@ export async function cram({ pause, gold, done, scope, exp } = {}) {
   } finally { busy = false; done?.(); }
 }
 // 冒險手冊、書庫用的一張卡
-export const cardLine = () => { const s = load(); return s.n ? `今天刷了 ${s.n} 題` : '全部考試範圍、過去式、比較級、所有格、單字……想刷幾題都可以'; };
+export const cardLine = () => { const s = load(); return s.n ? `今天刷了 ${s.n} 題` : '題目都來自考卷，沒考過的先出。想刷幾題都可以'; };
 if (typeof window !== 'undefined') window.__CRAM = { cram, pool, pickQ, SCOPE, load };   // 測試用

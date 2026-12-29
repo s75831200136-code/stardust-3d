@@ -172,8 +172,12 @@ async function renderParent() {
   const subjs = [...new Set(['math', 'chinese', 'english', ...bank.map(q => q.subj === 'poetry' ? 'chinese' : q.subj), ...Object.keys(s.subj)])].filter(Boolean);
   const useSubj = Object.values(s.subj).some(v => v > 0);
   main.innerHTML = `
-  <section><h2>目前年級題庫</h2><p class="hint">題庫：國語、數學照 ${QE.GRADE_FILE[s.grade]}；英文不分年級（國小全部英文題）。共 ${bank.length} 題（國語 ${bank.filter(q => q.subj === 'chinese' || q.subj === 'poetry').length}、數學 ${bank.filter(q => q.subj === 'math').length}、英文 ${bank.filter(q => q.subj === 'english').length}）</p>
+  <section><h2>目前年級題庫</h2><p class="hint">題庫：國語、數學照 ${QE.GRADE_FILE[s.grade]}；英文${QE.examOn() ? '只出考卷題' : '不分年級（國小全部英文題）'}。共 ${bank.length} 題（國語 ${bank.filter(q => q.subj === 'chinese' || q.subj === 'poetry').length}、數學 ${bank.filter(q => q.subj === 'math').length}、英文 ${bank.filter(q => q.subj === 'english').length}）</p>
     <div class="presets">${grades.map(([i, g]) => `<button data-g="${i}" class="${s.grade === i ? 'on' : ''}">${g}</button>`).join('')}</div></section>
+
+  <section><h2>📄 只出考卷題（英文）</h2><p class="hint">開啟：英文只出你掃描的考卷和教材轉成的題目。<b>沒考過的先出，全部練過一輪才會出第二次</b>，所以每一題都練得到。自己寫的題目（推理題、首領機關題等）先暫停。<br>關閉：恢復成全部英文題都出。國語、數學不受影響。</p>
+    <div class="presets">${[[true, '開啟（考前建議）'], [false, '關閉']].map(([v, n]) => `<button data-xo="${v}" class="${QE.examOn() === v ? 'on' : ''}">${n}</button>`).join('')}</div>
+    ${(() => { const L = bank.filter(QE.isExam), n = L.filter(q => QE.practiced(q)).length; return `<p class="hint" style="margin-top:10px">考卷題 ${L.length} 題：已練過 <b>${n}</b> 題，還沒考過 <b>${L.length - n}</b> 題。</p>`; })()}</section>
 
   <section><h2>題目難度</h2><p class="hint">隨時可以改，下一場戰鬥就照新設定出題（⭐ 挑戰題會再難一級）。</p>
     <div class="presets">${[['auto', '跟著魔物等級', '勇者越強、魔物越強、題目越難'], ['map', '看地圖', '草原較簡單、森林較難（不隨勇者等級變）'], ['fixed', '固定難度', '每一場都出同一個難度']].map(([k, n, d]) =>
@@ -193,7 +197,7 @@ async function renderParent() {
     <p class="hint" style="margin-top:10px">目前：連對 ${s.decNeed ?? 5} 題解鎖、每天${(s.decDay ?? 5) ? ` ${s.decDay ?? 5} 次` : '不限次數'}、答錯${(s.decLose ?? 'ko') === 'ko' ? '勇者直接倒下（回附近休息、HP 回一半）' : '勇者剩 1 滴血'}。</p>` : '<p class="hint" style="margin-top:10px">目前關閉：戰鬥中不會出現決勝按鈕。</p>'}</section>
   <section><h2>🖥️ 畫質（iPad／平板）</h2><p class="hint">高畫質＝畫面比較清楚、影子比較細；遊戲卡頓時會自動降一點。iPad 發燙或很耗電就切回標準。下次進地圖生效（電腦不受影響）。</p>
     <div class="presets">${[['hq', '高畫質'], ['std', '標準（省電）']].map(([v, n]) => `<button data-gfx="${v}" class="${(localStorage.getItem('stardust3d-gfx') || 'hq') === v ? 'on' : ''}">${n}</button>`).join('')}</div></section>
-  <section><h2>錯題必回</h2><p class="hint">答錯的題之後一定再考；再考答對才算過關，又答錯就再排一次。「下一隻就考」：下一隻魔物就穿插重考，每隻最多佔四成的題目（新題要多的時候會再少一點），先錯的先考，沒考到的留到再下一隻。「隔幾隻」：每隻最多插 1 題。</p>
+  <section><h2>錯題必回</h2><p class="hint">答錯的題之後一定再考；再考答對才算過關，又答錯就再排一次。「下一隻就考」：下一隻魔物就穿插重考，每隻最多佔四成的題目（新題要多的時候會再少一點），先錯的先考，沒考到的留到再下一隻；開「只出考卷題」時每隻最多佔兩成，讓每一題都輪得到。「隔幾隻」：每隻最多插 1 題。</p>
     <div class="presets">${[[-1, '下一隻就考（建議）'], [0, '關閉'], [1, '隔 1 隻'], [2, '隔 2 隻'], [3, '隔 3 隻'], [4, '隔 4 隻'], [5, '隔 5 隻']].map(([v, n]) => `<button data-rg="${v}" class="${s.retryGap === v ? 'on' : ''}">${n}</button>`).join('')}</div>
     <p class="hint" style="margin-top:10px">${s.retryGap < 0 ? '例：第 1 隻答錯 → 第 2 隻就會再考這題。' : s.retryGap ? `例：第 1 隻答錯 → 第 ${s.retryGap + 2} 隻一定再考這題。` : '目前關閉：答錯的題只是比較常出現，不保證什麼時候再考。'}　等待重考：${QE.retryList().length} 題</p></section>
   <section><h2>同一題又答錯，扣更多血</h2><p class="hint">提醒孩子看完解說、把題目記起來。同一題連續答錯：第 2 次血量剩一半，第 3 次起剩三分之一；至少留 1 滴血，不會因為這樣倒下。答對一次就重新算，還會回一點血。只在戰鬥有效，城鎮活動不扣血。</p>
@@ -271,6 +275,7 @@ async function renderParent() {
     <input type="file" id="f" accept=".json" hidden><div class="msg" id="dm" role="status"></div><div id="ip"></div>
   </section>`;
   bindPresets();
+  main.querySelectorAll('[data-xo]').forEach(b => b.onclick = () => { QE.setSettings({ examOnly: b.dataset.xo === 'true' }); render(); });
   main.querySelectorAll('[data-dm]').forEach(b => b.onclick = () => { QE.setSettings({ diffMode: b.dataset.dm }); render(); });
   main.querySelectorAll('[data-df]').forEach(b => b.onclick = () => { QE.setSettings({ diffFix: +b.dataset.df }); render(); });
   main.querySelectorAll('[data-mc]').forEach(b => b.onclick = () => { const p = { ...(QE.settings().mathCat || {}) }; if (b.dataset.k === 'normal') delete p[b.dataset.mc]; else p[b.dataset.mc] = b.dataset.k; QE.setSettings({ mathCat: p }); render(); });
