@@ -567,7 +567,14 @@ export const PRON_HINT = {
   its: 'its 是「牠的」，後面接東西；it\'s 就是 it is。'
 };
 import * as RW from './閱讀寫作與看圖題.js';
-const mk = (p, unit, unitId, tag, L, hint) => L.map(([q, answer, bad, pron, why = '', pic], i) => ({ ...(pic && { pic }), id: `tr-${p}${String(i + 1).padStart(2, '0')}`, grade: 2, level: 2, diff: 4, subj: 'english', unit, unitId, tag: '英文・' + tag, q, text: q, answer, options: [answer, ...bad], ...(pron && { pron }), hint: pron ? PRON_HINT[pron] : hint, exp: `答案：${answer}。${why}${pron ? PRON_HINT[pron] : hint}` }));
+// 解說跟整個單元的規則不一樣的題目，另外寫（v468；題號不變）
+const SAME = '這個字的過去式跟原來一樣，不加 ed，也不會變。', UU = '這個 u 唸長長的「ㄨ」，像 flute、rude、glue、rule；cube 的 u 唸「ㄧㄨ」，前面多一個「一」。';
+const EXP = {
+  'tr-ir03': SAME, 'tr-ir36': SAME, 'tr-ir37': SAME, 'tr-ir46': SAME, 'tr-ir04': 'burn 可以直接加 ed（burned），也可以寫 burnt，兩種都對。', 'tr-ir05': 'lie 是「說謊」時，字尾有 e，只加 d：lied；是「躺下」時才是 lay。',
+  'tr-la12': UU, 'tr-la14': UU, 'tr-la16': UU, 'tr-la18': UU, 'tr-rg20': 'invite 的字尾已經有 e，只加 d：invite → invited。', 'tr-db06': 'plan 最後是「子音＋母音＋子音」，n 要多寫一次，再加 ed：plan → planned。',
+  'tr-sh11': 'such、rush、run、tub、bug 的 u 都唸短短的音；rude 的 u 唸長長的「ㄨ」。'
+};
+const mk = (p, unit, unitId, tag, L, hint) => L.map(([q, answer, bad, pron, why = '', pic], i) => ({ ...(pic && { pic }), id: `tr-${p}${String(i + 1).padStart(2, '0')}`, grade: 2, level: 2, diff: 4, subj: 'english', unit, unitId, tag: '英文・' + tag, q, text: q, answer, options: [answer, ...bad], ...(pron && { pron }), hint: pron ? PRON_HINT[pron] : hint, exp: `答案：${answer}。${EXP[`tr-${p}${String(i + 1).padStart(2, '0')}`] || why + (pron ? PRON_HINT[pron] : hint)}` }));
 export default [
   ...mk('p1', '所有格（單數）', 'en-gp2-poss1', '所有格', P1, '「一個」人或動物的東西 → 後面加「\'s」。'),
   ...mk('p2', '所有格（複數）', 'en-gp2-poss2', '所有格', P2, '「很多個」的東西：字尾已經有 s，只加「\'」；children、women 這種沒有 s 的，才加「\'s」。'),

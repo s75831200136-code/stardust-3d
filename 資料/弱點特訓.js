@@ -35,7 +35,7 @@ const CARD = {
   '最高級': ['🥇', '三個以上的第一名：<b>the</b>＋字尾 <b>est</b>；字尾 y 變 i 再加 est；長的字前面放 <b>most</b>。', 'light → the light<b>est</b>（不用多加 i）', 'easy → the eas<b>iest</b>　good → the <b>best</b>'],
   '代名詞': ['👉👧', '先看空格<b>在說什麼</b>，再選字：', '誰做動作：<b>They</b> run fast.', '動作或 to、with 的後面：Look at <b>me</b>.', '東西是誰的：<b>my</b> cup（後面有東西）／ It is <b>mine</b>.（後面沒有）', '動作回到自己：She saw <b>herself</b> in the mirror.', '<b>its</b> 牠的　<b>it\'s</b> ＝ it is'],
   '字尾 y 變化': ['🔤➡️ℹ️', 'y 前面是子音：y 變 <b>i</b>；y 前面是 a、e、i、o、u：y <b>不變</b>。', 'baby → bab<b>ies</b>　study → stud<b>ied</b>', 'play → pla<b>yed</b>　toy → to<b>ys</b>'],
-  '不規則過去式': ['⏪', '有些動作的過去式不加 ed，<b>整個字會變</b>，要記起來。', 'have → <b>had</b>　go → <b>went</b>', 'see → <b>saw</b>　buy → <b>bought</b>'],
+  '不規則過去式': ['⏪', '有些動作的過去式不加 ed，<b>整個字會變</b>，要記起來。', 'have → <b>had</b>　go → <b>went</b>', 'see → <b>saw</b>　buy → <b>bought</b>', '少數完全不變：put → <b>put</b>'],
   '閱讀故事': ['📖', '先看問的是什麼字，再回句子裡找。', '<b>Who</b> 誰　<b>When</b> 什麼時候', '<b>Where</b> 哪裡　<b>Why</b> 為什麼', '<b>lesson</b> 故事教我們的道理'],
   '閱讀寫句子': ['✍️', '寫完句子，檢查<b>四件事</b>。', '① 開頭<b>大寫</b>　② 名字<b>大寫</b>（<b>G</b>reen <b>P</b>ark）', '③ <b>拼字</b>　④ 句尾的<b>句點</b> <b>.</b>'],
   '閱讀・草莓的一生': ['🍓', '草莓長大的順序：', '<b>seed</b> 種子 → <b>sprout</b> 冒芽 → <b>seedling</b> 小苗', '→ <b>mature plant</b> 長大 → <b>flowers</b> 開花 → <b>fruit</b> 果實'],
@@ -44,7 +44,7 @@ const CARD = {
   '字尾雙寫過去式': ['👯', '短的字，最後是「<b>子音＋母音＋子音</b>」：最後一個字母<b>多寫一次</b>，再加 ed。', 'hop → hop<b>ped</b>　stop → stop<b>ped</b>', '兩個母音就不用：cook → cook<b>ed</b>', '最後是 <b>x、w、y</b> 也不用：fix → fix<b>ed</b>　snow → snow<b>ed</b>　play → play<b>ed</b>'],
   '過去式（規則 -ed）': ['⏪', '昨天做的事：動作後面加 <b>ed</b>；字尾是 e 只加 <b>d</b>。', 'cook → cook<b>ed</b>', 'save → save<b>d</b>'],
   '自然發音・短母音': ['🗣️', '兩個子音夾一個母音，母音通常唸<b>短短的音</b>。', 'c<b>a</b>t　b<b>e</b>d　p<b>i</b>g', 'd<b>o</b>g　s<b>u</b>n'],
-  '自然發音・長母音（magic e）': ['🪄', '字尾有魔法 <b>e</b>：e 不出聲，前面的母音唸<b>自己的名字</b>。', 'cap → c<b>a</b>p<b>e</b>', 'kit → k<b>i</b>t<b>e</b>'],
+  '自然發音・長母音（magic e）': ['🪄', '字尾有魔法 <b>e</b>：e 不出聲，前面的母音唸<b>自己的名字</b>。', 'cap → c<b>a</b>p<b>e</b>', 'kit → k<b>i</b>t<b>e</b>', 'u 有兩種：c<b>u</b>be 唸「ㄧㄨ」，r<b>u</b>de 唸「ㄨ」'],
   '自然發音・不發音字母（kn／wr／sc）': ['🤫', '有些字母會躲起來<b>不出聲</b>。', '<b>k</b>nee 的 k 不唸', '<b>w</b>rite 的 w 不唸'],
   '自然發音・字首雙字母（sh／ch）': ['👂', '兩個字母合起來，只唸<b>一個音</b>。', '<b>sh</b>：<b>sh</b>ip、<b>sh</b>oe', '<b>ch</b>：<b>ch</b>air、<b>ch</b>in'],
   '自然發音・字尾雙字母（sh／ch／th／ph）': ['👂', '字尾的兩個字母合起來，只唸<b>一個音</b>。', 'fi<b>sh</b>　lun<b>ch</b>', 'ba<b>th</b>　gra<b>ph</b>'],
@@ -89,11 +89,42 @@ export function ruleType(q) {
   if (/^(比較級|最高級)$/.test(k)) return /\bvery _{2,}/i.test(t) && !/ than /i.test(t) && !/^(more|most|the) |(er|est)$/i.test(a) ? 'very' : a.split(',').length >= 3 && / than /i.test(t) ? 'order' : '';
   return k === '過去式（規則 -ed）' && /[aeiou][xwy]ed$/i.test(a) ? 'xwy' : '';
 }
+// 逐題教學卡（v468）：大題型的規則跟這一題的答案不合時，照題號換一張；成績和弱點統計不變
+const ECARD = {
+  base: ['沒有跟別人比', '👍', '沒有說<b>比誰</b>更怎麼樣：用<b>原來的字</b>，不加 er、est。', 'The train is <b>fast</b>.（只說它很快）', '有比才變：A train is fast<b>er</b> than a bus.', 'friendly 本來就是 ly 結尾：a <b>friendly</b> boy（友善的男孩）'],
+  burn: ['burn 的過去式', '🔥', 'burn 有<b>兩種</b>過去式，兩種都對。', 'burn → <b>burned</b>（直接加 ed）', 'burn → <b>burnt</b>（也可以這樣寫）'],
+  lie: ['lie 有兩個意思', '🤥🛏️', '先看是哪個意思，過去式不一樣。', '說謊：lie → <b>lied</b>（字尾有 e，只加 d）', '躺下：lie → <b>lay</b>（整個字會變）'],
+  same: ['過去式不會變', '🟰', '有些字的過去式跟原來<b>一模一樣</b>，也不加 ed。', 'put → <b>put</b>　let → <b>let</b>', 'hurt → <b>hurt</b>　cut → <b>cut</b>'],
+  be: ['was 和 were', '⏪', '以前的「是」：先看<b>前面是誰</b>。', 'I、he、she、it → <b>was</b>', 'we、you、they → <b>were</b>'],
+  two: ['there 後面有兩樣東西', '👀', '只看<b>最前面</b>（離空格最近）的那一樣。', 'There <b>was</b> <u>a cat</u> and a mouse.（最前面是一隻）', 'There <b>were</b> <u>two dogs</u> and a cat.（最前面是兩隻）'],
+  uu: ['長母音 u 有兩種唸法', '🪈', '唸唸看，聽開頭有沒有「<b>一</b>」的音。', '唸「<b>ㄨ</b>」：fl<b>u</b>te、r<b>u</b>de、gl<b>ue</b>、r<b>u</b>le、pl<b>u</b>me', '唸「<b>ㄧㄨ</b>」（字母 u 的名字）：c<b>u</b>be、m<b>u</b>te、f<b>u</b>se'],
+  tube: ['tube 的 u', '🪄', '字尾的 e 不出聲，u 唸<b>長長的音</b>。', 't<b>u</b>b（短音，浴缸）→ t<b>u</b>b<b>e</b>（長音，管子）'],
+  odd: ['找出不一樣的音', '👂', '每個字慢慢唸，只聽<b>中間的母音</b>：五個一樣，一個不同。', '短短的音：c<b>a</b>t、b<b>e</b>d、p<b>i</b>g、d<b>o</b>g、s<b>u</b>n', '長長的音：n<b>a</b>me、n<b>ee</b>d、l<b>i</b>ke、r<b>u</b>de'],
+  sc: ['sc 唸 s', '🤫', 'sc 後面是 <b>e、i</b>：c 不出聲，只唸 <b>s</b>。', '<b>sc</b>ene、<b>sc</b>ent、<b>sc</b>issors、<b>sc</b>ience', '後面是別的字母，就要唸 k：<b>sc</b>hool、<b>sc</b>an'],
+  shch: ['sh 和 ch', '👂', '兩個字母合起來，只唸<b>一個音</b>。', '<b>sh</b>：<b>sh</b>ip、fi<b>sh</b>', '<b>ch</b>：<b>ch</b>air、lun<b>ch</b>'],
+  toe: ['oe 的唸法', '🦶', 'oe 合起來唸 <b>o</b> 的名字，e 不出聲。', 't<b>oe</b> 腳趾　d<b>oe</b> 母鹿'],
+  spec: ['母音要特別記的字', '⭐', '這幾個字不照規則唸，要記起來。', 'g<b>i</b>ve：字尾有 e，i 還是<b>短音</b>', 'f<b>i</b>nd、gr<b>i</b>nd：沒有 e，i 卻唸<b>自己的名字</b>']
+};
+const QCARD = {
+  'tr-cb01': 'base', 'tr-cb02': 'base', 'tr-ir04': 'burn', 'tr-ir05': 'lie', 'tr-x16': 'lie', 'tr-x11': 'be', 'tr-x12': 'be', 'tr-x28': 'be', 'tr-bq01': 'two', 'tr-bq02': 'two',
+  'tr-la12': 'uu', 'tr-la14': 'uu', 'tr-la16': 'uu', 'tr-la18': 'uu', ph2024: 'uu', ph2015: 'tube', ph2020: 'tube', 'tr-sh07': 'odd', 'tr-sh08': 'odd', 'tr-sh09': 'odd', 'tr-sh10': 'odd', 'tr-sh11': 'odd',
+  ph2055: 'sc', ph2059: 'sc', ph2061: 'sc', ph2068: 'sc', ph2069: 'sc', 'tr-kn04': 'sc', 'tr-kn06': 'sc', 'tr-pv03': 'shch', 'tr-pv04': 'shch', 'tr-pv05': 'shch', 'tr-pv06': 'shch', 'tr-pv07': 'shch', 'tr-pv08': 'shch', 'tr-pv09': 'shch', 'tr-pv10': 'shch',
+  'tr-pv17': 'toe', 'tr-pv18': 'spec', 'tr-pv19': 'spec', 'tr-pv20': 'spec',
+  'tr-pv11': '=自然發音・短母音', 'tr-pv12': '=自然發音・短母音', 'tr-pv13': '=自然發音・短母音', 'tr-pv14': '=自然發音・短母音', 'tr-pv15': '=自然發音・長母音（magic e）', 'tr-pv16': '=自然發音・長母音（magic e）', gp2059: '=字尾 y 變化', gp2073: '=字尾 y 變化', gp2071: '=was 和 were'
+};
+const ENDE = /^(close|save|live|like|arrive|move|decide|hope|smile|dance|bake|place|invite|chase|love|use|share|wave|change|taste|race|hate|believe|solve)d$/;
+// 過去式的小卡直接用這一題的字當例子（invite 只加 d、plan 雙寫 n）
+function own(q, k) {
+  const a = String(q.answer || ''), b = a.slice(0, -1), s = a.slice(0, -3);
+  if (k === '過去式（規則 -ed）' && ENDE.test(a)) return ['過去式・字尾是 e', '⏪', '字尾<b>已經有 e</b>：只加 <b>d</b>，不用再加 ed。', `${b} → ${b}<b>d</b>（✘ ${b}ed）`, '最後一個字母也不用雙寫'];
+  if (k === '字尾雙寫過去式' && /([a-z])\1ed$/.test(a)) return [k, '👯', `最後是「<b>子音＋母音＋子音</b>」：最後的 <b>${s.slice(-1)}</b> 多寫一次，再加 ed。`, `${s} → ${s}<b>${s.slice(-1)}ed</b>（✘ ${s}ed）`, '兩個母音就不用：cook → cook<b>ed</b>'];
+  return k === '不規則過去式' && /^(hurt|let|put|cut|hit|shut|cost|set)$/.test(a) ? ECARD.same : null;
+}
 const fill = q => { const t = esc(q.q).replace(/\s+/g, ' '); return /_{2,}/.test(t) ? t.replace(/_{2,}/, `<b>${esc(q.answer)}</b>`) : `${t} → <b>${esc(q.answer)}</b>`; };
 const card = (k, ex = []) => CARD[k] || ['💡', '看清楚題目，把每個選項都放進去想一想。', ...ex.map(fill)];
 const box = (k, [ic, rule, ...e]) => `<div class="tr-c"><div class="ic">${ic}</div><div><h4>${esc(k)}</h4><p>${rule}</p>${e.map(x => `<small>・${x}</small>`).join('')}</div></div>`;
 const cardHTML = (k, ex) => box(k, card(k, ex));
-export const noteHTML = q => { const k = skill(q); if (k === '代名詞') { const [n, ...c] = PCARD[pronType(q)]; return box(n, c); } const x = XCARD[ruleType(q)]; if (x) return box(x[0], x.slice(1)); return CARD[k] ? cardHTML(k) : ''; };   // 答錯時的小卡
+export const noteHTML = q => { const k = skill(q), c = QCARD[q.id], o = c ? ECARD[c] : own(q, k); if (o) return box(o[0], o.slice(1)); if (c) return cardHTML(c.slice(1)); if (k === '代名詞') { const [n, ...c] = PCARD[pronType(q)]; return box(n, c); } const x = XCARD[ruleType(q)]; if (x) return box(x[0], x.slice(1)); return CARD[k] ? cardHTML(k) : ''; };   // 答錯時的小卡
 
 // 每個題型最近的成績（照作答紀錄；題庫找不到的題，用紀錄裡的單元）
 async function stats() {

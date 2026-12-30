@@ -21364,7 +21364,7 @@ export default [
 "wheel"
 ],
 "hint": "先把每個選項念出來，聽聽看哪個對。",
-"exp": "答案：whale。母音＋子音＋不發音的 e（magic e），前面的母音要念它的字母名：a-e 念 /e/、i-e 念 /aɪ/、o-e 念 /o/、u-e 念 /ju/。",
+"exp": "答案：whale。母音＋子音＋不發音的 e（magic e），前面的母音要念它的字母名：a-e 念 /e/、i-e 念 /aɪ/、o-e 念 /o/、u-e 念 /ju/ 或 /u/。",
 "diff": 3,
 "text": "這張圖是哪個英文字？",
 "pic": "🐋"
@@ -21389,7 +21389,7 @@ export default [
 "dog"
 ],
 "hint": "先把每個選項念出來，聽聽看哪個對。",
-"exp": "答案：doe。母音＋子音＋不發音的 e（magic e），前面的母音要念它的字母名：a-e 念 /e/、i-e 念 /aɪ/、o-e 念 /o/、u-e 念 /ju/。",
+"exp": "答案：doe。母音＋子音＋不發音的 e（magic e），前面的母音要念它的字母名：a-e 念 /e/、i-e 念 /aɪ/、o-e 念 /o/、u-e 念 /ju/ 或 /u/。",
 "diff": 4,
 "text": "這張圖是哪個英文字？（母鹿）",
 "pic": "doe.webp"
@@ -21414,7 +21414,7 @@ export default [
 "male"
 ],
 "hint": "先把每個選項念出來，聽聽看哪個對。",
-"exp": "答案：mole。母音＋子音＋不發音的 e（magic e），前面的母音要念它的字母名：a-e 念 /e/、i-e 念 /aɪ/、o-e 念 /o/、u-e 念 /ju/。",
+"exp": "答案：mole。母音＋子音＋不發音的 e（magic e），前面的母音要念它的字母名：a-e 念 /e/、i-e 念 /aɪ/、o-e 念 /o/、u-e 念 /ju/ 或 /u/。",
 "diff": 3,
 "text": "這張圖是哪個英文字？",
 "pic": "mole.webp"
@@ -21439,7 +21439,7 @@ export default [
 "sweep"
 ],
 "hint": "先把每個選項念出來，聽聽看哪個對。",
-"exp": "答案：swine。母音＋子音＋不發音的 e（magic e），前面的母音要念它的字母名：a-e 念 /e/、i-e 念 /aɪ/、o-e 念 /o/、u-e 念 /ju/。",
+"exp": "答案：swine。母音＋子音＋不發音的 e（magic e），前面的母音要念它的字母名：a-e 念 /e/、i-e 念 /aɪ/、o-e 念 /o/、u-e 念 /ju/ 或 /u/。",
 "diff": 4,
 "text": "這張圖是哪個英文字？（豬，比較少見的說法）",
 "pic": "🐖"
@@ -21464,7 +21464,7 @@ export default [
 "place"
 ],
 "hint": "先把每個選項念出來，聽聽看哪個對。",
-"exp": "答案：plane。母音＋子音＋不發音的 e（magic e），前面的母音要念它的字母名：a-e 念 /e/、i-e 念 /aɪ/、o-e 念 /o/、u-e 念 /ju/。",
+"exp": "答案：plane。母音＋子音＋不發音的 e（magic e），前面的母音要念它的字母名：a-e 念 /e/、i-e 念 /aɪ/、o-e 念 /o/、u-e 念 /ju/ 或 /u/。",
 "diff": 3,
 "text": "這張圖是哪個英文字？",
 "pic": "✈️"
@@ -21489,7 +21489,7 @@ export default [
 "spice"
 ],
 "hint": "先把每個選項念出來，聽聽看哪個對。",
-"exp": "答案：spine。母音＋子音＋不發音的 e（magic e），前面的母音要念它的字母名：a-e 念 /e/、i-e 念 /aɪ/、o-e 念 /o/、u-e 念 /ju/。",
+"exp": "答案：spine。母音＋子音＋不發音的 e（magic e），前面的母音要念它的字母名：a-e 念 /e/、i-e 念 /aɪ/、o-e 念 /o/、u-e 念 /ju/ 或 /u/。",
 "diff": 4,
 "text": "這張圖是哪個英文字？（背脊骨）",
 "pic": "spine.webp"
@@ -21514,7 +21514,7 @@ export default [
 "cane"
 ],
 "hint": "先把每個選項念出來，聽聽看哪個對。",
-"exp": "答案：cape。母音＋子音＋不發音的 e（magic e），前面的母音要念它的字母名：a-e 念 /e/、i-e 念 /aɪ/、o-e 念 /o/、u-e 念 /ju/。",
+"exp": "答案：cape。母音＋子音＋不發音的 e（magic e），前面的母音要念它的字母名：a-e 念 /e/、i-e 念 /aɪ/、o-e 念 /o/、u-e 念 /ju/ 或 /u/。",
 "diff": 3,
 "text": "這張圖是哪個英文字？",
 "pic": "cape.webp"
@@ -21539,7 +21539,7 @@ export default [
 "mate"
 ],
 "hint": "先把每個選項念出來，聽聽看哪個對。",
-"exp": "答案：mane。母音＋子音＋不發音的 e（magic e），前面的母音要念它的字母名：a-e 念 /e/、i-e 念 /aɪ/、o-e 念 /o/、u-e 念 /ju/。",
+"exp": "答案：mane。母音＋子音＋不發音的 e（magic e），前面的母音要念它的字母名：a-e 念 /e/、i-e 念 /aɪ/、o-e 念 /o/、u-e 念 /ju/ 或 /u/。",
 "diff": 4,
 "text": "這張圖是哪個英文字？（獅子脖子上的長毛）",
 "pic": "mane.webp"
@@ -21564,7 +21564,7 @@ export default [
 "side"
 ],
 "hint": "先把每個選項念出來，聽聽看哪個對。",
-"exp": "答案：tide。母音＋子音＋不發音的 e（magic e），前面的母音要念它的字母名：a-e 念 /e/、i-e 念 /aɪ/、o-e 念 /o/、u-e 念 /ju/。",
+"exp": "答案：tide。母音＋子音＋不發音的 e（magic e），前面的母音要念它的字母名：a-e 念 /e/、i-e 念 /aɪ/、o-e 念 /o/、u-e 念 /ju/ 或 /u/。",
 "diff": 4,
 "text": "這張圖是哪個英文字？（海水漲退的潮水）",
 "pic": "🌊"
@@ -21589,7 +21589,7 @@ export default [
 "stride"
 ],
 "hint": "先把每個選項念出來，聽聽看哪個對。",
-"exp": "答案：stripe。母音＋子音＋不發音的 e（magic e），前面的母音要念它的字母名：a-e 念 /e/、i-e 念 /aɪ/、o-e 念 /o/、u-e 念 /ju/。",
+"exp": "答案：stripe。母音＋子音＋不發音的 e（magic e），前面的母音要念它的字母名：a-e 念 /e/、i-e 念 /aɪ/、o-e 念 /o/、u-e 念 /ju/ 或 /u/。",
 "diff": 4,
 "text": "這張圖是哪個英文字？",
 "pic": "stripe.webp"
@@ -21614,7 +21614,7 @@ export default [
 "note"
 ],
 "hint": "先把每個選項念出來，聽聽看哪個對。",
-"exp": "答案：nose。母音＋子音＋不發音的 e（magic e），前面的母音要念它的字母名：a-e 念 /e/、i-e 念 /aɪ/、o-e 念 /o/、u-e 念 /ju/。",
+"exp": "答案：nose。母音＋子音＋不發音的 e（magic e），前面的母音要念它的字母名：a-e 念 /e/、i-e 念 /aɪ/、o-e 念 /o/、u-e 念 /ju/ 或 /u/。",
 "diff": 3,
 "text": "這張圖是哪個英文字？",
 "pic": "👃"
@@ -21639,7 +21639,7 @@ export default [
 "gloss"
 ],
 "hint": "先把每個選項念出來，聽聽看哪個對。",
-"exp": "答案：globe。母音＋子音＋不發音的 e（magic e），前面的母音要念它的字母名：a-e 念 /e/、i-e 念 /aɪ/、o-e 念 /o/、u-e 念 /ju/。",
+"exp": "答案：globe。母音＋子音＋不發音的 e（magic e），前面的母音要念它的字母名：a-e 念 /e/、i-e 念 /aɪ/、o-e 念 /o/、u-e 念 /ju/ 或 /u/。",
 "diff": 3,
 "text": "這張圖是哪個英文字？",
 "pic": "🌍"
@@ -21664,7 +21664,7 @@ export default [
 "brine"
 ],
 "hint": "先把每個選項念出來，聽聽看哪個對。",
-"exp": "答案：bride。母音＋子音＋不發音的 e（magic e），前面的母音要念它的字母名：a-e 念 /e/、i-e 念 /aɪ/、o-e 念 /o/、u-e 念 /ju/。",
+"exp": "答案：bride。母音＋子音＋不發音的 e（magic e），前面的母音要念它的字母名：a-e 念 /e/、i-e 念 /aɪ/、o-e 念 /o/、u-e 念 /ju/ 或 /u/。",
 "diff": 4,
 "text": "這張圖是哪個英文字？",
 "pic": "👰"
@@ -21689,7 +21689,7 @@ export default [
 "cake"
 ],
 "hint": "先把每個選項念出來，聽聽看哪個對。",
-"exp": "答案：cave。母音＋子音＋不發音的 e（magic e），前面的母音要念它的字母名：a-e 念 /e/、i-e 念 /aɪ/、o-e 念 /o/、u-e 念 /ju/。",
+"exp": "答案：cave。母音＋子音＋不發音的 e（magic e），前面的母音要念它的字母名：a-e 念 /e/、i-e 念 /aɪ/、o-e 念 /o/、u-e 念 /ju/ 或 /u/。",
 "diff": 3,
 "text": "這張圖是哪個英文字？",
 "pic": "cave.webp"
@@ -21714,7 +21714,7 @@ export default [
 "tile"
 ],
 "hint": "先把每個選項念出來，聽聽看哪個對。",
-"exp": "答案：tube。母音＋子音＋不發音的 e（magic e），前面的母音要念它的字母名：a-e 念 /e/、i-e 念 /aɪ/、o-e 念 /o/、u-e 念 /ju/。",
+"exp": "答案：tube。母音＋子音＋不發音的 e（magic e），前面的母音要念它的字母名：a-e 念 /e/、i-e 念 /aɪ/、o-e 念 /o/、u-e 念 /ju/ 或 /u/。",
 "diff": 4,
 "text": "這張圖是哪個英文字？",
 "pic": "tube.webp"
@@ -21739,7 +21739,7 @@ export default [
 "skyline"
 ],
 "hint": "先把每個選項念出來，聽聽看哪個對。",
-"exp": "答案：skydive。母音＋子音＋不發音的 e（magic e），前面的母音要念它的字母名：a-e 念 /e/、i-e 念 /aɪ/、o-e 念 /o/、u-e 念 /ju/。",
+"exp": "答案：skydive。母音＋子音＋不發音的 e（magic e），前面的母音要念它的字母名：a-e 念 /e/、i-e 念 /aɪ/、o-e 念 /o/、u-e 念 /ju/ 或 /u/。",
 "diff": 4,
 "text": "這張圖是哪個英文字？",
 "pic": "🪂"
@@ -21764,7 +21764,7 @@ export default [
 "pine"
 ],
 "hint": "先把每個選項念出來，聽聽看哪個對。",
-"exp": "答案：pile。母音＋子音＋不發音的 e（magic e），前面的母音要念它的字母名：a-e 念 /e/、i-e 念 /aɪ/、o-e 念 /o/、u-e 念 /ju/。",
+"exp": "答案：pile。母音＋子音＋不發音的 e（magic e），前面的母音要念它的字母名：a-e 念 /e/、i-e 念 /aɪ/、o-e 念 /o/、u-e 念 /ju/ 或 /u/。",
 "diff": 4,
 "text": "這張圖是哪個英文字？（一疊書）",
 "pic": "📚"
@@ -21789,7 +21789,7 @@ export default [
 "ea"
 ],
 "hint": "先把每個選項念出來，聽聽看哪個對。",
-"exp": "答案：i。母音＋子音＋不發音的 e（magic e），前面的母音要念它的字母名：a-e 念 /e/、i-e 念 /aɪ/、o-e 念 /o/、u-e 念 /ju/。",
+"exp": "答案：i。母音＋子音＋不發音的 e（magic e），前面的母音要念它的字母名：a-e 念 /e/、i-e 念 /aɪ/、o-e 念 /o/、u-e 念 /ju/ 或 /u/。",
 "diff": 3,
 "text": "bride 的空格要填哪個母音？ br _ d e"
 },
@@ -21813,7 +21813,7 @@ export default [
 "oa"
 ],
 "hint": "先把每個選項念出來，聽聽看哪個對。",
-"exp": "答案：o。母音＋子音＋不發音的 e（magic e），前面的母音要念它的字母名：a-e 念 /e/、i-e 念 /aɪ/、o-e 念 /o/、u-e 念 /ju/。",
+"exp": "答案：o。母音＋子音＋不發音的 e（magic e），前面的母音要念它的字母名：a-e 念 /e/、i-e 念 /aɪ/、o-e 念 /o/、u-e 念 /ju/ 或 /u/。",
 "diff": 3,
 "text": "globe 的空格要填哪個母音？ gl _ b e"
 },
@@ -21837,7 +21837,7 @@ export default [
 "oo"
 ],
 "hint": "先把每個選項念出來，聽聽看哪個對。",
-"exp": "答案：u。母音＋子音＋不發音的 e（magic e），前面的母音要念它的字母名：a-e 念 /e/、i-e 念 /aɪ/、o-e 念 /o/、u-e 念 /ju/。",
+"exp": "答案：u。母音＋子音＋不發音的 e（magic e），前面的母音要念它的字母名：a-e 念 /e/、i-e 念 /aɪ/、o-e 念 /o/、u-e 念 /ju/ 或 /u/。",
 "diff": 3,
 "text": "tube 的空格要填哪個母音？ t _ b e"
 },
@@ -21861,7 +21861,7 @@ export default [
 "cake"
 ],
 "hint": "先把每個選項念出來，聽聽看哪個對。",
-"exp": "答案：wipe。母音＋子音＋不發音的 e（magic e），前面的母音要念它的字母名：a-e 念 /e/、i-e 念 /aɪ/、o-e 念 /o/、u-e 念 /ju/。",
+"exp": "答案：wipe。母音＋子音＋不發音的 e（magic e），前面的母音要念它的字母名：a-e 念 /e/、i-e 念 /aɪ/、o-e 念 /o/、u-e 念 /ju/ 或 /u/。",
 "diff": 3,
 "text": "哪一個字的母音念法跟 stripe 一樣？"
 },
@@ -21885,7 +21885,7 @@ export default [
 "kite"
 ],
 "hint": "先把每個選項念出來，聽聽看哪個對。",
-"exp": "答案：wade。母音＋子音＋不發音的 e（magic e），前面的母音要念它的字母名：a-e 念 /e/、i-e 念 /aɪ/、o-e 念 /o/、u-e 念 /ju/。",
+"exp": "答案：wade。母音＋子音＋不發音的 e（magic e），前面的母音要念它的字母名：a-e 念 /e/、i-e 念 /aɪ/、o-e 念 /o/、u-e 念 /ju/ 或 /u/。",
 "diff": 3,
 "text": "哪一個字的母音念法跟 cape 一樣？"
 },
@@ -21909,7 +21909,7 @@ export default [
 "cute"
 ],
 "hint": "先把每個選項念出來，聽聽看哪個對。",
-"exp": "答案：cone。母音＋子音＋不發音的 e（magic e），前面的母音要念它的字母名：a-e 念 /e/、i-e 念 /aɪ/、o-e 念 /o/、u-e 念 /ju/。",
+"exp": "答案：cone。母音＋子音＋不發音的 e（magic e），前面的母音要念它的字母名：a-e 念 /e/、i-e 念 /aɪ/、o-e 念 /o/、u-e 念 /ju/ 或 /u/。",
 "diff": 3,
 "text": "哪一個字的母音念法跟 bone 一樣？"
 },
@@ -21933,7 +21933,7 @@ export default [
 "fist"
 ],
 "hint": "先把每個選項念出來，聽聽看哪個對。",
-"exp": "答案：mute。母音＋子音＋不發音的 e（magic e），前面的母音要念它的字母名：a-e 念 /e/、i-e 念 /aɪ/、o-e 念 /o/、u-e 念 /ju/。",
+"exp": "答案：mute。母音＋子音＋不發音的 e（magic e），前面的母音要念它的字母名：a-e 念 /e/、i-e 念 /aɪ/、o-e 念 /o/、u-e 念 /ju/ 或 /u/。",
 "diff": 4,
 "text": "哪一個字的母音念法跟 fuse 一樣？"
 },
@@ -21957,7 +21957,7 @@ export default [
 "tone"
 ],
 "hint": "先把每個選項念出來，聽聽看哪個對。",
-"exp": "答案：time。母音＋子音＋不發音的 e（magic e），前面的母音要念它的字母名：a-e 念 /e/、i-e 念 /aɪ/、o-e 念 /o/、u-e 念 /ju/。",
+"exp": "答案：time。母音＋子音＋不發音的 e（magic e），前面的母音要念它的字母名：a-e 念 /e/、i-e 念 /aɪ/、o-e 念 /o/、u-e 念 /ju/ 或 /u/。",
 "diff": 3,
 "text": "哪一個字的母音念法跟 twice 一樣？"
 },
