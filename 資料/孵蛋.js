@@ -2,6 +2,7 @@
 // 存在寵物存檔裡：egg = { nest:{ k 哪種蛋, n 已經答對幾題 }, bag:[ 排隊的蛋 ], dry 連續幾場沒撿到, gave 送過第一顆 }
 // 答對一題 → 寵物.js 的 onAnswer 把 nest.n 加 1。先決定孵出誰、存好檔，再播動畫（中途關掉也不會不見）
 import { state, put, PETS, petOf, firstEgg } from './寵物.js';
+import { is as dayIs } from './每日新驚喜.js';
 export const EGGS = {
   a: { n: '星露蛋', need: 15, c: ['#eafff4', '#7fe0b0', '#2f9a78'], s: '#fff6b0', bg: '#1f7a62,#0b2434', d: '會孵出普通的夥伴' },
   b: { n: '彩虹蛋', need: 30, c: ['#fff0fb', '#d79cff', '#6a4ad0'], s: '#ffe27a', bg: '#7a3fc0,#1a1046', d: '會孵出稀有的夥伴' },
@@ -18,7 +19,8 @@ export const ready = () => { const e = state().egg?.nest; return !!e && !!EGGS[e
 export function pick(k, own) { const K = kill(), A = PETS.filter(p => !own[p.n] && (!p.boss || K[p.n])), g = t => A.filter(p => t === 'c' ? p.boss : t === 'b' ? p.rare : !p.boss && !p.rare); for (const t of { a: 'abc', b: 'bac', c: 'cba' }[k]) { const L = g(t); if (L.length) return rnd(L).n; } return ''; }
 // 打贏之後：撿蛋＋還差幾題的提示，放在結算畫面（六張野外地圖和時光屋）
 export function drop(type, boss) {
-  try { if (!sync()) return ''; css(); const s = state(), e = eggOf(s), p = petOf(type), r = Math.random(); let k = '';
+  try { if (!sync()) return ''; css(); const s = state(), e = eggOf(s), p = petOf(type), r = Math.random() * (dayIs('drop') ? 0.5 : 1); let k = '';   // 🌟 撿蛋日：機會加倍
+   
     if (boss) k = r < 0.4 ? 'c' : r < 0.8 || e.dry >= 5 ? 'b' : ''; else if (p?.rare) k = r < 0.4 ? 'b' : r < 0.7 ? 'a' : ''; else k = r < 0.03 ? 'b' : r < 0.2 ? 'a' : '';
     if (!k && e.dry >= 5) k = 'a'; let h = '';   // 連續 5 場沒撿到，下一場一定有
     if (k) { e.dry = 0; h = add(e, k) ? `<div class="egg-r">${svg(k, 0)}<span>🎉 撿到一顆<b>${EGGS[k].n}</b>！</span></div>` : `<div class="egg-r"><span>🥚 看到一顆蛋，可是蛋籃滿了，先把蛋孵出來吧！</span></div>`; } else e.dry++;

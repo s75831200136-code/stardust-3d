@@ -30,11 +30,12 @@ const changed = (type = 'pet-change', detail) => { try { window.dispatchEvent(ne
 // 🥚 第一顆蛋（v459）：有寵物、還沒送過才送，只送一次。選第一隻寵物時就放好；舊存檔在答對第一題時先補上再計數，不用先開手冊
 export function firstEgg(s) { if (!Object.keys(s.own).length) return false; const e = s.egg ||= {}; if (e.gave) return false; e.gave = 1; if (e.nest) (e.bag ||= []).push('a'); else e.nest = { k: 'a', n: 0 }; return true; }
 export function onAnswer(ok) {
-  if (!ok) return; const s = state(); s.fruit++; firstEgg(s); if (s.egg?.nest) s.egg.nest.n = (s.egg.nest.n | 0) + 1;   // 🥚 v457 孵蛋
-  { const t = s.tr?.now; if (t && (t.n | 0) < 10) t.n = (t.n | 0) + 1; }   // 🎒 v460 探險：10 題就回來
+  if (!ok) return; let D = null; try { D = DN?.onAnswer(); } catch (e) { console.warn('每日新驚喜', e); }   // 🌟 v461 今日玩法：算幾倍
+  const s = state(); s.fruit += 1 + (D?.fruit | 0); firstEgg(s); if (s.egg?.nest) s.egg.nest.n = (s.egg.nest.n | 0) + (D?.egg || 1); if (D?.gold) { const t = s.tr ||= {}; t.owe = (t.owe | 0) + D.gold; }   // 🥚 v457 孵蛋
+  { const t = s.tr?.now; if (t && (t.n | 0) < 10) t.n = Math.min(10, (t.n | 0) + (D?.trip || 1)); }   // 🎒 v460 探險：10 題就回來
  
-  if (s.on && s.own[s.on] && s.gift < GIFT_MAX && ++s.c >= GIFT_EVERY) { s.c = 0; s.gift++; }
-  put(s); changed('pet-fruit', s.fruit);
+  if (s.on && s.own[s.on] && s.gift < GIFT_MAX && (s.c += D?.gift || 1) >= GIFT_EVERY) { s.c = 0; s.gift++; }
+  put(s); if (D?.gold) TR?.pay(); changed('pet-fruit', s.fruit);
 }
 export function choose(n) { const s = state(), p = petOf(n); if (!p?.first || Object.keys(s.own).length) return false; s.own[n] = { x: 0 }; s.on = n; s.fruit += 10; firstEgg(s); put(s); changed(); return true; }   // 第一隻：免費，再送 10 顆星星果
 export function befriend(n) { const s = state(), p = petOf(n); if (!p || s.own[n] || !Object.keys(s.own).length) return false; const d = need(p); if (kills(n) < d.kill || s.fruit < d.fruit) return false;
@@ -46,6 +47,7 @@ export function takeGift(gold) { const s = state(); if (!s.gift || !gold) return
 export const hasNew = () => { const s = state(); return !Object.keys(s.own).length || s.gift > 0 || !!EG?.ready() || !!TR?.back(); };   // 手冊紅點
 
 let EG = null; if (typeof window !== 'undefined') import('./孵蛋.js').then(m => { EG = m; }).catch(e => console.warn('孵蛋', e));
+let DN = null; if (typeof window !== 'undefined') import('./每日新驚喜.js').then(m => { DN = m; }).catch(e => console.warn('每日新驚喜', e));   // 🌟 v461
 let TR = null; if (typeof window !== 'undefined') import('./寵物探險.js').then(m => { TR = m; }).catch(e => console.warn('寵物探險', e));   // 🎒 v460
 let SK = null; if (typeof window !== 'undefined') import('./寵物技能.js').then(m => { SK = m; }).catch(e => console.warn('寵物技能', e));
 let RD = null; if (typeof window !== 'undefined') import('./騎寵物.js').then(m => { RD = m; }).catch(e => console.warn('騎寵物', e));   // 🐎 v458

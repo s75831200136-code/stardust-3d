@@ -5,7 +5,7 @@ import { DUOS, learned, ready as duoReady, clear, pauseFn, img, lvOf } from './�
 import * as LION from './月蝕獅王.js';
 import { svg as egg } from './孵蛋.js';
 import { learned as souls } from './首領型態.js';
-const ID = 'n460', KEY = 'stardust3d-news-v1';
+const ID = 'n461', KEY = 'stardust3d-news-v1';
 const rd = k => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch { return {}; } };
 const seen = () => rd(KEY).id === ID, mark = was => { try { localStorage.setItem(KEY, JSON.stringify({ id: ID, was })); } catch {} };
 const U = p => new URL('../模型/' + p.split('/').map(encodeURIComponent).join('/') + '.webp', import.meta.url).href;
@@ -18,6 +18,9 @@ function pages(was) {
   const sl = souls();
   const pn = rd('stardust3d-pet-v1').on;
   const big = Object.values(rd('stardust3d-pet-v1').own || {}).some(o => (o?.x | 0) >= 150);
+  P.push({ bg: '#6a4ad0,#141a4a 72%', t: '每天都有新驚喜！', pic: `<img class="big" alt="" src="${U('圖鑑/' + (pn || '晨曦小馬'))}"><i class="fl a">⭐</i><i class="fl b">🦋</i><i class="fl c">🌸</i>`,
+    p: '每天換一種<b>新玩法</b>，還有一樣<b>新收藏</b>！<br>答對 15 題，就能拿到發光腳印和小跟班。', s: '🌟 打開冒險手冊的「每日驚喜」，看看今天是什麼' });
+  if (was === 'n460') return P;
   const ex = Object.keys(rd('stardust3d-pet-v1').own || {}).filter(n => n !== pn).slice(0, 3), tm = ex.length ? ex : ['跳跳蘿蔔', '壁畫狐', '草露史萊姆'];
   P.push({ bg: '#3aa06a,#1a2f5a 72%', t: '寵物可以去探險了！', pic: tm.map((n, i) => `<img class="hero h${i % 2}" alt="" style="height:78%;min-width:0;max-width:30%" src="${U('圖鑑/' + n)}">`).join('') + '<i class="fl a">🎒</i><i class="fl c">🍀</i>',
     p: '請<b>沒跟著你的寵物</b>去探險，答對 10 題就回來！<br>牠們會帶禮物、紀念品，還有<b>小日記</b>。', s: ex.length ? '📔 一共 36 種紀念品，打開冒險手冊的「寵物」出發！' : pets ? '💛 再交一個新朋友，就能派一隻去探險' : '💛 先到冒險手冊的「寵物」選第一隻' });

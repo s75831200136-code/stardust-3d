@@ -1,0 +1,15 @@
+// ════════ 🌟 每日新驚喜的畫面：腳印＋小跟班（v461）。各自一次畫完，沒換上就完全不算，不影響順暢度 ════════
+import * as THREE from '../模型/three/build/three.module.js';
+import { state, itemOf } from './每日新驚喜.js';
+const tex = {}, TX = e => tex[e] ||= (() => { const v = document.createElement('canvas'); v.width = v.height = 96; const g = v.getContext('2d'); g.font = '72px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(e, 48, 52); const x = new THREE.CanvasTexture(v); x.colorSpace = THREE.SRGBColorSpace; return x; })();
+const make = (n, size) => { const g = new THREE.BufferGeometry(), p = new THREE.BufferAttribute(new Float32Array(n * 3), 3), c = new THREE.BufferAttribute(new Float32Array(n * 4).fill(1), 4); g.setAttribute('position', p); g.setAttribute('color', c);
+  const o = new THREE.Points(g, new THREE.PointsMaterial({ size, transparent: true, depthWrite: false, vertexColors: true, alphaTest: 0.02, fog: false })); o.frustumCulled = false; o.visible = false; return { o, p, c }; };
+export function mount({ scene, P }) { if (window.__DNEW || !P) return; const N = 18, LIFE = 1.5, T = make(N, 0.5), M = make(3, 0.68), A = Array.from({ length: N }, () => ({ t: 9, x: 0, y: 0, z: 0, a: 0 })); scene.add(T.o, M.o);
+  const S = window.__DNEW = { t: '', m: '', T: T.o, M: M.o }; let i = 0, lx = P.x, lz = P.z, live = false;
+  const load = () => { const s = state(), a = itemOf(s.on.t), b = itemOf(s.on.m); S.t = a?.id || ''; S.m = b?.id || ''; if (a) { T.o.material.map = TX(a.e); T.o.material.needsUpdate = true; } else T.o.visible = live = false; if (b) { M.o.material.map = TX(b.e); M.o.material.needsUpdate = true; } M.o.visible = !!b; };
+  addEventListener('daily-new', load); load(); let last = performance.now();
+  const loop = now => { requestAnimationFrame(loop); const dt = Math.min(0.05, (now - last) / 1000); last = now; if ((!S.t && !S.m) || document.hidden || document.getElementById('battle')?.style.display === 'flex') return;
+    if (S.t) { const d = Math.hypot(P.x - lx, P.z - lz); if (d > 0.75) { if (d < 6) { const q = A[i++ % N]; q.t = 0; q.x = lx + (Math.random() - .5) * .5; q.z = lz + (Math.random() - .5) * .5; q.y = P.y + 0.25; q.a = Math.random() * 6.3; live = true; } lx = P.x; lz = P.z; }
+      if (live) { live = false; for (let k = 0; k < N; k++) { const q = A[k]; if (q.t < LIFE) { q.t += dt; live = true; } const r = Math.min(1, q.t / LIFE); T.p.setXYZ(k, q.x + Math.sin(q.a + q.t * 3) * .12, q.y + r * .75, q.z + Math.cos(q.a + q.t * 3) * .12); T.c.setW(k, r >= 1 ? 0 : Math.min(1, q.t * 8) * (1 - r * r)); } T.p.needsUpdate = T.c.needsUpdate = true; } T.o.visible = live; }
+    if (S.m) { const R = window.__PET, w = R?.name && R.root.visible && !(window.__RIDE?.m > 0) ? R.root.position : P, h = w === P ? 1.3 : 0.55 + (R.stage | 0) * 0.2, r = w === P ? 1.15 : 0.75 + (R.stage | 0) * 0.13, t = now / 1000; for (let k = 0; k < 3; k++) { const a = t * 1.3 + k * 2.094; M.p.setXYZ(k, w.x + Math.cos(a) * r, w.y + h + Math.sin(t * 2.6 + k * 2) * .22, w.z + Math.sin(a) * r); } M.p.needsUpdate = true; } };
+  requestAnimationFrame(loop); }

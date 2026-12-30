@@ -46,7 +46,7 @@ export const back = () => { const t = state().tr?.now; return !!t && t.n >= NEED
 export const away = n => !!state().tr?.now?.who?.includes(n);
 export function send(m, who) { const s = state(), t = trOf(s); who = [...new Set(who)].filter(n => s.own[n] && n !== s.on && petOf(n)).slice(0, TEAM); if (t.now || !who.length || !mapOf(m) || !open(m)) return false; t.now = { m, who, n: 0 }; put(s); return true; }
 // 金幣：城鎮用城鎮給的入帳方法；野外直接加在勇者身上再存；其他地方先記著，下次再入帳
-function pay() { const s = state(), t = trOf(s), g = t.owe; if (!g) return; const T = window.__TRAIN?.gold, H = window.__HERO, field = here() && H && typeof H.gold === 'number'; if (!T && !field) return; t.owe = 0; put(s);
+export function pay() { const s = state(), t = trOf(s), g = t.owe; if (!g) return; const T = window.__TRAIN?.gold, H = window.__HERO, field = here() && H && typeof H.gold === 'number'; if (!T && !field) return; t.owe = 0; put(s);
   if (T) return T(g); H.gold += g; try { const p = JSON.parse(localStorage.getItem('stardust3d-progress-v1')) || {}; p.gold = H.gold; localStorage.setItem('stardust3d-progress-v1', JSON.stringify(p)); } catch {} }
 // 算出這次帶回什麼，馬上存檔
 export function finish() { const s = state(), t = trOf(s), w = t.now; if (!w || w.n < NEED) return null; const M = mapOf(w.m), k = w.who.length, a = rnd(w.who), b = rnd(w.who.filter(n => n !== a)), left = M.g.filter(g => !t.got[g[1]]);
