@@ -3,7 +3,7 @@
 // 只換外觀；碰撞、謎題、風車轉動、踏腳石浮出都照原本的程式。模型載入失敗就維持原本的樣子
 // 頁面那邊：晨星草原/index.html 第 407 行起把要換的物件收進 LM（只在原本那幾行裡改，行數不變）
 import * as THREE from '../模型/three/build/three.module.js';
-import { loadAll, load, fit, fade, hide, hideMeshes, floatGeo, firstMesh } from './地標工具.js';
+import { loadAll, load, fit, fade, soft, hide, hideMeshes, floatGeo, firstMesh } from './地標工具.js';
 
 const Q = Math.PI / 2;   // 這批 Tripo 模型正面朝 +X
 
@@ -46,7 +46,7 @@ export default async function ({ scene, H, LM, SIGNS, STONE_MESH, MILL, nearFade
   if (L['祭壇石柱'] && LM.alt) LM.alt.forEach((m, i) => { const f = fade(fit(L['祭壇石柱'], 2.1, 6.2, 2.1, i * 1.05), nearFade); f.position.set(m.position.x, m.position.y - 3.05, m.position.z); scene.add(f); m.visible = false; });
 
   // ── 往風語森境的出口拱門：模型寬度方向轉成沿 X；結界照舊在中間 ──
-  if (L['石拱門'] && LM.arch) { const A = LM.arch, f = fade(fit(L['石拱門'], 19.5, 12.5, 3.6, Q), nearFade); f.position.set(A.x, A.y - 0.1, A.z); scene.add(f); hide(A.old); }
+  if (L['石拱門'] && LM.arch) { const A = LM.arch, f = soft(fit(L['石拱門'], 19.5, 12.5, 3.6, Q), nearFade); f.position.set(A.x, A.y - 0.1, A.z); scene.add(f); hide(A.old); }
 
   // ── 路標 ×4（告示文字照舊在對話框裡）──
   if (signM) SIGNS.forEach(s => { if (!s.g) return; const f = fit(signM, 0, 2.4, 0, -Q); hideMeshes(s.g); s.g.add(f); });

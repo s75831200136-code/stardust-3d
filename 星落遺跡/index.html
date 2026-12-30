@@ -73,7 +73,7 @@ import * as THREE from 'three';
 import { mountFX } from '../資料/畫面效果.js'; import { bossGate, expMul, xpTag, bossXp } from '../資料/首領挑戰.js'; import { wildOf } from '../資料/三段難度.js';
 import { GLTFLoader } from '../模型/three/examples/jsm/loaders/GLTFLoader.js';
 import { heroURL, setupMap, freeHero } from '../資料/勇者動作.js';   // 勇者精緻版：檔案對照＋動作控制（v375）
-import { MeshoptDecoder } from '../模型/three/examples/jsm/libs/meshopt_decoder.module.js';
+import { MeshoptDecoder } from '../模型/three/examples/jsm/libs/meshopt_decoder.module.js'; import { leaf } from '../資料/樹葉細節.js';
 import { villager, villagerTick, lazyNpcModel } from '../資料/村民.js';
 const cv = document.getElementById('c');
 // 手機／平板省效能模式（同星落鎮）：網址加 ?hq 強制高畫質、?lite 強制省效能
@@ -235,7 +235,11 @@ function fadeMons() {   // 野外魔物（看板圖）貼近鏡頭、或擋在�
     if (t > 0 && t < L - 1.2) { const perp = _fw.addScaledVector(_fd, -t).length(), r = m.T.h * 0.45 + 0.4; if (perp < r) o = Math.min(o, 0.25 + 0.75 * perp / r); }
     s.material.opacity = o; s.material.transparent = o < 0.999; s.material.alphaTest = 0.35 * Math.max(0.05, o); }
 }
-function fadeLabels() { const near = s => Math.min(1, Math.max(0, (s.position.distanceTo(camera.position) - 4) / 4));   // 太靠近鏡頭的名牌淡出（不然會變超大字擋住畫面）
+const _capV = new THREE.Vector3();
+// v462：名牌太近時縮小（最大不超過 14 公尺外的樣子），碰到畫面左右邊就淡掉，不會切成一半
+function capLabel(s) { const u = s.userData, d = s.position.distanceTo(camera.position), k = Math.min(1, d / 14); if (u.k0 !== s.scale.y) { u.w0 = s.scale.x; u.h0 = s.scale.y; } if (k < 1 || u.k0 !== undefined) { s.scale.set(u.w0 * k, u.h0 * k, 1); u.k0 = s.scale.y; }
+  if (d > 40) return 1; _capV.copy(s.position).project(camera); const hw = u.w0 * k / (2 * d * Math.tan(camera.fov * Math.PI / 360) * camera.aspect); return Math.min(1, Math.max(0, (1.06 - Math.abs(_capV.x) - hw) / 0.12)); }
+function fadeLabels() { const near = s => Math.min(1, Math.max(0, (s.position.distanceTo(camera.position) - 4) / 4)) * capLabel(s);   // 太靠近鏡頭的名牌淡出（不然會變超大字擋住畫面）
   for (const s of FADE_LB) { const d = Math.hypot(s.position.x - P.x, s.position.z - P.z); s.material.opacity = (d < 20 ? 1 : Math.max(0, 1 - (d - 20) / 12)) * near(s); _lbFar.add(s); }
   for (const s of ALL_LB) if (!_lbFar.has(s)) s.material.opacity = near(s); }
 
@@ -639,13 +643,13 @@ function nearFade(mat) { (Array.isArray(mat) ? mat : [mat]).forEach(m => { if (!
   m.onBeforeCompile = (sh, r) => { prev?.call(m, sh, r); sh.uniforms.uCam = FADE_U.uCam; sh.uniforms.uTgt = FADE_U.uTgt;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vCamD; varying vec3 vFP; varying float vTr; uniform vec3 uCam; uniform vec3 uTgt;').replace('#include <project_vertex>', '#include <project_vertex>\n  vCamD = -mvPosition.z;\n  vec4 wq = vec4(transformed, 1.0);\n#ifdef USE_INSTANCING\n  wq = instanceMatrix * wq;\n#endif\n  vFP = (modelMatrix * wq).xyz;' + (m.userData.tree ? TREE_V : ''));
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vCamD; varying vec3 vFP; varying float vTr; uniform vec3 uCam; uniform vec3 uTgt;').replace('#include <clipping_planes_fragment>',
-      '#include <clipping_planes_fragment>\n  float lf = ' + (m.userData.tree ? 'clamp(0.5 + 0.05 * dot(sin(vFP * 3.1 + vFP.zxy * 1.7), cos(vFP.yzx * 2.3)), 0.3, 0.7)' : 'fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))))') + ';\n  vec3 ab = uTgt - uCam; float L = max(length(ab), 0.01); vec3 dr = ab / L; float tt = dot(vFP - uCam, dr), dl = length(vFP - uCam - dr * tt);\n  float occ = (tt > 0.0 && tt < L - 1.2) ? 1.0 - smoothstep(1.6, 3.0, dl) : 0.0;\n' + (m.userData.tree ? '  float ne = min(6.2, L * 0.55);\n  if (min(smoothstep(ne, ne + 1.5, vCamD), 1.0 - occ) < lf || vTr < lf) discard;' : '  if (min(smoothstep(3.0, 8.0, vCamD), 1.0 - occ * 0.88) < lf) discard;')); };
-  m.customProgramCacheKey = () => (prevKey ? prevKey.call(m) : '') + '|nearFade5' + (m.userData.tree ? 'T' : ''); m.needsUpdate = true; }); }
+      '#include <clipping_planes_fragment>\n  float lf = ' + (m.userData.tree ? 'clamp(0.5 + 0.05 * dot(sin(vFP * 3.1 + vFP.zxy * 1.7), cos(vFP.yzx * 2.3)), 0.3, 0.7)' : 'fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))))') + ';\n  vec3 ab = uTgt - uCam; float L = max(length(ab), 0.01); vec3 dr = ab / L; float tt = dot(vFP - uCam, dr), dl = length(vFP - uCam - dr * tt);\n  float occ = (tt > 0.0 && tt < L - 1.2) ? 1.0 - smoothstep(1.6, 3.0, dl) : 0.0;\n' + (m.userData.tree ? '  float ne = min(6.2, L * 0.55);\n  if (min(smoothstep(ne, ne + 1.5, vCamD), 1.0 - occ) < lf || vTr < lf) discard;' : m.userData.soft ? '  float sk = min(smoothstep(3.0, 8.0, vCamD), 1.0 - occ * 0.88); if (sk < 0.02) discard; diffuseColor.a *= sk;' : '  if (min(smoothstep(3.0, 8.0, vCamD), 1.0 - occ * 0.88) < lf) discard;')); };
+  m.customProgramCacheKey = () => (prevKey ? prevKey.call(m) : '') + '|nearFade5' + (m.userData.tree ? 'T' : '') + (m.userData.soft ? 'S' : ''); if (m.userData.soft) m.transparent = true; m.needsUpdate = true; }); }
 nearFade([MAT.wall]);   // 風車塔、城牆擋住勇者時也會溶掉
 function placeInstanced(kind, gl, list) {
   if (!list.length) return;
   const { root, norm } = instancesFor(kind, gl), meshes = []; root.traverse(o => { if (o.isMesh) meshes.push(o); });
-  if (kind === '大樹') meshes.forEach(o => { if (kind === '大樹') o.material.userData.tree = 1; nearFade(o.material); });
+  if (kind === '大樹') meshes.forEach(o => { if (kind === '大樹') o.material.userData.tree = 1; nearFade(o.material); leaf(o.material); });
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
   // 依 36 公尺一格分區：鏡頭看不到的區塊整塊不畫（原本全地圖一整包，背後的樹也每格都在畫）
   const cells = {}; list.forEach(p => { const k = Math.floor(p.x / 36) + ',' + Math.floor(p.z / 36); (cells[k] ||= []).push(p); });
@@ -704,7 +708,7 @@ setTimeout(async () => {
   const R = window.__RUINS = {};
   if (L['斷柱']) RL.col.forEach(p => { const m = LT.fit(L['斷柱'], 0, p.fallen ? 4.8 : p.h); if (p.fallen) { m.children[0].rotation.z = Q; m.children[0].position.y += 0.9; }
     put(m, p.x, p.z, H(p.x, p.z) - 0.1, p.rot); if (p.rune) { m.userData.rune = true; (R.runes ||= []).push(m); } });
-  if (L['拱門']) put(LT.fit(L['拱門'], 13.5, 9.5, 2.6, longX(L['拱門'])), 0, 90, H(0, 90) - 0.15);
+  if (L['拱門']) put(LT.soft(LT.fit(L['拱門'], 13.5, 9.5, 2.6, longX(L['拱門'])), nearFade), 0, 90, H(0, 90) - 0.15);
   if (L['石牆']) { const y0 = longX(L['石牆']); RL.wall.forEach(p => put(LT.fit(L['石牆'], 8.4, 3.4 + rnd() * 1.2, 1.8, y0), p.x, p.z, H(p.x, p.z) - 0.2, p.ns ? Q : 0)); }
   if (L['落星石']) R.star = put(LT.fit(L['落星石'], 0, 7.5), LAKE.x, LAKE.z, H(LAKE.x, LAKE.z) - 0.4, 0.6);
   if (L['星晶碎塊']) RL.shard.forEach(p => put(LT.fit(L['星晶碎塊'], 0, p.s, 0, 0), p.x, p.z, H(p.x, p.z) - 0.1, p.rot));
@@ -712,7 +716,7 @@ setTimeout(async () => {
   if (L['星門石環']) R.ring = put(LT.fit(L['星門石環'], 0, 10, 0, longX(L['星門石環']) + Q), STARGATE.x, STARGATE.z, H(STARGATE.x, STARGATE.z) - 0.2);   // 環面朝東西（從東邊的路走過來看得到）
   if (L['階梯神殿']) R.temple = put(LT.fit(L['階梯神殿'], 13, 8.5, 7), MESA.x, MESA.z - 9.5, MESA_Y - 0.2, 0);
   if (L['星賢石像']) RL.statue.forEach(p => put(LT.fit(L['星賢石像'], 0, p.big ? 6 : 4.4, 0, -Q), p.x, p.z, H(p.x, p.z) - 0.1, p.face));
-  if (L['水道拱橋']) { const y0 = longX(L['水道拱橋']) + Q; RL.aq.forEach(p => put(LT.fit(L['水道拱橋'], 3.6, 9, 16.4, y0), p.x, p.z, H(p.x, p.z) - 0.3)); }
+  if (L['水道拱橋']) { const y0 = longX(L['水道拱橋']) + Q; RL.aq.forEach(p => put(LT.soft(LT.fit(L['水道拱橋'], 3.6, 9, 16.4, y0), nearFade), p.x, p.z, H(p.x, p.z) - 0.3)); }
   if (L['石燈']) RL.lamp.forEach(p => put(LT.fit(L['石燈'], 0, 2.8), p.x, p.z, H(p.x, p.z) - 0.05, Math.atan2(LAKE.x - p.x, LAKE.z - p.z)));
   if (L['市集石攤']) RL.stall.forEach(p => put(LT.fit(L['市集石攤'], 0, 2.3, 0, -Q), p.x, p.z, H(p.x, p.z) - 0.05, p.face));
   LT.load('../模型/風鳴山谷/木牌.glb').then(src => src && SIGNS.forEach(sg => { const f = LT.fit(src, 0, 2.4, 0, -Q); sg.g.children.forEach(o => o.visible = false); sg.g.add(f); }));   // 路標共用山谷的 Tripo 木牌
@@ -1002,7 +1006,7 @@ addEventListener('keyup', e => keys[e.code] = false);
 let camYaw = 0, camPitch = 0.32, camDist = 11;
 if (/from=west/.test(location.search)) camYaw = -Math.PI / 2;label('⛰ 往風鳴山谷', 9, ground(9, 103) + 4.5, 103, '#ffe27a', 0.8);   /* v300：南門旁走回風鳴山谷 */
 if (/from=shiyu/.test(location.search)) { P.x = -97; P.z = WESTGATE.z; camYaw = -Math.PI / 2; }   /* v309：從石語城走回來 */
-{ label('📚 往石語城', WESTGATE.x, ground(WESTGATE.x, WESTGATE.z) + 10, WESTGATE.z, '#ffe27a', 0.95); setTimeout(() => import('../資料/地標工具.js').then(LT => LT.load('../模型/石語城/城門.glb').then(src => { if (!src) return; const f = LT.fit(src, 0, 9, 0, -Math.PI / 2); f.rotation.y = Math.PI / 2; f.position.set(WESTGATE.x - 3, ground(WESTGATE.x - 3, WESTGATE.z) - 0.2, WESTGATE.z); LT.fade(f, nearFade); scene.add(f); })).catch(() => {}), 2000); }
+{ label('📚 往石語城', WESTGATE.x, ground(WESTGATE.x, WESTGATE.z) + 10, WESTGATE.z, '#ffe27a', 0.95); setTimeout(() => import('../資料/地標工具.js').then(LT => LT.load('../模型/石語城/城門.glb').then(src => { if (!src) return; const f = LT.fit(src, 0, 9, 0, -Math.PI / 2); f.rotation.y = Math.PI / 2; f.position.set(WESTGATE.x - 3, ground(WESTGATE.x - 3, WESTGATE.z) - 0.2, WESTGATE.z); LT.soft(f, nearFade); scene.add(f); })).catch(() => {}), 2000); }
 if (/from=north/.test(location.search)) camYaw = Math.PI;   // 從草原回來：鏡頭朝鎮內（南）
 const joyEl = document.getElementById('joy'), knob = document.getElementById('knob');
 let joy = { id: null, x: 0, y: 0, cx: 0, cy: 0 }, look = { id: null, lx: 0, ly: 0 };

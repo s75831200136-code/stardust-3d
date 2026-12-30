@@ -4,7 +4,7 @@
 // 只換外觀；碰撞、謎題、任務都照原本的程式。模型載入失敗就維持原本的樣子
 // 頁面那邊：迷霧森林/index.html 把要換的物件收進 LM（只在原本那幾行裡改，行數不變）
 import * as THREE from '../模型/three/build/three.module.js';
-import { loadAll, load, fit, fade, hide, hideMeshes, floatGeo, firstMesh } from './地標工具.js';
+import { loadAll, load, fit, fade, soft, hide, hideMeshes, floatGeo, firstMesh } from './地標工具.js';
 
 const Q = Math.PI / 2;   // 這批 Tripo 模型正面朝 +X
 const V3 = THREE.Vector3;
@@ -65,7 +65,7 @@ export default async function ({ scene, H, LM, SIGNS, SAVE, CRYS_ALL, NUM_CRYS, 
   if (L['焦黑岩刺'] && LM.den) LM.den.forEach(([m, h], i) => { const f = fit(L['焦黑岩刺'], 2.7, h + 0.5, 2.7, i * 1.9); f.position.set(m.position.x, m.position.y - h / 2, m.position.z); f.rotation.z = m.rotation.z * 0.6; scene.add(f); m.visible = false; });
 
   // ── 往更深森林的出口拱門（跟草原同一個模型）──
-  if (arch && LM.arch) { const A = LM.arch, f = fade(fit(arch, 19.5, 12.5, 3.6, Q), nearFade); f.position.set(A.x, A.y - 0.1, A.z); scene.add(f); hide(A.old); }
+  if (arch && LM.arch) { const A = LM.arch, f = soft(fit(arch, 19.5, 12.5, 3.6, Q), nearFade); f.position.set(A.x, A.y - 0.1, A.z); scene.add(f); hide(A.old); }
 
   // ── v293（佇列 D）：分岔口的倒木（獨角仙照樣在上面爬）、懸崖觀景點的木欄杆、墨色詩碑林的大詩碑（缺字謎題是頭上的字牌，不受影響）──
   const D3 = await loadAll('../模型/迷霧森林/地標', ['倒木', '觀景欄杆', '大詩碑']);
