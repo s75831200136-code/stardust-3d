@@ -28,7 +28,7 @@ export function fit(src, W, H, D = 0, yaw = 0, mid = false) {
 export const fade = (m, nearFade) => { if (!nearFade) return m; m.traverse(o => { if (o.isMesh) nearFade(o.material); }); return m; };
 
 // v462：大拱門、城門、村民用柔和的半透明淡掉，不會變成一片小點
-export const soft = (m, nearFade) => { m.traverse(o => { if (o.isMesh) for (const x of [].concat(o.material)) if (!x.userData.nearFade) x.userData.soft = 0; }); return fade(m, nearFade); };
+export const soft = (m, nearFade) => { m.traverse(o => { if (o.isMesh) for (const x of [].concat(o.material)) if (!x.userData.nearFade) x.userData.soft = 1; }); return fade(m, nearFade); };
 
 export const hide = arr => arr.forEach(o => { if (o) o.visible = false; });
 // 只藏網格子物件（群組裡另外掛的動物、特效群組不動）

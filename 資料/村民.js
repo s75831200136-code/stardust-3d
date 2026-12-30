@@ -89,7 +89,7 @@ function wear(n, gl, opt = {}) { const { h = 2.5, rot = -Math.PI / 2, fade } = o
   const m = gl.scene; m.rotation.y = rot; m.updateMatrixWorld(true);
   let bb = new THREE.Box3().setFromObject(m); m.scale.multiplyScalar(h / bb.getSize(new THREE.Vector3()).y); m.updateMatrixWorld(true);
   bb = new THREE.Box3().setFromObject(m); const c = bb.getCenter(new THREE.Vector3()); m.position.set(-c.x, -bb.min.y, -c.z);
-  m.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; if (fade) { if (o.material && !o.material.userData.nearFade) o.material.userData.soft = 0; fade(o.material); } } });   // v462：貼近鏡頭時柔和淡掉，沒有小點
+  m.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; if (fade) { if (o.material && !o.material.userData.nearFade) o.material.userData.soft = 1; fade(o.material); } } });   // v462：貼近鏡頭時柔和淡掉，沒有小點
   n.g.children.forEach(o => o.visible = false);
   n.g.add(m);
   const mixer = new THREE.AnimationMixer(m), cl = gl.animations;
