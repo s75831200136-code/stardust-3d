@@ -2735,7 +2735,7 @@ function tick() {
     W.g.position.set(W.cx + s * W.R, ground(W.cx + s * W.R, W.cz + c * W.R), W.cz + c * W.R); W.g.rotation.y = Math.atan2(c, -s); }
   for (const d of DUMMIES) { d.g.rotation.x = Math.sin(t * 22) * 0.3 * d.wob; d.wob = Math.max(0, d.wob - dt * 1.6); }
   const RD = window.__RIDE; RD?.pre();   // 🐎 v458 騎寵物
-  if (heroAnim) { heroAnim.mixer.update(dt); if (heroAnim.fine) heroAnim.fine.step(dt, { speed: RD?.on ? 0 : Math.hypot(VEL.x, VEL.z), yaw: P.yaw, busy: heroAnim.busy, air: !P.onGround && !RD?.on }); else if (!heroAnim.busy) heroPlay(L > 0.12 ? (running ? 'run' : 'walk') : 'idle'); }
+  if (heroAnim) { heroAnim.mixer.update(dt); if (heroAnim.fine) heroAnim.fine.step(dt, { speed: RD?.on ? 0 : Math.hypot(VEL.x, VEL.z), yaw: P.yaw, busy: heroAnim.busy, air: !P.onGround && !RD?.on }); else if (!heroAnim.busy) heroPlay(L > 0.12 && !RD?.on ? (running ? 'run' : 'walk') : 'idle'); }
   if (L > 0.12) {
     ix /= Math.max(1, L); iz /= Math.max(1, L);
     const run = running;

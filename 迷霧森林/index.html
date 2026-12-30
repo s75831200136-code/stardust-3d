@@ -1748,7 +1748,7 @@ function tick() {
   const L = Math.hypot(ix, iz), running = keys.ShiftLeft || keys.ShiftRight || Math.hypot(joy.x, joy.y) > 0.92;
   ANIM_MIXERS.forEach(m => m.update(dt));
   const RD = window.__RIDE; RD?.pre();   // 🐎 v458 騎寵物
-  if (heroAnim) { heroAnim.mixer.update(dt); if (heroAnim.fine) heroAnim.fine.step(dt, { speed: RD?.on ? 0 : Math.hypot(VEL.x, VEL.z), yaw: P.yaw, busy: heroAnim.busy, air: !P.onGround && !RD?.on }); else if (!heroAnim.busy) heroPlay(L > 0.12 ? (running ? 'run' : 'walk') : 'idle'); }
+  if (heroAnim) { heroAnim.mixer.update(dt); if (heroAnim.fine) heroAnim.fine.step(dt, { speed: RD?.on ? 0 : Math.hypot(VEL.x, VEL.z), yaw: P.yaw, busy: heroAnim.busy, air: !P.onGround && !RD?.on }); else if (!heroAnim.busy) heroPlay(L > 0.12 && !RD?.on ? (running ? 'run' : 'walk') : 'idle'); }
   if (L > 0.12 && !talk) {
     ix /= Math.max(1, L); iz /= Math.max(1, L);
     const sp = (running ? 13 : 7) * (RD?.k || 1) * Math.min(1, L) * dt;
