@@ -31,6 +31,7 @@ const changed = (type = 'pet-change', detail) => { try { window.dispatchEvent(ne
 export function firstEgg(s) { if (!Object.keys(s.own).length) return false; const e = s.egg ||= {}; if (e.gave) return false; e.gave = 1; if (e.nest) (e.bag ||= []).push('a'); else e.nest = { k: 'a', n: 0 }; return true; }
 export function onAnswer(ok) {
   if (!ok) return; const s = state(); s.fruit++; firstEgg(s); if (s.egg?.nest) s.egg.nest.n = (s.egg.nest.n | 0) + 1;   // 🥚 v457 孵蛋
+  { const t = s.tr?.now; if (t && (t.n | 0) < 10) t.n = (t.n | 0) + 1; }   // 🎒 v460 探險：10 題就回來
  
   if (s.on && s.own[s.on] && s.gift < GIFT_MAX && ++s.c >= GIFT_EVERY) { s.c = 0; s.gift++; }
   put(s); changed('pet-fruit', s.fruit);
@@ -39,12 +40,13 @@ export function choose(n) { const s = state(), p = petOf(n); if (!p?.first || Ob
 export function befriend(n) { const s = state(), p = petOf(n); if (!p || s.own[n] || !Object.keys(s.own).length) return false; const d = need(p); if (kills(n) < d.kill || s.fruit < d.fruit) return false;
   s.fruit -= d.fruit; s.own[n] = { x: 0 }; s.on = n; put(s); changed(); return true; }
 export function feed(n, k) { const s = state(), o = s.own[n]; if (!o) return null; k = Math.min(k, s.fruit, MAX - o.x); if (k <= 0) return null; const a = stageOf(o.x); s.fruit -= k; o.x += k; put(s); const b = stageOf(o.x); changed('pet-change', { fed: 1, up: b > a }); return { k, up: b > a, stage: b }; }
-export function follow(n) { const s = state(); s.on = n && s.own[n] ? n : ''; put(s); changed(); }
+export function follow(n) { const s = state(); if (n && s.tr?.now?.who?.includes(n)) return; s.on = n && s.own[n] ? n : ''; put(s); changed(); }
 export const giftGold = s => (STAGES[stageOf(s.own[s.on]?.x | 0)].g) * s.gift;
 export function takeGift(gold) { const s = state(); if (!s.gift || !gold) return 0; const g = giftGold(s); s.gift = 0; put(s); gold(g); return g; }   // 先清掉再給，連點也只會拿到一次
-export const hasNew = () => { const s = state(); return !Object.keys(s.own).length || s.gift > 0 || !!EG?.ready(); };   // 手冊紅點
+export const hasNew = () => { const s = state(); return !Object.keys(s.own).length || s.gift > 0 || !!EG?.ready() || !!TR?.back(); };   // 手冊紅點
 
 let EG = null; if (typeof window !== 'undefined') import('./孵蛋.js').then(m => { EG = m; }).catch(e => console.warn('孵蛋', e));
+let TR = null; if (typeof window !== 'undefined') import('./寵物探險.js').then(m => { TR = m; }).catch(e => console.warn('寵物探險', e));   // 🎒 v460
 let SK = null; if (typeof window !== 'undefined') import('./寵物技能.js').then(m => { SK = m; }).catch(e => console.warn('寵物技能', e));
 let RD = null; if (typeof window !== 'undefined') import('./騎寵物.js').then(m => { RD = m; }).catch(e => console.warn('騎寵物', e));   // 🐎 v458
 // ── 冒險手冊「🐾 寵物」這一頁 ──
@@ -67,15 +69,16 @@ export function page(IMG) {
     top += SK?.skillHTML(n, x) || '';
   } else top = '<div class="q"><div class="n"><b>🏠 夥伴都在休息</b><small>點下面的夥伴，請牠出來一起走</small></div></div>';
   const own = PETS.filter(p => s.own[p.n]), sn = rd(DEX).seen || {}, rank = p => { const k = kills(p.n), d = need(p); return k >= d.kill ? 0 : k || sn[p.n] ? 1 : 2; }, rest = PETS.filter(p => !s.own[p.n]).sort((a, b) => rank(a) - rank(b));   // 可以做朋友的排前面，沒遇過的排最後
-  const cards = f => own.filter(f).map(p => `<div class="card">${pic(p.n)}<b>${p.n}${RD?.SEAT[p.n] ? ' 🐎' : ''}</b><span class="st">${'⭐'.repeat(stageOf(s.own[p.n].x | 0) + 1)}</span><button class="tab ${p.n === n ? '' : 'on'}" style="display:block;width:100%;margin-top:6px;padding:10px 4px" data-on="${p.n}" ${p.n === n ? 'disabled' : ''}>${p.n === n ? '正跟著你' : '帶牠出門'}</button></div>`)
+  const cards = f => own.filter(f).map(p => `<div class="card">${pic(p.n)}<b>${p.n}${RD?.SEAT[p.n] ? ' 🐎' : ''}</b><span class="st">${'⭐'.repeat(stageOf(s.own[p.n].x | 0) + 1)}</span><button class="tab ${p.n === n ? '' : 'on'}" style="display:block;width:100%;margin-top:6px;padding:10px 4px" data-on="${p.n}" ${p.n === n || TR?.away(p.n) ? 'disabled' : ''}>${p.n === n ? '正跟著你' : TR?.away(p.n) ? '🎒 探險中' : '帶牠出門'}</button></div>`)
     .concat(rest.filter(f).map(p => { const d = need(p), k = kills(p.n), known = sn[p.n] || k > 0, can = k >= d.kill, ok = can && s.fruit >= d.fruit;
       return `<div class="card">${pic(p.n, known ? '' : ';filter:brightness(0) opacity(.45)')}<b>${known ? p.n + (RD?.SEAT[p.n] ? ' 🐎' : '') : '？？？'}${p.rare ? ' ✨' : p.boss ? ' 👑' : ''}</b>${can ? `<button class="tab ${ok ? 'on' : ''}" style="display:block;width:100%;margin-top:6px;padding:10px 4px" data-friend="${p.n}" ${ok ? '' : 'disabled'}>${ok ? '做朋友' : '果子不夠'} 🍎${d.fruit}</button>` : `<small style="display:block;margin-top:8px;line-height:1.5;font-size:13.5px;color:#7a5a30">${known ? `打贏牠 ${k} / ${d.kill} 次` : '還沒遇過牠'}</small>`}</div>`; })).join('');
-  return bag + m + (EG?.html() || '') + top + `<div class="sum" style="margin-top:12px">夥伴 <b>${own.length} / ${PETS.length}</b>・打贏一種魔物幾次，再送牠星星果，就能做朋友（✨ 是稀有的）</div><div class="grid">${cards(p => !p.boss)}</div><div class="sum" style="margin-top:14px">👑 <b>迷你首領</b>・打贏首領 3 次，再送 80 顆星星果，牠就會變成小小隻跟著你</div><div class="grid">${cards(p => p.boss)}</div>`;
+  return bag + m + (EG?.html() || '') + (TR?.html() || '') + top + `<div class="sum" style="margin-top:12px">夥伴 <b>${own.length} / ${PETS.length}</b>・打贏一種魔物幾次，再送牠星星果，就能做朋友（✨ 是稀有的）</div><div class="grid">${cards(p => !p.boss)}</div><div class="sum" style="margin-top:14px">👑 <b>迷你首領</b>・打贏首領 3 次，再送 80 顆星星果，牠就會變成小小隻跟著你</div><div class="grid">${cards(p => p.boss)}</div>`;
 }
 let onEgg = null; if (typeof window !== 'undefined') window.addEventListener('egg-done', () => onEgg?.());   // 蛋孵完，手冊重畫
 export function wire(el, redraw) {
   const on = (q, f) => el.querySelectorAll(q).forEach(b => b.addEventListener('click', () => { f(b); redraw(); }));
   onEgg = () => { if (el.isConnected && getComputedStyle(el).display !== 'none') redraw(); };
+  TR?.wire(el, redraw);
   on('[data-pick]', b => { if (choose(b.dataset.pick)) msg = `💛 ${b.dataset.pick}成為你的夥伴了！送你 10 顆星星果，餵牠吃吃看`; });
   on('[data-friend]', b => { if (befriend(b.dataset.friend)) msg = `💛 ${b.dataset.friend}和你做朋友了！`; });
   on('[data-on]', b => follow(b.dataset.on));

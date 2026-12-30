@@ -22,7 +22,7 @@ export function drop(type, boss) {
     if (boss) k = r < 0.4 ? 'c' : r < 0.8 || e.dry >= 5 ? 'b' : ''; else if (p?.rare) k = r < 0.4 ? 'b' : r < 0.7 ? 'a' : ''; else k = r < 0.03 ? 'b' : r < 0.2 ? 'a' : '';
     if (!k && e.dry >= 5) k = 'a'; let h = '';   // 連續 5 場沒撿到，下一場一定有
     if (k) { e.dry = 0; h = add(e, k) ? `<div class="egg-r">${svg(k, 0)}<span>🎉 撿到一顆<b>${EGGS[k].n}</b>！</span></div>` : `<div class="egg-r"><span>🥚 看到一顆蛋，可是蛋籃滿了，先把蛋孵出來吧！</span></div>`; } else e.dry++;
-    put(s); const n = e.nest; if (!n) return h; const E = EGGS[n.k], left = E.need - n.n;
+    put(s); if (s.tr?.now?.n >= 10) h += '<div class="egg-r"><span>🎒 寵物探險回來了！打開冒險手冊看看</span></div>'; const n = e.nest; if (!n) return h; const E = EGGS[n.k], left = E.need - n.n;
     return h + (left <= 0 ? `<div class="egg-r">${svg(n.k, 3)}<span>蛋在動了！</span><button type="button" data-hatch>打開看看 🐣</button></div>` : k ? '' : `<div class="egg-r"><span>🥚 ${E.n}再答對 <b>${left}</b> 題就孵出來</span></div>`);
   } catch (e) { console.warn('孵蛋', e); return ''; }
 }
