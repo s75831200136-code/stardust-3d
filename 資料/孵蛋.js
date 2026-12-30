@@ -1,7 +1,7 @@
 // ════════ 🥚 孵蛋（v457，12/30 yi 要求）：打贏魔物會撿到蛋，答對題目蛋就慢慢裂開，孵出還沒有的寵物 ════════
 // 存在寵物存檔裡：egg = { nest:{ k 哪種蛋, n 已經答對幾題 }, bag:[ 排隊的蛋 ], dry 連續幾場沒撿到, gave 送過第一顆 }
 // 答對一題 → 寵物.js 的 onAnswer 把 nest.n 加 1。先決定孵出誰、存好檔，再播動畫（中途關掉也不會不見）
-import { state, put, PETS, petOf } from './寵物.js';
+import { state, put, PETS, petOf, firstEgg } from './寵物.js';
 export const EGGS = {
   a: { n: '星露蛋', need: 15, c: ['#eafff4', '#7fe0b0', '#2f9a78'], s: '#fff6b0', bg: '#1f7a62,#0b2434', d: '會孵出普通的夥伴' },
   b: { n: '彩虹蛋', need: 30, c: ['#fff0fb', '#d79cff', '#6a4ad0'], s: '#ffe27a', bg: '#7a3fc0,#1a1046', d: '會孵出稀有的夥伴' },
@@ -12,7 +12,7 @@ const eggOf = s => { const e = s.egg ||= {}; e.bag = (e.bag || []).filter(k => E
 const next = e => { if (!e.nest && e.bag.length) e.nest = { k: e.bag.shift(), n: 0 }; };
 const add = (e, k) => { if (e.bag.length >= BAG) return false; e.bag.push(k); next(e); return true; };
 // 有第一隻寵物之後才有蛋；第一顆直接送
-export function sync() { const s = state(), e = eggOf(s); if (!Object.keys(s.own).length) return null; if (!e.gave) { e.gave = 1; add(e, 'a'); put(s); } return e; }
+export function sync() { const s = state(), e = eggOf(s); if (!Object.keys(s.own).length) return null; if (firstEgg(s)) put(s); return e; }
 export const ready = () => { const e = state().egg?.nest; return !!e && !!EGGS[e.k] && e.n >= EGGS[e.k].need; };
 // 會孵出誰：先挑這一級還沒有的，沒有了就往別級找；迷你首領只挑打贏過的（沒見過的不先透露）
 export function pick(k, own) { const K = kill(), A = PETS.filter(p => !own[p.n] && (!p.boss || K[p.n])), g = t => A.filter(p => t === 'c' ? p.boss : t === 'b' ? p.rare : !p.boss && !p.rare); for (const t of { a: 'abc', b: 'bac', c: 'cba' }[k]) { const L = g(t); if (L.length) return rnd(L).n; } return ''; }

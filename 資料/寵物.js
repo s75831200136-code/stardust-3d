@@ -27,13 +27,15 @@ export const need = p => p.boss ? { kill: 3, fruit: 80 } : p.rare ? { kill: 3, f
 const kills = n => rd(DEX).kill?.[n] | 0;
 const changed = (type = 'pet-change', detail) => { try { window.dispatchEvent(new CustomEvent(type, { detail })); } catch {} };
 
+// 🥚 第一顆蛋（v459）：有寵物、還沒送過才送，只送一次。選第一隻寵物時就放好；舊存檔在答對第一題時先補上再計數，不用先開手冊
+export function firstEgg(s) { if (!Object.keys(s.own).length) return false; const e = s.egg ||= {}; if (e.gave) return false; e.gave = 1; if (e.nest) (e.bag ||= []).push('a'); else e.nest = { k: 'a', n: 0 }; return true; }
 export function onAnswer(ok) {
-  if (!ok) return; const s = state(); s.fruit++; if (s.egg?.nest) s.egg.nest.n = (s.egg.nest.n | 0) + 1;   // 🥚 v457 孵蛋
+  if (!ok) return; const s = state(); s.fruit++; firstEgg(s); if (s.egg?.nest) s.egg.nest.n = (s.egg.nest.n | 0) + 1;   // 🥚 v457 孵蛋
  
   if (s.on && s.own[s.on] && s.gift < GIFT_MAX && ++s.c >= GIFT_EVERY) { s.c = 0; s.gift++; }
   put(s); changed('pet-fruit', s.fruit);
 }
-export function choose(n) { const s = state(), p = petOf(n); if (!p?.first || Object.keys(s.own).length) return false; s.own[n] = { x: 0 }; s.on = n; s.fruit += 10; put(s); changed(); return true; }   // 第一隻：免費，再送 10 顆星星果
+export function choose(n) { const s = state(), p = petOf(n); if (!p?.first || Object.keys(s.own).length) return false; s.own[n] = { x: 0 }; s.on = n; s.fruit += 10; firstEgg(s); put(s); changed(); return true; }   // 第一隻：免費，再送 10 顆星星果
 export function befriend(n) { const s = state(), p = petOf(n); if (!p || s.own[n] || !Object.keys(s.own).length) return false; const d = need(p); if (kills(n) < d.kill || s.fruit < d.fruit) return false;
   s.fruit -= d.fruit; s.own[n] = { x: 0 }; s.on = n; put(s); changed(); return true; }
 export function feed(n, k) { const s = state(), o = s.own[n]; if (!o) return null; k = Math.min(k, s.fruit, MAX - o.x); if (k <= 0) return null; const a = stageOf(o.x); s.fruit -= k; o.x += k; put(s); const b = stageOf(o.x); changed('pet-change', { fed: 1, up: b > a }); return { k, up: b > a, stage: b }; }
