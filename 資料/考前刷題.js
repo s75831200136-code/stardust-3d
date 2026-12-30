@@ -12,7 +12,7 @@ const day = () => new Date().toLocaleDateString('sv');
 const load = () => { let s; try { s = JSON.parse(localStorage.getItem(KEY)); } catch {} s ||= {}; const d = day(); if (s.d !== d) { s.d = d; s.r = 0; s.n = 0; } return s; };
 const save = s => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch {} };
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-const PAST = new Set(['過去式（規則 -ed）', '不規則過去式', '字尾雙寫過去式', '字尾 y 變化']);
+const PAST = new Set(['過去式（規則 -ed）', '不規則過去式', '字尾雙寫過去式', '字尾 y 變化', 'was 和 were']);
 const st = q => QE.data().q[q.id], wrong = q => { const s = st(q); return !!s && s.w > 0 && s.box === 0; }, known = q => { const s = st(q); return !!s && s.box > 0; }, slow = q => !!st(q) && !wrong(q) && !known(q);   // slow：答對過，但想很久、還沒算學會
 export const SCOPE = [   // [代號, 圖, 名字, 哪些題]
   ['exam', '📄', '全部考試範圍', () => true],
@@ -25,7 +25,7 @@ export const SCOPE = [   // [代號, 圖, 名字, 哪些題]
 ];
 export async function pool() { const has = new Set(), L = await QE.loadBank(); return L.filter(q => { if (!QE.isExam(q) || !q.q || q.options?.length !== 6 || !q.options.includes(q.answer) || q.passage) return false; const k = q.q + '|' + q.answer; if (has.has(k)) return false; has.add(k); return true; }); }
 // 分類輪流出題（12/28 yi）：一類一題照順序輪，下一回合從上次停的下一類開始；v455（12/29 yi：沒考過的優先、每題平均練到）：練最少次的先出，全部練過一輪才出第二次；次數一樣多時，錯過的 → 想很久的 → 最久沒做的；今天答對過的放最後
-const ORDER = ['所有格', '比較級', '最高級', '過去式（規則 -ed）', '不規則過去式', '代名詞', '閱讀單字', '自然發音', '字尾雙寫過去式', '字尾 y 變化'];
+const ORDER = ['所有格', '比較級', '最高級', '過去式（規則 -ed）', '不規則過去式', '代名詞', '閱讀單字', '自然發音', '字尾雙寫過去式', '字尾 y 變化', 'was 和 were'];
 export const kind = q => { const u = q.unitId || ''; return /^en-ph/.test(u) ? '自然發音' : /^en-voc/.test(u) ? '閱讀單字' : /poss/.test(u) ? '所有格' : skill(q); };
 export function pickQ(L, n, scope = 'exam') {
   const old = a => a.sort((x, y) => (st(x)?.last || 0) - (st(y)?.last || 0)), G = {};

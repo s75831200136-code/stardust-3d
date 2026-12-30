@@ -108,7 +108,7 @@ function comp(q, a, p, A, P) {
   if (/^(more|most) /.test(pw)) { const r = pw.replace(/^(more|most) /, ''); return r === aw || r === other ? `${b(suf)} 和 ${esc(pw.split(' ')[0])} <b>選一個</b>就好：${b(A)}` : bases.includes(r) ? `${esc(r)} 是<b>短的字</b>，不用 ${esc(pw.split(' ')[0])}，加 ${b(suf)} 就好：${b(A)}` : null; }
   if (yb) return pw === yb + 'er' || pw === yb + 'est' ? ['yi', `字尾的 y 要<b>先變成 i</b>：${esc(yb)} → ${esc(stem)} ＋ ${suf} ＝ ${b(aw)}`] : pw.startsWith(stem.slice(0, -2)) ? ['yi', `拼的時候一步一步來：${esc(yb)} → ${esc(stem)} ＋ ${suf} ＝ ${b(aw)}`] : null;
   if (dbl && [word + 'er', word + 'est'].includes(pw)) return `${esc(word)} 是短短的字，最後的 ${b(word.slice(-1))} 要<b>寫兩次</b>${pw.endsWith(suf) ? '' : `。這題是${rule}`}：${b(A)}`;
-  if ([stem + 'ier', stem + 'iest'].includes(pw)) return `${esc(bases.length > 1 && /e$/.test(pw) ? stem : (word || stem))} 不是 y 結尾，不用加 i：${b(A)}`;
+  if ([stem + 'ier', stem + 'iest'].includes(pw)) return `${esc(word || (/(av|af|ic|rg|id)$/.test(stem) ? stem + 'e' : stem))} 不是 y 結尾，不用加 i：${b(A)}`;
   if (!dbl && [stem + stem.slice(-1) + 'er', stem + stem.slice(-1) + 'est'].includes(pw)) return `最後的 ${esc(stem.slice(-1))} <b>不用寫兩次</b>：${b(A)}`;
   if (est && pw === stem + 'ist') return `字尾是 ${b('est')}，不是 ist：${b(A)}`;
   return null;
@@ -116,9 +116,10 @@ function comp(q, a, p, A, P) {
 // ── 過去式 ──
 function past(q, a, p, A, P) {
   const ask = /過去式/.test(q) || /→ ___/.test(q), w = when(q); if (!ask && !w) return null; const up = / up$/.test(a) ? ' up' : '', av = a.replace(/ up$/, ''), pv = p.replace(/ up$/, '');
-  if (a === 'was' || a === 'were') { if (['am', 'is', 'are'].includes(p)) return `${w ? w + '是<b>以前的事</b>。' : '過去式是說<b>以前的事</b>。'}am、is 變 was，are 變 were：${b(A)}`; if (p === 'was' || p === 'were') return 'was 給 I、he、she、it；were 給 we、you、they：' + b(A); return null; }
+  if (a === 'was' || a === 'were') { if (['am', 'is', 'are'].includes(p)) return `${w ? w + '是<b>以前的事</b>。' : '過去式是說<b>以前的事</b>。'}am、is 變 was，are 變 were：${b(A)}`; if ((p === 'was' || p === 'were') && /(^|\W)there(\W|$)/i.test(q)) return '看 there 後面說的東西：一個、或不能數的（milk、juice）用 was；兩個以上用 were：' + b(A); if (p === 'was' || p === 'were') return 'was 給 I、he、she、it；were 給 we、you、they：' + b(A); return null; }
   let v = Object.keys(IRR).find(k => IRR[k] === av && (k !== 'lie' || /lie/.test(q)) && (k !== 'lay' || av !== 'lay')), irr = !!v;
-  if (!v && /ed$/.test(av)) { const s = av.slice(0, -2); v = /i$/.test(s) ? s.slice(0, -1) + 'y' : [s, s + 'e', s.slice(0, -1)].find(x => q.includes(` ${x} `)) || s; if (/([bdgmnprt])\1$/.test(s)) v = s.slice(0, -1); }
+  if (av === 'lied') v = 'lie';
+  if (!v && /ed$/.test(av)) { const s = av.slice(0, -2); v = /i$/.test(s) ? s.slice(0, -1) + 'y' : [s, s + 'e', s.slice(0, -1)].find(x => q.includes(` ${x} `)) || (/^(bak|plac|invit|clos|lik|arriv|decid|lov|liv|sav|mov|danc|smil|hop)$/.test(s) ? s + 'e' : s); if (/([bdgmnprt])\1$/.test(s)) v = s.slice(0, -1); }
   if (!v) return null; const why = ask ? '' : `${w}是<b>以前的事</b>。`;
   if (v === av) return pv === v + 'ed' || pv === v + v.slice(-1) + 'ed' ? `${esc(v)} 很特別，過去式<b>不用變</b>：${b(A)}` : [third(v), ...ings(v)].includes(pv) ? `${why}${esc(v)} 很特別，過去式<b>不用變</b>：${b(A)}` : null;
   if (pv === v || pv === third(v) || pv === 'to ' + v || pv === v + 's' || ings(v).includes(pv)) return ask ? `${n(P)} 還不是過去式。${irr ? '這個字很特別，' : ''}${esc(v + up)} → ${b(A)}` : `${why}${irr ? `${esc(v)} 要變成` : '動詞要加 ed：'} ${b(A)}`;
