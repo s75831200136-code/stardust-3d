@@ -5,6 +5,7 @@ import { picHTML } from '../資料/題圖.js';
 import QE from '../資料/出題引擎.js'; import { bankTry } from '../資料/缺題提示.js';
 import { cast as castDuo, enter as duoEnter } from '../資料/合體技.js';   // 🤝 v426
 import { battle as soulBattle } from '../資料/首領型態.js';   // 👻 v452 首領變身
+import { battle as petBattle } from '../資料/寵物技能.js';   // 🐾 v456 寵物技能
 import { pickUlt, ultNote, ultReady, ultSpend, ultFail } from '../資料/必殺技.js';   // 答對才放得出來（共用）
 import { balance } from '../資料/戰鬥平衡.js';   // 魔物血量、攻擊力、補血上限（六張地圖共用）
 import GEN from '../資料/題目產生器.js';   // 數學題無限產生（挑戰題、補題）
@@ -483,6 +484,7 @@ async function run({ type, lv, lv0, boss = false, first = false, why = '', rewar
   if (boss && FN) PHASE_NAME[3] = '最終形態';
   window.__BB = B;   // 除錯用
   var SL = boss ? soulBattle({ name: type, B, PANEL, STAGE, HERO, maxHp, hit: (k, col) => dealer(k, 1, col)(), pop: (...a) => pop(...a), drawBars: () => drawBars() }) : null;   // 👻 v452（var：血條先畫、這裡後面才設定）
+  var PT = petBattle({ B, PANEL, STAGE, HERO, maxHp, hit: (k, col) => dealer(k, 1, col)(), pop: (...a) => pop(...a), drawBars: () => drawBars(), addSt: (...a) => addSt(...a) });   // 🐾 v456（沒帶寵物＝null）
   const name = boss ? BOSS_NAME : type;
 
   function drawBars() {
@@ -578,7 +580,7 @@ async function run({ type, lv, lv0, boss = false, first = false, why = '', rewar
     const chips = (S, side, burnN) => { const L = Object.entries(S).filter(([k]) => ST[k]); if (burnN > 0 && !S.burn) L.push(['burn', burnN]);
       return L.map(([k, n]) => { now.add(side + k); return `<span class="st-chip ${ST[k].bad ? 'bad' : 'good'}${stShown.has(side + k) ? '' : ' new'}" style="--c:${ST[k].col}" title="${ST[k].n}：${ST[k].d}（還剩 ${n} 回合）">${ST[k].i}<em>${n}</em></span>`; }).join(''); };
     const hb = bars.querySelector('.bt-hero'), mb = bars.querySelector('.bt-mon') || bars.querySelector('.bt-boss');
-    const hc = (SL?.chip() || '') + (NEM > 1 ? `<span class="bt-weak">🎯 剋星 ×${NEM_MUL}</span>` : '') + chips(B.st.h, 'h', 0), mc = chips(B.st.m, 'm', B.burn) + (B.charge ? '<span class="st-chip bad chg" style="--c:#ff5a2a" title="蓄力中：答錯會受到 1.8 倍傷害；答對可以打斷">💢<em>!</em></span>' : '') + (weakS().length ? `<span class="bt-weak">🎯 弱點：${weakS().map(k => SUBJ[k]).join('、')}</span>` : '') + (strongS().length ? `<span class="bt-weak strong">🛡 強項：${strongS().map(k => SUBJ[k]).join('、')}</span>` : '');
+    const hc = (SL?.chip() || '') + (PT?.chip() || '') + (NEM > 1 ? `<span class="bt-weak">🎯 剋星 ×${NEM_MUL}</span>` : '') + chips(B.st.h, 'h', 0), mc = chips(B.st.m, 'm', B.burn) + (B.charge ? '<span class="st-chip bad chg" style="--c:#ff5a2a" title="蓄力中：答錯會受到 1.8 倍傷害；答對可以打斷">💢<em>!</em></span>' : '') + (weakS().length ? `<span class="bt-weak">🎯 弱點：${weakS().map(k => SUBJ[k]).join('、')}</span>` : '') + (strongS().length ? `<span class="bt-weak strong">🛡 強項：${strongS().map(k => SUBJ[k]).join('、')}</span>` : '');
     if (hb && hc) hb.insertAdjacentHTML('beforeend', `<div class="bt-st">${hc}</div>`);
     danger(); cmbRender();
     if (boss && mb && B.hp > 0) { const k = nextKind(), a = BOSS_AIL[k], d = ST[a[0]]; mb.insertAdjacentHTML('beforeend', `<div class="bt-next${B.charge ? ' chg' : ''}">下一招：<b>${KIND_TXT[k]}</b>　答錯可能${d.i}${d.n}${B.charge ? '　<em>💢 蓄力中 ×1.8</em>' : ''}</div>`); }
@@ -762,10 +764,10 @@ async function run({ type, lv, lv0, boss = false, first = false, why = '', rewar
       mult *= bonus(q, r) * (MX ? MX.ok(q) : 1);   // 挑戰題、弱點、神速、打斷蓄力
       if (first && B.i === 1) { mult *= 1.5; pop('hero', '先攻！', '#ffe27a'); }
       if (r.dec) { B.decUsed = true; decSpend(); pop('hero', '⚡ 決勝一擊！', '#ffd75a'); STAGE.aura?.('hero', 0xffd75a); await wait(350); await STAGE.slash(() => { const d = Math.max(1, Math.ceil(B.hp)); B.hp = 0; SFX.hit(); pop('mon', '⚡ -' + d, '#ffd75a'); drawBars(); }, 3); continue; }
-      await wait(350); if (spell) await castUlt(spell, mult); else await heroHit(mult); await duoEnter(B); await SL?.hit(); gainBuffs(comeback); await checkPhase();
+      await wait(350); if (spell) await castUlt(spell, mult); else await heroHit(mult); await duoEnter(B); await SL?.hit(); await PT?.help(); gainBuffs(comeback); await checkPhase();
       if (B.hp > 0 && H.hp > 0) { await wait(250); await monHit(true); }   // 每回合魔物都會出手：答對後還活著就反擊
     } else {
-      B.wrong++; (B.hist ||= []).push(false); B.combo = 0; SFX.no();
+      PT?.miss(); B.wrong++; (B.hist ||= []).push(false); B.combo = 0; SFX.no();
       if (spell) { drawBars(); await ultFail(spell); }   // 必殺失敗：扣血照一般答錯
       await monHit(false, r.dec ? 0 : miss); B.charge = false;
       if (r.dec) { B.decUsed = true; decSpend(); await showExp(q); pop('hero', '⚡ 決勝失敗…', '#ff7a6a'); H.hp = DEC_LOSE === 'ko' ? 0 : Math.min(H.hp, 1); drawBars(); await wait(500); }

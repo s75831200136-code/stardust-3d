@@ -27,8 +27,9 @@ function tinted(T, n, hex) {
   im.src = urlOf(n); return t;
 }
 const getTex = (T, n) => tex[n] ||= n.includes('#') ? tinted(T, ...n.split('#')) : (() => { const t = new T.TextureLoader().load(urlOf(n), ready); t.colorSpace = T.SRGBColorSpace; return t; })();
+export const freshTex = (T, n) => n.includes('#') ? tinted(T, ...n.split('#')) : (() => { const t = new T.TextureLoader().load(urlOf(n), ready); t.colorSpace = T.SRGBColorSpace; return t; })();   // v456 寵物技能：自己一份，用完自己放掉
 // 白天的戰場（星砂海岸）：發光疊加會洗成一片白，改成「亮的地方蓋住背景」，顏色才看得出來
-const solid = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <fog_fragment>', '#include <fog_fragment>\n vec3 q = gl_FragColor.rgb * gl_FragColor.a; gl_FragColor = vec4( q, min( 1.0, max( q.r, max( q.g, q.b ) ) * 1.15 ) );'); };
+export const solid = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <fog_fragment>', '#include <fog_fragment>\n vec3 q = gl_FragColor.rgb * gl_FragColor.a; gl_FragColor = vec4( q, min( 1.0, max( q.r, max( q.g, q.b ) ) * 1.15 ) );'); };
 const mix = (C, o) => { if (C.day) { const T = C.THREE, m = o.material; m.blending = T.CustomBlending; m.blendSrc = T.OneFactor; m.blendDst = T.OneMinusSrcAlphaFactor; m.onBeforeCompile = solid; } return o; };
 export const has = name => !!IMG[name];
 export function preload(name, THREE, R) {   // 戰鬥一開始先載，出招時不會頓一下；上一隻魔物的圖用不到就放掉（iPad 記憶體）

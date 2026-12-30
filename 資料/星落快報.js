@@ -4,7 +4,7 @@
 import { DUOS, learned, ready as duoReady, clear, pauseFn, img, lvOf } from './合體技.js';
 import * as LION from './月蝕獅王.js';
 import { learned as souls } from './首領型態.js';
-const ID = 'n455', KEY = 'stardust3d-news-v1';
+const ID = 'n456', KEY = 'stardust3d-news-v1';
 const rd = k => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch { return {}; } };
 const seen = () => rd(KEY).id === ID, mark = was => { try { localStorage.setItem(KEY, JSON.stringify({ id: ID, was })); } catch {} };
 const U = p => new URL('../模型/' + p.split('/').map(encodeURIComponent).join('/') + '.webp', import.meta.url).href;
@@ -15,6 +15,10 @@ function pages(was) {
   const d = DUOS.find(x => !learned(x) && duoReady(x)) || DUOS.find(x => x.who.includes(S.cur || 'sword')) || DUOS[0], P = [], eng = rd('stardust3d-qsettings-v1').subj?.english;
   const pets = Object.keys(rd('stardust3d-pet-v1').own || {}).length;
   const sl = souls();
+  const pn = rd('stardust3d-pet-v1').on;
+  P.push({ bg: '#d8801a,#5a1a4a 72%', t: '寵物會上場幫忙了！', pic: `<img class="big" alt="" src="${U('圖鑑/' + (pn || '雷霆龍王'))}"><i class="fl a">🔥</i><i class="fl b">⚡</i><i class="fl c">💧</i>`,
+    p: '打魔物時<b>連續答對 3 題</b>，寵物就會跳出來放招！<br>養大一階，學會一招，最後還有<b>專屬絕招</b>。', s: pn ? `💛 打開冒險手冊的「寵物」，看看${pn}的 4 招` : pets ? '💛 打開冒險手冊的「寵物」，選一隻帶著走' : '💛 打開冒險手冊的「寵物」，選你的第一隻' });
+  if (was === 'n455') return P;
   if (eng === undefined || +eng > 0) P.push({ bg: '#1f8a6a,#0d3a4a 70%', t: '考試特訓開始！', pic: `<img class="big" alt="" src="${U('圖鑑/霧燈貓頭鷹')}"><i class="fl a">📄</i><i class="fl b">✏️</i><i class="fl c">💯</i>`,
     p: '這幾天打魔物，都會考<b>考卷上的題目</b>。<br>沒考過的先出，全部打敗它們！', s: '📚 冒險手冊的「考前刷題」，可以看你已經練過幾題' });
   if (was === 'n454') return P;

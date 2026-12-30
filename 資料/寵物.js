@@ -1,6 +1,6 @@
 // ════════ 🐾 寵物夥伴（v450，12/29 yi 要求）：答對題目得到星星果，餵大小魔物，跟著勇者到處走 ════════
 // 存檔 stardust3d-pet-v1：{ fruit 星星果, on 跟著走的, own:{ 名字:{ x 吃過幾顆 } }, c 離下一份禮物答對幾題, gift 還沒領的禮物 }
-// 規則：任何地方答對一題＝1 顆星星果（出題引擎 record 呼叫 onAnswer）。寵物不上場戰鬥，不影響強弱平衡
+// 規則：任何地方答對一題＝1 顆星星果（出題引擎 record 呼叫 onAnswer）。v456 起戰鬥中連對 3 題會上場幫忙，看 寵物技能.js
 // 畫面上跟著走的部分在 寵物跟隨.js（要用到 3D，所以分開）
 const KEY = 'stardust3d-pet-v1', DEX = 'stardust3d-dex-v1';
 const rd = k => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch { return {}; } };
@@ -41,6 +41,7 @@ export const giftGold = s => (STAGES[stageOf(s.own[s.on]?.x | 0)].g) * s.gift;
 export function takeGift(gold) { const s = state(); if (!s.gift || !gold) return 0; const g = giftGold(s); s.gift = 0; put(s); gold(g); return g; }   // 先清掉再給，連點也只會拿到一次
 export const hasNew = () => { const s = state(); return !Object.keys(s.own).length || s.gift > 0; };   // 手冊紅點
 
+let SK = null; if (typeof window !== 'undefined') import('./寵物技能.js').then(m => { SK = m; }).catch(e => console.warn('寵物技能', e));
 // ── 冒險手冊「🐾 寵物」這一頁 ──
 let msg = '';
 export function page(IMG) {
@@ -57,6 +58,7 @@ export function page(IMG) {
       <small>${full ? '已經長到最大，全身閃閃發光！' : `再吃 ${nx.at - x} 顆，就會變成「${nx.n}」`}</small>
       <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:9px">${full ? '' : b(5, '🍎 餵 5 顆') + b(999, '🍎 餵到升級')}<button class="tab" style="padding:11px 18px" data-on="">🏠 讓牠休息</button></div></div></div>
       <div class="q"><div class="n"><b>🎁 牠找到的禮物 ${s.gift} / ${GIFT_MAX} 份</b><small>${s.gift ? (window.__TRAIN?.gold ? `打開可以拿到 💰 ${giftGold(s)}` : '回到城鎮就能打開') : `帶著牠再答對 ${GIFT_EVERY - s.c} 題，牠就會找到一份禮物`}</small></div>${s.gift && window.__TRAIN?.gold ? '<button class="tab on" style="flex:none;padding:11px 20px" data-gift>打開 🎁</button>' : ''}</div>`;
+    top += SK?.skillHTML(n, x) || '';
   } else top = '<div class="q"><div class="n"><b>🏠 夥伴都在休息</b><small>點下面的夥伴，請牠出來一起走</small></div></div>';
   const own = PETS.filter(p => s.own[p.n]), sn = rd(DEX).seen || {}, rank = p => { const k = kills(p.n), d = need(p); return k >= d.kill ? 0 : k || sn[p.n] ? 1 : 2; }, rest = PETS.filter(p => !s.own[p.n]).sort((a, b) => rank(a) - rank(b));   // 可以做朋友的排前面，沒遇過的排最後
   const cards = f => own.filter(f).map(p => `<div class="card">${pic(p.n)}<b>${p.n}</b><span class="st">${'⭐'.repeat(stageOf(s.own[p.n].x | 0) + 1)}</span><button class="tab ${p.n === n ? '' : 'on'}" style="display:block;width:100%;margin-top:6px;padding:10px 4px" data-on="${p.n}" ${p.n === n ? 'disabled' : ''}>${p.n === n ? '正跟著你' : '帶牠出門'}</button></div>`)
@@ -69,6 +71,6 @@ export function wire(el, redraw) {
   on('[data-pick]', b => { if (choose(b.dataset.pick)) msg = `💛 ${b.dataset.pick}成為你的夥伴了！送你 10 顆星星果，餵牠吃吃看`; });
   on('[data-friend]', b => { if (befriend(b.dataset.friend)) msg = `💛 ${b.dataset.friend}和你做朋友了！`; });
   on('[data-on]', b => follow(b.dataset.on));
-  on('[data-feed]', b => { const s = state(), x = s.own[s.on]?.x | 0, nx = STAGES[stageOf(x) + 1], r = feed(s.on, Math.min(+b.dataset.feed, nx ? nx.at - x : 0)); if (r) msg = r.up ? `🎉 ${s.on}長大了！變成「${STAGES[r.stage].n}」` : `😋 ${s.on}吃了 ${r.k} 顆星星果，好開心！`; });
+  on('[data-feed]', b => { const s = state(), x = s.own[s.on]?.x | 0, nx = STAGES[stageOf(x) + 1], r = feed(s.on, Math.min(+b.dataset.feed, nx ? nx.at - x : 0)); if (r) msg = r.up ? `🎉 ${s.on}長大了！變成「${STAGES[r.stage].n}」${SK ? `，學會新招式「${SK.newSkill(s.on, r.stage)}」！` : ''}` : `😋 ${s.on}吃了 ${r.k} 顆星星果，好開心！`; });
   on('[data-gift]', () => { const g = takeGift(window.__TRAIN?.gold); if (g) msg = `🎁 打開禮物，得到 💰 ${g}！`; });
 }
