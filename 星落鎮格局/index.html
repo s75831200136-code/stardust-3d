@@ -1681,7 +1681,7 @@ label('練習靶', 8.5, 3.6, 28, '#ffe27a', 0.8);
     const st = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.07, 0.3), seatM); st.position.y = -LEN; st.castShadow = true; pv.add(st); return pv; };
   const S1 = mkSeat(SX - 0.75), S2 = mkSeat(SX + 0.75);
   let ride = false, amp = 0, tr = 0, lockX = 0, lockZ = 0, lockY = 0;
-  const A = { x: SX, z: SZ, r: 2.6, btn: '🪢 盪鞦韆', act: () => { if (ride) return off(); ride = true; amp = 0.12; tr = 0; FIND('swing');
+  const A = { x: SX, z: SZ, r: 2.6, btn: '🪢 盪鞦韆', act: () => { if (ride) return off(); window.__RIDE?.toggle(false); ride = true; amp = 0.12; tr = 0; FIND('swing');
       lockX = P.x = SX - 0.75; lockZ = P.z = SZ; lockY = P.y = ground(P.x, P.z); P.yaw = Math.PI; A.btn = '🪢 跳下來';
       toast('🪢 盪起來囉～越盪越高！（按方向鍵或跳就會跳下來）'); try { TSFX.giggle(); } catch (e) {} } };
   const off = () => { ride = false; amp = 0; A.btn = '🪢 盪鞦韆'; hero.rotation.x = 0; P.x = SX - 0.75; P.z = SZ - 1.9; P.y = ground(P.x, P.z); };
@@ -2730,11 +2730,12 @@ function tick() {
   if (lionWalk) { const W = lionWalk; W.a += W.w * dt; const s = Math.sin(W.a), c = Math.cos(W.a);
     W.g.position.set(W.cx + s * W.R, ground(W.cx + s * W.R, W.cz + c * W.R), W.cz + c * W.R); W.g.rotation.y = Math.atan2(c, -s); }
   for (const d of DUMMIES) { d.g.rotation.x = Math.sin(t * 22) * 0.3 * d.wob; d.wob = Math.max(0, d.wob - dt * 1.6); }
-  if (heroAnim) { heroAnim.mixer.update(dt); if (heroAnim.fine) heroAnim.fine.step(dt, { speed: Math.hypot(VEL.x, VEL.z), yaw: P.yaw, busy: heroAnim.busy, air: !P.onGround }); else if (!heroAnim.busy) heroPlay(L > 0.12 ? (running ? 'run' : 'walk') : 'idle'); }
+  const RD = window.__RIDE; RD?.pre();   // 🐎 v458 騎寵物
+  if (heroAnim) { heroAnim.mixer.update(dt); if (heroAnim.fine) heroAnim.fine.step(dt, { speed: RD?.on ? 0 : Math.hypot(VEL.x, VEL.z), yaw: P.yaw, busy: heroAnim.busy, air: !P.onGround && !RD?.on }); else if (!heroAnim.busy) heroPlay(L > 0.12 ? (running ? 'run' : 'walk') : 'idle'); }
   if (L > 0.12) {
     ix /= Math.max(1, L); iz /= Math.max(1, L);
     const run = running;
-    const sp = (run ? 13 : 7) * Math.min(1, L) * dt * (P.spd || 1);   // P.spd：選角.js 依勇者速度設定
+    const sp = (run ? 13 : 7) * Math.min(1, L) * dt * (P.spd || 1) * (RD?.k || 1);   // P.spd：選角.js 依勇者速度設定
     // camYaw 是鏡頭在勇者「後方」的角度：前進方向 = -(sin,cos)
     const fx = -Math.sin(camYaw), fz = -Math.cos(camYaw), rx = Math.cos(camYaw), rz = -Math.sin(camYaw);
     const mx = (fx * -iz + rx * ix) * sp, mz = (fz * -iz + rz * ix) * sp;
@@ -2762,6 +2763,7 @@ function tick() {
     const w = h.getWorldPosition(new THREE.Vector3()); w.x = hero.position.x; w.z = hero.position.z;
     h.position.copy(h.parent.worldToLocal(w)); h.updateMatrixWorld(true);
   }
+  RD?.seat(hero);
   if (P.y > 4) { const e = HALF - 1.8; P.x = Math.max(-e, P.x); P.z = Math.max(-e, Math.min(e, P.z)); }   // 2026-12-25：在城牆巡邏道上（高 7 公尺）只擋住，不算走出城門（原本靠外側走會突然被傳到迷霧森林）
   // 城門外：先擋回來
   if (MIR && (Math.abs(P.z) > HALF - 1.5 || P.x < -(HALF - 1.5))) { P.x = Math.max(-(HALF - 3), P.x); P.z = Math.max(-(HALF - 3), Math.min(HALF - 3, P.z)); window.__MIRGATE?.(); }   // 倒影的城門外面什麼都沒有

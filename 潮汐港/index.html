@@ -1028,6 +1028,7 @@ function voyBuild() {
 const BOAT_YAW = -Q90;   // 小帆船模型的船頭方向
 async function goSail() {
   const boat = TOWN['小帆船']?.[0]; if (!boat || VOY.on) return toast('船還在準備，等一下喔！'); let UIm; try { UIm = await import(QG); } catch { return toast('現在不能出海……等一下再試試'); }
+  window.__RIDE?.toggle(false);   // 上船前先下寵物
   const run = ++VOY.run, home = [boat.position.x, boat.position.z, boat.rotation.y], cp = CAPT.g.position.clone(), keep = [P.x, P.z, P.yaw]; let done = false;
   const quit = () => { if (done) return; done = true; VOY.on = false; ui.close(); boat.position.x = home[0]; boat.position.z = home[1]; boat.rotation.y = home[2]; CAPT.g.position.copy(cp); VOY.V.G.visible = false; [P.x, P.z, P.yaw] = keep; P.y = ground(P.x, P.z); camYaw = 0; camera.position.set(P.x, P.y + 7, P.z + 11); };
   const ui = UIm.sailUI(gameCtx, quit); VOY.V ||= voyBuild(); for (const k of ['volc', 'snow', 'city']) VOY.V[k].material.opacity = 0; VOY.V.G.visible = true; talk = null; dlg.style.display = 'none';
@@ -1187,10 +1188,11 @@ function tick() {
   let iz = (keys.KeyS || keys.ArrowDown ? 1 : 0) - (keys.KeyW || keys.ArrowUp ? 1 : 0) + joy.y;
   const L = Math.hypot(ix, iz), running = keys.ShiftLeft || keys.ShiftRight || Math.hypot(joy.x, joy.y) > 0.92;
   ANIM_MIXERS.forEach(m => m.update(dt));
-  if (heroAnim) { heroAnim.mixer.update(dt); if (heroAnim.fine) heroAnim.fine.step(dt, { speed: Math.hypot(VEL.x, VEL.z), yaw: P.yaw, busy: heroAnim.busy, air: !P.onGround }); else if (!heroAnim.busy) heroPlay(L > 0.12 ? (running ? 'run' : 'walk') : 'idle'); }
+  const RD = window.__RIDE; RD?.pre();   // 🐎 v458 騎寵物
+  if (heroAnim) { heroAnim.mixer.update(dt); if (heroAnim.fine) heroAnim.fine.step(dt, { speed: RD?.on ? 0 : Math.hypot(VEL.x, VEL.z), yaw: P.yaw, busy: heroAnim.busy, air: !P.onGround && !RD?.on }); else if (!heroAnim.busy) heroPlay(L > 0.12 ? (running ? 'run' : 'walk') : 'idle'); }
   if (L > 0.12 && !talk) {
     ix /= Math.max(1, L); iz /= Math.max(1, L);
-    const sp = (running ? 13 : 7) * Math.min(1, L) * dt;
+    const sp = (running ? 13 : 7) * (RD?.k || 1) * Math.min(1, L) * dt;
     const fx = -Math.sin(camYaw), fz = -Math.cos(camYaw), rx = Math.cos(camYaw), rz = -Math.sin(camYaw);
     const mx = (fx * -iz + rx * ix) * sp, mz = (fz * -iz + rz * ix) * sp;
     const a = Math.min(1, dt * 14); VEL.x += (mx / dt - VEL.x) * a; VEL.z += (mz / dt - VEL.z) * a;
@@ -1205,6 +1207,7 @@ function tick() {
   hero.position.set(P.x, P.y, P.z); hero.rotation.y = P.yaw;
   if (P.inv > 0) { P.inv -= dt; hero.visible = Math.floor(P.inv * 10) % 2 === 0 || P.inv <= 0; } else hero.visible = true;
   if (heroAnim && heroAnim.hip && !heroAnim.fine) { const h = heroAnim.hip; hero.updateMatrixWorld(true); const w = h.getWorldPosition(new THREE.Vector3()); w.x = hero.position.x; w.z = hero.position.z; h.position.copy(h.parent.worldToLocal(w)); h.updateMatrixWorld(true); }
+  RD?.seat(hero);
   // 鏡頭（燈塔岬上自動拉遠看大海）
   const onTop = P.z < -36 && P.y > 3; camBoost += ((onTop ? 4 : 0) - camBoost) * Math.min(1, dt * 1.5);
   const tx = P.x, ty = P.y + 2.2, tz = P.z, cd = camDist + camBoost;

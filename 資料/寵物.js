@@ -44,6 +44,7 @@ export const hasNew = () => { const s = state(); return !Object.keys(s.own).leng
 
 let EG = null; if (typeof window !== 'undefined') import('./孵蛋.js').then(m => { EG = m; }).catch(e => console.warn('孵蛋', e));
 let SK = null; if (typeof window !== 'undefined') import('./寵物技能.js').then(m => { SK = m; }).catch(e => console.warn('寵物技能', e));
+let RD = null; if (typeof window !== 'undefined') import('./騎寵物.js').then(m => { RD = m; }).catch(e => console.warn('騎寵物', e));   // 🐎 v458
 // ── 冒險手冊「🐾 寵物」這一頁 ──
 let msg = '';
 export function page(IMG) {
@@ -60,12 +61,13 @@ export function page(IMG) {
       <small>${full ? '已經長到最大，全身閃閃發光！' : `再吃 ${nx.at - x} 顆，就會變成「${nx.n}」`}</small>
       <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:9px">${full ? '' : b(5, '🍎 餵 5 顆') + b(999, '🍎 餵到升級')}<button class="tab" style="padding:11px 18px" data-on="">🏠 讓牠休息</button></div></div></div>
       <div class="q"><div class="n"><b>🎁 牠找到的禮物 ${s.gift} / ${GIFT_MAX} 份</b><small>${s.gift ? (window.__TRAIN?.gold ? `打開可以拿到 💰 ${giftGold(s)}` : '回到城鎮就能打開') : `帶著牠再答對 ${GIFT_EVERY - s.c} 題，牠就會找到一份禮物`}</small></div>${s.gift && window.__TRAIN?.gold ? '<button class="tab on" style="flex:none;padding:11px 20px" data-gift>打開 🎁</button>' : ''}</div>`;
+    if (RD) top += `<div class="q ride"><div class="n"><b>${RD.SEAT[n] ? full ? '🐎 可以騎了！' : '🔒 長大就能騎' : '🐾 牠喜歡跟在你旁邊走'}</b><small>${RD.SEAT[n] ? full ? '在地圖上按右下角的「騎上寵物」，跑得更快！碰到魔物會先下來再戰鬥' : '長成「閃亮夥伴」，就能騎著牠在地圖上跑，還會跑得更快' : '名字旁邊有 🐎 的夥伴，長成「閃亮夥伴」就能騎'}</small></div></div>`;
     top += SK?.skillHTML(n, x) || '';
   } else top = '<div class="q"><div class="n"><b>🏠 夥伴都在休息</b><small>點下面的夥伴，請牠出來一起走</small></div></div>';
   const own = PETS.filter(p => s.own[p.n]), sn = rd(DEX).seen || {}, rank = p => { const k = kills(p.n), d = need(p); return k >= d.kill ? 0 : k || sn[p.n] ? 1 : 2; }, rest = PETS.filter(p => !s.own[p.n]).sort((a, b) => rank(a) - rank(b));   // 可以做朋友的排前面，沒遇過的排最後
-  const cards = f => own.filter(f).map(p => `<div class="card">${pic(p.n)}<b>${p.n}</b><span class="st">${'⭐'.repeat(stageOf(s.own[p.n].x | 0) + 1)}</span><button class="tab ${p.n === n ? '' : 'on'}" style="display:block;width:100%;margin-top:6px;padding:10px 4px" data-on="${p.n}" ${p.n === n ? 'disabled' : ''}>${p.n === n ? '正跟著你' : '帶牠出門'}</button></div>`)
+  const cards = f => own.filter(f).map(p => `<div class="card">${pic(p.n)}<b>${p.n}${RD?.SEAT[p.n] ? ' 🐎' : ''}</b><span class="st">${'⭐'.repeat(stageOf(s.own[p.n].x | 0) + 1)}</span><button class="tab ${p.n === n ? '' : 'on'}" style="display:block;width:100%;margin-top:6px;padding:10px 4px" data-on="${p.n}" ${p.n === n ? 'disabled' : ''}>${p.n === n ? '正跟著你' : '帶牠出門'}</button></div>`)
     .concat(rest.filter(f).map(p => { const d = need(p), k = kills(p.n), known = sn[p.n] || k > 0, can = k >= d.kill, ok = can && s.fruit >= d.fruit;
-      return `<div class="card">${pic(p.n, known ? '' : ';filter:brightness(0) opacity(.45)')}<b>${known ? p.n : '？？？'}${p.rare ? ' ✨' : p.boss ? ' 👑' : ''}</b>${can ? `<button class="tab ${ok ? 'on' : ''}" style="display:block;width:100%;margin-top:6px;padding:10px 4px" data-friend="${p.n}" ${ok ? '' : 'disabled'}>${ok ? '做朋友' : '果子不夠'} 🍎${d.fruit}</button>` : `<small style="display:block;margin-top:8px;line-height:1.5;font-size:13.5px;color:#7a5a30">${known ? `打贏牠 ${k} / ${d.kill} 次` : '還沒遇過牠'}</small>`}</div>`; })).join('');
+      return `<div class="card">${pic(p.n, known ? '' : ';filter:brightness(0) opacity(.45)')}<b>${known ? p.n + (RD?.SEAT[p.n] ? ' 🐎' : '') : '？？？'}${p.rare ? ' ✨' : p.boss ? ' 👑' : ''}</b>${can ? `<button class="tab ${ok ? 'on' : ''}" style="display:block;width:100%;margin-top:6px;padding:10px 4px" data-friend="${p.n}" ${ok ? '' : 'disabled'}>${ok ? '做朋友' : '果子不夠'} 🍎${d.fruit}</button>` : `<small style="display:block;margin-top:8px;line-height:1.5;font-size:13.5px;color:#7a5a30">${known ? `打贏牠 ${k} / ${d.kill} 次` : '還沒遇過牠'}</small>`}</div>`; })).join('');
   return bag + m + (EG?.html() || '') + top + `<div class="sum" style="margin-top:12px">夥伴 <b>${own.length} / ${PETS.length}</b>・打贏一種魔物幾次，再送牠星星果，就能做朋友（✨ 是稀有的）</div><div class="grid">${cards(p => !p.boss)}</div><div class="sum" style="margin-top:14px">👑 <b>迷你首領</b>・打贏首領 3 次，再送 80 顆星星果，牠就會變成小小隻跟著你</div><div class="grid">${cards(p => p.boss)}</div>`;
 }
 let onEgg = null; if (typeof window !== 'undefined') window.addEventListener('egg-done', () => onEgg?.());   // 蛋孵完，手冊重畫

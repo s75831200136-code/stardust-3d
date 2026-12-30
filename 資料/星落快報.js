@@ -5,7 +5,7 @@ import { DUOS, learned, ready as duoReady, clear, pauseFn, img, lvOf } from './�
 import * as LION from './月蝕獅王.js';
 import { svg as egg } from './孵蛋.js';
 import { learned as souls } from './首領型態.js';
-const ID = 'n457', KEY = 'stardust3d-news-v1';
+const ID = 'n458', KEY = 'stardust3d-news-v1';
 const rd = k => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch { return {}; } };
 const seen = () => rd(KEY).id === ID, mark = was => { try { localStorage.setItem(KEY, JSON.stringify({ id: ID, was })); } catch {} };
 const U = p => new URL('../模型/' + p.split('/').map(encodeURIComponent).join('/') + '.webp', import.meta.url).href;
@@ -17,6 +17,10 @@ function pages(was) {
   const pets = Object.keys(rd('stardust3d-pet-v1').own || {}).length;
   const sl = souls();
   const pn = rd('stardust3d-pet-v1').on;
+  const big = Object.values(rd('stardust3d-pet-v1').own || {}).some(o => (o?.x | 0) >= 150);
+  P.push({ bg: '#c8871e,#1a2a5a 72%', t: '可以騎寵物了！', pic: `<img class="big" alt="" style="border-radius:22px;border:4px solid #ffe27a;object-fit:cover" src="${U('圖鑑/騎寵物')}">`,
+    p: '寵物長成<b>閃亮夥伴</b>，就能騎著牠跑！<br>跑得比平常更快，連<b>迷你首領</b>也能騎。', s: big ? '🐎 帶牠出門，按右下角的「騎上寵物」' : pets ? '🍎 多答對題目、餵星星果，讓牠快快長大' : '💛 先到冒險手冊的「寵物」選第一隻' });
+  if (was === 'n457') return P;
   P.push({ bg: '#2f9a8a,#1a1a56 72%', t: '可以孵蛋了！', pic: ['a', 'c', 'b'].map((k, i) => `<div class="hero h${i % 2}" style="height:${i === 1 ? 92 : 68}%">${egg(k, i === 1 ? 2 : 0)}</div>`).join(''),
     p: '打贏魔物會撿到<b>蛋</b>，答對題目，蛋就慢慢裂開！<br>會孵出誰呢？每次都是<b>新夥伴</b>。', s: pets ? '🎁 送你第一顆蛋！打開冒險手冊的「寵物」看看' : '💛 先到冒險手冊的「寵物」選第一隻，就送你一顆蛋' });
   if (was === 'n456') return P;
