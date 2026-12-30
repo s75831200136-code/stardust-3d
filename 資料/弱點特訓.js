@@ -18,7 +18,7 @@ const grp = s => s === 'poetry' ? 'chinese' : s;
 // 題型：大單元裡混著好幾種文法，先照題目分細一點（代名詞、比較級、y 字尾、不規則過去式），其他照單元
 const PRON = /^(I|me|my|mine|myself|you|your|yours|he|him|his|she|her|hers|it|its|it's|we|us|our|ours|they|them|their|theirs)$/i;
 export function skill(q) {
-  if (q.subj !== 'english' || /所有格|發音|單字/.test(q.unit)) return q.unit;
+  if (q.subj !== 'english' || /所有格|發音|單字|^閱讀/.test(q.unit)) return q.unit;
   const t = q.q || '', a = String(q.answer || ''), o = q.options || [];
   if (o.filter(x => PRON.test(x)).length >= 3 && PRON.test(a)) return '代名詞';
   if (/ than /.test(t) && (/er$/.test(a) || /^more /.test(a))) return '比較級';
@@ -36,6 +36,10 @@ const CARD = {
   '代名詞': ['👉👧', '先看空格<b>在說什麼</b>，再選字：', '誰做動作：<b>They</b> run fast.', '動作或 to、with 的後面：Look at <b>me</b>.', '東西是誰的：<b>my</b> cup（後面有東西）／ It is <b>mine</b>.（後面沒有）', '動作回到自己：She saw <b>herself</b> in the mirror.', '<b>its</b> 牠的　<b>it\'s</b> ＝ it is'],
   '字尾 y 變化': ['🔤➡️ℹ️', 'y 前面是子音：y 變 <b>i</b>；y 前面是 a、e、i、o、u：y <b>不變</b>。', 'baby → bab<b>ies</b>　study → stud<b>ied</b>', 'play → pla<b>yed</b>　toy → to<b>ys</b>'],
   '不規則過去式': ['⏪', '有些動作的過去式不加 ed，<b>整個字會變</b>，要記起來。', 'have → <b>had</b>　go → <b>went</b>', 'see → <b>saw</b>　buy → <b>bought</b>'],
+  '閱讀故事': ['📖', '先看問的是什麼字，再回句子裡找。', '<b>Who</b> 誰　<b>When</b> 什麼時候', '<b>Where</b> 哪裡　<b>Why</b> 為什麼', '<b>lesson</b> 故事教我們的道理'],
+  '閱讀寫句子': ['✍️', '寫完句子，檢查<b>四件事</b>。', '① 開頭<b>大寫</b>　② 名字<b>大寫</b>（<b>G</b>reen <b>P</b>ark）', '③ <b>拼字</b>　④ 句尾的<b>句點</b> <b>.</b>'],
+  '閱讀・草莓的一生': ['🍓', '草莓長大的順序：', '<b>seed</b> 種子 → <b>sprout</b> 冒芽 → <b>seedling</b> 小苗', '→ <b>mature plant</b> 長大 → <b>flowers</b> 開花 → <b>fruit</b> 果實'],
+  '看圖自然發音': ['🖼️', '先說出圖裡的東西，再慢慢唸，聽少了哪個音。', '<b>kn</b> 的 k 不出聲：<b>kn</b>ot、<b>kn</b>ob', '字尾有 <b>e</b>，母音唸自己的名字：twin<b>e</b>、crat<b>e</b>'],
   'was 和 were': ['🌳', '以前有什麼：看後面的東西，<b>一個</b>用 <b>was</b>，<b>兩個以上</b>用 <b>were</b>。', 'There <b>was</b> a big tree.（一棵）', 'There <b>were</b> three birds.（三隻）', 'milk、juice 不能一個一個數，也用 <b>was</b>'],
   '字尾雙寫過去式': ['👯', '短的字，最後是「<b>子音＋母音＋子音</b>」：最後一個字母<b>多寫一次</b>，再加 ed。', 'hop → hop<b>ped</b>　stop → stop<b>ped</b>', '兩個母音就不用：cook → cook<b>ed</b>', '最後是 <b>x、w、y</b> 也不用：fix → fix<b>ed</b>　snow → snow<b>ed</b>　play → play<b>ed</b>'],
   '過去式（規則 -ed）': ['⏪', '昨天做的事：動作後面加 <b>ed</b>；字尾是 e 只加 <b>d</b>。', 'cook → cook<b>ed</b>', 'save → save<b>d</b>'],

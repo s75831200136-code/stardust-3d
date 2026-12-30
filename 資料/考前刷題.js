@@ -21,11 +21,12 @@ export const SCOPE = [   // [代號, 圖, 名字, 哪些題]
   ['poss', '🎒', '所有格', q => /所有格/.test(skill(q) + (q.tag || ''))],
   ['voc', '📖', '單字', q => /單字/.test(q.unit || '')],
   ['ph', '🔤', '自然發音', q => /^en-ph/.test(q.unitId || '')],
+  ['read', '✍️', '閱讀寫作', q => /^en-tr-(story|write|berry)$/.test(q.unitId || '')],
   ['miss', '❗', '我的錯題', wrong]
 ];
 export async function pool() { const has = new Set(), L = await QE.loadBank(); return L.filter(q => { if (!QE.isExam(q) || !q.q || q.options?.length !== 6 || !q.options.includes(q.answer) || q.passage) return false; const k = q.q + '|' + q.answer; if (has.has(k)) return false; has.add(k); return true; }); }
 // 分類輪流出題（12/28 yi）：一類一題照順序輪，下一回合從上次停的下一類開始；v455（12/29 yi：沒考過的優先、每題平均練到）：練最少次的先出，全部練過一輪才出第二次；次數一樣多時，錯過的 → 想很久的 → 最久沒做的；今天答對過的放最後
-const ORDER = ['所有格', '比較級', '最高級', '過去式（規則 -ed）', '不規則過去式', '代名詞', '閱讀單字', '自然發音', '字尾雙寫過去式', '字尾 y 變化', 'was 和 were'];
+const ORDER = ['所有格', '比較級', '最高級', '過去式（規則 -ed）', '不規則過去式', '代名詞', '閱讀單字', '自然發音', '字尾雙寫過去式', '字尾 y 變化', 'was 和 were', '閱讀故事', '閱讀寫句子', '閱讀・草莓的一生'];
 export const kind = q => { const u = q.unitId || ''; return /^en-ph/.test(u) ? '自然發音' : /^en-voc/.test(u) ? '閱讀單字' : /poss/.test(u) ? '所有格' : skill(q); };
 export function pickQ(L, n, scope = 'exam') {
   const old = a => a.sort((x, y) => (st(x)?.last || 0) - (st(y)?.last || 0)), G = {};

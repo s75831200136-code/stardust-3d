@@ -566,7 +566,8 @@ export const PRON_HINT = {
   self: '反身代名詞：動作回到自己身上，用 myself、himself、herself。',
   its: 'its 是「牠的」，後面接東西；it\'s 就是 it is。'
 };
-const mk = (p, unit, unitId, tag, L, hint) => L.map(([q, answer, bad, pron, why = ''], i) => ({ id: `tr-${p}${String(i + 1).padStart(2, '0')}`, grade: 2, level: 2, diff: 4, subj: 'english', unit, unitId, tag: '英文・' + tag, q, text: q, answer, options: [answer, ...bad], ...(pron && { pron }), hint: pron ? PRON_HINT[pron] : hint, exp: `答案：${answer}。${why}${pron ? PRON_HINT[pron] : hint}` }));
+import * as RW from './閱讀寫作與看圖題.js';
+const mk = (p, unit, unitId, tag, L, hint) => L.map(([q, answer, bad, pron, why = '', pic], i) => ({ ...(pic && { pic }), id: `tr-${p}${String(i + 1).padStart(2, '0')}`, grade: 2, level: 2, diff: 4, subj: 'english', unit, unitId, tag: '英文・' + tag, q, text: q, answer, options: [answer, ...bad], ...(pron && { pron }), hint: pron ? PRON_HINT[pron] : hint, exp: `答案：${answer}。${why}${pron ? PRON_HINT[pron] : hint}` }));
 export default [
   ...mk('p1', '所有格（單數）', 'en-gp2-poss1', '所有格', P1, '「一個」人或動物的東西 → 後面加「\'s」。'),
   ...mk('p2', '所有格（複數）', 'en-gp2-poss2', '所有格', P2, '「很多個」的東西：字尾已經有 s，只加「\'」；children、women 這種沒有 s 的，才加「\'s」。'),
@@ -597,5 +598,15 @@ export default [
   ...mk('bg', '自然發音・字首雙字母（sh／ch）', 'en-ph-begin', '自然發音', PG, '先想中文意思，再唸唸看開頭是 sh 還是 ch。'),
   ...mk('mn', '自然發音・看解釋選單字', 'en-ph-meaning', '自然發音', PM, '先看懂解釋，再把每個選項唸出來。'),
   ...mk('kn', '自然發音・不發音字母（kn／wr／sc）', 'en-ph-silent', '自然發音', PK, 'kn 的 k 不唸、wr 的 w 不唸；scene、science 的 sc 唸 s。'),
+  ...mk('pv', '看圖自然發音', 'en-ph-pic', '看圖自然發音', RW.PV, '先說出圖裡東西的英文，再慢慢唸，聽聽少了哪個音。'),
+  ...mk('pw', '看圖單字', 'en-voc-wonders2-pic', '看圖單字', RW.PW, '看圖想意思，再檢查拼字。'),
+  ...mk('sb', '閱讀・草莓的一生', 'en-tr-berry', '閱讀・草莓的一生', RW.BERRY, '順序是 seed → sprout → seedling → mature plant → flowers → fruit。'),
+  ...mk('st', '閱讀故事', 'en-tr-story', '閱讀故事', RW.STORY, 'Who 找人、When 找時間、Where 找地方、Why 找原因。'),
+  ...mk('ws', '閱讀寫句子', 'en-tr-write', '閱讀寫句子', RW.WRITE, '檢查四件事：開頭大寫、名字大寫、拼字、句尾的句點。'),
+  ...mk('iq', '不規則過去式', 'en-tr-irr', '不規則過去式', RW.IR4, '有些動詞的過去式不加 ed，整個字會變，要記起來。'),
+  ...mk('rq', '過去式（規則 -ed）', 'en-tr-reg', '過去式（規則 -ed）', RW.RG4, '動作後面加 ed；字尾已經有 e，只加 d。'),
+  ...mk('wk', '閱讀單字（第 16 週）', 'en-voc-wonders2-16', '閱讀單字', RW.W16, '先想想每個單字的意思，再看拼字有沒有怪怪的。'),
+  ...mk('bq', 'was 和 were', 'en-tr-be', 'was 和 were', RW.BE4, '看 there 後面最前面的東西：一個用 was，兩個以上用 were。'),
+  ...mk('yq', '字尾 y 變化', 'en-tr-y', '字尾 y 變化', RW.Y4, '子音＋y：把 y 變 i 再加 ed。'),
   ...mk('vb', '閱讀單字（Wonders 2.2～2.3）', 'en-voc-wonders2', '閱讀單字', V2, '先想想每個單字的意思，再看拼字有沒有怪怪的。'),
 ];

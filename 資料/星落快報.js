@@ -5,7 +5,7 @@ import { DUOS, learned, ready as duoReady, clear, pauseFn, img, lvOf } from './�
 import * as LION from './月蝕獅王.js';
 import { svg as egg } from './孵蛋.js';
 import { learned as souls } from './首領型態.js';
-const ID = 'n461', KEY = 'stardust3d-news-v1';
+const ID = 'n462', KEY = 'stardust3d-news-v1';
 const rd = k => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch { return {}; } };
 const seen = () => rd(KEY).id === ID, mark = was => { try { localStorage.setItem(KEY, JSON.stringify({ id: ID, was })); } catch {} };
 const U = p => new URL('../模型/' + p.split('/').map(encodeURIComponent).join('/') + '.webp', import.meta.url).href;
@@ -18,6 +18,10 @@ function pages(was) {
   const sl = souls();
   const pn = rd('stardust3d-pet-v1').on;
   const big = Object.values(rd('stardust3d-pet-v1').own || {}).some(o => (o?.x | 0) >= 150);
+  const PQ = f => new URL('./題圖/' + f + '.webp', import.meta.url).href, card = f => `<img alt="" src="${PQ(f)}" style="height:62%;max-width:30%;object-fit:contain;background:#fff;border-radius:16px;padding:8px;box-shadow:0 8px 18px #0006">`;
+  P.push({ bg: '#2f86c9,#142a5a 72%', t: '題目有圖片了！', pic: ['leash', 'sprout', 'waterfall'].map(card).join(''),
+    p: '看圖選英文、讀小故事、找出<b>完全寫對</b>的句子，<br>考試會考的新題目都來了！', s: '📚 考前刷題多了「閱讀寫作」，快去試試看' });
+  if (was === 'n461') return P;
   P.push({ bg: '#6a4ad0,#141a4a 72%', t: '每天都有新驚喜！', pic: `<img class="big" alt="" src="${U('圖鑑/' + (pn || '晨曦小馬'))}"><i class="fl a">⭐</i><i class="fl b">🦋</i><i class="fl c">🌸</i>`,
     p: '每天換一種<b>新玩法</b>，還有一樣<b>新收藏</b>！<br>答對 15 題，就能拿到發光腳印和小跟班。', s: '🌟 打開冒險手冊的「每日驚喜」，看看今天是什麼' });
   if (was === 'n460') return P;

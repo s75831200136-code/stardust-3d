@@ -116,7 +116,7 @@ function comp(q, a, p, A, P) {
 // ── 過去式 ──
 function past(q, a, p, A, P) {
   const ask = /過去式/.test(q) || /→ ___/.test(q), w = when(q); if (!ask && !w) return null; const up = / up$/.test(a) ? ' up' : '', av = a.replace(/ up$/, ''), pv = p.replace(/ up$/, '');
-  if (a === 'was' || a === 'were') { if (['am', 'is', 'are'].includes(p)) return `${w ? w + '是<b>以前的事</b>。' : '過去式是說<b>以前的事</b>。'}am、is 變 was，are 變 were：${b(A)}`; if ((p === 'was' || p === 'were') && /(^|\W)there(\W|$)/i.test(q)) return '看 there 後面說的東西：一個、或不能數的（milk、juice）用 was；兩個以上用 were：' + b(A); if (p === 'was' || p === 'were') return 'was 給 I、he、she、it；were 給 we、you、they：' + b(A); return null; }
+  if (a === 'was' || a === 'were') { if (['am', 'is', 'are'].includes(p)) return `${w ? w + '是<b>以前的事</b>。' : '過去式是說<b>以前的事</b>。'}am、is 變 was，are 變 were：${b(A)}`; if ((p === 'was' || p === 'were') && /(^|\W)there(\W|$)/i.test(q)) return / and an? /.test(q) ? '有兩樣東西時，只看<b>最前面</b>（離空格最近）的那一樣：一個用 was，兩個以上用 were：' + b(A) : '看 there 後面說的東西：一個、或不能數的（milk、juice）用 was；兩個以上用 were：' + b(A); if (p === 'was' || p === 'were') return 'was 給 I、he、she、it；were 給 we、you、they：' + b(A); return null; }
   let v = Object.keys(IRR).find(k => IRR[k] === av && (k !== 'lie' || /lie/.test(q)) && (k !== 'lay' || av !== 'lay')), irr = !!v;
   if (av === 'lied') v = 'lie';
   if (!v && /ed$/.test(av)) { const s = av.slice(0, -2); v = /i$/.test(s) ? s.slice(0, -1) + 'y' : [s, s + 'e', s.slice(0, -1)].find(x => q.includes(` ${x} `)) || (/^(bak|plac|invit|clos|lik|arriv|decid|lov|liv|sav|mov|danc|smil|hop)$/.test(s) ? s + 'e' : s); if (/([bdgmnprt])\1$/.test(s)) v = s.slice(0, -1); }
