@@ -5,6 +5,7 @@ import { picHTML } from '../資料/題圖.js';
 import QE from '../資料/出題引擎.js'; import { bankTry } from '../資料/缺題提示.js';
 import { cast as castDuo, enter as duoEnter } from '../資料/合體技.js';   // 🤝 v426
 import { battle as soulBattle } from '../資料/首領型態.js';   // 👻 v452 首領變身
+import { drop as eggDrop } from '../資料/孵蛋.js';   // 🥚 v457 孵蛋
 import { battle as petBattle } from '../資料/寵物技能.js';   // 🐾 v456 寵物技能
 import { pickUlt, ultNote, ultReady, ultSpend, ultFail } from '../資料/必殺技.js';   // 答對才放得出來（共用）
 import { balance } from '../資料/戰鬥平衡.js';   // 魔物血量、攻擊力、補血上限（六張地圖共用）
@@ -789,11 +790,11 @@ async function run({ type, lv, lv0, boss = false, first = false, why = '', rewar
   if (result === 'win') { H.hp = Math.min(maxHp(), H.hp + maxHp() * 0.1 * MD.regen);   // 回復能力：勝利後回血
     if (Math.random() < MD.luck) { lucky = 5 + lv * 6; H.gold = (H.gold || 0) + lucky; } }   // 幸運能力：多一份金幣
   const note = { win: [winNote(dw), boss && DF.id === 1 && !/再戰/.test(reward) ? '⚔️ 野外的英雄難度開啟了！按「星門傳送」可以選' : '', lucky ? `🍀 幸運！多撿到 ${lucky} 金幣` : '', B.chal ? `⭐ 挑戰題答對 ${B.chal} 題` : '', B.fast ? `⚡ 神速作答 ${B.fast} 次` : ''].filter(Boolean).join('　'), lose: '回到附近休息一下，HP 恢復一半。不會掉金幣和經驗。', run: '', flee: HI && boss ? `${N} 題都答完了，首領只剩 ${left}%！不扣金幣和經驗，馬上可以再挑戰。` : '題目答完還沒打倒，魔物跑掉了（不扣東西）。' }[result];
-  rbox.innerHTML = `<div class="${result === 'win' ? (boss ? 'bosswin win' : 'win') : result}"><h2>${title}</h2>${boss && result === 'win' ? '<p class="bw-sub">「……小勇者，你的心比雷還亮。」雷霆龍王把頭放在你手邊，閉上了眼睛</p>' : ''}${result === 'win' ? winExtra((dw?.first ? reward.replace('（再戰）', '') : reward) + (SL?.reward() || ''), B.right, B.wrong) + (expGain ? expBarHtml(HERO().lv, HERO().exp | 0) : '') : ''}<p>答對 ${B.right} 題・答錯 ${B.wrong} 題</p>${B.wrong ? '<p style="color:#9ae8ff">答錯的題目已記進錯題本，之後會更常出現喔！</p>' : ''}<p>${note}</p>
+  rbox.innerHTML = `<div class="${result === 'win' ? (boss ? 'bosswin win' : 'win') : result}"><h2>${title}</h2>${boss && result === 'win' ? '<p class="bw-sub">「……小勇者，你的心比雷還亮。」雷霆龍王把頭放在你手邊，閉上了眼睛</p>' : ''}${result === 'win' ? winExtra((dw?.first ? reward.replace('（再戰）', '') : reward) + (SL?.reward() || ''), B.right, B.wrong) + eggDrop(type, boss) + (expGain ? expBarHtml(HERO().lv, HERO().exp | 0) : '') : ''}<p>答對 ${B.right} 題・答錯 ${B.wrong} 題</p>${B.wrong ? '<p style="color:#9ae8ff">答錯的題目已記進錯題本，之後會更常出現喔！</p>' : ''}<p>${note}</p>
     <div class="bt-row"><button class="bt-go">回到高原 ▶</button></div></div>`;
   rbox.classList.toggle('side', result === 'win'); if (result === 'win') PANEL.style.visibility = 'hidden';   // 勝利時把題目面板收起來，左半邊只看勇者
   rbox.style.display = 'flex'; countUp(rbox); if (result === 'win' && expGain) expBarRun(rbox, HERO().lv, HERO().exp | 0, expGain);
-  await new Promise(r => { const go = () => { document.removeEventListener('visibilitychange', go); r(); }; rbox.querySelector('button').onclick = go; if (result === 'win') document.addEventListener('visibilitychange', go); });   // v439：贏了沒按按鈕就離開遊戲，也會先把獎勵存好
+  await new Promise(r => { const go = () => { document.removeEventListener('visibilitychange', go); r(); }; rbox.querySelector('.bt-go').onclick = go; if (result === 'win') document.addEventListener('visibilitychange', go); });   // v439：贏了沒按按鈕就離開遊戲，也會先把獎勵存好
   PANEL.removeEventListener('click', onPot); setHpFrac(HERO().hp / maxHp());
   rbox.style.display = 'none'; BTL.classList.remove('danger'); cmbEl?.remove(); bars.innerHTML = ''; PANEL.innerHTML = ''; PANEL.style.visibility = ''; STAGE.close(); BTL.classList.remove('bossfight');
   if (result === 'lose') H.hp = maxHp() * 0.5;

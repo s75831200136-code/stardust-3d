@@ -4,7 +4,7 @@
 // 畫面上跟著走的部分在 寵物跟隨.js（要用到 3D，所以分開）
 const KEY = 'stardust3d-pet-v1', DEX = 'stardust3d-dex-v1';
 const rd = k => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch { return {}; } };
-const put = s => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch {} };
+export const put = s => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch {} };
 export const state = () => { const s = rd(KEY); s.fruit = Math.max(0, s.fruit | 0); s.own ||= {}; s.gift |= 0; s.c |= 0; return s; };
 
 // face＝模型正面要轉多少（和各地圖的 MON3D 一樣）；fly＝離地多高；rare＝稀有
@@ -28,7 +28,8 @@ const kills = n => rd(DEX).kill?.[n] | 0;
 const changed = (type = 'pet-change', detail) => { try { window.dispatchEvent(new CustomEvent(type, { detail })); } catch {} };
 
 export function onAnswer(ok) {
-  if (!ok) return; const s = state(); s.fruit++;
+  if (!ok) return; const s = state(); s.fruit++; if (s.egg?.nest) s.egg.nest.n = (s.egg.nest.n | 0) + 1;   // 🥚 v457 孵蛋
+ 
   if (s.on && s.own[s.on] && s.gift < GIFT_MAX && ++s.c >= GIFT_EVERY) { s.c = 0; s.gift++; }
   put(s); changed('pet-fruit', s.fruit);
 }
@@ -39,8 +40,9 @@ export function feed(n, k) { const s = state(), o = s.own[n]; if (!o) return nul
 export function follow(n) { const s = state(); s.on = n && s.own[n] ? n : ''; put(s); changed(); }
 export const giftGold = s => (STAGES[stageOf(s.own[s.on]?.x | 0)].g) * s.gift;
 export function takeGift(gold) { const s = state(); if (!s.gift || !gold) return 0; const g = giftGold(s); s.gift = 0; put(s); gold(g); return g; }   // 先清掉再給，連點也只會拿到一次
-export const hasNew = () => { const s = state(); return !Object.keys(s.own).length || s.gift > 0; };   // 手冊紅點
+export const hasNew = () => { const s = state(); return !Object.keys(s.own).length || s.gift > 0 || !!EG?.ready(); };   // 手冊紅點
 
+let EG = null; if (typeof window !== 'undefined') import('./孵蛋.js').then(m => { EG = m; }).catch(e => console.warn('孵蛋', e));
 let SK = null; if (typeof window !== 'undefined') import('./寵物技能.js').then(m => { SK = m; }).catch(e => console.warn('寵物技能', e));
 // ── 冒險手冊「🐾 寵物」這一頁 ──
 let msg = '';
@@ -64,10 +66,12 @@ export function page(IMG) {
   const cards = f => own.filter(f).map(p => `<div class="card">${pic(p.n)}<b>${p.n}</b><span class="st">${'⭐'.repeat(stageOf(s.own[p.n].x | 0) + 1)}</span><button class="tab ${p.n === n ? '' : 'on'}" style="display:block;width:100%;margin-top:6px;padding:10px 4px" data-on="${p.n}" ${p.n === n ? 'disabled' : ''}>${p.n === n ? '正跟著你' : '帶牠出門'}</button></div>`)
     .concat(rest.filter(f).map(p => { const d = need(p), k = kills(p.n), known = sn[p.n] || k > 0, can = k >= d.kill, ok = can && s.fruit >= d.fruit;
       return `<div class="card">${pic(p.n, known ? '' : ';filter:brightness(0) opacity(.45)')}<b>${known ? p.n : '？？？'}${p.rare ? ' ✨' : p.boss ? ' 👑' : ''}</b>${can ? `<button class="tab ${ok ? 'on' : ''}" style="display:block;width:100%;margin-top:6px;padding:10px 4px" data-friend="${p.n}" ${ok ? '' : 'disabled'}>${ok ? '做朋友' : '果子不夠'} 🍎${d.fruit}</button>` : `<small style="display:block;margin-top:8px;line-height:1.5;font-size:13.5px;color:#7a5a30">${known ? `打贏牠 ${k} / ${d.kill} 次` : '還沒遇過牠'}</small>`}</div>`; })).join('');
-  return bag + m + top + `<div class="sum" style="margin-top:12px">夥伴 <b>${own.length} / ${PETS.length}</b>・打贏一種魔物幾次，再送牠星星果，就能做朋友（✨ 是稀有的）</div><div class="grid">${cards(p => !p.boss)}</div><div class="sum" style="margin-top:14px">👑 <b>迷你首領</b>・打贏首領 3 次，再送 80 顆星星果，牠就會變成小小隻跟著你</div><div class="grid">${cards(p => p.boss)}</div>`;
+  return bag + m + (EG?.html() || '') + top + `<div class="sum" style="margin-top:12px">夥伴 <b>${own.length} / ${PETS.length}</b>・打贏一種魔物幾次，再送牠星星果，就能做朋友（✨ 是稀有的）</div><div class="grid">${cards(p => !p.boss)}</div><div class="sum" style="margin-top:14px">👑 <b>迷你首領</b>・打贏首領 3 次，再送 80 顆星星果，牠就會變成小小隻跟著你</div><div class="grid">${cards(p => p.boss)}</div>`;
 }
+let onEgg = null; if (typeof window !== 'undefined') window.addEventListener('egg-done', () => onEgg?.());   // 蛋孵完，手冊重畫
 export function wire(el, redraw) {
   const on = (q, f) => el.querySelectorAll(q).forEach(b => b.addEventListener('click', () => { f(b); redraw(); }));
+  onEgg = () => { if (el.isConnected && getComputedStyle(el).display !== 'none') redraw(); };
   on('[data-pick]', b => { if (choose(b.dataset.pick)) msg = `💛 ${b.dataset.pick}成為你的夥伴了！送你 10 顆星星果，餵牠吃吃看`; });
   on('[data-friend]', b => { if (befriend(b.dataset.friend)) msg = `💛 ${b.dataset.friend}和你做朋友了！`; });
   on('[data-on]', b => follow(b.dataset.on));
