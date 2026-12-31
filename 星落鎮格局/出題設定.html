@@ -77,6 +77,15 @@ function mirHTML() {
     <p class="hint" style="margin-top:8px">錯題數比碎片少，是因為錯題不夠時會補上最弱單元的題目。只顯示最近 12 週。</p>`;
 }
 const SUBJ = { math: '數學', chinese: '國語（含古詩）', english: '英文', poetry: '古詩', science: '自然', social: '社會' };
+// v471：順暢紀錄（資料/順暢紀錄.js 寫的）→ 每張地圖一列
+function perfHTML() {
+  let o = {}; try { o = JSON.parse(localStorage.getItem('stardust3d-perf-v1')) || {}; } catch { } const M = {};
+  for (const T of Object.values(o.d || {})) for (const [n, m] of Object.entries(T)) { const r = M[n] ??= { n: 0, ms: 0, hit: 0, max: 0, open: 0, sec: 0, fail: 0, crash: 0 };
+    for (const k of ['進', '走', '戰']) if (Array.isArray(m[k])) { r.n += +m[k][0] || 0; r.ms += +m[k][1] || 0; r.hit += +m[k][4] || 0; r.max = Math.max(r.max, +m[k][5] || 0); } r.open += +m.開 || 0; r.sec += +m.秒 || 0; r.fail += +m.沒開 || 0; r.crash += (+m.閃退 || 0) + (+m.黑 || 0); }
+  const L = Object.entries(M).filter(([, r]) => r.n > 300 || r.fail || r.crash); if (!L.length) return '<div class="empty">還沒有紀錄，玩過之後再來看。</div>';
+  const td = 'style="padding:6px 8px;border-top:1px solid #0002;text-align:left"', e = s => String(s).replace(/[&<>]/g, '');
+  return `<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse"><tr>${['地圖', '順暢度', '每秒畫面', '停頓超過 0.3 秒', '最久停頓', '平均開啟', '沒開好／閃退'].map(x => `<th ${td}>${x}</th>`).join('')}</tr>${L.map(([n, r]) => { const f = r.ms ? r.n * 1000 / r.ms : 0; return `<tr>${[e(n).replace('格局', ''), !f ? '－' : f >= 50 ? '🟢 順暢' : f >= 28 ? '🟡 還可以' : '🔴 偏卡', f ? Math.round(f) + ' 張' : '－', r.hit + ' 次', (r.max / 1000).toFixed(1) + ' 秒', r.open ? (r.sec / r.open).toFixed(0) + ' 秒' : '－', r.fail + ' 次／' + r.crash + ' 次'].map(x => `<td ${td}>${x}</td>`).join('')}</tr>`; }).join('')}</table></div>`;
+}
 const PINKEY = 'stardust3d-pin-v1';
 let tab = 'player', unlocked = false;
 
@@ -197,6 +206,7 @@ async function renderParent() {
     <p class="hint" style="margin-top:10px">目前：連對 ${s.decNeed ?? 5} 題解鎖、每天${(s.decDay ?? 5) ? ` ${s.decDay ?? 5} 次` : '不限次數'}、答錯${(s.decLose ?? 'ko') === 'ko' ? '勇者直接倒下（回附近休息、HP 回一半）' : '勇者剩 1 滴血'}。</p>` : '<p class="hint" style="margin-top:10px">目前關閉：戰鬥中不會出現決勝按鈕。</p>'}</section>
   <section><h2>🖥️ 畫質（iPad／平板）</h2><p class="hint">高畫質＝畫面比較清楚、影子比較細；遊戲卡頓時會自動降一點。iPad 發燙或很耗電就切回標準。下次進地圖生效（電腦不受影響）。</p>
     <div class="presets">${[['hq', '高畫質'], ['std', '標準（省電）']].map(([v, n]) => `<button data-gfx="${v}" class="${(localStorage.getItem('stardust3d-gfx') || 'hq') === v ? 'on' : ''}">${n}</button>`).join('')}</div></section>
+  <section><h2>📈 遊戲跑得順不順（最近 7 天）</h2><p class="hint">每張地圖自動記錄，只存在這台裝置，不會自動傳出去；按「匯出備份」時會一起放進檔案。iPad 開「低耗電模式」時，每秒最多只有 30 張畫面，會顯示 🟡。</p>${perfHTML()}</section>
   <section><h2>錯題必回</h2><p class="hint">答錯的題之後一定再考；再考答對才算過關，又答錯就再排一次。「下一隻就考」：下一隻魔物就穿插重考，每隻最多佔四成的題目（新題要多的時候會再少一點），先錯的先考，沒考到的留到再下一隻；開「只出考卷題」時每隻最多佔兩成，讓每一題都輪得到。「隔幾隻」：每隻最多插 1 題。</p>
     <div class="presets">${[[-1, '下一隻就考（建議）'], [0, '關閉'], [1, '隔 1 隻'], [2, '隔 2 隻'], [3, '隔 3 隻'], [4, '隔 4 隻'], [5, '隔 5 隻']].map(([v, n]) => `<button data-rg="${v}" class="${s.retryGap === v ? 'on' : ''}">${n}</button>`).join('')}</div>
     <p class="hint" style="margin-top:10px">${s.retryGap < 0 ? '例：第 1 隻答錯 → 第 2 隻就會再考這題。' : s.retryGap ? `例：第 1 隻答錯 → 第 ${s.retryGap + 2} 隻一定再考這題。` : '目前關閉：答錯的題只是比較常出現，不保證什麼時候再考。'}　等待重考：${QE.retryList().length} 題</p></section>
