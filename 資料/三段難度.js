@@ -4,6 +4,7 @@
 // hp、hit：血量、攻擊倍率，用 工具/平衡模擬/合併.mjs 算過（傳說：滿裝、答對 75%，剋星勇者約 56%、其他約 41% 打贏）
 // backCut、backMin（v404）：答對後的反擊，每多連對 1 題少 backCut，最低剩 backMin；ail：反擊附帶壞狀態的機率再打折。題目全對，普通裝備不喝藥水也會贏
 import { REMATCH_CORE } from './材料掉落.js'; import { NAME as EC, TITLE as EC_TITLE, DF as EC_DF, HP_N, hpK, MOON, winN as ecWins } from './月蝕獅王.js';
+import * as NBS from './夜晚首領.js';
 export const DIFF = [null,
   { id: 1, name: '普通', icon: '🌱', hp: 1, hit: 1 },
   { id: 2, name: '英雄', icon: '⚔️', hp: 1.2, hit: 1.12, backCut: 0.25, backMin: 0.15, ail: 0.5, n: 28, color: '#ffb02a' },
@@ -14,7 +15,7 @@ export const DIFF = [null,
 const MYTH = { 古樹守衛: [1.2, 1], 星焰獅王: [1.25, 1], 嵐羽鷹王: [1.2, 0.92], 星核巨像: [1.15, 0.98], 雷霆龍王: [1.5, 2.6], 星潮鯨皇: [1.45, 2.1] }, EC_MYTH = { hp: 1.09, hit: 1.25, backCut: 0.05, backMin: 0.8 };   // [血量, 攻擊]
 const KEY = 'stardust3d-diff-v1', rd = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
 export const wins = name => { const w = rd().won?.[name] || []; return [0, 0, w[0] | 0, w[1] | 0, w[2] | 0]; };   // [ , , 英雄次數, 傳說次數, 神話次數]
-export const opened = (name, beaten, d) => d <= 1 || (d === 2 ? !!beaten : name === EC ? ecWins() > 0 : wins(name)[d - 1] > 0);
+export const opened = (name, beaten, d) => d <= 1 || (d === 5 ? !!NBS.NB[name] && wins(name)[2] > 0 : d === 2 ? !!beaten : name === EC ? ecWins() > 0 : wins(name)[d - 1] > 0);
 
 const sel = {};   // 這次選的難度（重新整理就回到普通）
 export const choose = (name, d) => { sel[name] = d; };
@@ -36,6 +37,7 @@ export function fairK(name, d, set) {
 const fair = (name, D) => { const k = fairK(name, D.id, globalThis.QE?.settings?.().subj); return k < 1 ? { ...D, fair: k } : D; };
 export const lvOf = name => sel[name] || 1;   // 這次選第幾段（1～4）；神話的 id 也是 3，要分開看用這個
 export const diffOf = name => { if (name === EC) { const m = sel[EC] === 4 ? EC_MYTH : 0; return { ...EC_DF, ...(m ? { ...m, myth: 1, name: '神話', icon: '🔥', color: '#ff7a3a' } : {}), hp: (HP_N[globalThis.QE?.bossN?.()] ?? EC_DF.hp) * hpK(globalThis.QE?.settings?.().subj) * (m ? m.hp : 1) }; }   // v422 只有一種強度，題數照家長設定
+  if (sel[name] === 5) return fair(name, NBS.DF(name));   // v475 夜晚首領
   const D = DIFF[sel[name] || 1]; if (D.myth) return fair(name, { ...D, hp: MYTH[name][0], hit: MYTH[name][1] }); const h = BOSS_HP[name]?.[D.id - 2]; return fair(name, h ? { ...D, hp: h, hit: BOSS_HIT[name]?.[D.id - 2] ?? D.hit } : D); };
 
 // ════════ 野外難度（v415）：每張地圖各自選，在星門面板裡；記在同一個存檔的 wild（重開遊戲還在） ════════
@@ -56,10 +58,10 @@ export function wildRow(boss, beaten) {
 
 // ── 傳說的獎勵（v412）：專屬稱號、傳說之印 ──
 export const TITLES = { 古樹守衛: '千年樹之友', 星焰獅王: '獅皇認可者', 嵐羽鷹王: '天穹馭風者', 星核巨像: '星核解謎人', 雷霆龍王: '萬雷領航者', 星潮鯨皇: '萬潮守護者' };
-export const NIGHT_TITLES = { [EC]: EC_TITLE }, ALL_TITLES = { ...TITLES, ...NIGHT_TITLES };   // v422 黑夜森林的稱號：不算傳說難度，也不會補發傳說之印
+export const NIGHT_TITLES = { [EC]: EC_TITLE, ...Object.fromEntries(Object.entries(NBS.NB).map(([b, x]) => ['夜晚' + b, x.title])) }, ALL_TITLES = { ...TITLES, ...NIGHT_TITLES };   // v422 黑夜森林的稱號：不算傳說難度，也不會補發傳說之印
 export const SEAL = '傳說之印';
 const wr = S => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
-export const hasTitle = name => name === EC ? ecWins() > 0 : wins(name)[3] > 0;
+export const hasTitle = name => name === EC ? ecWins() > 0 : name.startsWith('夜晚') ? NBS.nightN(name.slice(2)) > 0 : wins(name)[3] > 0;
 // 目前顯示的稱號：沒選過＝第一個拿到的；選「不顯示」＝空白
 export const title = () => { const t = rd().title; if (t === '') return ''; const n = t && hasTitle(t) ? t : Object.keys(ALL_TITLES).find(hasTitle); return n ? ALL_TITLES[n] : ''; };
 export const setTitle = name => { const S = rd(); S.title = name; wr(S); };
@@ -76,13 +78,13 @@ export function sealBack() {
 
 let last = null;   // 剛打贏的那一場，給掉落用
 export function diffWin(name, d) {
-  last = null; if (d < 2) return null; if (d === 3 && sel[name] === 4) d = 4;
+  last = null; if (d < 2) return null; if (sel[name] === 5) return last = { name, d: 5, night: 1, ...NBS.nightWin(name) }; if (d === 3 && sel[name] === 4) d = 4;
   const S = rd(), w = (S.won ||= {})[name] ||= [0, 0], first = !(w[d - 2] | 0); w[d - 2] = (w[d - 2] | 0) + 1;
   try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {}
   return last = { name, d, first };
 }
 export const takeWin = name => { const w = last?.name === name ? last : null; last = null; return w; };
-export const winNote = w => !w ? '' : w.first && w.d === 4 ? `🔥 第一次打贏神話難度！你是真正的大英雄！` : w.first ? (w.d === 2 ? `🏅 第一次打贏英雄難度！得到 ${REMATCH_CORE[w.name]}，首領和野外的傳說難度都開啟了！` : `🌟 第一次打贏傳說難度！得到稱號「${TITLES[w.name]}」和 ${SEAL}！`) : `${DIFF[w.d].icon} 打贏${DIFF[w.d].name}難度`;
+export const winNote = w => !w ? '' : w.night ? w.first ? `🏅 第一次打贏${NBS.NB[w.name].n}！得到稱號「${NBS.NB[w.name].title}」和月露 ×6！` : `🌙 又打贏${NBS.NB[w.name].n}了！` : w.first && w.d === 4 ? `🔥 第一次打贏神話難度！你是真正的大英雄！` : w.first ? (w.d === 2 ? `🏅 第一次打贏英雄難度！得到 ${REMATCH_CORE[w.name]}，首領和野外的傳說難度都開啟了！` : `🌟 第一次打贏傳說難度！得到稱號「${TITLES[w.name]}」和 ${SEAL}！`) : `${DIFF[w.d].icon} 打贏${DIFF[w.d].name}難度`;
 
 // ── 挑戰畫面上的三個按鈕 ──
 export const DIFF_CSS = `#qPan .dfs{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin:0 0 8px}
@@ -93,9 +95,10 @@ export function diffRow(name, beaten) {
   if (name === EC) { if (!ecWins()) return ''; const c = lvOf(EC); return `<div class="dfs">${[[1, '🌘 月蝕', '原本的樣子'], [4, '🔥 神話', '最強的獅王']].map(([d, t, s]) => `<button data-d="${d}" class="${d === c ? 'on' : ''}">${t}<small>${s}</small></button>`).join('')}</div>`; }
   const w = wins(name), cur = lvOf(name);
   return `<div class="dfs">${[1, 2, 3, 4].map(d => { const D = DIFF[d], ok = opened(name, beaten, d), won = d === 1 ? beaten : w[d];
-    return `<button data-d="${d}" class="${d === cur ? 'on' : ''}" ${ok ? '' : 'disabled'}>${ok ? D.icon : '🔒'} ${D.name}<small>${!ok ? `先打贏${DIFF[d - 1].name}` : won ? '✅ 打贏過' : '還沒打贏'}</small></button>`; }).join('')}</div>`;
+    return `<button data-d="${d}" class="${d === cur ? 'on' : ''}" ${ok ? '' : 'disabled'}>${ok ? D.icon : '🔒'} ${D.name}<small>${!ok ? `先打贏${DIFF[d - 1].name}` : won ? '✅ 打贏過' : '還沒打贏'}</small></button>`; }).join('')}${NBS.NB[name] ? (ok => `<button data-d="5" class="${cur === 5 ? 'on' : ''}" style="background:#1a2a6a99" ${ok ? '' : 'disabled'}>${ok ? '🌙' : '🔒'} 夜晚<small>${!ok ? '先打贏英雄' : NBS.nightN(name) ? '✅ 打贏過' : NBS.NB[name].n}</small></button>`)(opened(name, beaten, 5)) : ''}</div>`;
 }
 export function diffTip(name) {
+  if (lvOf(name) === 5) return `🌙 <b>${NBS.NB[name].n}</b>：看天上的月亮！答對亮 1 格，答錯暗 ${MOON.WRONG} 格。滿月時答對更痛，<b>全黑時牠會放大招</b>！可以用藥水。${NBS.nightN(name) ? '' : `第一次打贏拿到稱號「${NBS.NB[name].title}」和月露 ×6`}<br>`;
   if (lvOf(name) === 4) return `🔥 <b>神話</b>：首領最強的樣子！<b>答對也會被反擊</b>，${name === EC ? '可以喝藥水' : '<b>不能用道具</b>'}。先補滿血再來。${name !== EC && !wins(name)[4] ? '第一次打贏一定掉 1 件首領套裝' : '套裝最容易掉'}！<br>`;
   if (name === EC) return `🌘 <b>看天上的月亮</b>：答對亮 1 格，答錯暗 ${MOON.WRONG} 格。滿月時答對更痛，<b>全黑時牠會放大招</b>！可以用藥水。${hasTitle(EC) ? '' : `<br>第一次打贏拿到稱號「${EC_TITLE}」和月露 ×6`}<br>`;
   const d = diffOf(name).id, w = wins(name), core = REMATCH_CORE[name];

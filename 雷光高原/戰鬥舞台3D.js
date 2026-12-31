@@ -14,7 +14,8 @@ import { MeshoptDecoder } from '../模型/three/examples/jsm/libs/meshopt_decode
 import { create as makeFL } from '../資料/戰鬥光影.js';   // v304 招式打光、光暈、火花、碎石、刀光
 import { create as makeFXH, weaponTrail, elOf, HERO_EL, HERO_COL } from '../資料/華麗特效.js';   // v329 衝擊波、光彈、劍氣、聚氣、殘留、武器拖尾
 import { HERO_SKILL } from '../資料/勇者必殺.js';
-import * as MSK from '../資料/魔物招式.js';   // v301 魔物專屬招式（Kling 特效圖）
+import * as MSK from '../資料/魔物招式.js'; import * as NBS from '../資料/夜晚首領.js'; import { skin } from '../資料/黑夜森林.js'; let NBON = false;   // v475 夜晚首領：這場是不是晚上
+   // v301 魔物專屬招式（Kling 特效圖）
 
 const FL = -Math.PI / 2 + 0.45, FR = Math.PI / 2 + 0.45, TX = -Math.PI + 0.45;   // 原圖頭朝左＝FL、朝右＝FR（轉成面向勇者、略朝鏡頭）
 const MON = {   // h＝高度、col＝招式顏色、melee＝近身撲擊（否則放飛彈）、fly＝離地高度、glb＝3D 模型
@@ -430,7 +431,7 @@ function bossTick(dt, t) {
   const p = U.motes.geometry.attributes.position; for (let i = 0; i < p.count; i++) { let y = p.getY(i) + dt * (0.3 + (i % 5) * 0.12) * spd; if (y > 9) y = 0; p.setY(i, y); } p.needsUpdate = true;
   U.rune.rotation.z = t * 0.1 * phaseN;
   // 場地跟著階段變：一階金色、二階雷雲紫、三階萬雷覺醒的藍白光
-  const PH = [null, { r: 0xffd870, ro: 0.4, g: 0x0c0820, f: 0x3a2e60, e: 0xffe8a8, l: 0xffe0a0 }, { r: 0xb890ff, ro: 0.62, g: 0x1a0a38, f: 0x2c1e54, e: 0xd0b8ff, l: 0xb890ff }, { r: 0x9ae0ff, ro: 0.85, g: 0x0a2240, f: 0x2a3a6a, e: 0xe0f6ff, l: 0xa8e4ff }][phaseN];
+  const PH = NBON ? U.nbPH[phaseN] : [null, { r: 0xffd870, ro: 0.4, g: 0x0c0820, f: 0x3a2e60, e: 0xffe8a8, l: 0xffe0a0 }, { r: 0xb890ff, ro: 0.62, g: 0x1a0a38, f: 0x2c1e54, e: 0xd0b8ff, l: 0xb890ff }, { r: 0x9ae0ff, ro: 0.85, g: 0x0a2240, f: 0x2a3a6a, e: 0xe0f6ff, l: 0xa8e4ff }][phaseN];
   const L = Math.min(1, dt * 1.5), tc = new THREE.Color();
   U.rune.material.color.lerp(tc.set(PH.r), L); U.rune.material.opacity += (PH.ro + (phaseN > 1 ? Math.sin(t * 4) * 0.12 : 0) - U.rune.material.opacity) * L;
   U.ground.material.emissive.lerp(tc.set(PH.g), L); scene.fog.color.lerp(tc.set(PH.f), L); U.motes.material.color.lerp(tc.set(PH.e), L); U.light.color.lerp(tc.set(PH.l), L);
@@ -598,7 +599,7 @@ async function makeMon(type) {
     const gl = await clone(await loadChar(T.glb)); if (T.cutX != null && !gl.userData.cut) cutPlate(gl, T.cutX); const m = fit(gl, T.h, T.rot ?? 0); g.add(m); g.userData.body = m;
     const mx = new THREE.AnimationMixer(gl.scene), K = monClips(gl.animations); if (K.walk) { inPlace(K.walk); const a = mx.clipAction(K.walk); a.timeScale = 0; a.play(); g.userData.walk = a; } if (K.idle) { const a = mx.clipAction(K.idle); a.play(); g.userData.idle = a; } g.userData.mixer = mx;
     g.userData.acts = {}; g.userData.oneT = 0; for (const k of ['attack', 'hit', 'die']) if (K[k]) { const a = mx.clipAction(K[k]); a.setLoop(THREE.LoopOnce); a.clampWhenFinished = true; g.userData.acts[k] = a; }
-    g.userData.mats = []; m.traverse(o => { if (o.isMesh) { o.material = (o.userData.m0 ||= o.material).clone(); if (T.lum) monLift(o.material, T.lum); g.userData.mats.push(o.material); } });   // 每場重新 clone 材質沒關係（很少）
+    g.userData.mats = []; m.traverse(o => { if (o.isMesh) { o.material = (o.userData.m0 ||= o.material).clone(); if (T.lum) monLift(o.material, T.lum); if (NBON) skin(o.material, '夜晚_雷霆龍王'); g.userData.mats.push(o.material); } });   // 每場重新 clone 材質沒關係（很少）
   } else {
     const tex = await new Promise(ok => texL.load(`../模型/晨星草原/怪物/${encodeURIComponent(type)}_待機.webp`, ok, undefined, () => ok(null)));
     if (tex) { tex.colorSpace = THREE.SRGBColorSpace; tex.repeat.set(1 / 6, 1 / 3); }
@@ -776,7 +777,8 @@ const STAGE = {
     isBoss = !!opt.boss; phaseN = 1; evoName = null; evoJob = null; camOv = null; shake = 0; zoom = zoomAim = 0; clearTimeout(slowT); slow = 1; FXL.reset(isBoss); FXH.reset(); WTR.reset(); MSK.preload(type, THREE, R);
     if (isBoss) BOSSSET ||= bossArena();
     NORMALS?.forEach(o => { o.visible = !isBoss; }); if (BOSSSET) BOSSSET.visible = isBoss;
-    scene.background = isBoss ? BOSSSET.userData.bg : bgNormal; scene.fog.color.set(isBoss ? 0x3a2e60 : 0x6a4e78);
+    NBON = isBoss && !!opt.night; const nbg = BOSSSET ? NBS.arena(BOSSSET, NBON ? '雷霆龍王' : '', { THREE, scene }) : null; if (NBON) MSK.preload('月蝕獅王', THREE, R);
+    scene.background = isBoss ? nbg : bgNormal; scene.fog.color.set(isBoss ? 0x3a2e60 : 0x6a4e78);
     if (bossAura) { scene.remove(bossAura); bossAura = null; }
     if (hero) scene.remove(hero); if (mon) scene.remove(mon);
     const [h, m] = await Promise.all([makeHero().catch(e => { console.warn('3D 勇者載入失敗', e); return new THREE.Group(); }), makeMon(type).catch(() => new THREE.Group())]);
@@ -940,7 +942,9 @@ const STAGE = {
     const card = document.createElement('div'); card.className = 'boss-card'; card.innerHTML = `<small>進化了！</small><b>${F.name}</b><span>${F.sub}</span>`; document.body.appendChild(card);
     const M = mon.userData.mats; mon.userData.mats = []; const p = this.phase(3); mon.userData.mats = M; await p; card.classList.add('out'); setTimeout(() => card.remove(), 600);
   },
-  async bossAttack(kind, onHit) { await MSK.play(evoName || '雷霆龍王', mskCtx(onHit), kind); },   // v324：招式在 資料/首領招式表.js
+  async bossAttack(kind, onHit) { const E = kind === 'etotal'; if (E) NBS.hideMoon(BOSSSET, true);
+    try { await MSK.play(E ? '月蝕獅王' : evoName || '雷霆龍王', mskCtx(onHit), kind); } finally { if (E) NBS.hideMoon(BOSSSET, false); } },
+  moon(n) { NBS.moonTo(BOSSSET, n); },   // v324：招式在 資料/首領招式表.js
   aura(who, col) { const o = who === 'hero' ? hero : mon; if (!o) return; spark(center(o, 1.1), col, 16, 2.6, 0.45, 0.8); flashRing(center(o, 0.15), col, 0.7); },   // 戰鬥狀態：中招／生效時身上冒光
   burn() { if (!mon) return; const p = center(mon, 0.6); for (let k = 0; k < 4; k++) setTimeout(() => spark(p.clone().add(new THREE.Vector3((Math.random() - 0.5), 0, 0)), 0x4aa8ff, 8, 2.5, 0.6, 0.7), k * 120); },
   // 魔物攻擊：近身撲擊或放飛彈

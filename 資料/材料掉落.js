@@ -109,7 +109,7 @@ const CORES = new Set(Object.values(REMATCH_CORE));
 export const SET_RATE = [null, [0.15, 5, 0.01], [0.3, 3, 0.02], [0.45, 2, 0.04], [0.7, 1, 0.08]];
 // 這場答對率越高，機率越高（12/31 yi）：答對率低也不會扣。全對時，一次掉整套的機率也變兩倍
 export const accUp = (a = globalThis.__ACC ?? 0) => a >= 1 ? 0.25 : a >= 0.9 ? 0.15 : a >= 0.8 ? 0.10 : a >= 0.7 ? 0.05 : 0;
-export const setLv = (type, d = lvOf(type)) => type === '月蝕獅王' && d < 4 ? 3 : d;
+export const setLv = (type, d = lvOf(type)) => d === 5 || type === '月蝕獅王' && d < 4 ? 3 : d;   // 夜晚首領、月蝕獅王照傳說算
 export function rollSet(type, d = lvOf(type), first = false, rnd = Math.random) {   // 只掉還沒有的；一件都沒有的人，第一次一定掉
   const miss = setIds(type).filter(n => !hasGear(n)), [p, max, all] = SET_RATE[setLv(type, d)]; if (!SETS[type]) return [];
   const none = !Object.keys(SETS).some(b => setIds(b).some(hasGear)); if (!miss.length) return [];
@@ -123,6 +123,7 @@ export function rollDrops(type, { boss = false, rematch = false, rnd = Math.rand
     const W = takeWin(type), full = W?.first;   // v400：英雄、傳說第一次打贏，首領材料不減半
     L.forEach(([n, q], i) => { if (!rematch || full) add(n, q); else if (i < L.length - 1) add(n, Math.max(1, q >> 1)); else if (lucky(type + n, 0.25, rnd)) add(n); });   // 再戰：一般材料減半、首領之心 25%
     for (const [n, q] of rollSet(type, W?.d || 1, W?.d === 4 && W.first, rnd)) add(n, q);
+    if (W?.dew) add(DEW, W.dew);   // 夜晚首領：月露
     if (W?.d === 4) { add(SEAL); sealFirst(type); }   // 神話：傳說之印一定有
     if (W?.d === 3 && (sealFirst(type) || lucky(SEAL, 0.5, rnd, 2))) add(SEAL);   // v412 傳說之印：第一次一定有；之後 50%，連續 2 次沒有、第 3 次一定有
     if (rnd() < 0.3) add('星落星核');   // v393：首領題數變多（14 → 20），30% 機會多一顆

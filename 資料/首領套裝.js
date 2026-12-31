@@ -1,7 +1,7 @@
 // ════════ 首領套裝（v474）：掉落慶祝畫面、挑戰前的預覽、背包說明、冒險手冊那一頁 ════════
 // 資料在 合成裝備.js 的 SETS；掉落機率在 材料掉落.js 的 SET_RATE；身上的樣子在 裝備外觀.js
 import { SETS, setIds, fourText, gearOf, hasGear, wornGear, wearGear, effText, SLOTS, RANKS } from './合成裝備.js';
-import { itemIcon } from './道具圖示.js'; import { SET_RATE, setLv, accUp } from './材料掉落.js'; import { pauseFn } from './合體技.js';
+import { itemIcon } from './道具圖示.js'; import { SET_RATE, setLv, accUp } from './材料掉落.js'; import { pauseFn } from './合體技.js'; import { NB, nightN } from './夜晚首領.js'; import { winN } from './月蝕獅王.js';
 // 戰鬥收好、畫面中間沒有別的視窗（上面的小提示不算，不然會等很久）
 const clear = () => { const b = document.getElementById('battle'); return !document.hidden && !(b && getComputedStyle(b).display !== 'none') && !!pauseFn() && [0.5, 0.7].every(y => document.elementFromPoint(innerWidth / 2, innerHeight * y)?.id === 'c'); };
 const C = RANKS.首領.c, have = b => setIds(b).filter(hasGear).length;
@@ -21,6 +21,7 @@ export function setNote(b) {
 // 冒險手冊
 export function page() {
   return `<div class="sum">🎁 打贏首領，有機會掉牠的裝備！全部 <b>${total()}／${ALL}</b> 件。難度越高越容易掉，很幸運的時候，一次掉一整套！</div>` + Object.keys(SETS).map(b => `<div class="q"><div class="n"><b style="color:${C}">${SETS[b].n}套裝</b><small>打贏${b}・穿 2 件血量 +4%・穿 4 件 ${fourText(b)}</small></div><div style="flex:none;white-space:nowrap">${setIds(b).map(x => cell(x, 52)).join(' ')}</div><span class="tag ${have(b) > 3 ? 't-done' : 't-none'}">${have(b)}／4</span></div>`).join('')
+    + `<div class="sum">🌙 <b>夜晚的首領</b>（打贏 ${Object.keys(NB).filter(nightN).length + (winN() ? 1 : 0)}／6 隻）：打贏英雄難度後，挑戰畫面可以選「夜晚」<br>${[...Object.keys(NB).map(b => [NB[b].n, nightN(b)]), ['月蝕獅王（黑夜森林）', winN()]].map(([n, k]) => `${k ? '✅' : '▫️'} ${n}`).join('　')}</div>`
     + `<div class="sum">掉 1 件的機會：普通 15%・英雄 30%・傳說 45%・神話 70%。<br><b>這場答對越多，機會越高</b>：答對七成 +5%、八成 +10%、九成 +15%、全對 +25%。<br>運氣不好也沒關係，多打幾次一定會掉。</div>`;
 }
 

@@ -50,15 +50,27 @@
     }, 1500); });
   }
   try { localStorage.removeItem('sd3d_alive'); } catch (e) { }
+  // ③ 3D 畫面啟動失敗（v475）：iPad 記憶體滿的時候 3D 會開不起來 → 自己重開最多 2 次，還是不行才教怎麼做
+  //    離開地圖時馬上把 3D 記憶體還回去（不然上一張地圖可能還佔著）；按「上一頁」回來就重新載入
+  var GL = [], left = false, glBad = false, raw = HTMLCanvasElement.prototype.getContext;
+  HTMLCanvasElement.prototype.getContext = function (k) { var g = raw.apply(this, arguments); if (/webgl/.test(k)) { if (g) { if (GL.indexOf(g) < 0) GL.push(g); } else glFail(); } return g; };
+  function free() { left = true; GL.forEach(function (g) { try { var x = g.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); } catch (e) { } }); }
+  function glFail() {
+    if (glBad || ready || left) return; glBad = true; var n = ss('sd3d_gl') | 0; if (D.錯.length < 3) D.錯.push('3D 沒啟動');
+    if (n < 2) { ss('sd3d_gl', String(n + 1)); return setTimeout(function () { if (left) return; free(); reload(); }, 1500 + n * 2000); }
+    ss('sd3d_gl', null); told = true; D.沒開 = 1; flush();
+    setTimeout(function () { var e = document.getElementById('errBox'); if (e) e.remove(); lost = true; show('3D 畫面開不起來', 'iPad 的記憶體可能滿了。請從螢幕下面往上滑、停一下，把<b>遊戲和 Safari 都往上滑掉</b>，再打開。還是不行，就把 iPad <b>關機再開</b>。<br>等級和金幣都還在。'); }, 800);
+  }
   alive(!document.hidden); scan(); setTimeout(scan, 65000); setInterval(beat, 10000);
   function err(kind, file, line) { if (ready) return; if (D.錯.length < 3) D.錯.push(kind + (file ? ' ' + file : '') + (line ? ':' + line : '')); }
   function base(u) { try { return decodeURIComponent(String(u).split(/[?#]/)[0].split('/').pop()).slice(0, 40); } catch (e) { return ''; } }
   addEventListener('error', function (e) {
     var t = e.target; if (t && t !== window) { if (t.tagName === 'SCRIPT') { err('沒載到', base(t.src) || '遊戲主程式'); bad = bad || now(); } return; }
+    if (/\bprecision\b|PrecisionFormat|creating WebGL context/i.test(e.message || '')) glFail();
     err((e.error && e.error.name) || '錯誤', base(e.filename), e.lineno); if (e.error instanceof SyntaxError || e.error instanceof TypeError || e.error instanceof ReferenceError) bad = bad || now();
   }, true);
   addEventListener('unhandledrejection', function (e) { var r = e.reason; err('未處理 ' + ((r && r.name) || ''), ''); });
-  addEventListener('webglcontextlost', function (e) { if (!window.__R || e.target !== window.__R.domElement) return; lost = true; alive(false); D.黑++; flush(); show('畫面突然休息了', '按一下重新載入，等級和金幣都還在。'); }, true);
+  addEventListener('webglcontextlost', function (e) { if (left || !window.__R || e.target !== window.__R.domElement) return; lost = true; alive(false); D.黑++; flush(); show('畫面突然休息了', '按一下重新載入，等級和金幣都還在。'); }, true);
   function reload(url) { D.重載++; ss(TRY, String((ss(TRY) | 0) + 1)); flush(); alive(false); if (url) location.href = url; else location.reload(); }
   function show(t, s) {
     if (box || !document.body) return; if (!lost && document.getElementById('errBox')) return;
@@ -72,7 +84,7 @@
   function opened() { return window.__CH || (window.__P && window.__R && window.__HAF && window.__HAF()); }
   var wait = 0, told = false, tm = setInterval(function () {   // wait＝看得到畫面時等了幾秒
     if (document.hidden) return; wait += 0.5;
-    if (opened()) { clearInterval(tm); ready = now(); hide(); ss(TRY, null); D.開 = 1; D.秒 = wait; D.久 = wait; flush(); return; }
+    if (opened()) { clearInterval(tm); ready = now(); hide(); ss(TRY, null); ss('sd3d_gl', null); D.開 = 1; D.秒 = wait; D.久 = wait; flush(); return; }
     if (!told && (wait >= 25 || (bad && wait >= 6 && now() - bad > 3000))) { told = true; D.沒開 = 1; flush(); show('這次開比較久', '網路慢的話可以再等一下。一直沒有動，就按「重新載入」。等級和金幣都還在。'); }
   }, 500);
   function curtain() { var f = document.getElementById('fade'); return f && f.classList.contains('on'); }
@@ -85,7 +97,7 @@
   }
   requestAnimationFrame(tick);
   setInterval(function () { if (seen) phase(); }, 250); setInterval(function () { if (ready && !document.hidden) flush(); }, 20000);
-  document.addEventListener('visibilitychange', function () { if (document.hidden) { alive(false); flush(); } else { alive(true); lastVis = now(); } });
-  addEventListener('pagehide', function () { alive(false); flush(); });
-  addEventListener('pageshow', function (e) { if (e.persisted) { alive(true); lastVis = now(); } });
+  document.addEventListener('visibilitychange', function () { if (document.hidden) { alive(false); flush(); } else if (left) location.reload(); else { alive(true); lastVis = now(); } });
+  addEventListener('pagehide', function () { alive(false); flush(); free(); });
+  addEventListener('pageshow', function (e) { if (e.persisted) location.reload(); });
 })();

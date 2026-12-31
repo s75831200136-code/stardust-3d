@@ -20,6 +20,12 @@ const SKIN = {
   曇花精靈: { dark: 0x3a3060, mid: 0xb0a0d8, light: 0xffffff, keep: 0.9, glow: 0.34, pop: 0xffe08a, popK: 0.25, rim: 0xe8d8ff, rimK: 0.8 },
   月蝕獅王: { dark: 0x0a1238, mid: 0x3a5ab8, light: 0xe4eeff, keep: 0.06, glow: 0.3, pop: 0x6ab8ff, popK: 0.75, rim: 0xa8ccff, rimK: 0.9 },
   月蝕獅皇: { dark: 0x060a24, mid: 0x26397c, light: 0xeaf0ff, keep: 0.04, glow: 0.1, pop: 0x5aa8ff, popK: 0, rim: 0xb0ccff, rimK: 0.75, fire: [0x1238c8, 0x9adcff] },
+  // v475 另外 5 隻夜晚首領（夜晚首領.js）
+  夜晚_古樹守衛: { dark: 0x08202a, mid: 0x2a8a8c, light: 0xe0fff4, keep: 0.1, glow: 0.3, pop: 0x7affe0, popK: 0.8, rim: 0x9affe8, rimK: 0.9 },
+  夜晚_嵐羽鷹王: { dark: 0x180a3a, mid: 0x6a44c4, light: 0xf0e4ff, keep: 0.08, glow: 0.3, pop: 0xd0a0ff, popK: 0.7, rim: 0xc8a8ff, rimK: 0.9 },
+  夜晚_星核巨像: { dark: 0x0a0a1e, mid: 0x343a72, light: 0xb8c0f0, keep: 0.08, glow: 0.28, pop: 0xff7ad8, popK: 1.2, rim: 0xa0a8ff, rimK: 0.9, stars: 1 },
+  夜晚_雷霆龍王: { dark: 0x24060e, mid: 0x9a2440, light: 0xffd8c0, keep: 0.08, glow: 0.3, pop: 0xffb060, popK: 0.8, rim: 0xff9a80, rimK: 0.9 },
+  夜晚_星潮鯨皇: { dark: 0x14123a, mid: 0x6a62c0, light: 0xfff4d8, keep: 0.08, glow: 0.3, pop: 0xffe8a0, popK: 0.7, rim: 0xe0d8ff, rimK: 0.9, stars: 1 },
   月燈貓頭鷹: { dark: 0x2a3350, mid: 0x9aabd0, light: 0xffffff, keep: 0.08, glow: 0.22, pop: 0xfff0a0, popK: 1.3, rim: 0xdce8ff },
 };
 const f = n => Number(n).toFixed(3), v3 = h => { const c = new THREE.Color(h); return `vec3(${f(c.r)},${f(c.g)},${f(c.b)})`; };

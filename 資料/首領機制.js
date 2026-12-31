@@ -242,8 +242,8 @@ function tide({ DF, B, PANEL, pop, STAGE, wait }) {
 }
 
 // ── 🌘 月蝕（v422）：月亮 6 格。答對亮回 1 格、答錯遮住 2 格、每 4 題獅王吼一聲再遮 1 格；全亮時答對更痛，全黑時放「月全蝕」──
-const MOON_CARD = () => `<div class="mx-way show moon">${[[6, '滿月 6／6', '答對傷害更高'], [3, '半月 3／6', '答對亮 1 格，答錯暗 2 格'], [0, '全黑 0／6', '獅王放大招「月全蝕」']].map(([n, b, d]) => `<div><i><img alt="" src="${moonURL(n)}" style="width:92px;height:92px"></i><b>${b}</b><span>${d}</span></div>`).join('')}</div>`;
-function moon({ B, PANEL, pop, STAGE, wait, drawBars, eclipse, alive }) {
+const MOON_CARD = (who = '獅王') => `<div class="mx-way show moon">${[[6, '滿月 6／6', '答對傷害更高'], [3, '半月 3／6', '答對亮 1 格，答錯暗 2 格'], [0, '全黑 0／6', who + '放大招「月全蝕」']].map(([n, b, d]) => `<div><i><img alt="" src="${moonURL(n)}" style="width:92px;height:92px"></i><b>${b}</b><span>${d}</span></div>`).join('')}</div>`;
+function moon({ B, PANEL, pop, STAGE, wait, drawBars, eclipse, alive, who = '獅王' }) {
   let n = MOON.START, roar = 0, met = 0; const show = () => { B.moon = n; STAGE.moon?.(n); drawBars(); };
   const dark = async () => { pop('mon', '🌑 月亮全黑了！', '#bcd6ff'); STAGE.aura?.('mon', 0xbcd6ff); await wait(600);
     const ok = await counter(PANEL, wait, '🌑 月全蝕', '天空只剩一圈銀光，光要從四面八方炸開，哪裡都躲不掉！', 'guard');
@@ -251,8 +251,8 @@ function moon({ B, PANEL, pop, STAGE, wait, drawBars, eclipse, alive }) {
   B.moon = n; STAGE.moon?.(n);
   return {
     async before() {
-      if (!met) { met = 1; await card(PANEL, 'moon', '🌘 天上的月亮', MOON_CARD(), `看天上的月亮！一共 6 格，現在亮 ${n} 格。<b>答對亮回 1 格，答錯被遮住 2 格</b>。<br>每 4 題，獅王會吼一聲，再遮住 1 格。`); }
-      if (!B.i || B.i % MOON.ROAR || roar === B.i || !n) return; roar = B.i; n--; show(); pop('mon', `🦁 獅王吼了一聲！月亮 ${n}／6`, '#bcd6ff'); STAGE.aura?.('mon', 0xbcd6ff); await wait(700); if (!n) await dark();
+      if (!met) { met = 1; await card(PANEL, 'moon', '🌘 天上的月亮', MOON_CARD(who), `看天上的月亮！一共 6 格，現在亮 ${n} 格。<b>答對亮回 1 格，答錯被遮住 2 格</b>。<br>每 4 題，${who}會吼一聲，再遮住 1 格。`); }
+      if (!B.i || B.i % MOON.ROAR || roar === B.i || !n) return; roar = B.i; n--; show(); pop('mon', `${who === '獅王' ? '🦁' : '🌙'} ${who}吼了一聲！月亮 ${n}／6`, '#bcd6ff'); STAGE.aura?.('mon', 0xbcd6ff); await wait(700); if (!n) await dark();
     },
     text: () => null, open: () => false,
     tag: () => n >= MOON.FULL ? B.ulting?.duo && B.ulting.step === 2 ? '' : `<span class="mx-tag mo">🌕 <b>滿月</b>：這題答對，傷害 ×${MOON.BRIGHT}！</span>` : n <= MOON.WRONG ? '<span class="mx-tag mo">🌘 <b>月亮快要全黑了</b>：答對就會亮回來！</span>' : '',
@@ -282,7 +282,7 @@ async function counter(PANEL, wait, nm, tip, right) {
 }
 const css = () => { if (!document.getElementById('mxCss')) { const s = document.createElement('style'); s.id = 'mxCss'; s.textContent = CSS; document.head.appendChild(s); } };
 export function guess({ name, DF, PANEL, wait }) {   // 回傳 k（1、2）→ { kind, ok }；普通難度、沒有這個機制的首領＝null
-  const G = DF?.id > 1 && GUESS[name]; if (!G) return null; css();
+  const G = DF?.id > 1 && !DF.night && GUESS[name]; if (!G) return null; css();
   return async k => {
     const [kind, nm, tip, right] = G[k - 1], W = WAYS.find(w => w[0] === right);
     await card(PANEL, 'guess', '👀 看招應對', GUESS_SVG, '首領變身時會放大招。<b>先看提示，再選怎麼應對</b>，選對傷害減半。<br>每隻首領的招式都固定，記住就會贏！');
@@ -294,6 +294,6 @@ export function guess({ name, DF, PANEL, wait }) {   // 回傳 k（1、2）→ {
 }
 
 export function mech(o) {
-  const f = o.DF?.id > 1 && MECH[o.name]; if (!f) return null;
+  const f = o.DF?.id > 1 && (o.DF.night ? moon : MECH[o.name]); if (!f) return null;
   css(); return f(o);
 }
