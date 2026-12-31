@@ -1,21 +1,23 @@
 // ════════ 順暢紀錄＋打不開自救（v471，2026-12-31）════════
 // 一般 <script>（不是模組），放在每張地圖最前面：就算遊戲程式沒載到，這裡還是會動
 // ① 打不開自救：25 秒還沒看到勇者（或 6 秒後已經知道有檔案沒載到）→ 出現「重新載入」按鈕；地圖開好就自動收起來
-// ② 順暢紀錄：每張地圖 剛進場／走路／戰鬥 各跑幾格、卡幾次、最久卡多久。只存在這台裝置，會跟著「匯出備份」一起出去，不會自動傳送
+// ② 順暢紀錄：每張地圖 剛進場／走路／戰鬥 各跑幾格、卡幾次、最久卡多久。只存在這台裝置，不會自動傳送；要看就到 出題設定→家長→「開截圖畫面」拍一張
+//    閃退（整頁突然不見）每個分頁各記各的；3D 畫面中斷（頁面還在、只有畫面沒了）另外算，兩個不會重複記（v473）
 //    出錯只記「種類＋檔名＋行號」，不記訊息內容和網址
 (function () {
-  var KEY = 'stardust3d-perf-v1', LIVE = 'sd3d_alive', TRY = 'sd3d_try', now = function () { return performance.now(); };
+  var KEY = 'stardust3d-perf-v1', LIVE = 'sd3d_live_', TRY = 'sd3d_try', now = function () { return performance.now(); };
   var map = decodeURIComponent(location.pathname).replace(/index\.html$/, '').split('/').filter(Boolean).pop() || '?';
   if (/[?&]night=1/.test(location.search)) map = '黑夜森林';
   var town = map === '星落鎮格局', D = fresh(), ready = 0, seen = 0, last = 0, bad = 0, box = null, lost = false, lastVis = now(), PH = '進';
   function fresh() { return { 進: z(), 走: z(), 戰: z(), 開: 0, 秒: 0, 久: 0, 沒開: 0, 重載: 0, 閃退: 0, 黑: 0, 錯: [], big: [] }; }
   function z() { return [0, 0, 0, 0, 0, 0]; }   // 格數、總毫秒、>50、>100、>300、最久
-  function day() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  function day(x) { var d = x ? new Date(x) : new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
   function ss(k, v) { try { if (v === undefined) return sessionStorage.getItem(k); v === null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); } catch (e) { } return null; }
-  function flush() {
+  function flush(ON, WHEN) {   // ON、WHEN＝補記到別張地圖、那一天
     try {
-      var o = {}; try { o = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { } o.v = 1; o.d = o.d || {};
-      var t = day(), T = o.d[t] = o.d[t] || {}, m = T[map] = T[map] || {};
+      var o = {}; try { o = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { } o.d = o.d || {};
+      if (o.v !== 2) { Object.keys(o.d).forEach(function (t) { Object.keys(o.d[t]).forEach(function (n) { delete o.d[t][n].閃退; }); }); o.v = 2; }   // v471 的閃退沒有分分頁，不準，清掉重算
+      var t = WHEN || day(), M = ON || map, T = o.d[t] = o.d[t] || {}, m = T[M] = T[M] || {};
       ['進', '走', '戰'].forEach(function (k) { if (!D[k][0]) return; var a = m[k] = m[k] || z(); for (var i = 0; i < 5; i++) a[i] = Math.round(a[i] + D[k][i]); a[5] = Math.max(a[5], Math.round(D[k][5])); });
       ['開', '秒', '沒開', '重載', '閃退', '黑'].forEach(function (k) { if (D[k]) m[k] = +((m[k] || 0) + D[k]).toFixed(1); }); if (D.久) m.久 = Math.max(m.久 || 0, D.久);
       if (D.錯.length) m.錯 = (m.錯 || []).concat(D.錯).slice(-5); if (D.big.length) m.卡 = (m.卡 || []).concat(D.big).sort(function (a, b) { return b[0] - a[0]; }).slice(0, 6);
@@ -24,18 +26,39 @@
       localStorage.setItem(KEY, JSON.stringify(o)); D = fresh();
     } catch (e) { }
   }
-  function alive(on) { try { on ? localStorage.setItem(LIVE, map) : localStorage.removeItem(LIVE); } catch (e) { } }
-  // 上一頁還亮著就突然不見（沒有正常離開）＝閃退，記在那張地圖
-  try { var was = localStorage.getItem(LIVE); if (was) { var me = map; map = was; D.閃退 = 1; flush(); map = me; } } catch (e) { }
-  alive(!document.hidden);
+  // ── 閃退：每次開頁有自己的編號和「還活著」的鎖，頁面一消失瀏覽器就會放掉鎖
+  //    紀錄還在、鎖卻沒人拿＝那個分頁沒有正常離開。別的分頁還開著（鎖還在）就不會算錯
+  var ID = LIVE + Date.now().toString(36) + Math.random().toString(36).slice(2, 8), LK = navigator.locks, on = false, drop = null;
+  function beat() { if (on) try { localStorage.setItem(ID, JSON.stringify([map, Date.now()])); } catch (e) { } }
+  function alive(v) {
+    v = !!v && !lost; if (v === on) return; on = v;
+    if (!v) { try { localStorage.removeItem(ID); } catch (e) { } if (drop) { drop(); drop = null; } return; }
+    if (!LK) return beat();
+    LK.request(ID, function () { if (!on || drop) return; beat(); return new Promise(function (r) { drop = r; }); }).catch(function () { });
+  }
+  function dead(cb) {   // 找出沒有正常離開的分頁；舊瀏覽器沒有鎖，就看是不是超過 60 秒沒有動靜
+    var L = []; try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k.indexOf(LIVE) === 0 && k !== ID) L.push(k); } } catch (e) { }
+    if (!L.length) return cb([]);
+    if (!LK) return cb(L.filter(function (k) { try { return Date.now() - JSON.parse(localStorage.getItem(k))[1] > 60000; } catch (e) { return true; } }));
+    LK.query().then(function (q) { var h = {}; q.held.forEach(function (l) { h[l.name] = 1; }); cb(L.filter(function (k) { return !h[k]; })); }).catch(function () { cb([]); });
+  }
+  function count(L) { L.forEach(function (k) { try { var r = JSON.parse(localStorage.getItem(k)); if (!r) return; localStorage.removeItem(k); var keep = D; D = fresh(); D.閃退 = 1; flush(r[0], day(r[1])); D = keep; } catch (e) { } }); }
+  function scan() {   // 隔 1.5 秒看兩次都一樣才算，避免剛好在換地圖
+    dead(function (A) { if (!A.length) return; setTimeout(function () {
+      var go = function () { return new Promise(function (r) { dead(function (B) { count(B.filter(function (k) { return A.indexOf(k) >= 0; })); r(); }); }); };
+      LK ? LK.request('sd3d_scan', go).catch(function () { }) : go();
+    }, 1500); });
+  }
+  try { localStorage.removeItem('sd3d_alive'); } catch (e) { }
+  alive(!document.hidden); scan(); setTimeout(scan, 65000); setInterval(beat, 10000);
   function err(kind, file, line) { if (ready) return; if (D.錯.length < 3) D.錯.push(kind + (file ? ' ' + file : '') + (line ? ':' + line : '')); }
   function base(u) { try { return decodeURIComponent(String(u).split(/[?#]/)[0].split('/').pop()).slice(0, 40); } catch (e) { return ''; } }
   addEventListener('error', function (e) {
-    var t = e.target; if (t && t !== window) { if (t.tagName === 'SCRIPT') { err('沒載到', base(t.src)); bad = bad || now(); } return; }
+    var t = e.target; if (t && t !== window) { if (t.tagName === 'SCRIPT') { err('沒載到', base(t.src) || '遊戲主程式'); bad = bad || now(); } return; }
     err((e.error && e.error.name) || '錯誤', base(e.filename), e.lineno); if (e.error instanceof SyntaxError || e.error instanceof TypeError || e.error instanceof ReferenceError) bad = bad || now();
   }, true);
   addEventListener('unhandledrejection', function (e) { var r = e.reason; err('未處理 ' + ((r && r.name) || ''), ''); });
-  addEventListener('webglcontextlost', function (e) { if (!window.__R || e.target !== window.__R.domElement) return; lost = true; D.黑++; flush(); show('畫面突然休息了', '按一下重新載入，等級和金幣都還在。'); }, true);
+  addEventListener('webglcontextlost', function (e) { if (!window.__R || e.target !== window.__R.domElement) return; lost = true; alive(false); D.黑++; flush(); show('畫面突然休息了', '按一下重新載入，等級和金幣都還在。'); }, true);
   function reload(url) { D.重載++; ss(TRY, String((ss(TRY) | 0) + 1)); flush(); alive(false); if (url) location.href = url; else location.reload(); }
   function show(t, s) {
     if (box || !document.body) return; if (!lost && document.getElementById('errBox')) return;
