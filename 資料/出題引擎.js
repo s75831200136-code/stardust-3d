@@ -10,6 +10,7 @@
 //   QE.weight(題)                          → 這題目前的出現權重（除錯用）
 
 import LREC from './學習紀錄.js';
+import { picOK, preload } from './題圖.js';
 const KEY = 'stardust3d-learn-v1';
 const SKEY = 'stardust3d-qsettings-v1';                // 家長／玩家的出題設定
 const LOG_MAX = 5000;                                  // 作答明細最多留 5000 筆（約 1~2 個月的量）
@@ -133,6 +134,11 @@ const OWN = /^tr-(p10[1-8]|p20\d|p21[0-2]|[cs](0\d|10)|[nyi]\d\d)$/;
 const isExam = q => q.subj === 'english' && /^en-(gp2|ph|tr|voc-wonders2)/.test(q.unitId || '') && !OWN.test(String(q.id));
 const examOn = () => S.examOnly !== false, askOK = q => subjOn(q.subj) && (q.subj !== 'english' || !examOn() || isExam(q));   // askOK：現在可以考這題嗎（科目有開、不是暫停的自創題）
 const practiced = q => { const L = TW[tkey(q)] || [q.id]; let n = 0; for (const id of new Set([...L, q.id])) n += D.q[id]?.n | 0; return n; };   // 這題總共練過幾次
+// ── 📅 錯過的題隔 1、3、7 天再考（v470，12/31 yi）── 只出考卷題時「練最少次的先出」會讓錯過的題很久才回來：到日子的留約 15% 的位置，其他照樣每題輪流
+// 答錯 → 下一場馬上重考；答對後隔 1 天、再答對隔 3 天、再答對隔 7 天，三次都對就回到一般輪流。中間又答錯就從頭來。用日期算，不用滿 24 小時；固定 1／3／7，不乘家長的「複習間隔」
+const GAPS = [1, 1, 3, 7], DUE_P = 0.15, dayNo = t => { const d = new Date(t); return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / DAY); };
+const overdue = (q, now = Date.now()) => { const s = isGen(q) ? null : recOf(q); return s && s.w > 0 && s.box < 4 ? dayNo(now) - dayNo(s.last) - GAPS[s.box] : -1; };   // 0 以上＝該考了
+const isDue = q => overdue(q) >= 0;
 const isNew = q => isGen(q) ? !doneToday(q) : !recOf(q);
 // 現在不能出：今天答對過，或正在「錯題必回」名單裡等重考
 const hold = (q, now = Date.now()) => doneToday(q, now) || (D.rq || []).some(e => tkey(e.q) === tkey(q));
@@ -175,9 +181,11 @@ function wpick(list, now, diff) {
 }
 // 練最少次的先出（沒考過＝0 次最先），一樣多就隨機 → 每一題平均都會練到
 function fair(L) { let b = null, m = 1e9; for (const q of L) { const k = practiced(q) + Math.random() * 0.9; if (k < m) { m = k; b = q; } } return b; }
+// 到日子的錯題：過最久的先
+function dueOne(L, now) { let b = null, m = -1; for (const q of L) { const o = overdue(q, now); if (o >= 0 && o + Math.random() * 0.9 > m) { m = o; b = q; } } return b; }
 function pick(pool, n = 1, opt = {}) {
   const now = opt.now ?? Date.now(), newMin = opt.newMin ?? newRate(), seen = new Set(), held = new Map(), H = q => { let h = held.get(q); if (h == null) held.set(q, h = hold(q, now)); return h; };
-  const left = pool.filter(q => weight(q, now) > 0 && (opt.any || opt.subj || subjOn(q.subj)) && !seen.has(tkey(q)) && seen.add(tkey(q))), out = [];   // 0% 的科目不出（指定科目的除外）；同一題只留一個
+  const left = pool.filter(q => weight(q, now) > 0 && picOK(q) && (opt.any || opt.subj || subjOn(q.subj)) && !seen.has(tkey(q)) && seen.add(tkey(q))), out = [];   // 0% 的科目不出（指定科目的除外）；同一題只留一個
   const set = S.subj, subs = Object.keys(set).filter(k => set[k] > 0);
   // 先決定哪幾題要新題（不足 1 題的部分用機率，例如一次只抽 1 題時 65% 機會是新題）
   const need = Math.floor(n * newMin + Math.random()), fr = [...Array(n).keys()].sort(() => Math.random() - 0.5).map(k => k < need);
@@ -192,7 +200,7 @@ function pick(pool, n = 1, opt = {}) {
     const free = cand.filter(q => !H(q)), nw = fr[i] ? free.filter(isNew) : [];
     if (!free.length && opt.strict) break;   // 這科能出的都出完了：交給呼叫的人換別的難度或年級
     // 今天答對過的、等重考的，只有這科沒有別題時才出（隔最久的先出）
-    const q = free.length && examOn() && cand[0].subj === 'english' ? fair(free) : free.length ? wpick(nw.length ? nw : free, now, opt.diff) : cand.reduce((a, b) => (recOf(b)?.last || 0) < (recOf(a)?.last || 0) ? b : a); if (!q) break;
+    const q = free.length && examOn() && cand[0].subj === 'english' ? (Math.random() < DUE_P && dueOne(free, now)) || fair(free) : free.length ? wpick(nw.length ? nw : free, now, opt.diff) : cand.reduce((a, b) => (recOf(b)?.last || 0) < (recOf(a)?.last || 0) ? b : a); if (!q) break;
     out.push(q); left.splice(left.indexOf(q), 1);
   }
   return out;
@@ -259,7 +267,7 @@ function retryClear(q) { setMiss(q, 0); retryMark(q, true); save(); }
 // dl：這場的難度。英雄、傳說答錯的題只在同樣或更高的難度再考，不會跑到普通、野外、村莊
 function retryTake(n = 8, dl = 1) {
   D.bn = (D.bn || 0) + 1; D.rq = (D.rq || []).filter(e => playable(e.q)); const g = S.retryGap | 0; let L = [];
-  const on = D.rq.filter(e => askOK(e.q) && weight(e.q) > 0 && (PASS_OK || !e.q.passage) && (e.q.dl || 1) <= dl);   // 0% 科目的錯題先留在名單裡，比例調回來再考
+  const on = D.rq.filter(e => askOK(e.q) && picOK(e.q) && weight(e.q) > 0 && (PASS_OK || !e.q.passage) && (e.q.dl || 1) <= dl);   // 0% 科目的錯題先留在名單裡，比例調回來再考
   if (g < 0) L = on.filter(e => e.due <= D.bn).slice(0, Math.max(1, Math.floor(n * (examOn() && subjOn('english') ? 0.2 : Math.min(0.5, 1 - newRate())))));   // v455：只出考卷題時，重考最多佔兩成，讓每題都輪得到   // 下一隻就考：新題的份量先留好（專攻錯題最多 40%）
   else if (g > 0) { L = on.filter(e => e.due <= D.bn).slice(0, 1); for (const e of L) e.due = D.bn + 1; }   // 隔幾隻：每場 1 題
   save(); return L.map(e => ({ ...e.q, retry: true }));
@@ -320,7 +328,7 @@ let PASS = null, PASS_OK = false;
 const passages = () => PASS ||= getFile('閱讀文章').then(m => { PASS_OK = true; return m.default; }).catch(e => { PASS = null; throw e; });
 function rawBank(grade) {
   const f = GRADE_FILE[grade]; if (!f) return Promise.resolve([]);
-  if (!BANKS[grade]) BANKS[grade] = Promise.all([getFile(f), passages().catch(() => null)]).then(([m, ps]) => { const L = m.default.filter(q => q.active !== false && (ps || !q.passage)); if (!ps && L.length < m.default.length) setTimeout(() => { BANKS[grade] = null; EN_POOL = null; }, 8000); for (const q of L) { const a = TW[tkey(q)] ||= []; if (!a.includes(q.id)) a.push(q.id); } return L; }).catch(() => { if (HAVE.includes(grade)) { BANKS[grade] = null; EN_POOL = null; } return []; });   // 沒讀到：下次再試，不要一直空著
+  if (!BANKS[grade]) BANKS[grade] = Promise.all([getFile(f), passages().catch(() => null)]).then(([m, ps]) => { const L = m.default.filter(q => q.active !== false && (ps || !q.passage)); if (!ps && L.length < m.default.length) setTimeout(() => { BANKS[grade] = null; EN_POOL = null; }, 8000); for (const q of L) { const a = TW[tkey(q)] ||= []; if (!a.includes(q.id)) a.push(q.id); } preload(L); return L; }).catch(() => { if (HAVE.includes(grade)) { BANKS[grade] = null; EN_POOL = null; } return []; });   // 沒讀到：下次再試，不要一直空著
   return BANKS[grade];
 }
 // 英文不分年級（2026-12-23 yi：「國語跟數學可以分年級，英文直接就是英文，不用分國小幾年級」）
@@ -328,7 +336,7 @@ function rawBank(grade) {
 const EN_GRADES = [2, 3, 4, 5, 6];   // 2026-12-24：還沒有 小一.js（每次載入都 404）；之後有了再把 1 加回來
 let EN_POOL = null;
 // 弱點特訓的新題（v411）也算一般英文題
-const trainBank = () => getFile('特訓題').then(m => { for (const q of m.default) { const a = TW[tkey(q)] ||= []; if (!a.includes(q.id)) a.push(q.id); } return m.default; }).catch(() => { EN_POOL = null; return []; });
+const trainBank = () => getFile('特訓題').then(m => { for (const q of m.default) { const a = TW[tkey(q)] ||= []; if (!a.includes(q.id)) a.push(q.id); } preload(m.default); return m.default; }).catch(() => { EN_POOL = null; return []; });
 const enPool = async () => { const L = await enAll(); return examOn() ? L.filter(isExam) : L; };
 const enAll = () => EN_POOL ||= Promise.all([...EN_GRADES.map(rawBank), trainBank()]).then(a => { const seen = new Set(); return a.flat().filter(q => q.subj === 'english' && !seen.has(q.id) && seen.add(q.id)); });
 async function loadBank(grade = S.grade) {
@@ -407,7 +415,7 @@ async function battle({ n = 8, theme, diff = 3, boss = false, lv = 1, gen, dl = 
   const nc = boss ? (n >= 20 ? 4 : 3) : lv >= 4 ? 2 : 1, cd = Math.min(5, diff + 1), slots = [...Array(n).keys()].slice(2).filter(i => !qs[i].dl).sort(() => Math.random() - 0.5).slice(0, nc);   // 前兩題不放挑戰題
   for (const i of slots) { const k = sub(), q = k === 'math' && gen && Math.random() < 0.6 ? gen.make(cd) : (await takeSub(k, 1, { diff: 5, min: cd, nw: true, seen, gen, fresh: isNew(qs[i]) ? 1 : 0 }))[0]; if (q) qs[i] = { ...q, challenge: true }; }
   // 錯題優先換掉舊題的位置，保住新題
-  const P = R.map((_, j) => Math.min(2 * j + 1, n - 1)); for (const p of P) if (isNew(qs[p])) { const i = qs.findIndex((x, m) => !P.includes(m) && !isNew(x) && !x.challenge); if (i >= 0) [qs[p], qs[i]] = [qs[i], qs[p]]; }
+  const P = R.map((_, j) => Math.min(2 * j + 1, n - 1)); for (const p of P) if (isNew(qs[p]) || isDue(qs[p])) { const i = qs.findIndex((x, m) => !P.includes(m) && !isNew(x) && !isDue(x) && !x.challenge); if (i >= 0) [qs[p], qs[i]] = [qs[i], qs[p]]; }
   return retryWeave(qs, R);
 }
 // 首領變身後題目用完：再補 k 題（照比例、不重複）
@@ -425,6 +433,6 @@ function settings() { return JSON.parse(JSON.stringify(S)); }
 function setSettings(patch) { S = Object.assign({}, S, patch); applyS(); try { store.setItem(SKEY, JSON.stringify(S)); } catch (e) { } }
 function resetSettings() { S = { ...DEFAULTS }; applyS(); try { store.setItem(SKEY, JSON.stringify(S)); } catch (e) { } }
 const bossN = () => [14, 20, 26].includes(+S.bossN) ? +S.bossN : 20;
-const QE = { examOn, isExam, askOK, practiced, passages, again, noBank, noFit, hint, pick, draw, doneToday, isNew, bossN, battle, more, subjOn, diffFor, retryTake, retryWeave, retryClear, missed, mathCat, mathOK, MATH_CATS, zhCat, zhOK, ZH_CATS, retryList: () => (D.rq || []).filter(e => !e.q.dl), battleNo: () => D.bn || 0, loadBank, GRADE_FILE, record, detail, report, weight, unitMult, settings, setSettings, resetSettings, DEFAULTS, KEY, SKEY, data: () => D, reset: () => { D = { v: 1, q: {}, u: {}, log: [] }; save(); }, reload: () => { D = load(); S = loadS(); applyS(); } };
+const QE = { overdue, isDue, examOn, isExam, askOK, practiced, passages, again, noBank, noFit, hint, pick, draw, doneToday, isNew, bossN, battle, more, subjOn, diffFor, retryTake, retryWeave, retryClear, missed, mathCat, mathOK, MATH_CATS, zhCat, zhOK, ZH_CATS, retryList: () => (D.rq || []).filter(e => !e.q.dl), battleNo: () => D.bn || 0, loadBank, GRADE_FILE, record, detail, report, weight, unitMult, settings, setSettings, resetSettings, DEFAULTS, KEY, SKEY, data: () => D, reset: () => { D = { v: 1, q: {}, u: {}, log: [] }; save(); }, reload: () => { D = load(); S = loadS(); applyS(); } };
 if (typeof window !== 'undefined') window.QE = QE;
 export default QE;

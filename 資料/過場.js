@@ -62,7 +62,9 @@ export function arrive(place, { delay = 300 } = {}) {
     requestAnimationFrame(() => a.classList.add('on'));
     setTimeout(() => { a.classList.remove('on'); setTimeout(() => a.remove(), 900); }, 2400);
   }, delay);
-  if (document.readyState === 'complete') done(); else addEventListener('load', done, { once: true });
+  // v470：黑幕等到材質都準備好、畫面連續 12 格都順了才打開；最多多等 3 秒
+  const calm = () => { const t0 = performance.now(); let l = t0, n = 0, sk = -1; const f = t => { const s = window.__R?.shaderSkips | 0; n = t - l < 45 && s === sk ? n + 1 : 0; l = t; sk = s; if (n >= 12 || t - t0 > 3000) done(); else requestAnimationFrame(f); }; requestAnimationFrame(f); };
+  if (document.readyState === 'complete') calm(); else addEventListener('load', calm, { once: true });
   return true;
 }
 

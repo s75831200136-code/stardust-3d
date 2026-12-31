@@ -29614,6 +29614,8 @@ class WebGLRenderer {
 
 			const program = setProgram( camera, scene, geometry, material, object );
 
+			if ( program === null ) return; // v470
+
 			state.setMaterial( material, frontFaceCW );
 
 			//
@@ -30815,6 +30817,21 @@ class WebGLRenderer {
 			if ( needsProgramChange === true ) {
 
 				program = getProgram( material, scene, object );
+
+			}
+
+			// v470: first time this material is drawn, let the GPU link it in the background and skip it until it is ready
+			// (opt-in: renderer.asyncShaders). Materials already on screen keep the original behaviour, so nothing blinks.
+			if ( _this.asyncShaders === true && materialProperties.__drawn !== true ) {
+
+				if ( program.isReady() === false ) {
+
+					_this.shaderSkips = ( _this.shaderSkips || 0 ) + 1;
+					return null;
+
+				}
+
+				materialProperties.__drawn = true;
 
 			}
 

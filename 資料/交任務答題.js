@@ -5,7 +5,7 @@
 // 用法：const r = await turnIn(任務代號, { name: 村民, pause })  → { ok: 可以領獎, perfect: 第一次全對 }
 import QE from './出題引擎.js';
 import { open, shut, good, oops, mix } from './任務面板.js';
-import { picHTML } from './題圖.js';
+import { picHTML, picWait, picOK } from './題圖.js';
 import { workOut, WS_CSS } from './直式步驟.js'; import { expHTML } from './英文小祕訣.js';
 
 const KEY = 'stardust3d-turnin-v1';   // { 任務代號: { qs: [題目], i: 第幾題, bad: 有沒有答錯過, n: 這題答第幾次 } }
@@ -69,6 +69,10 @@ export async function quizRun(id, { n, name = '', pause, lock = false, src = SRC
     if (!document.getElementById('tqCss')) { const s = document.createElement('style'); s.id = 'tqCss'; s.textContent = CSS; document.head.appendChild(s); }
     const ok = await new Promise(res => {
       const ask = async () => {
+        if (!await picWait(R.qs[R.i])) {   // v470：題圖抓不到（斷網）→ 換一題，不記對錯，題號不變
+          const o = R.qs[R.i], mine = q => mc(q) && q.options.length === 6 && picOK(q) && !R.qs.some(x => x.id === q.id || x.q === q.q), ex = QE.isExam(o);
+          const x = (await QE.draw(1, { ok: q => mine(q) && q.subj === o.subj && !q.passage && QE.isExam(q) === ex }))[0] || (await QE.draw(1, { ok: mine }))[0]; if (x) { R.qs[R.i] = x; R.n = 1; put(); }
+        }
         const q = R.qs[R.i], opts = mix(q.options), waited = waitSec() > 0; let step = false, t0 = 0; const pass = await passage(q);
         const b = open(title || `📝 ${esc(name || '交任務')}的問題`, { pause, page: `第 ${R.i + 1} / ${R.qs.length} 題`, leave: '先離開', lock, shutCb: () => { if (!step) res(R.i >= R.qs.length); },
           key: k => { const i = +k - 1; if (i >= 0 && i < opts.length) b.querySelectorAll('.tq-ops button')[i]?.click(); else if (k === 'Enter') b.querySelector('.go')?.click(); } });

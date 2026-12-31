@@ -1,5 +1,5 @@
 // ════════ 稀有商人・夜鴉（戰鬥道具）＋ 秘笈書庫・墨老（錯題複習、永久秘笈） ════════
-import { picHTML } from '../資料/題圖.js';
+import { picHTML, picOK } from '../資料/題圖.js';
 import { POTIONS, potions, addPotion, BOOKS, books, addBook, libLeft, libEarn } from '../資料/背包.js';
 import QE from '../資料/出題引擎.js';
 const noNet = e => { if (e) console.warn('書庫', e); toast('📡 還沒下載好，連上網路再試一次！'); };
@@ -93,7 +93,7 @@ function renderL(msg) {
 async function startQuiz() {
   const bank = await QE.loadBank(), byId = new Map(bank.map(q => [q.id, q]));
   const mc = q => q && !q.passage && Array.isArray(q.options) && q.options.length >= 2 && q.answer != null;   // v441：這裡看不到文章，不出閱讀題
-  let qs = QE.report().wrongBook.map(w => byId.get(w.id)).filter(q => mc(q) && QE.subjOn(q.subj) && QE.weight(q) > 0 && !QE.doneToday(q)).slice(0, ROUND);
+  let qs = QE.report().wrongBook.map(w => byId.get(w.id)).filter(q => mc(q) && picOK(q) && QE.subjOn(q.subj) && QE.weight(q) > 0 && !QE.doneToday(q)).slice(0, ROUND);
   if (qs.length < ROUND) { const more = (await QE.draw(ROUND, { ok: q => mc(q) && !qs.includes(q) })); qs = qs.concat(more).slice(0, ROUND); }
   if (!qs.length) return renderL('題庫還沒準備好，等一下再來吧。');
   quiz = { qs, i: 0, right: 0, earned: 0, t0: performance.now() }; renderQ();

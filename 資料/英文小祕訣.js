@@ -114,16 +114,20 @@ function comp(q, a, p, A, P) {
   return null;
 }
 // ── 過去式 ──
-function past(q, a, p, A, P) {
+// v470：動詞要怎麼加 ed（和弱點特訓的小卡同一套說法）：字尾 e 只加 d、短的字雙寫、子音＋y 變 i，其他直接加 ed
+const edKind = (v, av) => /e$/.test(v) && av === v + 'd' ? 'e' : av === v + v.slice(-1) + 'ed' ? 'dbl' : /[^aeiou]y$/.test(v) && av === v.slice(0, -1) + 'ied' ? 'y' : '';
+const edRule = (v, av) => ({ e: '字尾<b>已經有 e</b>，只加 <b>d</b>', dbl: `最後的 <b>${v.slice(-1)}</b> 要<b>寫兩次</b>，再加 ed`, y: '字尾的 y 要<b>先變成 i</b>，再加 ed' }[edKind(v, av)] || '動詞要加 ed');
+function past(q, a, p, A, P, O) {
   const ask = /過去式/.test(q) || /→ ___/.test(q), w = when(q); if (!ask && !w) return null; const up = / up$/.test(a) ? ' up' : '', av = a.replace(/ up$/, ''), pv = p.replace(/ up$/, '');
   if (a === 'was' || a === 'were') { if (['am', 'is', 'are'].includes(p)) return `${w ? w + '是<b>以前的事</b>。' : '過去式是說<b>以前的事</b>。'}am、is 變 was，are 變 were：${b(A)}`; if ((p === 'was' || p === 'were') && /(^|\W)there(\W|$)/i.test(q)) return / and an? /.test(q) ? '有兩樣東西時，只看<b>最前面</b>（離空格最近）的那一樣：一個用 was，兩個以上用 were：' + b(A) : '看 there 後面說的東西：一個、或不能數的（milk、juice）用 was；兩個以上用 were：' + b(A); if (p === 'was' || p === 'were') return 'was 給 I、he、she、it；were 給 we、you、they：' + b(A); return null; }
   let v = Object.keys(IRR).find(k => IRR[k] === av && (k !== 'lie' || /lie/.test(q)) && (k !== 'lay' || av !== 'lay')), irr = !!v;
   if (av === 'lied') v = 'lie';
-  if (!v && /ed$/.test(av)) { const s = av.slice(0, -2); v = /i$/.test(s) ? s.slice(0, -1) + 'y' : [s, s + 'e', s.slice(0, -1)].find(x => q.includes(` ${x} `)) || (/^(bak|plac|invit|clos|lik|arriv|decid|lov|liv|sav|mov|danc|smil|hop)$/.test(s) ? s + 'e' : s); if (/([bdgmnprt])\1$/.test(s)) v = s.slice(0, -1); }
+  if (!v && /ed$/.test(av)) { const s = av.slice(0, -2); v = /i$/.test(s) ? s.slice(0, -1) + 'y' : [s, s + 'e', s.slice(0, -1)].find(x => q.includes(` ${x} `)) || (/^(bak|plac|invit|clos|lik|arriv|decid|lov|liv|sav|mov|danc|smil|hop|chas|us|shar|wav|chang|tast|rac|hat|believ|solv|hik|carv|scar|receiv|not|practic|surpris|pleas|excit)$/.test(s) || (O || []).some(o => o === s + 'eed') ? s + 'e' : s); if (/([bdgmnprt])\1$/.test(s)) v = s.slice(0, -1); }
   if (!v) return null; const why = ask ? '' : `${w}是<b>以前的事</b>。`;
   if (v === av) return pv === v + 'ed' || pv === v + v.slice(-1) + 'ed' ? `${esc(v)} 很特別，過去式<b>不用變</b>：${b(A)}` : [third(v), ...ings(v)].includes(pv) ? `${why}${esc(v)} 很特別，過去式<b>不用變</b>：${b(A)}` : null;
-  if (pv === v || pv === third(v) || pv === 'to ' + v || pv === v + 's' || ings(v).includes(pv)) return ask ? `${n(P)} 還不是過去式。${irr ? '這個字很特別，' : ''}${esc(v + up)} → ${b(A)}` : `${why}${irr ? `${esc(v)} 要變成` : '動詞要加 ed：'} ${b(A)}`;
+  if (pv === v || pv === third(v) || pv === 'to ' + v || pv === v + 's' || ings(v).includes(pv)) return ask ? `${n(P)} 還不是過去式。${irr ? '這個字很特別，' : edRule(v, av) + '：'}${esc(v + up)} → ${b(A)}` : `${why}${irr ? `${esc(v)} 要變成` : `${edRule(v, av)}：${esc(v + up)} →`} ${b(A)}`;
   if (irr) return /(ed|d)$/.test(pv) && pv[0] === v[0] ? `${esc(v)} 很特別，<b>不加 ed</b>，要記起來：${esc(v)} → ${b(av)}` : null;
+  if (edKind(v, av) === 'e') return pv === v + 'ed' || pv === v.slice(0, -1) + 'eed' ? `${esc(v)} 的字尾<b>已經有 e</b>，只加 <b>d</b>，不用再加 ed：${b(A)}` : pv === v.slice(0, -1) + v.slice(-2, -1) + 'ed' ? `${esc(v)} 的 ${b(v.slice(-2, -1))} <b>不用寫兩次</b>。字尾已經有 e，只加 <b>d</b>：${b(A)}` : null;
   const y = /y$/.test(v), con = /[^aeiou]y$/.test(v);
   if (con) return pv === v + 'ed' ? ['yi', `字尾的 y 要<b>先變成 i</b>：${esc(v)} → ${esc(v.slice(0, -1))}i ＋ ed ＝ ${b(av)}`] : pv.startsWith(v.slice(0, 2)) && /d$/.test(pv) ? ['yi', `拼的時候一步一步來：${esc(v)} → ${esc(v.slice(0, -1))}i ＋ ed ＝ ${b(av)}`] : null;
   if (y && pv === v.slice(0, -1) + 'ied') return ['yi', `y 前面是 ${b(v.slice(-2, -1))}，y <b>不用變</b>，直接加 ed：${b(A)}`];
@@ -163,11 +167,14 @@ export function tip(q, pick) {
 }
 
 const hi = s => esc(s).replace(/_([^_]+)_/g, '<u>$1</u>');
-export const table = k => { const c = CARDS[k]; return `<div class="etc" style="--c:${c.c}"><div class="eth">${c.i} ${c.n}</div><div class="etr">${esc(c.r)}</div><table>${c.t.map(([w, h, e, z]) => `<tr><td>${esc(w)}</td><td>${esc(h)}</td><td>${hi(e)}<small>${esc(z)}</small></td></tr>`).join('')}</table></div>`; };
+// v470：過去式的小表格，中間那一列跟著這一題的規則（以前一律寫「加 ed」，和上面的說明對不起來）
+const EDROW = [[/已經有 e/, ['字尾是 e 的字', '只加 d', 'close → close_d_', '關']], [/要寫兩次/, ['短短的字', '最後一個字母寫兩次，加 ed', 'stop → stop_ped_', '停']], [/先變成 i/, ['子音＋y', 'y 變 i，加 ed', 'cry → cr_ied_', '哭']]];
+const cardOf = (k, why) => { const c = CARDS[k], x = k === 'past' && EDROW.find(([re]) => re.test(why.replace(/<[^>]+>/g, ''))); return x ? { ...c, t: [c.t[0], x[1], c.t[2]] } : c; };
+export const table = (k, why = '') => { const c = cardOf(k, why); return `<div class="etc" style="--c:${c.c}"><div class="eth">${c.i} ${c.n}</div><div class="etr">${esc(c.r)}</div><table>${c.t.map(([w, h, e, z]) => `<tr><td>${esc(w)}</td><td>${esc(h)}</td><td>${hi(e)}<small>${esc(z)}</small></td></tr>`).join('')}</table></div>`; };
 const CSS = `.etw{font-size:1.06em;line-height:1.55}.etw .et,#qPan .etw .et{color:#8dffb0}.etw .ex,#qPan .etw .ex{color:#ffaaa0}.etw b{color:#ffe27a}
 .etc{margin:6px 0 2px;border:2px solid var(--c);border-radius:12px;padding:5px 10px 6px;background:#0a1230cc;text-align:left;color:#eef3ff}.etc .eth{font-weight:900;color:var(--c)}.etc .etr{font-weight:bold;margin:1px 0 3px}
 .etc table{width:100%;border-collapse:collapse}.etc td{padding:3px 6px;border-top:1px solid #ffffff2a;vertical-align:middle;line-height:1.3}.etc td:nth-child(1){width:27%}.etc td:nth-child(2){width:32%;color:var(--c);font-weight:bold}.etc u{text-decoration:none;color:var(--c);font-weight:900}.etc small{margin-left:8px;opacity:.8}`;
 const css = () => { if (!document.getElementById('etCss')) { const s = document.createElement('style'); s.id = 'etCss'; s.textContent = CSS; document.head.appendChild(s); } };
 // 答錯的解說：說得出原因就用「為什麼＋小卡」，不然照舊用題目原本的解說
-export function expHTML(q, pick) { let r = null; try { r = tip(q, pick); } catch (e) { console.warn('英文小祕訣', e); } if (!r) return q.exp || q.hint || ''; css(); return `<div class="etw">${r.why}</div>${table(r.k)}`; }
+export function expHTML(q, pick) { let r = null; try { r = tip(q, pick); } catch (e) { console.warn('英文小祕訣', e); } if (!r) return q.exp || q.hint || ''; css(); return `<div class="etw">${r.why}</div>${table(r.k, r.why)}`; }
 export function page() { css(); return `<div class="sum">🔤 英文小祕訣：最容易搞混的 7 件事。打首領之前，先來看一下！</div><div class="etp">${Object.keys(CARDS).map(table).join('')}</div><style>.etp{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(440px,100%),1fr));gap:10px;font-size:17px}.etp .etc{margin:0;padding:10px 14px}.etp .eth{font-size:21px}</style>`; }

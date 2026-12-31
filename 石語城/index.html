@@ -75,6 +75,7 @@ const cv = document.getElementById('c');
 const LITE = /[?&]lite/.test(location.search) || (!/[?&]hq/.test(location.search) && (navigator.maxTouchPoints > 1 || matchMedia('(pointer: coarse)').matches));
 window.__LITE = LITE;
 const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: !LITE || devicePixelRatio < 2, powerPreference: 'high-performance' });
+renderer.asyncShaders = !/[?&]sync/.test(location.search); renderer.debug.checkShaderErrors = /[?&]sync/.test(location.search);   // v470：材質在背景準備，不卡畫面（?sync＝舊方式，查錯用）
 const GFX_HQ = LITE && !/[?&]lite/.test(location.search) && localStorage.getItem('stardust3d-gfx') !== 'std';   // iPad 高畫質（2026-12-23，同星落鎮／森林）
 renderer.setPixelRatio(Math.min(devicePixelRatio, GFX_HQ ? 1.75 : LITE ? 1.25 : 1.5));
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = LITE ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap; renderer.outputColorSpace = THREE.SRGBColorSpace;

@@ -3,7 +3,7 @@
 // 存檔 stardust3d-mirror-v1：{ found, cur:{ wk, list:[題目＋w＝真的錯過], done:[id] , boss }, hist:[每週紀錄], ... }，不動其他進度
 import * as THREE from 'three';
 import QE from './出題引擎.js'; import { bankTry } from './缺題提示.js';
-import { picHTML } from './題圖.js';
+import { picHTML, picWait, picOK } from './題圖.js';
 import { workOut, WS_CSS } from './直式步驟.js'; import { expHTML } from './英文小祕訣.js';
 import { open, shut, ask, isOpen, good, oops, pip, tone, mix, later } from './任務面板.js';
 import { cloneBody, silverMat } from './鏡之獎勵.js';
@@ -122,6 +122,7 @@ async function mirror() {
   const rec = (q, ok, ms, p) => { if (saw[q.id]) return QE.detail(q, ok, ms, '鏡之湖', p, ++saw[q.id]); const { w, ...qq } = q; if (!ok) saw[q.id] = 1; QE.record(qq, ok, ms, '鏡之湖', p); };   // 只記第一次作答：看過答案再答對，不算會了
   async function shard(s) {
     const q = s.q, b = open('🔮 鏡子碎片', { pause, page: SUBJ[q.subj] || '', leave: '離開' }), esc = x => String(x).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+    if (!await picWait(q)) { b.innerHTML = '<div class="q">🖼 這一題的圖片還沒下載好。<br>先去淨化別的碎片，等一下再回來！</div>'; return; }   // v470：缺圖不記對錯
     let pass = ''; if (q.passage) try { pass = (await QE.passages())[q.passage] || ''; } catch { /* 沒文章照樣出題 */ }
     const draw = () => { const t0 = performance.now();
       b.innerHTML = `<div style="text-align:center"><span class="mrT ${q.w ? 'w' : ''}">${q.w ? '⭐ 以前答錯過，現在再挑戰一次' : '🌟 加強練習'}</span></div>${pass ? `<div class="mrP">${esc(pass)}</div>` : ''}<div class="q">${esc(q.q)}${picHTML(q)}</div><div class="in"></div>`; const I = b.querySelector('.in');
@@ -185,7 +186,7 @@ async function duel({ S, C, N, need, left, save, log, hudUp, hud }) {
     const b = document.createElement('div'); b.id = 'battle'; b.innerHTML = '<div class="top"><div id="btitle"></div><div id="bfirst"></div></div><div class="stage"><canvas id="bhero"></canvas><canvas id="bmon"></canvas></div><div class="panel"></div>'; document.body.appendChild(b);
     const H = window.__HEROSEL, id = H?.S?.cur || 'sword', L = H?.S?.lv?.[id] || { lv: 1, exp: 0 }; window.__HERO = { lv: L.lv, exp: L.exp, hp: null, gold: 0 }; await import('../鏡之湖/戰鬥.js'); })().catch(e => { loaded = null; throw e; });
   const au = {}; const mute = () => localStorage.getItem('starfall3d-muted') === '1', bgm = (k, f, v, loop) => { const a = au[k] ||= Object.assign(new Audio('../音樂/' + encodeURIComponent(f)), { loop, volume: v }); if (!mute()) { a.currentTime = 0; a.play().catch(() => {}); } };
-  window.__MIRLIST = () => C.list; window.__BGM_WIN = () => { au.f?.pause(); bgm('w', '戰鬥_勝利.mp3', 0.6, false); };
+  window.__MIRLIST = () => C.list.filter(picOK); window.__BGM_WIN = () => { au.f?.pause(); bgm('w', '戰鬥_勝利.mp3', 0.6, false); };
   async function fight() {
     window.__MIRP = 2; window.__BGM?.pause(); bgm('f', '戰鬥_Heavenly Strike.mp3', 0.45, true); let r = 'run'; const B = () => document.getElementById('battle');
     try { await load(); document.body.classList.add('mirB'); document.getElementById('btitle').textContent = '和自己對決！'; document.getElementById('bfirst').textContent = '你會的招式，他全部都會'; B().style.display = 'flex';

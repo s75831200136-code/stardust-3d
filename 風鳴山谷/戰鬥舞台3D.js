@@ -328,7 +328,7 @@ function grassTex() {
 }
 
 function init() {
-  R = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: false });
+  R = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: false }); R.asyncShaders = !/[?&]sync/.test(location.search); R.debug.checkShaderErrors = !R.asyncShaders;
   R.setPixelRatio(Math.min(devicePixelRatio, window.__LITE ? 1.25 : 1.5)); R.shadowMap.enabled = true; R.shadowMap.type = window.__LITE ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap; R.outputColorSpace = THREE.SRGBColorSpace;
   scene = new THREE.Scene();
   const bg = texL.load('../模型/風鳴山谷/戰鬥背景_風鳴山谷.webp'); bg.colorSpace = THREE.SRGBColorSpace; scene.background = bgNormal = bg;

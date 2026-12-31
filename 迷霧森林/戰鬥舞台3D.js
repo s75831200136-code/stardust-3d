@@ -321,7 +321,7 @@ function grassTex() {
 }
 
 function init() {
-  R = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: false });
+  R = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: false }); R.asyncShaders = !/[?&]sync/.test(location.search); R.debug.checkShaderErrors = !R.asyncShaders;
   R.setPixelRatio(Math.min(devicePixelRatio, window.__LITE ? 1.25 : 1.5)); R.shadowMap.enabled = true; R.shadowMap.type = window.__LITE ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap; R.outputColorSpace = THREE.SRGBColorSpace;
   scene = new THREE.Scene();
   // ── 迷霧森林的一般戰場：夜霧、青苔地、層層樹影、發光蘑菇、螢火蟲（不再借用草原的背景） ──
