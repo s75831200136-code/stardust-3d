@@ -4,7 +4,7 @@
 // 舊版的溪畔卵石、麥穗束沒有任何配方用到，3D 版不掉
 // 待 YI 確認：小怪 10% 掉蒼穹星砂、首領固定掉落、每場至少 1 個材料（見 遊戲機制.md 第 6 節）
 import { MATERIAL_FAMILIES } from './合成配方.js';
-import { takeWin, sealFirst, SEAL } from './三段難度.js';
+import { takeWin, sealFirst, SEAL, lvOf } from './三段難度.js'; import { SETS, setIds, hasGear } from './合成裝備.js';
 
 export const TIER_RATE = [0.45, 0.18, 0.08];   // 一般魔物：一階／二階／三階
 export const RARE_RATE = [1, 0.7, 0.4];         // 稀有魔物（v305）：難得遇到，掉落機率高很多
@@ -105,12 +105,25 @@ function lucky(n, rate, rnd, max = 4) {
   try { localStorage.setItem(PITY, JSON.stringify(P)); } catch {} return hit;
 }
 const CORES = new Set(Object.values(REMATCH_CORE));
+// ── 首領套裝（v474）：[機率, 連續幾次沒掉就保底, 一次掉整套的機率]，普通／英雄／傳說／神話；月蝕獅王平常照傳說算 ──
+export const SET_RATE = [null, [0.15, 5, 0.01], [0.3, 3, 0.02], [0.45, 2, 0.04], [0.7, 1, 0.08]];
+// 這場答對率越高，機率越高（12/31 yi）：答對率低也不會扣。全對時，一次掉整套的機率也變兩倍
+export const accUp = (a = globalThis.__ACC ?? 0) => a >= 1 ? 0.25 : a >= 0.9 ? 0.15 : a >= 0.8 ? 0.10 : a >= 0.7 ? 0.05 : 0;
+export const setLv = (type, d = lvOf(type)) => type === '月蝕獅王' && d < 4 ? 3 : d;
+export function rollSet(type, d = lvOf(type), first = false, rnd = Math.random) {   // 只掉還沒有的；一件都沒有的人，第一次一定掉
+  const miss = setIds(type).filter(n => !hasGear(n)), [p, max, all] = SET_RATE[setLv(type, d)]; if (!SETS[type]) return [];
+  const none = !Object.keys(SETS).some(b => setIds(b).some(hasGear)); if (!miss.length) return [];
+  if (rnd() < all * ((globalThis.__ACC ?? 0) >= 1 ? 2 : 1)) return miss.map(n => [n, 1]);
+  return lucky(type + '套裝', first || none ? 2 : Math.min(0.95, p + accUp()), rnd, max) ? [[miss[Math.floor(rnd() * miss.length)], 1]] : [];
+}
 export function rollDrops(type, { boss = false, rematch = false, rnd = Math.random, wild = null } = {}) {
   const got = {}, add = (n, q = 1) => { got[n] = (got[n] || 0) + q; };
   if (boss) {
     const L = BOSS_DROPS[type] || []; if (!L.length) return [];
     const W = takeWin(type), full = W?.first;   // v400：英雄、傳說第一次打贏，首領材料不減半
     L.forEach(([n, q], i) => { if (!rematch || full) add(n, q); else if (i < L.length - 1) add(n, Math.max(1, q >> 1)); else if (lucky(type + n, 0.25, rnd)) add(n); });   // 再戰：一般材料減半、首領之心 25%
+    for (const [n, q] of rollSet(type, W?.d || 1, W?.d === 4 && W.first, rnd)) add(n, q);
+    if (W?.d === 4) { add(SEAL); sealFirst(type); }   // 神話：傳說之印一定有
     if (W?.d === 3 && (sealFirst(type) || lucky(SEAL, 0.5, rnd, 2))) add(SEAL);   // v412 傳說之印：第一次一定有；之後 50%，連續 2 次沒有、第 3 次一定有
     if (rnd() < 0.3) add('星落星核');   // v393：首領題數變多（14 → 20），30% 機會多一顆
     if (rematch) { if (REMATCH_CORE[type] && (W ? (W.d === 2 && W.first) || lucky(REMATCH_CORE[type] + '・難', 0.5, rnd, 2) : lucky(REMATCH_CORE[type], 0.25, rnd))) add(REMATCH_CORE[type]); if (lucky(VOID_CORE, VOID_RATE, rnd, 9)) add(VOID_CORE); }
@@ -133,6 +146,7 @@ export function addToBag(list) {
   let S; try { S = JSON.parse(localStorage.getItem(CRAFT_SAVE_KEY)) || {}; } catch { S = {}; }
   S.bag ||= {};
   for (const [n, q] of list) S.bag[n] = (S.bag[n] | 0) + q;
+  const gear = list.map(x => x[0]).filter(n => Object.keys(SETS).some(b => setIds(b).includes(n))); if (gear.length) import('./首領套裝.js').then(m => m.show(gear)).catch(() => {});
   const got = list.reduce((a, [, q]) => a + Math.max(0, q), 0);
   if (got) import('./每日委託.js').then(m => m.bump('mat', { n: got })).catch(() => {});   // 每日委託：材料進度
   try { localStorage.setItem(CRAFT_SAVE_KEY, JSON.stringify(S)); } catch {}

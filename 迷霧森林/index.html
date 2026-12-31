@@ -1632,7 +1632,7 @@ lootEl.style.cssText = 'position:fixed;right:16px;top:38%;z-index:60;display:fle
 document.body.appendChild(lootEl);
 function lootDrop(type, boss, fix) {
   import('../資料/材料掉落.js').then(D => {
-    const got = fix || D.rollDrops(type, { boss, rematch: boss && BOSS.rematch, wild: boss ? null : wildOf('星焰獅王') }); if (!got.length) return; const bag = D.addToBag(got);
+    const got = fix ? [...fix, ...(boss ? D.rollSet(type) : [])] : D.rollDrops(type, { boss, rematch: boss && BOSS.rematch, wild: boss ? null : wildOf('星焰獅王') }); if (!got.length) return; const bag = D.addToBag(got);
     got.forEach(([n, q], i) => setTimeout(() => {
       const c = FAM_COLOR[D.familyOf(n)] || '#fff', el = document.createElement('div');
       el.style.cssText = `display:flex;align-items:center;gap:8px;padding:8px 14px;border-radius:12px;background:#16204ae6;border:2px solid ${c};color:#fff;font-size:16px;font-weight:bold;box-shadow:0 0 14px ${c}88;transform:translateX(120%);transition:transform .35s cubic-bezier(.2,1.4,.4,1),opacity .4s`;
@@ -1646,7 +1646,7 @@ function endBattle(res) {
   const win = res === true || res === 'win';
   const { m } = battle; FM?.battleEnd(battle, res); BTL.style.display = 'none'; window.__BGM_BATTLE?.(false); window.__BGM_FIELD?.(true);
   if (win) { P.inv = Math.max(P.inv, 2);   /* v439：打贏也有 2 秒保護，旁邊的魔物不會馬上又抓進戰鬥 */
-    if (m === BOSS && NIGHT) { const r = EM.win(), e = r.e * expMul(), up = gainExp(e); HERO.gold += r.g; hud(); flash(`🌕 打倒月蝕獅王！EXP +${e}${xpTag()}、💰 +${r.g}${up ? `　⭐ 升到 Lv${HERO.lv}！` : ''}`, '#dfeaff'); if (r.dew) lootDrop(BNAME, true, [['月露', r.dew]]); saveForest(); P.inv = 3; }   // v422
+    if (m === BOSS && NIGHT) { const r = EM.win(), e = r.e * expMul(), up = gainExp(e); HERO.gold += r.g; hud(); flash(`🌕 打倒月蝕獅王！EXP +${e}${xpTag()}、💰 +${r.g}${up ? `　⭐ 升到 Lv${HERO.lv}！` : ''}`, '#dfeaff'); lootDrop(BNAME, true, r.dew ? [['月露', r.dew]] : []); saveForest(); P.inv = 3; }   // v422
     else if (m === BOSS) { const again = BOSS.rematch; BOSS.beaten = true; BARRIER.visible = false;
       const R = again ? [50, 80] : [105, 260], xt = (R[0] *= expMul(), xpTag()), up = gainExp(R[0]); HERO.gold += R[1]; hud(); flash(`🏆 打倒星焰獅王！EXP +${R[0]}${xt}、💰 +${R[1]}${up ? `　⭐ 升到 Lv${HERO.lv}！` : ''}`, '#ffe27a'); lootDrop('星焰獅王', true); saveForest(); }
     else { m.dead = true; m.respawn = performance.now() + 45000; monVisible(m, false); HERO.beaten++;

@@ -798,6 +798,7 @@ async function run({ type, lv, lv0, boss = false, first = false, why = '', rewar
   if (result === 'win') { import('../資料/每日委託.js').then(m => m.bump('kill', { type })).catch(() => {}); import('../資料/冒險手冊.js').then(m => m.dexKill(type)).catch(() => {}); SFX.win(); koStamp(boss ? '討伐成功！' : '擊破！'); await STAGE.defeat(); }   // 每日委託：打怪進度
   if (result === 'lose') await STAGE.heroDown();
   if (result === 'run') await STAGE.heroFlee?.();
+  globalThis.__ACC = B.right / Math.max(1, B.right + B.wrong);   // v474 這場的答對率：首領套裝的掉落機率會用
   const dw = result === 'win' && boss && !EC ? diffWin(type, DF.id) : null, left = Math.max(1, Math.ceil(B.hp / B.max * 100));   // v400：記下打贏的難度
   if (result === 'flee' && !(HI && boss)) await STAGE.monFlee?.();
   const title = { win: boss ? '👑 首領擊破！' : '🏆 勝利！', lose: '💫 勇者力竭…', run: '🏃 成功逃跑', flee: HI && boss ? '💪 只差一點點！' : `💨 ${name} 逃走了` }[result];

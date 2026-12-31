@@ -277,6 +277,14 @@ export const ICONS = {
   星燈頭帶: T('crown', 'amber', { gem: '#fff7cc' }), 麥香旅行靴: T('boots', 'brown'), 鎮民謝禮章: T('badge', 'gold', { glyph: 'star', ribbon: P.red }),
   石語者頭環: T('crown', 'steel', { gem: '#7ef0ff' }), 石紋踏靴: T('boots', 'grey'), 賢者懷錶: T('pendant', 'gold', { glyph: 'gear' }),
   小船長帽: T('crown', 'blue', { gem: '#ffd34a' }), 浪花靴: T('boots', 'sea'), 珍珠潮汐墜: T('pendant', 'sea', { glyph: 'wave' }),
+  // v474 首領套裝
+  古樹年輪劍: T('sword', 'leaf', { hilt: P.brown, gem: '#ffd34a', glow: 1 }), 古樹年輪鎧: T('armor', 'leaf', { emblem: '#c8ffb0', trim: '#b07a42' }), 古樹新芽冠: T('crown', 'leaf', { gem: '#ffd34a' }), 古樹之心墜: T('pendant', 'leaf', { glyph: 'tree' }),
+  獅王烈焰劍: T('sword', 'fire', { hilt: P.gold, gem: '#ff5a3a', glow: 1 }), 獅王烈焰鎧: T('armor', 'fire', { emblem: '#ffd34a', trim: '#ffd34a' }), 獅王鬃毛冠: T('crown', 'fire', { gem: '#ffd34a' }), 獅王焰牙墜: T('pendant', 'fire', { glyph: 'flame' }),
+  鷹王裂風劍: T('sword', 'mint', { hilt: P.white, gem: '#5ee0b0', glow: 1 }), 鷹王裂風甲: T('armor', 'mint', { emblem: '#fff', trim: '#fff' }), 鷹王羽冠: T('crown', 'mint', { gem: '#fff' }), 鷹王風眼墜: T('pendant', 'mint', { glyph: 'wind' }),
+  巨像星核劍: T('sword', 'amber', { hilt: P.grey, gem: '#7ef0ff', glow: 1 }), 巨像星核鎧: T('armor', 'grey', { emblem: '#7ef0ff', trim: '#ffd34a' }), 巨像符文冠: T('crown', 'grey', { gem: '#7ef0ff' }), 巨像核心墜: T('pendant', 'amber', { glyph: 'rune' }),
+  龍王雷霆劍: T('sword', 'violet', { hilt: P.gold, gem: '#ffe066', glow: 1 }), 龍王雷鱗鎧: T('armor', 'violet', { emblem: '#ffe066', trim: '#ffd34a' }), 龍王雷角冠: T('crown', 'violet', { gem: '#ffe066' }), 龍王雷珠墜: T('pendant', 'violet', { glyph: 'spiral' }),
+  鯨皇怒潮劍: T('sword', 'sea', { hilt: P.white, gem: '#a8e8ff', glow: 1 }), 鯨皇怒潮鎧: T('armor', 'sea', { emblem: '#fff', trim: '#a8e8ff' }), 鯨皇珍珠冠: T('crown', 'aqua', { gem: '#fff' }), 鯨皇潮音墜: T('pendant', 'aqua', { glyph: 'wave' }),
+  月蝕裂夜劍: T('sword', 'void', { hilt: P.steel, gem: '#a8e8ff', glow: 1 }), 月蝕銀夜鎧: T('armor', 'dark', { emblem: '#bcd6ff', trim: '#bcd6ff' }), 月蝕新月冠: T('crown', 'steel', { gem: '#a46bff' }), 月蝕月影墜: T('pendant', 'void', { glyph: 'moon' }),
   月露: T('drop', 'sky'),   // v420 黑夜森林
   星落信物: T('badge', 'amber', { glyph: 'star', ribbon: P.violet }), 石語信物: T('badge', 'grey', { glyph: 'rune', ribbon: P.jade }), 潮汐信物: T('badge', 'sea', { glyph: 'wave', ribbon: P.white }),
   // 材料合成

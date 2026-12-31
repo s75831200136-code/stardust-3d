@@ -5,7 +5,7 @@ import { wornArmor, curHeroId } from './防具資料.js';
 
 export const GEAR_KEY = 'stardust3d-gear-v1';
 export const SLOTS = { weapon: '⚔️ 武器', body: '🛡 身體', head: '👑 頭或腳', acc: '💍 飾品', cape: '🌙 披風', lamp: '🏮 提燈' };   // v420：披風、提燈是另外兩格，不會占掉原本的飾品
-export const RANKS = { 稀有: { c: '#5ad0ff', s: 3, atk: 0.04, def: 12, hp: 0.03 }, 史詩: { c: '#c07cff', s: 4, atk: 0.07, def: 27, hp: 0.05 }, 訂製: { c: '#5fe0a0', s: 4, atk: 0.085, def: 36, hp: 0.06 }, 傳說: { c: '#ffb020', s: 5, atk: 0.10, def: 45, hp: 0.07 }, '星神・淬鍊': { c: '#ffd83a', s: 6 }, 月光: { c: '#bcd6ff', s: 4 }, 星神: { c: '#ff7ab8', s: 6, atk: 0.15, def: 60, hp: 0.10 } };
+export const RANKS = { 稀有: { c: '#5ad0ff', s: 3, atk: 0.04, def: 12, hp: 0.03 }, 史詩: { c: '#c07cff', s: 4, atk: 0.07, def: 27, hp: 0.05 }, 訂製: { c: '#5fe0a0', s: 4, atk: 0.085, def: 36, hp: 0.06 }, 傳說: { c: '#ffb020', s: 5, atk: 0.10, def: 45, hp: 0.07 }, '星神・淬鍊': { c: '#ffd83a', s: 6 }, 首領: { c: '#ff8a5a', s: 7, atk: 0.18, def: 70, hp: 0.12 }, 月光: { c: '#bcd6ff', s: 4 }, 星神: { c: '#ff7ab8', s: 6, atk: 0.15, def: 60, hp: 0.10 } };
 const G = (id, slot, rank, lore, fx) => { const R = RANKS[rank], k = { weapon: 'atk', body: 'def', head: 'hp' }[slot]; return { id, slot, rank, lore, ...(k ? { [k]: R[k] } : {}), ...(fx || {}).hp ? { hp: fx.hp } : {}, ...(fx ? { fx: Object.fromEntries(Object.entries(fx).filter(([n]) => n !== 'hp')) } : {}) }; };
 export const GEAR = [
   G('星砂鍛造劍', 'weapon', '稀有', '劍身裡有星砂在流動，揮一下就會閃。'),
@@ -49,6 +49,21 @@ export const GEAR = [
   { ...G('月光披風', 'cape', '月光', '月光織成的布，摸起來涼涼的，上面開著小小的曇花。'), note: '🌀 閃避 +5%（黑夜森林才有；白天和首領戰不算）' },
   { ...G('夜行提燈', 'lamp', '月光', '裝著一小杯月光的燈，會自己跟著你走。'), note: '🏮 走路時身邊飄著一盞小燈（只有外觀，沒有能力）' },
 ];
+// ── 首領套裝（v474，12/31 兒子想要打完首領會掉新的武器防具）：七位首領各一整套（武器、鎧甲、頭、飾品），只有打贏那位首領才會掉（機率在 材料掉落.js） ──
+// 穿 2 件：血量 +4%；穿滿 4 件：每套不一樣（four）。不能淬鍊、不能賣
+export const SETS = {
+  古樹守衛: { n: '千年古樹', four: { hp: 0.08 }, p: [['古樹年輪劍', '劍身上有一圈一圈的年輪，數一數有一千圈。'], ['古樹年輪鎧', '樹皮做的鎧甲，下雨天會長出小葉子。'], ['古樹新芽冠', '頭上那片新芽，每天會長高一點點。'], ['古樹之心墜', '貼在耳邊，聽得到大樹慢慢的心跳。', { luck: 0.18 }]] },
+  星焰獅王: { n: '烈焰獅王', four: { atk: 0.05 }, p: [['獅王烈焰劍', '劍上的火不會燙到朋友，只會燙到壞蛋。'], ['獅王烈焰鎧', '穿上它，胸口暖暖的，像被獅王抱著。'], ['獅王鬃毛冠', '用一根金色鬃毛編成，風一吹就會發亮。'], ['獅王焰牙墜', '獅王換牙的時候掉的，牠說送給你。', { combo: 0.08 }]] },
+  嵐羽鷹王: { n: '裂風鷹王', four: { fx: { first: 0.08, combo: 0.04 } }, p: [['鷹王裂風劍', '輕得像羽毛，一揮就有風跟著跑。'], ['鷹王裂風甲', '一百根羽毛疊成的甲，跑起來沒有聲音。'], ['鷹王羽冠', '戴上它，好像看得比平常更遠。'], ['鷹王風眼墜', '墜子裡有一個小小的龍捲風。', { first: 0.10 }]] },
+  星核巨像: { n: '星核巨像', four: { fx: { energy: 0.10 } }, p: [['巨像星核劍', '巨像用自己的一塊石頭，敲了三天三夜。'], ['巨像星核鎧', '看起來很重，其實裡面裝的是星光。'], ['巨像符文冠', '符文會在你想出答案的時候亮一下。'], ['巨像核心墜', '巨像的備用核心，會輕輕地嗡嗡叫。', { energy: 0.12 }]] },
+  雷霆龍王: { n: '雷霆龍王', four: { fx: { crit: 0.08 } }, p: [['龍王雷霆劍', '劍尖藏著一道閃電，打雷時會跟著唱歌。'], ['龍王雷鱗鎧', '龍王的鱗片做的，摸起來有一點麻麻的。'], ['龍王雷角冠', '兩支小小的龍角，戴起來超級威風。'], ['龍王雷珠墜', '龍王最喜歡的珠子，牠只借給贏過牠的人。', { energy: 0.12 }]] },
+  星潮鯨皇: { n: '怒潮鯨皇', four: { hp: 0.05, atk: 0.02 }, p: [['鯨皇怒潮劍', '劍揮過的地方，會留下一道小海浪。'], ['鯨皇怒潮鎧', '在水裡穿著它，也能呼吸喔（龜爺爺說的）。'], ['鯨皇珍珠冠', '上面的珍珠，是鯨皇一百歲的生日禮物。'], ['鯨皇潮音墜', '搖一搖，就會聽到鯨魚唱歌。', { crit: 0.12 }]] },
+  月蝕獅王: { n: '月蝕獅王', four: { atk: 0.03, fx: { crit: 0.04 } }, p: [['月蝕裂夜劍', '劍上有一彎月亮，晚上會自己變圓。'], ['月蝕銀夜鎧', '月光織成的鎧甲，黑黑的地方有星星。'], ['月蝕新月冠', '細細的新月，戴在頭上不會掉下來。'], ['月蝕月影墜', '裡面的影子，是正在散步的獅王。', { crit: 0.10, luck: 0.08 }]] } };
+for (const [b, S] of Object.entries(SETS)) S.p.forEach(([id, lore, fx], i) => { const s = ['weapon', 'body', 'head', 'acc'][i]; GEAR.push({ ...G(id, s, '首領', lore, fx), set: b }); });
+export const setIds = b => (SETS[b]?.p || []).map(x => x[0]);
+export function setFx(w = wornGear()) {   // 身上湊到的套裝加成
+  const C = {}, o = { hp: 0, atk: 0, fx: {}, on: [] }; for (const s of ['weapon', 'body', 'head', 'acc']) if (w[s]?.set) C[w[s].set] = (C[w[s].set] || 0) + 1;
+  for (const [b, n] of Object.entries(C)) { if (n >= 2) o.hp += 0.04; if (n >= 4) { const f = SETS[b].four; o.hp += f.hp || 0; o.atk += f.atk || 0; for (const k in f.fx || {}) o.fx[k] = (o.fx[k] || 0) + f.fx[k]; } o.on.push([b, n]); } return o; }
 export const CAPE_DODGE = 0.05;
 const BY = Object.fromEntries(GEAR.map(g => [g.id, g]));
 // ── 淬鍊（v412）：3 個傳說之印，把 1 件星神裝備的主要數值再提高一點，名字變金色；每件一次。存在 stardust3d-gear-v1 的 tp ──
@@ -63,6 +78,8 @@ export const isShoe = g => /靴/.test(g.id);
 const FX = { crit: ['💥', '爆擊率'], combo: ['📈', '連擊加成'], luck: ['💰', '多拿金幣的機會'], energy: ['✨', '必殺能量累積'], first: ['💨', '先攻機會'] };
 const pc = v => '+' + Math.round(v * 100) + '%';
 export const effText = g => g.note ? g.note : g.atk ? `⚔ 攻擊 ${pc(g.atk)}` : g.def ? `🛡 防禦 +${g.def}%` : [...(g.hp ? [`❤️ 血量 ${pc(g.hp)}`] : []), ...Object.entries(g.fx || {}).map(([k, v]) => `${FX[k][0]} ${FX[k][1]} ${pc(v)}`)].join('、');
+
+export const fourText = b => { const f = SETS[b].four; return [...(f.atk ? [`⚔ 攻擊 ${pc(f.atk)}`] : []), ...(f.hp ? [`❤️ 血量 ${pc(f.hp)}`] : []), ...Object.entries(f.fx || {}).map(([k, v]) => `${FX[k][0]} ${FX[k][1]} ${pc(v)}`)].join('、'); };
 
 const rd = k => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch { return {}; } };
 export const hasGear = id => (rd('stardust3d-craft-v1').bag?.[id] | 0) > 0;
@@ -83,8 +100,8 @@ export function wearGear(id) {   // 穿上（再按一次＝脫下）
 }
 // ── 數值 ──
 export const SHOP_ATK = { 星落之劍: 0.05 };   // 武器店的劍：攻擊 +5%（其他武器是星落鎮的工具，不加攻擊）
-export const gearAtk = (w = wornGear()) => 1 + (w.weapon ? w.weapon.atk : SHOP_ATK[w.shop] || 0);
-export const gearHp = (w = wornGear()) => 1 + (w.head?.hp || 0);
+export const gearAtk = (w = wornGear()) => 1 + (w.weapon ? w.weapon.atk : SHOP_ATK[w.shop] || 0) + setFx(w).atk;
+export const gearHp = (w = wornGear()) => 1 + (w.head?.hp || 0) + setFx(w).hp;
 export const wornBody = (w = wornGear()) => w.body ? { id: w.body.id, def: w.body.def } : w.armor !== undefined ? w.armor : wornArmor();
-export function applyGear(MD, w = wornGear()) { const f = { ...w.acc?.fx }; for (const [k, v] of Object.entries(w.head?.fx || {})) f[k] = (f[k] || 0) + v;
+export function applyGear(MD, w = wornGear()) { const f = { ...w.acc?.fx }; for (const [k, v] of [...Object.entries(w.head?.fx || {}), ...Object.entries(setFx(w).fx)]) f[k] = (f[k] || 0) + v;
   if (f.crit) MD.crit = (MD.crit || 0) + f.crit; if (f.combo) MD.comboCap = (MD.comboCap || 0) + f.combo; if (f.luck) MD.luck = (MD.luck || 0) + f.luck; if (f.energy) MD.energy = (MD.energy || 0) * (1 + f.energy); if (f.first) MD.first = (MD.first || 0) + f.first; return MD; }

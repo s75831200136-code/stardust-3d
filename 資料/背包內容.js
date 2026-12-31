@@ -2,7 +2,7 @@
 // 只讀寫原本的存檔：武器 stardust3d-shop-v1、防具 stardust3d-armor-v1＋stardust3d-heroes-v1、藥水 stardust3d-bag-v1、材料 stardust3d-craft-v1（只讀）
 import { ARMORS, ARMOR_KEY, wornArmor, curHeroId } from './防具資料.js';
 import { hpFrac, setHpFrac, relicAtk, relicHp, applyBooks } from './背包.js';
-import { wornGear, wearGear, clearSlot, wornBody, canTemper, hasGear, gearOf, effText, SLOTS, RANKS, isShoe } from './合成裝備.js';
+import { wornGear, wearGear, clearSlot, wornBody, canTemper, hasGear, gearOf, effText, SLOTS, RANKS, isShoe } from './合成裝備.js'; import { setNote } from './首領套裝.js';
 import { RECIPES } from './合成配方.js';
 import { counts, takeItem, luckyOn, setOf } from './合成道具.js';
 import { itemIcon } from './道具圖示.js';
@@ -111,7 +111,7 @@ function detail(x) {
   let s = `<div class="pi">${pic(x)}</div><h3>${nameOf(x)}</h3>`; const on = isOn(x);
   if (x.c === 'weapon') s += `<p>${x.o.eff}</p>${on ? '' : compare(wearNext(x))}<button class="go ${on ? 'off' : ''}" data-hold="${x.k}">${on ? '收起來' : '裝備'}</button>`;
   else if (x.c === 'armor') s += `<p>🛡 防禦 +${x.o.def}%，答錯時少扣一些血。</p>${on ? '' : compare(wearNext(x))}<button class="go ${on ? 'off' : ''}" data-wear="${x.k}">${on ? '脫下來' : '穿上'}</button>`;
-  else if (x.c === 'craft' && x.o) { const g = x.o; s += `<div style="color:${RANKS[g.rank].c};font-weight:bold">${g.rank} ${'★'.repeat(RANKS[g.rank].s)}・${SLOTS[g.slot]}</div><p><b>${effText(g)}</b><br>${g.lore}</p>${on || g.note ? '' : compare(wearNext(x))}${canTemper(g.id) ? '<div class="nt">🌟 找岩爺，用 3 個傳說之印可以淬鍊得更強</div>' : ''}`
+  else if (x.c === 'craft' && x.o) { const g = x.o; s += `<div style="color:${RANKS[g.rank].c};font-weight:bold">${g.rank} ${'★'.repeat(RANKS[g.rank].s)}・${SLOTS[g.slot]}</div><p><b>${effText(g)}</b><br>${g.lore}</p>${g.set ? setNote(g.set) : ''}${on || g.note ? '' : compare(wearNext(x))}${canTemper(g.id) ? '<div class="nt">🌟 找岩爺，用 3 個傳說之印可以淬鍊得更強</div>' : ''}`
     + (g.slot === 'head' ? '<div class="nt">👑👢 頭和腳共用一格，一次只能穿一件</div>' : '') + `<button class="go ${on ? 'off' : ''}" data-gear="${g.id}">${on ? (g.slot === 'lamp' ? '收起來' : '脫下來') : g.slot === 'weapon' ? '拿起來' : g.slot === 'lamp' ? '帶在身邊' : '穿上'}</button>`; }
   else if (x.c === 'pot' || x.c === 'brew') { const full = hpFrac() >= 0.999, p = x.o; s += `<p>${p.desc.replace(/的 HP/, '的血量').replace(/^HP /, '血量')}。<br>還有 <b>${x.n}</b> 個。</p>`
     + (p.lucky ? (luckyOn() ? '<div class="nt">🍀 已經有一張生效了，打贏一場後再用</div>' : `<button class="go" data-drink="${p.id}">現在使用</button>`) : !p.heal ? '<div class="nt">⚔️ 戰鬥中使用</div>' : full ? '<div class="nt">❤️ 血量是滿的，先留著吧！<br>戰鬥中也能用</div>' : `<p>❤️ 現在血量 <b>${Math.round(maxHp() * hpFrac())}／${maxHp()}</b></p><button class="go" data-drink="${p.id}">${p.id === 'cookie' ? '吃一個' : '喝一瓶'}</button>`);

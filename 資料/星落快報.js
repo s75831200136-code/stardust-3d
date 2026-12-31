@@ -3,9 +3,10 @@
 // 下次要出新的一期：改 ID 和 pages()，每則一句標題＋一兩句話，寫孩子看得到、玩得到的事
 import { DUOS, learned, ready as duoReady, clear, pauseFn, img, lvOf } from './合體技.js';
 import * as LION from './月蝕獅王.js';
+import { itemIcon } from './道具圖示.js';
 import { svg as egg } from './孵蛋.js';
 import { learned as souls } from './首領型態.js';
-const ID = 'n463', KEY = 'stardust3d-news-v1';
+const ID = 'n464', KEY = 'stardust3d-news-v1';
 const rd = k => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch { return {}; } };
 const seen = () => rd(KEY).id === ID, mark = was => { try { localStorage.setItem(KEY, JSON.stringify({ id: ID, was })); } catch {} };
 const U = p => new URL('../模型/' + p.split('/').map(encodeURIComponent).join('/') + '.webp', import.meta.url).href;
@@ -19,6 +20,11 @@ function pages(was) {
   const pn = rd('stardust3d-pet-v1').on;
   const big = Object.values(rd('stardust3d-pet-v1').own || {}).some(o => (o?.x | 0) >= 150);
   const PQ = f => new URL('./題圖/' + f + '.webp', import.meta.url).href, card = f => `<img alt="" src="${PQ(f)}" style="height:62%;max-width:30%;object-fit:contain;background:#fff;border-radius:16px;padding:8px;box-shadow:0 8px 18px #0006">`;
+  P.push({ bg: '#b04a1e,#2a1040 72%', t: '首領會掉整套裝備了！', pic: ['獅王烈焰劍', '龍王雷鱗鎧', '鯨皇珍珠冠'].map((n, i) => `<div class="hero h${i % 2}" style="height:auto">${itemIcon(n, 150)}</div>`).join(''),
+    p: '7 隻首領，7 套裝備，一共 <b>28 件</b>！<br>題目<b>答對越多</b>，越容易掉下來。', s: '🎁 打開冒險手冊的「首領套裝」，看看還差哪幾件' });
+  P.push({ bg: '#c8301a,#1a0a2a 72%', t: '新難度：神話！', pic: `<img class="big" alt="" src="${U('圖鑑/雷霆龍王')}"><i class="fl a">🔥</i><i class="fl b">⚔️</i><i class="fl c">🔥</i>`,
+    p: '首領變得<b>超級強</b>，答對也會被反擊！<br>第一次打贏，一定會掉套裝。', s: '🌟 先打贏「傳說」的首領，就能挑戰神話' });
+  if (was === 'n463') return P;
   P.push({ bg: '#2a9ab0,#142a5a 72%', t: '寵物都動起來了！', pic: ['風鈴雀', '雷霆龍王', '星粉蛾'].map((n, i) => `<img class="hero h${i % 2}" alt="" style="height:78%;min-width:0;max-width:30%" src="${U('圖鑑/' + n)}">`).join('') + '<i class="fl a">💨</i>',
     p: '會飛的<b>拍翅膀</b>，會游的<b>擺尾巴</b>！<br>騎著寵物轉彎，身體還會跟著<b>傾斜</b>。', s: big ? '🐎 快騎上你的寵物，跑一圈轉個彎看看' : '🐾 快帶你的寵物出去走一走' });
   if (was === 'n462') return P;

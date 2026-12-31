@@ -3,7 +3,7 @@
 import { open, shut } from './任務面板.js';
 import { ARMORS, ARMOR_KEY } from './防具資料.js';
 import { NAME as EC, NEMESIS_ID, NEM_MUL as EC_MUL } from './月蝕獅王.js';
-import { choose, opened, diffRow, diffTip, DIFF_CSS } from './三段難度.js';
+import { choose, opened, diffRow, diffTip, DIFF_CSS } from './三段難度.js'; import { gateRow } from './首領套裝.js';
 
 const HK = 'stardust3d-heroes-v1', rd = k => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch { return {}; } };
 const T = { mage: '星辰法師', knight: '鋼盾騎士', assassin: '月影刺客', archer: '疾風弓手', berserker: '狂焰鬥士' };
@@ -67,7 +67,7 @@ export function bossGate({ boss, name, HERO, pause, go, no, changed }) {
     const tip = diffTip(name) + (mine ? `🎯 <b>${nameOf(cur)}</b>是${name}的剋星，打牠的傷害 <b>×${nemK(name)}</b>！` : `換成剋星勇者<b>${nameOf(nem)}</b>，傷害會變成 <b>×${nemK(name)}</b>。`)
       + (my < need ? `<br><span class="w">⚠ 建議 Lv${need} 以上，現在 Lv${my}，會比較辛苦。先去打魔物升級吧！</span>` : `<br>建議 Lv${need} 以上，現在 Lv${my}，可以挑戰！`)
       + (expMul(cur, S) > 1 ? '<br>🚀 追趕加成 ×2：這位勇者拿到的經驗加倍' : '');
-    b.innerHTML = `<div class="bg-top">首領 Lv${boss.lv}　${name === EC ? '' : '選難度，再'}選一位勇者上場</div>${diffRow(name, boss.beaten)}<div class="bg-h">${HERO_LIST.map(([id, , w]) => `<button data-h="${id}" class="${id === cur ? 'on' : ''} ${id === nem ? 'nem' : ''}"><img alt="" src="../模型/角色/立像/${encodeURIComponent(w + (lookOf(id, S).i + 1))}.webp">${T[id] || '星落勇者'}<small>Lv${S.lv?.[id]?.lv || 1}${id === cur ? '・上場' : ''}</small>${id === nem ? `<em>🎯 剋星 ×${nemK(name)}</em>` : ''}</button>`).join('')}</div><div class="bg-tip">${tip}</div><div class="ft"><button class="go">⚔️ 開始挑戰</button></div>`;
+    b.innerHTML = `<div class="bg-top">首領 Lv${boss.lv}　${name === EC ? '' : '選難度，再'}選一位勇者上場</div>${diffRow(name, boss.beaten)}<div class="bg-h">${HERO_LIST.map(([id, , w]) => `<button data-h="${id}" class="${id === cur ? 'on' : ''} ${id === nem ? 'nem' : ''}"><img alt="" src="../模型/角色/立像/${encodeURIComponent(w + (lookOf(id, S).i + 1))}.webp">${T[id] || '星落勇者'}<small>Lv${S.lv?.[id]?.lv || 1}${id === cur ? '・上場' : ''}</small>${id === nem ? `<em>🎯 剋星 ×${nemK(name)}</em>` : ''}</button>`).join('')}</div>${gateRow(name)}<div class="bg-tip">${tip}</div><div class="ft"><button class="go">⚔️ 開始挑戰</button></div>`;
     b.querySelector('.go').onclick = () => { if (busy) return; ok = true; shut(); };
     b.querySelectorAll('[data-d]').forEach(e => e.onclick = () => { if (busy || !opened(name, boss.beaten, +e.dataset.d)) return; choose(name, +e.dataset.d); draw(); });
     b.querySelectorAll('[data-h]').forEach(e => e.onclick = async () => {
