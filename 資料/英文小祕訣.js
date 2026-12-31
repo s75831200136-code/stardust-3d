@@ -2,6 +2,7 @@
 // tip(題目, 他選的) → { k 小卡, why 原因 }；看不出原因就回傳 null（照舊顯示原本的解說），寧可不說也不要說錯
 // tipHTML(題目, 他選的)：答錯的解說框用（六張地圖、鏡之湖的戰鬥、交任務答題、鏡子碎片）；page()：冒險手冊那一頁
 // 改規則後要跑 工具/檢查英文小祕訣.mjs（整個題庫、每個錯的選項都過一次）
+import { note } from './英文字義.js';
 const esc = s => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c])), b = s => `<b class="et">${esc(s)}</b>`, n = s => `<b class="ex">${esc(s)}</b>`;
 
 // ── 7 張小卡：r 口訣；t 每列 [什麼時候, 怎麼寫, 例子, 中文]，例子裡 _ _ 夾住的字會變亮 ──
@@ -88,7 +89,7 @@ function pron(q, a, p, A, P) {
 // ── 比一比 ──
 const WEIRD = { better: 'good → better → best', best: 'good → better → best', worse: 'bad → worse → worst', worst: 'bad → worse → worst' };
 function comp(q, a, p, A, P) {
-  const th = / than$/.test(a), aw = a.replace(/ than$/, ''), pw = p.replace(/^the /, '').replace(/ than$/, ''), er = /^more /.test(aw) || (/er$/.test(aw) || ['better', 'worse'].includes(aw)), est = /^most /.test(aw) || /est$/.test(aw) || ['best', 'worst'].includes(aw);
+  const th = / than$/.test(a), aw = a.replace(/ than$/, ''), pw = p.replace(/^the /, '').replace(/ than$/, ''), er = !/^most /.test(aw) && (/^more /.test(aw) || /er$/.test(aw) || ['better', 'worse'].includes(aw)), est = /^most /.test(aw) || /est$/.test(aw) || ['best', 'worst'].includes(aw);
   if (!(er || est) || !(/\bthan\b|\bthe (\w+ )?___|the ___|two|兩個/.test(q) || th)) return null;
   const long = /^(more|most) /.test(aw), base = long ? aw.replace(/^(more|most) /, '') : null, rule = er ? `<b>兩個</b>比，用 ${b(long ? 'more' : 'er')}` : `<b>全部</b>一起比，用 ${b(long ? 'most' : 'est')}`;
   if (long) {
@@ -162,6 +163,7 @@ export function tip(q, pick) {
   if (q?.subj !== 'english' || pick == null || pick === q.answer || q.passage || /推理|閱讀|發音|線索|符文|短文/.test(q.unit || '')) return null;
   const T = String(q.q), N = s => String(s).trim().replace(/’/g, "'"), A = N(q.answer), P = N(pick), a = A.toLowerCase(), p = P.toLowerCase(), O = (q.options || []).map(o => N(o).toLowerCase());
   if (/yesterday|tomorrow/.test(p)) return null;   // 湊數的選項：不解釋
+  if (/^the (most )?[a-z]+$/.test(a) && /(sup|comp)$/.test(q.unitId || '') && !/ than$/.test(p)) { const w = comp(T + ' the ___', a.slice(4), p.replace(/^the /, ''), A, P); return Array.isArray(w) ? { k: w[0], why: w[1] } : w ? { k: 'comp', why: w } : null; }   // v472：答案有 the
   for (const [k, f] of [['pron', pron], ['yi', ily], ['past', past], ['comp', comp], ['apos', apos], ['third', verb]]) { const r = f(T, a, p, A, P, O); if (Array.isArray(r) ? r[1] : r) return Array.isArray(r) ? { k: r[0], why: r[1] } : { k, why: r }; }
   return null;
 }
@@ -176,5 +178,7 @@ const CSS = `.etw{font-size:1.06em;line-height:1.55}.etw .et,#qPan .etw .et{colo
 .etc table{width:100%;border-collapse:collapse}.etc td{padding:3px 6px;border-top:1px solid #ffffff2a;vertical-align:middle;line-height:1.3}.etc td:nth-child(1){width:27%}.etc td:nth-child(2){width:32%;color:var(--c);font-weight:bold}.etc u{text-decoration:none;color:var(--c);font-weight:900}.etc small{margin-left:8px;opacity:.8}`;
 const css = () => { if (!document.getElementById('etCss')) { const s = document.createElement('style'); s.id = 'etCss'; s.textContent = CSS; document.head.appendChild(s); } };
 // 答錯的解說：說得出原因就用「為什麼＋小卡」，不然照舊用題目原本的解說
-export function expHTML(q, pick) { let r = null; try { r = tip(q, pick); } catch (e) { console.warn('英文小祕訣', e); } if (!r) return q.exp || q.hint || ''; css(); return `<div class="etw">${r.why}</div>${table(r.k, r.why)}`; }
+// v472：這題原本的解說裡，還有用得到的話才接在下面（音標、重複的「答案：…」拿掉）
+const more = q => { const x = /^en-(tr-(berry|be)|ph-pic|voc-wonders2-pic)$/.test(q.unitId || '') ? String(q.exp || '').replace(`答案：${q.answer}。`, '').trim() : ''; return x ? `<div>${x}</div>` : ''; };
+export function expHTML(q, pick) { let r = null; try { r = tip(q, pick); } catch (e) { console.warn('英文小祕訣', e); } if (!r) { let w = null; try { w = note(q, pick); } catch (e) { console.warn('英文字義', e); } if (!w) return q.exp || q.hint || ''; css(); return `<div class="etw">${w}</div>${more(q)}`; } css(); return `<div class="etw">${r.why}</div>${table(r.k, r.why)}`; }
 export function page() { css(); return `<div class="sum">🔤 英文小祕訣：最容易搞混的 7 件事。打首領之前，先來看一下！</div><div class="etp">${Object.keys(CARDS).map(table).join('')}</div><style>.etp{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(440px,100%),1fr));gap:10px;font-size:17px}.etp .etc{margin:0;padding:10px 14px}.etp .eth{font-size:21px}</style>`; }
