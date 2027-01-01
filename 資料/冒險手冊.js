@@ -430,9 +430,9 @@ function alertBack(L) { const d = document.createElement('div'); d.style.cssText
   const t = setInterval(() => { if (!d.isConnected) clearInterval(t); else if (document.getElementById('battle')?.style.display === 'flex') d.remove(); }, 400); }
 // 🏅 稱號（v412）
 function titlePage() {
-  const cur = LG.title(), L = Object.entries(LG.ALL_TITLES).filter(([b]) => LG.TITLES[b] || b.startsWith('夜晚') || nOpen()), n = L.filter(([b]) => LG.hasTitle(b)).length, seal = rd('stardust3d-craft-v1').bag?.[LG.SEAL] | 0;
+  const cur = LG.title(), L = Object.entries(LG.ALL_TITLES).filter(([b]) => LG.TITLES[b] || b.startsWith('夜晚') || b === LG.RUSH_KEY || b === LG.INF_KEY || nOpen()), n = L.filter(([b]) => LG.hasTitle(b)).length, seal = rd('stardust3d-craft-v1').bag?.[LG.SEAL] | 0;
   return `<div class="sum">🏅 稱號 <b>${n} / ${L.length}</b>・會顯示在勇者名字旁邊・傳說之印 <b>${seal}</b> 個（3 個可以找岩爺淬鍊 1 件星神裝備）</div>` + L.map(([b, t]) => { const ok = LG.hasTitle(b), on = ok && cur === t;
-    return `<div class="q"><div class="n"><b>${ok ? `🌟 ${t}` : '❔ ？？？'}</b><small>${ok ? '' : '提示：'}打贏${LG.TITLES[b] ? '傳說難度的' : ''}${b.startsWith('夜晚') ? '夜晚的' + b.slice(2) : b}</small></div>${ok ? `<button class="tab ${on ? 'on' : ''}" style="flex:none;padding:9px 16px" data-ti="${b}">${on ? '✔ 使用中' : '使用'}</button>` : '<span class="tag t-none">還沒拿到</span>'}</div>`; }).join('')
+    return `<div class="q"><div class="n"><b>${ok ? `🌟 ${t}` : '❔ ？？？'}</b><small>${ok ? '' : '提示：'}${b === LG.RUSH_KEY ? '在精神時光屋全破' : b === LG.INF_KEY ? `打贏 ${LG.INF_NEED} 隻：` : '打贏'}${LG.TITLES[b] ? '傳說難度的' : ''}${b.startsWith('夜晚') ? '夜晚的' + b.slice(2) : b}</small></div>${ok ? `<button class="tab ${on ? 'on' : ''}" style="flex:none;padding:9px 16px" data-ti="${b}">${on ? '✔ 使用中' : '使用'}</button>` : '<span class="tag t-none">還沒拿到</span>'}</div>`; }).join('')
     + (n ? `<div class="q"><div class="n"><b>不顯示稱號</b><small>名字旁邊不放稱號</small></div><button class="tab ${cur ? '' : 'on'}" style="flex:none;padding:9px 16px" data-ti="">${cur ? '收起來' : '✔ 收起來了'}</button></div>` : '');
 }
 function matGuide() {

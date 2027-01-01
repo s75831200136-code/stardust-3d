@@ -17,6 +17,8 @@ const KEY = 'stardust3d-diff-v1', rd = () => { try { return JSON.parse(localStor
 export const wins = name => { const w = rd().won?.[name] || []; return [0, 0, w[0] | 0, w[1] | 0, w[2] | 0]; };   // [ , , 英雄次數, 傳說次數, 神話次數]
 export const opened = (name, beaten, d) => d <= 1 || (d === 5 ? !!NBS.NB[name] && wins(name)[2] > 0 : d === 2 ? !!beaten : name === EC ? ecWins() > 0 : wins(name)[d - 1] > 0);
 
+export const RUSH = { df: null }, RUSH_TITLE = '連戰霸主', RUSH_KEY = '首領連戰', INF_TITLE = '無限勇者', INF_KEY = '無限首領戰', INF_NEED = 10;   // v476 首領連戰（時光屋/首領連戰.js）：打的時候用這一關的強度，不記成打贏英雄、傳說
+const rushS = () => { try { return JSON.parse(localStorage.getItem('stardust3d-rush-v1')) || {}; } catch { return {}; } };
 const sel = {};   // 這次選的難度（重新整理就回到普通）
 export const choose = (name, d) => { sel[name] = d; };
 // 每隻首領的機制不同，血量分開校正，讓六隻的勝率差不多（工具/平衡模擬/合併.mjs）
@@ -36,7 +38,7 @@ export function fairK(name, d, set) {
 // fairK 結束
 const fair = (name, D) => { const k = fairK(name, D.id, globalThis.QE?.settings?.().subj); return k < 1 ? { ...D, fair: k } : D; };
 export const lvOf = name => sel[name] || 1;   // 這次選第幾段（1～4）；神話的 id 也是 3，要分開看用這個
-export const diffOf = name => { if (name === EC) { const m = sel[EC] === 4 ? EC_MYTH : 0; return { ...EC_DF, ...(m ? { ...m, myth: 1, name: '神話', icon: '🔥', color: '#ff7a3a' } : {}), hp: (HP_N[globalThis.QE?.bossN?.()] ?? EC_DF.hp) * hpK(globalThis.QE?.settings?.().subj) * (m ? m.hp : 1) }; }   // v422 只有一種強度，題數照家長設定
+export const diffOf = name => { if (RUSH.df) return RUSH.df; if (name === EC) { const m = sel[EC] === 4 ? EC_MYTH : 0; return { ...EC_DF, ...(m ? { ...m, myth: 1, name: '神話', icon: '🔥', color: '#ff7a3a' } : {}), hp: (HP_N[globalThis.QE?.bossN?.()] ?? EC_DF.hp) * hpK(globalThis.QE?.settings?.().subj) * (m ? m.hp : 1) }; }   // v422 只有一種強度，題數照家長設定
   if (sel[name] === 5) return fair(name, NBS.DF(name));   // v475 夜晚首領
   const D = DIFF[sel[name] || 1]; if (D.myth) return fair(name, { ...D, hp: MYTH[name][0], hit: MYTH[name][1] }); const h = BOSS_HP[name]?.[D.id - 2]; return fair(name, h ? { ...D, hp: h, hit: BOSS_HIT[name]?.[D.id - 2] ?? D.hit } : D); };
 
@@ -58,10 +60,10 @@ export function wildRow(boss, beaten) {
 
 // ── 傳說的獎勵（v412）：專屬稱號、傳說之印 ──
 export const TITLES = { 古樹守衛: '千年樹之友', 星焰獅王: '獅皇認可者', 嵐羽鷹王: '天穹馭風者', 星核巨像: '星核解謎人', 雷霆龍王: '萬雷領航者', 星潮鯨皇: '萬潮守護者' };
-export const NIGHT_TITLES = { [EC]: EC_TITLE, ...Object.fromEntries(Object.entries(NBS.NB).map(([b, x]) => ['夜晚' + b, x.title])) }, ALL_TITLES = { ...TITLES, ...NIGHT_TITLES };   // v422 黑夜森林的稱號：不算傳說難度，也不會補發傳說之印
+export const NIGHT_TITLES = { [EC]: EC_TITLE, ...Object.fromEntries(Object.entries(NBS.NB).map(([b, x]) => ['夜晚' + b, x.title])) }, ALL_TITLES = { ...TITLES, ...NIGHT_TITLES, [RUSH_KEY]: RUSH_TITLE, [INF_KEY]: INF_TITLE };   // v422 黑夜森林的稱號：不算傳說難度，也不會補發傳說之印
 export const SEAL = '傳說之印';
 const wr = S => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
-export const hasTitle = name => name === EC ? ecWins() > 0 : name.startsWith('夜晚') ? NBS.nightN(name.slice(2)) > 0 : wins(name)[3] > 0;
+export const hasTitle = name => name === RUSH_KEY ? (rushS().win | 0) > 0 : name === INF_KEY ? (rushS().ib?.k | 0) >= INF_NEED : name === EC ? ecWins() > 0 : name.startsWith('夜晚') ? NBS.nightN(name.slice(2)) > 0 : wins(name)[3] > 0;
 // 目前顯示的稱號：沒選過＝第一個拿到的；選「不顯示」＝空白
 export const title = () => { const t = rd().title; if (t === '') return ''; const n = t && hasTitle(t) ? t : Object.keys(ALL_TITLES).find(hasTitle); return n ? ALL_TITLES[n] : ''; };
 export const setTitle = name => { const S = rd(); S.title = name; wr(S); };
@@ -78,7 +80,7 @@ export function sealBack() {
 
 let last = null;   // 剛打贏的那一場，給掉落用
 export function diffWin(name, d) {
-  last = null; if (d < 2) return null; if (sel[name] === 5) return last = { name, d: 5, night: 1, ...NBS.nightWin(name) }; if (d === 3 && sel[name] === 4) d = 4;
+  last = null; if (d < 2 || RUSH.df) return null; if (sel[name] === 5) return last = { name, d: 5, night: 1, ...NBS.nightWin(name) }; if (d === 3 && sel[name] === 4) d = 4;
   const S = rd(), w = (S.won ||= {})[name] ||= [0, 0], first = !(w[d - 2] | 0); w[d - 2] = (w[d - 2] | 0) + 1;
   try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {}
   return last = { name, d, first };

@@ -11,6 +11,7 @@ import { go, arrive } from '../資料/過場.js';
 import { HERO_LIST, lookOf, switchHero, expMul, xpTag, isNemesis } from '../資料/首領挑戰.js';
 import { hpFrac, setHpFrac, getGold, setGold } from '../資料/背包.js';
 import * as EM from '../資料/月蝕獅王.js';
+import { make as makeRush } from './首領連戰.js';
 
 const KEY = 'stardust3d-chamber-v1', HK = 'stardust3d-heroes-v1', PLAN = 'stardust3d-chamber-go', BACK = 'stardust3d-chamber-back';
 const rd = (k, s = localStorage) => { try { return JSON.parse(s.getItem(k)) || {}; } catch { return {}; } };
@@ -46,23 +47,24 @@ for (const t of ['pointerdown', 'touchend', 'click']) addEventListener(t, () => 
 
 // ── 打首領：題目換成考卷題 ──
 const strip = q => { const { dl, challenge, ...x } = q; return x; };
-async function fight(foe, scope) {
+async function fight(foe, scope, R) {   // R＝首領連戰的這一關（首領連戰.js）：血量接著上一關、獎勵自己算；沒有就是一般修煉
   const [name, map] = FOES.find(f => f[0] === foe), L = await pool(), f = SCOPE.find(s => s[0] === scope)[3]; let A = L.filter(f); if (!A.length) { scope = 'exam'; A = L; }
-  if (window.BATTLE && fight.map !== map || (name === EM.NAME) !== night) { sessionStorage.setItem(PLAN, JSON.stringify({ foe, scope })); full(); location.href = name === EM.NAME ? './?night=1' : './'; return new Promise(() => {}); }
+  if (window.BATTLE && fight.map !== map || (name === EM.NAME) !== night) { sessionStorage.setItem(PLAN, JSON.stringify(R ? { rush: 1 } : { foe, scope })); full(); location.href = name === EM.NAME ? './?night=1' : './'; return new Promise(() => {}); }
   busy(true, `${name}正在趕來……`);
   for (let i = 0; !window.BATTLE; i++) try { await (i ? import(`../${map}/戰鬥.js?r=${i}`) : LOAD[map]()); if (!window.BATTLE) throw new Error('戰鬥程式沒有準備好'); } catch (e) { console.warn('時光屋：戰鬥程式', e); if (i >= 1) { busy(false); return note('📡 網路不穩', '首領的資料還沒下載好，沒有扣任何東西。<br>連上網路再試一次！'); } await new Promise(r => setTimeout(r, 900)); }
-  fight.map = map; full(); HERO.gold = getGold();
+  fight.map = map; full(); if (R) setHpFrac(R.hp); HERO.gold = getGold();
   // 出題：範圍裡的先出，不夠的用其他考試題補；一場裡同一題不重複
-  const used = new Set(), take = n => { const a = pickQ(A.filter(q => !used.has(q.id)), n, scope); a.forEach(q => used.add(q.id)); if (a.length < n) { const b = pickQ(L.filter(q => !used.has(q.id)), n - a.length, 'exam'); b.forEach(q => used.add(q.id)); a.push(...b); } if (a.length < n) { used.clear(); a.push(...pickQ(L, n - a.length, 'exam')); } return a.map(strip); };
+  const used = new Set(R?.used), take = n => { const a = pickQ(A.filter(q => !used.has(q.id)), n, scope); a.forEach(q => used.add(q.id)); if (a.length < n) { const b = pickQ(L.filter(q => !used.has(q.id)), n - a.length, 'exam'); b.forEach(q => used.add(q.id)); a.push(...b); } if (a.length < n) { used.clear(); a.push(...pickQ(L, n - a.length, 'exam')); } return a.map(strip); };
   const old = { battle: QE.battle, more: QE.more, record: QE.record, settings: QE.settings, subjOn: QE.subjOn }, T = [], t0 = Date.now();
   QE.battle = async ({ n }) => take(n); QE.more = async n => take(n);
   QE.settings = () => ({ ...old.settings(), subj: { english: 100, chinese: 0, math: 0 } }); QE.subjOn = k => k === 'english';   // 這一場全部是英文 → 首領的強項弱點、血量照全英文算
-  QE.record = (q, ok, ms, src, ...x) => { T.push([q, ok]); return old.record(q, ok, ms, `時光屋・${name}`, ...x); };
-  const k = expMul(), lv = Math.max(1, HERO.lv); let r = 'off';
+  QE.record = (q, ok, ms, src, ...x) => { T.push([q, ok]); return old.record(q, ok, ms, R?.src || `時光屋・${name}`, ...x); };
+  const k = expMul(), lv = Math.max(1, HERO.lv); let r = 'off', left = 1;
   try {
-    document.getElementById('btitle').textContent = `時光屋對決！Lv${lv} ${name}`; document.getElementById('bfirst').textContent = '考試範圍大挑戰'; document.body.classList.add('fight'); document.getElementById('battle').style.display = 'flex'; play('fight');
-    r = await window.BATTLE.run({ type: name, lv, lv0: Math.min(12, lv), boss: true, first: false, why: '', reward: `⭐ EXP +${WIN.e * k}${xpTag()}　💰 +${WIN.g}　⏳ 時光屋再戰` });
+    document.getElementById('btitle').textContent = R?.title || `時光屋對決！Lv${lv} ${name}`; document.getElementById('bfirst').textContent = R?.sub || '考試範圍大挑戰'; document.body.classList.add('fight'); document.getElementById('battle').style.display = 'flex'; play('fight');
+    r = await window.BATTLE.run({ type: name, lv, lv0: Math.min(12, lv), boss: true, first: false, why: '', reward: R?.reward || `⭐ EXP +${WIN.e * k}${xpTag()}　💰 +${WIN.g}　⏳ 時光屋再戰` }); left = hpFrac();
   } catch (e) { console.error('時光屋：戰鬥', e); r = 'off'; } finally { Object.assign(QE, old); document.getElementById('battle').style.display = 'none'; document.body.classList.remove('fight'); play('room'); busy(false); }
+  if (R) { const luck = Math.max(0, (HERO.gold | 0) - getGold()); HERO.gold = getGold(); full(); return { r, T, hp: left, luck }; }
   const right = T.filter(x => x[1]).length; if (r === 'off' || !T.length) { full(); draw(); return note('先休息一下', '這次沒有打完，沒有扣任何東西。'); }
   const luck = Math.max(0, (HERO.gold | 0) - getGold()); HERO.gold = getGold();   // 幸運能力多撿到的
   const e = (r === 'win' ? WIN.e : right * TRY.e) * k, g = r === 'win' ? WIN.g : right * TRY.g, up = pay(e, g + luck);
@@ -84,7 +86,7 @@ function draw() {
   const s = rd(HK), id = cur(), on = QE.subjOn('english'), kn = q => (QE.data().q[q.id]?.box | 0) > 0; if (locked(foe)) foe = '古樹守衛'; if (!SCOPE.some(x => x[0] === scope)) scope = 'exam';
   const G = SCOPE.map(([k, ic, n, f]) => { const a = P.filter(f); return { k, ic, n, a: a.length, l: a.filter(kn).length }; }); if (P.length && !G.find(x => x.k === scope).a) scope = 'exam';
   const tip = foe === 'calm' ? '不用戰鬥，安靜地一題一題練。答錯會看到規則，最後再考一次。每答對一題 ⭐ EXP +2，每天前 5 回合有金幣。' : `${isNemesis(foe, id) ? '🎯 你是牠的剋星，傷害更高！<br>' : ''}打贏 ⭐ EXP +${WIN.e * expMul()}、💰 +${WIN.g}。沒打贏，答對的題目也有經驗和金幣。`;
-  room.innerHTML = `${CLOCK}<div class="hd"><h1>⏳ 精神時光屋</h1><div class="st">⭐ Lv${HERO.lv}　EXP ${HERO.exp}/${need(HERO.lv)}　💰 ${getGold()}</div><button class="out">離開</button></div><div class="bd">
+  room.innerHTML = `${CLOCK}<div class="hd"><h1>⏳ 精神時光屋</h1><div class="st">⭐ Lv${HERO.lv}　EXP ${HERO.exp}/${need(HERO.lv)}　💰 ${getGold()}</div>${ready && on && P.length ? `<button class="ru">👑 首領連戰${RU.going ? '<small>繼續打</small>' : ''}</button>` : ''}<button class="out">離開</button></div><div class="bd">
     <div class="me"><img class="big" alt="" src="${HP(id, s)}"><div class="yr">已經修煉 <b>${S.n | 0}</b> 年<br>考試題學會 <b>${P.filter(kn).length}</b>／${P.length}</div><div class="hs">${HERO_LIST.map(h => `<button data-h="${h[0]}" class="${h[0] === id ? 'on' : ''}" aria-label="${h[1]}"><img alt="" src="${HP(h[0], s)}"></button>`).join('')}</div></div>
     <div class="rt">${!ready ? '<div class="no">時間正在變慢……</div>' : !on ? '<div class="no">考試題都是英文，家長設定裡的英文是 0%。<br>請爸爸媽媽打開英文再來修煉。</div>' : !P.length ? '<div class="no">📡 英文題庫尚未下載，請連網後再試<br><button class="go" data-re>🔄 再試一次</button></div>' : `
       <h2>① 選考試範圍</h2><div class="g sc">${G.map(x => `<button data-s="${x.k}" class="${x.k === scope ? 'on' : ''}" ${x.a ? '' : 'disabled'}>${x.ic} ${x.n}<small>${x.k === 'miss' ? (x.a ? `${x.a} 題等你打敗` : '沒有錯題，好棒！') : `學會 ${x.l}／${x.a}`}</small>${x.k === 'miss' ? '' : `<span class="bar"><i style="width:${x.a ? Math.round(x.l / x.a * 100) : 0}%"></i></span>`}</button>`).join('')}</div>
@@ -92,7 +94,7 @@ function draw() {
       <div class="ft"><div class="tip">${tip}</div><button class="go" data-go ${lock ? 'disabled' : ''}>開始修煉 ▶</button></div>`}</div></div>`;
   const $ = (q, f) => room.querySelectorAll(q).forEach(e => { e.onclick = () => { if (!lock) f(e); }; });
   $('.out', () => { const [u, p] = rd(BACK, sessionStorage).u || ['../星落鎮格局/?from=chamber', 'town']; go(u, p); });
-  $('[data-s]', e => { scope = S.scope = e.dataset.s; save(); draw(); }); $('[data-f]', e => { foe = S.foe = e.dataset.f; save(); draw(); }); $('[data-re]', () => { QE.again(); load(); });
+  $('.ru', () => RU.menu()); $('[data-s]', e => { scope = S.scope = e.dataset.s; save(); draw(); }); $('[data-f]', e => { foe = S.foe = e.dataset.f; save(); draw(); }); $('[data-re]', () => { QE.again(); load(); });
   $('[data-h]', async e => { if (e.dataset.h === cur()) return; lock = true; try { await switchHero(e.dataset.h, HERO); } finally { lock = false; full(); draw(); } });
   $('[data-go]', () => foe === 'calm' ? calm() : start(foe, scope));
 }
@@ -100,9 +102,10 @@ const start = (f, s) => fight(f, s).catch(e => { console.error('時光屋', e); 
 async function calm() { lock = true; try { await cram({ scope, gold: n => pay(0, n), exp: ok => { S.n = (S.n | 0) + 1; save(); const e = ok * TRY.e * expMul(), up = pay(e, 0); return `⭐ EXP +${e}${up ? `，升到 Lv${HERO.lv}` : ''}`; } }); } finally { lock = false; draw(); } }
 async function load() { try { P = await pool(); } catch (e) { console.warn('時光屋：題庫', e); P = []; } ready = true; draw(); }
 
-draw(); arrive('chamber'); await load();
-const plan = rd(PLAN, sessionStorage); sessionStorage.removeItem(PLAN); if (plan.foe && P.length && QE.subjOn('english') && !locked(plan.foe)) { foe = plan.foe; scope = plan.scope; draw(); start(foe, scope); }
+const RU = makeRush({ pay, esc, note, pic: PIC, find: id => P.find(q => q.id === id), done: () => { full(); draw(); }, fight: (...a) => fight(...a).catch(e => { console.error('首領連戰', e); busy(false); return null; }) });
+draw(); if (rd(PLAN, sessionStorage).rush && RU.ready) RU.cover(); else arrive('chamber'); await load();
+const plan = rd(PLAN, sessionStorage); sessionStorage.removeItem(PLAN); if (plan.rush && P.length && QE.subjOn('english') && RU.ready) RU.stage(); else if (document.getElementById('ruCov')?.remove(), plan.foe && P.length && QE.subjOn('english') && !locked(plan.foe)) { foe = plan.foe; scope = plan.scope; draw(); start(foe, scope); }
 // 戰鬥結算的按鈕寫的是「回到森林」之類的 → 改成時光屋
 new MutationObserver(() => { const b = document.querySelector('#bt-result .bt-go'); if (b && /^回到/.test(b.textContent) && !/時光屋/.test(b.textContent)) b.textContent = '回到時光屋 ▶'; }).observe(document.body, { childList: true, subtree: true });
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('../sw.js', { scope: '../' }).catch(() => {});
-window.__CH = { S, HERO, fight, load, pay };   // 測試用
+window.__CH = { S, HERO, fight, load, pay, RU };   // 測試用

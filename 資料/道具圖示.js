@@ -285,6 +285,7 @@ export const ICONS = {
   龍王雷霆劍: T('sword', 'violet', { hilt: P.gold, gem: '#ffe066', glow: 1 }), 龍王雷鱗鎧: T('armor', 'violet', { emblem: '#ffe066', trim: '#ffd34a' }), 龍王雷角冠: T('crown', 'violet', { gem: '#ffe066' }), 龍王雷珠墜: T('pendant', 'violet', { glyph: 'spiral' }),
   鯨皇怒潮劍: T('sword', 'sea', { hilt: P.white, gem: '#a8e8ff', glow: 1 }), 鯨皇怒潮鎧: T('armor', 'sea', { emblem: '#fff', trim: '#a8e8ff' }), 鯨皇珍珠冠: T('crown', 'aqua', { gem: '#fff' }), 鯨皇潮音墜: T('pendant', 'aqua', { glyph: 'wave' }),
   月蝕裂夜劍: T('sword', 'void', { hilt: P.steel, gem: '#a8e8ff', glow: 1 }), 月蝕銀夜鎧: T('armor', 'dark', { emblem: '#bcd6ff', trim: '#bcd6ff' }), 月蝕新月冠: T('crown', 'steel', { gem: '#a46bff' }), 月蝕月影墜: T('pendant', 'void', { glyph: 'moon' }),
+  無限星穹劍: T('sword', 'aqua', { hilt: P.gold, gem: '#ff7ab8', glow: 1 }), 無限星穹鎧: T('armor', 'blue', { emblem: '#7ef0ff', trim: '#ffd34a' }), 無限星穹冠: T('crown', 'sun', { gem: '#7ef0ff' }), 無限星穹墜: T('pendant', 'aqua', { glyph: 'spiral' }),
   月露: T('drop', 'sky'),   // v420 黑夜森林
   星落信物: T('badge', 'amber', { glyph: 'star', ribbon: P.violet }), 石語信物: T('badge', 'grey', { glyph: 'rune', ribbon: P.jade }), 潮汐信物: T('badge', 'sea', { glyph: 'wave', ribbon: P.white }),
   // 材料合成

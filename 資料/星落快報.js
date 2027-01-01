@@ -6,7 +6,7 @@ import * as LION from './月蝕獅王.js';
 import { itemIcon } from './道具圖示.js';
 import { svg as egg } from './孵蛋.js';
 import { learned as souls } from './首領型態.js';
-const ID = 'n465', KEY = 'stardust3d-news-v1';
+const ID = 'n466', KEY = 'stardust3d-news-v1';
 const rd = k => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch { return {}; } };
 const seen = () => rd(KEY).id === ID, mark = was => { try { localStorage.setItem(KEY, JSON.stringify({ id: ID, was })); } catch {} };
 const U = p => new URL('../模型/' + p.split('/').map(encodeURIComponent).join('/') + '.webp', import.meta.url).href;
@@ -20,6 +20,11 @@ function pages(was) {
   const pn = rd('stardust3d-pet-v1').on;
   const big = Object.values(rd('stardust3d-pet-v1').own || {}).some(o => (o?.x | 0) >= 150);
   const PQ = f => new URL('./題圖/' + f + '.webp', import.meta.url).href, card = f => `<img alt="" src="${PQ(f)}" style="height:62%;max-width:30%;object-fit:contain;background:#fff;border-radius:16px;padding:8px;box-shadow:0 8px 18px #0006">`;
+  if (eng === undefined || +eng > 0) P.push({ bg: '#c8901a,#2a1040 72%', t: '首領連戰開打！', pic: ['古樹守衛', '雷霆龍王', '星核巨像'].map((n, i) => `<img class="hero h${i % 2}" alt="" style="height:78%;min-width:0;max-width:30%" src="${U('圖鑑/' + n)}">`).join('') + '<i class="fl a">👑</i><i class="fl b">⚔️</i>',
+    p: '一口氣挑戰 <b>5 隻首領</b>，血量會延續到下一關！<br>每過一關，選一個<b>祝福</b>帶著走。', s: '⏳ 到精神時光屋，按上面的「👑 首領連戰」' });
+  if (eng === undefined || +eng > 0) P.push({ bg: '#7a2ad0,#0a0a2a 72%', t: '無限首領戰！', pic: ['嵐羽鷹王', '星焰獅王', '星潮鯨皇'].map((n, i) => `<img class="hero h${i % 2}" alt="" style="height:78%;min-width:0;max-width:30%" src="${U('圖鑑/' + n)}">`).join('') + '<i class="fl a">♾️</i><i class="fl b">🔥</i>',
+    p: '首領一隻接一隻，<b>越來越強</b>！<br>打贏第 3、5、7、10 隻，拿到超強的<b>無限裝備</b>！', s: '♾️ 4 件都穿上，每打贏一隻多補 20% 的血' });
+  if (was === 'n465') return P;
   P.push({ bg: '#2a3a8a,#0a0a24 72%', t: '夜晚的首領出現了！', pic: ['星潮鯨皇', '嵐羽鷹王', '雷霆龍王'].map((n, i) => `<img class="hero h${i % 2}" alt="" style="height:78%;min-width:0;max-width:30%;filter:hue-rotate(${[25, 45, 100][i]}deg) brightness(.85)" src="${U('圖鑑/' + n)}">`).join('') + '<i class="fl a">🌙</i><i class="fl b">⭐</i>',
     p: '5 隻首領有了<b>晚上的樣子</b>！看天上的月亮打：<br>答對月亮變亮，<b>全黑時牠會放大招</b>！', s: '🌙 打贏「英雄」以後，挑戰首領時選「夜晚」' });
   if (was === 'n464') return P;

@@ -4,8 +4,9 @@ import { SETS, setIds, fourText, gearOf, hasGear, wornGear, wearGear, effText, S
 import { itemIcon } from './道具圖示.js'; import { SET_RATE, setLv, accUp } from './材料掉落.js'; import { pauseFn } from './合體技.js'; import { NB, nightN } from './夜晚首領.js'; import { winN } from './月蝕獅王.js';
 // 戰鬥收好、畫面中間沒有別的視窗（上面的小提示不算，不然會等很久）
 const clear = () => { const b = document.getElementById('battle'); return !document.hidden && !(b && getComputedStyle(b).display !== 'none') && !!pauseFn() && [0.5, 0.7].every(y => document.elementFromPoint(innerWidth / 2, innerHeight * y)?.id === 'c'); };
+const col = b => RANKS[SETS[b].rank || '首領'].c, BS = Object.keys(SETS).filter(b => !SETS[b].rank), INF = Object.keys(SETS).filter(b => SETS[b].rank);   // INF＝無限套裝（v476）
 const C = RANKS.首領.c, have = b => setIds(b).filter(hasGear).length;
-export const total = () => Object.keys(SETS).reduce((a, b) => a + have(b), 0), ALL = Object.keys(SETS).length * 4;
+export const total = () => BS.reduce((a, b) => a + have(b), 0), ALL = BS.length * 4;
 const cell = (n, s, big) => { const ok = hasGear(n); return `<span title="${n}" style="display:inline-block;position:relative;width:${s}px;height:${s}px;vertical-align:middle;${ok ? '' : 'filter:grayscale(1) brightness(.45);opacity:.8'}">${itemIcon(n, s)}</span>${big ? '' : ok ? '<i style="font-style:normal;color:#7cff9a;font-size:16px">✔</i>' : ''}`; };
 
 // 挑戰首領之前：這一套有幾件、這個難度多容易掉
@@ -16,11 +17,12 @@ export function gateRow(name) {
 // 背包點開一件：湊幾件有什麼加成
 export function setNote(b) {
   const w = wornGear(), n = ['weapon', 'body', 'head', 'acc'].filter(s => w[s]?.set === b).length, L = (k, t) => `<div style="opacity:${n >= k ? 1 : .6}">${n >= k ? '✅' : '▫️'} 穿 ${k} 件：${t}</div>`;
-  return `<div class="nt" style="text-align:left"><b style="color:${C}">${SETS[b].n}套裝</b>（穿著 ${n}／4，有 ${have(b)}／4）${L(2, '❤️ 血量 +4%')}${L(4, fourText(b))}</div>`;
+  return `<div class="nt" style="text-align:left"><b style="color:${col(b)}">${SETS[b].n}套裝</b>（穿著 ${n}／4，有 ${have(b)}／4）${L(2, '❤️ 血量 +4%')}${L(4, fourText(b))}</div>`;
 }
 // 冒險手冊
 export function page() {
-  return `<div class="sum">🎁 打贏首領，有機會掉牠的裝備！全部 <b>${total()}／${ALL}</b> 件。難度越高越容易掉，很幸運的時候，一次掉一整套！</div>` + Object.keys(SETS).map(b => `<div class="q"><div class="n"><b style="color:${C}">${SETS[b].n}套裝</b><small>打贏${b}・穿 2 件血量 +4%・穿 4 件 ${fourText(b)}</small></div><div style="flex:none;white-space:nowrap">${setIds(b).map(x => cell(x, 52)).join(' ')}</div><span class="tag ${have(b) > 3 ? 't-done' : 't-none'}">${have(b)}／4</span></div>`).join('')
+  return INF.map(b => `<div class="q" style="border-color:${col(b)}"><div class="n"><b style="color:${col(b)}">♾️ ${SETS[b].n}套裝</b><small>${SETS[b].p.map((x, i) => [SETS[b].need[i], x[0]]).sort((x, y) => x[0] - y[0]).map(([n, x]) => `第 ${n} 隻：${x}`).join('・')}<br>在精神時光屋的「無限首領戰」打贏第幾隻，就一定拿到！<br>穿 2 件血量 +4%・穿 4 件 ${fourText(b)}</small></div><div style="flex:none;white-space:nowrap">${setIds(b).map(x => cell(x, 52)).join(' ')}</div><span class="tag ${have(b) > 3 ? 't-done' : 't-none'}">${have(b)}／4</span></div>`).join('')
+    + `<div class="sum">🎁 打贏首領，有機會掉牠的裝備！全部 <b>${total()}／${ALL}</b> 件。難度越高越容易掉，很幸運的時候，一次掉一整套！</div>` + BS.map(b => `<div class="q"><div class="n"><b style="color:${C}">${SETS[b].n}套裝</b><small>打贏${b}・穿 2 件血量 +4%・穿 4 件 ${fourText(b)}</small></div><div style="flex:none;white-space:nowrap">${setIds(b).map(x => cell(x, 52)).join(' ')}</div><span class="tag ${have(b) > 3 ? 't-done' : 't-none'}">${have(b)}／4</span></div>`).join('')
     + `<div class="sum">🌙 <b>夜晚的首領</b>（打贏 ${Object.keys(NB).filter(nightN).length + (winN() ? 1 : 0)}／6 隻）：打贏英雄難度後，挑戰畫面可以選「夜晚」<br>${[...Object.keys(NB).map(b => [NB[b].n, nightN(b)]), ['月蝕獅王（黑夜森林）', winN()]].map(([n, k]) => `${k ? '✅' : '▫️'} ${n}`).join('　')}</div>`
     + `<div class="sum">掉 1 件的機會：普通 15%・英雄 30%・傳說 45%・神話 70%。<br><b>這場答對越多，機會越高</b>：答對七成 +5%、八成 +10%、九成 +15%、全對 +25%。<br>運氣不好也沒關係，多打幾次一定會掉。</div>`;
 }
@@ -36,8 +38,8 @@ const CSS = `#bset{position:fixed;inset:0;z-index:215;display:flex;align-items:c
 export function show(L) { let ok = 0, n = 0; const t = setInterval(() => { n++; ok = clear() ? ok + 1 : 0; if (ok >= 2 || n > 120) { clearInterval(t); if (n <= 120) card(L); } }, 500); }
 export function card(L) {
   if (document.getElementById('bset')) return; if (!document.getElementById('bsetCss')) { const s = document.createElement('style'); s.id = 'bsetCss'; s.textContent = CSS; document.head.appendChild(s); }
-  const b = gearOf(L[0]).set, all = have(b) > 3, whole = L.length > 1, pause = pauseFn(), el = document.createElement('div'); el.id = 'bset'; pause?.(true);
-  el.innerHTML = `<div class="bx"><h2>${whole ? '🎉 太幸運了！一次掉好多件！' : all ? '👑 整套集滿了！' : '🎁 首領裝備掉下來了！'}</h2><p><b style="color:#ffd0a0">${SETS[b].n}套裝</b>　現在有 ${have(b)}／4 件${accUp() ? `　🎯 這場答對 ${Math.floor(globalThis.__ACC * 100)}%，掉落機會 +${accUp() * 100 | 0}%` : ''}</p><div class="g ${whole ? '' : 'one'}">${L.map(n => { const g = gearOf(n); return `<div class="c">${itemIcon(n, whole ? 84 : 130)}<b>${n}</b><small>${SLOTS[g.slot]}</small><small>${effText(g)}</small>${whole ? '' : `<small style="color:#ffe9b0">${g.lore}</small>`}</div>`; }).join('')}</div><p style="font-size:18px">穿 2 件：❤️ 血量 +4%　穿 4 件：${fourText(b)}</p><button data-w>現在穿上！</button><button class="b" data-x>先收進背包</button></div>`;
+  const b = gearOf(L[0]).set, sp = SETS[b].rank, all = have(b) > 3, whole = L.length > 1, pause = pauseFn(), el = document.createElement('div'); el.id = 'bset'; pause?.(true);
+  el.innerHTML = `<div class="bx"><h2>${sp ? all ? '♾️ 無限套裝集滿了！超級強！' : '♾️ 拿到無限裝備了！' : whole ? '🎉 太幸運了！一次掉好多件！' : all ? '👑 整套集滿了！' : '🎁 首領裝備掉下來了！'}</h2><p><b style="color:${sp ? col(b) : '#ffd0a0'}">${SETS[b].n}套裝</b>　現在有 ${have(b)}／4 件${!sp && accUp() ? `　🎯 這場答對 ${Math.floor(globalThis.__ACC * 100)}%，掉落機會 +${accUp() * 100 | 0}%` : ''}</p><div class="g ${whole ? '' : 'one'}">${L.map(n => { const g = gearOf(n); return `<div class="c">${itemIcon(n, whole ? 84 : 130)}<b>${n}</b><small>${SLOTS[g.slot]}</small><small>${effText(g)}</small>${whole ? '' : `<small style="color:#ffe9b0">${g.lore}</small>`}</div>`; }).join('')}</div><p style="font-size:18px">穿 2 件：❤️ 血量 +4%　穿 4 件：${fourText(b)}</p><button data-w>現在穿上！</button><button class="b" data-x>先收進背包</button></div>`;
   const end = () => { el.remove(); pause?.(false); };
   el.querySelector('[data-x]').onclick = end; el.querySelector('[data-w]').onclick = () => { const w = wornGear(); for (const n of L) if (w[gearOf(n).slot]?.id !== n) wearGear(n); end(); };
   for (const t of ['pointerdown', 'pointerup', 'click', 'touchstart', 'keydown']) el.addEventListener(t, e => e.stopPropagation()); document.body.appendChild(el);

@@ -193,7 +193,7 @@ export const today = () => { const s = load(); return { n: s.n | 0, got: !!s.got
 export async function page() {
   const { L } = await weak(), t = today(), can = !!window.__TRAIN;
   const C = await import('./考前刷題.js');
-  return `<div class="q" style="border-color:#9ae8ff"><div class="n"><b>⏳ 精神時光屋</b><small>${can ? '選考試範圍、選首領，一邊戰鬥一邊刷題，有經驗和金幣' : '回到城鎮就能去'}</small></div>${can ? '<button class="tab on" style="flex:none;padding:11px 20px" data-room>出發 ▶</button>' : ''}</div>
+  return `<div class="q" style="border-color:#9ae8ff"><div class="n"><b>⏳ 精神時光屋</b><small>${can ? '選首領一邊戰鬥一邊刷題，還有「👑 首領連戰」和「♾️ 無限首領戰」' : '回到城鎮就能去'}</small></div>${can ? '<button class="tab on" style="flex:none;padding:11px 20px" data-room>出發 ▶</button>' : ''}</div>
     <div class="q" style="border-color:#ffe27a"><div class="n"><b>📚 考前刷題</b><small>${can ? C.cardLine() : '回到城鎮就能刷題'}</small></div>${can ? '<button class="tab on" style="flex:none;padding:11px 20px" data-cram>開始刷題 ▶</button>' : ''}</div>
     <div class="sum">🎯 每天練 ${N} 題，專門練最近最常錯的題型。${t.got ? '今天的獎勵領過了，還可以再練。' : `今天完成可以得到 💰 ${GOLD}、🧪 星露小藥水 ×1`}</div>
     <div class="q"><div class="n"><b>${can ? '現在就來練習' : '回到城鎮就能練習'}</b><small>${can ? `今天練完 ${t.n} 回合` : '星落鎮、石語城、潮汐港都可以，也可以找秘笈書庫的墨老'}</small></div>${can ? '<button class="tab on" style="flex:none;padding:11px 20px" data-tr>開始 ▶</button>' : ''}</div>`
