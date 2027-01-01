@@ -28,14 +28,22 @@ export async function pool() { const has = new Set(), L = await QE.loadBank(); r
 // 分類輪流出題（12/28 yi）：一類一題照順序輪，下一回合從上次停的下一類開始；v455（12/29 yi：沒考過的優先、每題平均練到）：練最少次的先出，全部練過一輪才出第二次；次數一樣多時，錯過的 → 想很久的 → 最久沒做的；今天答對過的放最後
 const ORDER = ['所有格', '比較級', '最高級', '過去式（規則 -ed）', '不規則過去式', '代名詞', '閱讀單字', '自然發音', '字尾雙寫過去式', '字尾 y 變化', 'was 和 were', '閱讀故事', '閱讀寫句子', '閱讀・草莓的一生'];
 export const kind = q => { const u = q.unitId || ''; return /^en-ph/.test(u) ? '自然發音' : /^en-voc/.test(u) ? '閱讀單字' : /poss/.test(u) ? '所有格' : skill(q); };
+// v477：刷「全部考試範圍」時，單字約 1/3、閱讀寫作約 1/6（比例在 出題引擎.js 的 BOOST），平均穿插；今天答對過的不算，不夠就由其他類補
 export function pickQ(L, n, scope = 'exam') {
+  if (scope !== 'exam') return pickIn(L, n, scope);
+  const cut = k => pickIn(L.filter(q => QE.part(q) === k && !QE.doneToday(q)), Math.floor(n * QE.BOOST[k] + Math.random()), 'exam-' + k), a = mix([...cut('voc'), ...cut('read')]).slice(0, n), has = new Set(a);
+  const out = pickIn(L.filter(q => QE.part(q) === 'rest'), n - a.length, 'exam'); out.forEach(q => has.add(q)); if (out.length + a.length < n) out.push(...pickIn(L.filter(q => !has.has(q)), n - a.length - out.length, 'exam'));
+  const t = out.length + a.length; a.forEach((q, i) => out.splice(Math.min(out.length, Math.floor((i + Math.random()) * t / a.length)), 0, q)); return out;
+}
+function pickIn(L, n, scope) {
+  if (n <= 0 || !L.length) return [];
   L = L.filter(picOK);   // v470：圖還沒抓到的看圖題先不出
   const old = a => a.sort((x, y) => (st(x)?.last || 0) - (st(y)?.last || 0)), G = {};
-  for (const q of L) (G[scope === 'exam' || scope === 'miss' || scope === 'past' || scope === 'comp' ? kind(q) : q.unit] ||= []).push(q);   // 只刷一類時，照單元再細分輪流
+  for (const q of L) (G[/^exam/.test(scope) || scope === 'miss' || scope === 'past' || scope === 'comp' ? kind(q) : q.unit] ||= []).push(q);   // 只刷一類時，照單元再細分輪流
   const ks = Object.keys(G).sort((a, b) => (ORDER.indexOf(a) + 99) % 99 - (ORDER.indexOf(b) + 99) % 99 || (a < b ? -1 : 1)), s = load(), T = s.turn ||= {};
   const lvl = q => (QE.doneToday(q) ? 1e4 : 0) + QE.practiced(q), parts = [...new Set(L.map(lvl))].sort((a, b) => a - b);
   for (const k of ks) { const g = {}; for (const q of G[k]) (g[lvl(q)] ||= []).push(q); for (const p in g) g[p] = [...mix(g[p].filter(q => !st(q))), ...mix(g[p].filter(wrong)), ...old(g[p].filter(slow)), ...old(g[p].filter(known))]; G[k] = g; }
-  const due = L.filter(q => QE.isDue(q) && !QE.doneToday(q)).sort((a, b) => QE.overdue(b) - QE.overdue(a)).slice(0, Math.floor(n * 0.15)), D = new Set(due); n -= due.length;   // v470：錯過的題隔 1、3、7 天再考，最多佔 15%
+  const due = L.filter(q => QE.isDue(q) && !QE.doneToday(q)).sort((a, b) => QE.overdue(b) - QE.overdue(a)).slice(0, Math.floor(n * 0.15 + Math.random())), D = new Set(due); n -= due.length;   // v470：錯過的題隔 1、3、7 天再考，最多佔 15%
   const out = []; let i = Math.max(0, ks.indexOf(T[scope]) + 1);
   for (const part of parts) for (let miss = 0; out.length < n && miss < ks.length; i++) { const g = G[ks[i % ks.length]][part]; let q; while ((q = g?.shift()) && D.has(q)); if (q) { out.push(q); miss = 0; T[scope] = ks[i % ks.length]; } else miss++; }
   due.forEach((q, j) => out.splice(Math.min(out.length, 3 + j * 6), 0, q));   // 穿插在中間

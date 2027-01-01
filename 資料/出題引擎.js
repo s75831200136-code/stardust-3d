@@ -181,6 +181,10 @@ function wpick(list, now, diff) {
 }
 // 練最少次的先出（沒考過＝0 次最先），一樣多就隨機 → 每一題平均都會練到
 function fair(L) { let b = null, m = 1e9; for (const q of L) { const k = practiced(q) + Math.random() * 0.9; if (k < m) { m = k; b = q; } } return b; }
+// ── 📖 單字、閱讀多出一點（v477，2027-01-01 yi）── 這兩類答對率最低、題數又少：考卷題裡單字約佔 1/3、閱讀寫作約 1/6，其他一半；今天答對過的不重複出，出完就把位子還給其他類
+const BOOST = { voc: 1 / 3, read: 1 / 6 };
+const part = q => /^en-tr-(story|write|berry)$/.test(q.unitId || '') ? 'read' : /單字/.test(q.unit || '') && !/^en-ph/.test(q.unitId || '') ? 'voc' : 'rest';
+function share(L) { const r = Math.random(), k = r < BOOST.voc ? 'voc' : r < BOOST.voc + BOOST.read ? 'read' : 'rest', a = L.filter(q => part(q) === k); return a.length ? a : L; }
 // 到日子的錯題：過最久的先
 function dueOne(L, now) { let b = null, m = -1; for (const q of L) { const o = overdue(q, now); if (o >= 0 && o + Math.random() * 0.9 > m) { m = o; b = q; } } return b; }
 function pick(pool, n = 1, opt = {}) {
@@ -200,7 +204,7 @@ function pick(pool, n = 1, opt = {}) {
     const free = cand.filter(q => !H(q)), nw = fr[i] ? free.filter(isNew) : [];
     if (!free.length && opt.strict) break;   // 這科能出的都出完了：交給呼叫的人換別的難度或年級
     // 今天答對過的、等重考的，只有這科沒有別題時才出（隔最久的先出）
-    const q = free.length && examOn() && cand[0].subj === 'english' ? (Math.random() < DUE_P && dueOne(free, now)) || fair(free) : free.length ? wpick(nw.length ? nw : free, now, opt.diff) : cand.reduce((a, b) => (recOf(b)?.last || 0) < (recOf(a)?.last || 0) ? b : a); if (!q) break;
+    const q = free.length && examOn() && cand[0].subj === 'english' ? (Math.random() < DUE_P && dueOne(free, now)) || fair(share(free)) : free.length ? wpick(nw.length ? nw : free, now, opt.diff) : cand.reduce((a, b) => (recOf(b)?.last || 0) < (recOf(a)?.last || 0) ? b : a); if (!q) break;
     out.push(q); left.splice(left.indexOf(q), 1);
   }
   return out;
@@ -433,6 +437,6 @@ function settings() { return JSON.parse(JSON.stringify(S)); }
 function setSettings(patch) { S = Object.assign({}, S, patch); applyS(); try { store.setItem(SKEY, JSON.stringify(S)); } catch (e) { } }
 function resetSettings() { S = { ...DEFAULTS }; applyS(); try { store.setItem(SKEY, JSON.stringify(S)); } catch (e) { } }
 const bossN = () => [14, 20, 26].includes(+S.bossN) ? +S.bossN : 20;
-const QE = { overdue, isDue, examOn, isExam, askOK, practiced, passages, again, noBank, noFit, hint, pick, draw, doneToday, isNew, bossN, battle, more, subjOn, diffFor, retryTake, retryWeave, retryClear, missed, mathCat, mathOK, MATH_CATS, zhCat, zhOK, ZH_CATS, retryList: () => (D.rq || []).filter(e => !e.q.dl), battleNo: () => D.bn || 0, loadBank, GRADE_FILE, record, detail, report, weight, unitMult, settings, setSettings, resetSettings, DEFAULTS, KEY, SKEY, data: () => D, reset: () => { D = { v: 1, q: {}, u: {}, log: [] }; save(); }, reload: () => { D = load(); S = loadS(); applyS(); } };
+const QE = { BOOST, part, overdue, isDue, examOn, isExam, askOK, practiced, passages, again, noBank, noFit, hint, pick, draw, doneToday, isNew, bossN, battle, more, subjOn, diffFor, retryTake, retryWeave, retryClear, missed, mathCat, mathOK, MATH_CATS, zhCat, zhOK, ZH_CATS, retryList: () => (D.rq || []).filter(e => !e.q.dl), battleNo: () => D.bn || 0, loadBank, GRADE_FILE, record, detail, report, weight, unitMult, settings, setSettings, resetSettings, DEFAULTS, KEY, SKEY, data: () => D, reset: () => { D = { v: 1, q: {}, u: {}, log: [] }; save(); }, reload: () => { D = load(); S = loadS(); applyS(); } };
 if (typeof window !== 'undefined') window.QE = QE;
 export default QE;
