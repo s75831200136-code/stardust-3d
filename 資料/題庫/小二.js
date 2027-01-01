@@ -21389,7 +21389,7 @@ export default [
 "dog"
 ],
 "hint": "先把每個選項念出來，聽聽看哪個對。",
-"exp": "答案：doe。母音＋子音＋不發音的 e（magic e），前面的母音要念它的字母名：a-e 念 /e/、i-e 念 /aɪ/、o-e 念 /o/、u-e 念 /ju/ 或 /u/。",
+"exp": "答案：doe。doe 是母鹿。oe 唸 o 自己的名字，跟 toe 一樣。",
 "diff": 4,
 "text": "這張圖是哪個英文字？（母鹿）",
 "pic": "doe.webp"
@@ -21801,7 +21801,7 @@ export default [
 "unit": "自然發音・長母音（magic e）",
 "unitId": "en-ph-long",
 "tag": "英文・自然發音",
-"q": "globe 的空格要填哪個母音？ gl _ b e",
+"q": "地球儀的英文是 gl___be，缺哪個母音？",
 "answer": "o",
 "options": [
 "u",
@@ -21813,9 +21813,9 @@ export default [
 "oa"
 ],
 "hint": "先把每個選項念出來，聽聽看哪個對。",
-"exp": "答案：o。母音＋子音＋不發音的 e（magic e），前面的母音要念它的字母名：a-e 念 /e/、i-e 念 /aɪ/、o-e 念 /o/、u-e 念 /ju/ 或 /u/。",
+"exp": "答案：o。地球儀是 globe。最後的 e 不出聲，o 唸長音，跟 nose 一樣。",
 "diff": 3,
-"text": "globe 的空格要填哪個母音？ gl _ b e"
+"text": "地球儀的英文是 gl___be，缺哪個母音？"
 },
 {
 "id": "ph2020",
@@ -22943,8 +22943,8 @@ export default [
 "answer": "sing",
 "options": [
 "kite",
-"scoop",
-"scooter",
+"door",
+"chair",
 "chip",
 "sing"
 ,

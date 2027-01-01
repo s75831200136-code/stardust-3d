@@ -419,7 +419,7 @@ const C3 = [
 ];
 const B3 = [
   ['High Speed Rail (HSR) is usually ___.（高鐵通常很快，沒有跟別人比）', 'fast', ['faster', 'fastest', 'fastter', 'more fast', 'fastier']],
-  ['Tina is a ___ student.（蒂娜是友善的學生，沒有跟別人比）', 'friendly', ['friendlier', 'friendliest', 'most friendly', 'friendlyer', 'friendlyest']],
+  ['Tina is a ___ student.（蒂娜是友善的學生，沒有跟別人比，請填 friendly 原來的樣子）', 'friendly', ['friendlier', 'friendliest', 'most friendly', 'friendlyer', 'friendlyest']],
 ];
 const S3 = [
   [S2('bright'), 'the brightest', ['the brighter', 'the brightiest', 'the brighttest', 'the most bright', 'the most brightest']],
@@ -527,7 +527,7 @@ const PK = [
   [BG('knead'), 'nest', ['keep', 'duck', 'kick', 'wing', 'king']],
   [BG('scene'), 'scissors', ['scan', 'school', 'skate', 'cat', 'shop']],
   [BG('wreck'), 'rain', ['window', 'whose', 'wing', 'we', 'king']],
-  [BG('science'), 'cent', ['cut', 'scare', 'scoop', 'cat', 'ship']],
+  [BG('science'), 'cent', ['cut', 'chair', 'kite', 'cat', 'ship']],
   [BG('wrist'), 'rice', ['weather', 'wheel', 'water', 'wing', 'king']],
   [BG('knock'), 'never', ['king', 'cycle', 'kite', 'keep', 'key']],
 ];
